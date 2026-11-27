@@ -13,7 +13,7 @@ describe('the split, graded from two batches', () => {
     afterEach(() => jest.restoreAllMocks())
 
     it('counts as the branch\'s own defers the rows whose branch alone is "Defer": what the act sets off, or what it rests on', () => {
-        expect(Object.keys(triageCells).filter(ownDefer)).toEqual(['T-16', 'T-20', 'T-26'])
+        expect(Object.keys(triageCells).filter(ownDefer)).toEqual(['T-16', 'T-20', 'T-26', 'T-30'])
     })
 
     it('runs the guard on the branch\'s kind and the grounding\'s plan, the grounding call\'s own kind set aside', async () => {

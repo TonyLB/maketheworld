@@ -172,7 +172,7 @@ describe('what code makes of triage\'s answer', () => {
 
     describe('the corpus, as grounded', () => {
         /** The rows a securing touches. */
-        const TOUCHED = ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-25']
+        const TOUCHED = ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-25', 'T-31']
         /** Their groundings that name the tea either way and leave the glued teapot out, so no securing is touched: their "Yes" is deferred as ambiguous. */
         const UNTOUCHED = ['pour [tea1 | tea2] into [cup1]', 'pour [tea1 | tea2]']
         const groundings = Object.entries(triageCorpus).flatMap(([id, row]) => row.grounded.map((grounding): [string, string, CorpusRow, CorpusGrounding] => [id, grounding.says, row, grounding]))

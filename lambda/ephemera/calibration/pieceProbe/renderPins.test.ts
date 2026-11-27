@@ -19,6 +19,7 @@ const TRIAGE_GROUNDING_PINS: Record<string, string> = {
     'T-13': 'f4983ae8', 'T-14': '82782ad0', 'T-15': 'ed0bf3c7', 'T-16': '8b946f9d', 'T-17': 'a94543b0', 'T-18': '68d87700',
     'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
     'T-25': '9235c877', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
+    'T-30': 'ea30f583', 'T-31': '23c4c92c', 'T-32': 'cfa3a7ee',
 }
 
 const TRIAGE_PINS: Pin[] = [
@@ -28,6 +29,7 @@ const TRIAGE_PINS: Pin[] = [
         'T-13': '4a81ba61', 'T-14': '85a51d9e', 'T-15': '6a6c279b', 'T-16': '29424e40', 'T-17': 'a94543b0', 'T-18': '68d87700',
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': '7a201487', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
+        'T-30': 'ea30f583', 'T-31': '9874ede5', 'T-32': 'cffadbfc',
     } },
 ]
 
@@ -143,6 +145,7 @@ const PINS: Record<string, Pin[]> = {
         'T-13': 'bd6f69ee', 'T-14': '10fcdabf', 'T-15': 'a5ddc44e', 'T-16': '15e44c07', 'T-17': 'a94543b0', 'T-18': '68d87700',
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': 'f3c4d7bc', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
+        'T-30': 'ea30f583', 'T-31': '84672de9', 'T-32': '7fb45ead',
     } }, { options: { scene: 'hostTakes' }, hashes: {
         // Its `hostTakes` arm, from 2026-11-26: each securing on its taker's line, with no fact word. The cells with no securing keep carry's pins.
         'T-1': 'c452fc97', 'T-2': 'e39161e4', 'T-3': '528cf6f8', 'T-4': '546b390c', 'T-5': '2f40ed77', 'T-6': '9dc95a82',
@@ -150,6 +153,7 @@ const PINS: Record<string, Pin[]> = {
         'T-13': '90a4d2b0', 'T-14': 'bc5c240d', 'T-15': 'ab189bc4', 'T-16': '0430db53', 'T-17': 'a94543b0', 'T-18': '68d87700',
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': 'e925d802', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
+        'T-30': 'ea30f583', 'T-31': 'd7a1c61b', 'T-32': '77937191',
     } }],
 }
 

@@ -31,7 +31,7 @@ describe('triage\'s branch alone', () => {
 
     it('expects the branch alone: as shown, but "Yes" where the "Defer" is the guard\'s, on what the scene lacks, which thing is meant, or a securing', () => {
         const differs = Object.keys(triageCells).filter((id) => triageBranchCells[id].expected !== triageCells[id].expected)
-        expect(differs).toEqual(['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-22', 'T-24', 'T-25', 'T-27'])
+        expect(differs).toEqual(['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-22', 'T-24', 'T-25', 'T-27', 'T-31'])
         expect(differs.map((id) => [triageCells[id].expected, triageBranchCells[id].expected])).toEqual(differs.map(() => ['Defer', 'Yes']))
     })
 
