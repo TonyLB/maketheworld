@@ -257,9 +257,9 @@ const NAMED_OPTIONS: Record<string, unknown> = {
     'trial/rebuttal': { upstream: 'lifted' }, 'trial/verdict': { upstream: 'lifted' }, 'trial/ruling': { upstream: 'lifted' }, sceneReading: { scene: 'explicit' },
 }
 
-/** Each cell of a piece rendered under its default options (or the minimum a payload names). */
-const renderedScenes = async (id: string, piece: RegisteredPiece): Promise<RenderedScene[]> => {
-    const options = piece.parseOptions(NAMED_OPTIONS[id])
+/** Each cell of a piece rendered under its default options (or the minimum a payload names), or under the options named. */
+const renderedScenes = async (id: string, piece: RegisteredPiece, named: unknown = NAMED_OPTIONS[id]): Promise<RenderedScene[]> => {
+    const options = piece.parseOptions(named)
     if (typeof options === 'string') {
         throw new Error(options)
     }
@@ -275,12 +275,21 @@ const renderedScenes = async (id: string, piece: RegisteredPiece): Promise<Rende
 }
 
 /**
- * Whether the render keeps the scene view: a scene block exactly when the view shows one; no securing's words in it when the view
- * omits the securing, and some cell's naming one when it doesn't.
+ * A securing stated with no fact word: as what moving its taker does (`rules: 'hostTakes'`), "[table1] takes [teapot1] with it, however", or
+ * as what moving its secured end drags along (`rules: 'drags'`), "drags [table1] with it, or breaks".
+ */
+const TAKEN_SENTENCE = /takes \[[^\]]+\] with it, however|drags \[[^\]]+\] with it, or breaks/g
+
+/**
+ * Whether the render keeps the scene view: a scene block exactly when the view shows one; no securing's words in it, nor its taker's
+ * sentence, when the view omits the securing, and some cell's naming one when it doesn't.
  */
 const renderedSceneProblems = ({ shows, securing }: SceneView, scenes: readonly RenderedScene[]): string[] => {
     const blocks = scenes.flatMap(({ cell, block, securings }) => (block === undefined ? [] : [{ cell, block, securings }]))
-    const named = blocks.flatMap(({ cell, block, securings }) => securings.filter((words) => block.includes(words)).map((words) => ({ cell, words })))
+    const named = blocks.flatMap(({ cell, block, securings }) => [
+        ...securings.filter((words) => block.includes(words)),
+        ...(securings.length > 0 ? block.match(TAKEN_SENTENCE) ?? [] : []),
+    ].map((words) => ({ cell, words })))
     const secured = blocks.some(({ securings }) => securings.length > 0)
     return [
         ...scenes.filter(({ block }) => (block === undefined) !== (shows === 'none')).map(({ cell }) => `${cell}: ${shows === 'none' ? 'shows a scene with none declared' : 'shows no scene'}`),
@@ -570,6 +579,13 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
             expect(renderedSceneProblems({ ...piece('trial/against').view.scene, securing: 'omitted' }, against)).toEqual(expect.arrayContaining(['OC-1: states "glued to" with the securing omitted']))
             const rebuttal = await renderedScenes('trial/rebuttal', piece('trial/rebuttal'))
             expect(renderedSceneProblems({ ...piece('trial/rebuttal').view.scene, securing: 'known' }, rebuttal)).toEqual(['no cell states a securing, declared known'])
+        })
+
+        it('reads a securing stated with no fact word, as what moving its taker does or what moving its secured end drags along, as stated', async () => {
+            const branch = await renderedScenes('triageBranch', piece('triageBranch'), { scene: 'hostTakes' })
+            expect(renderedSceneProblems({ ...piece('triageBranch').view.scene, securing: 'omitted' }, branch)).toEqual(expect.arrayContaining(['T-1: states "takes [teapot1] with it, however" with the securing omitted']))
+            const reach = await renderedScenes('triageReach', piece('triageReach'))
+            expect(renderedSceneProblems({ ...piece('triageReach').view.scene, securing: 'omitted' }, reach)).toEqual(expect.arrayContaining(['T-1: states "drags [table1] with it, or breaks" with the securing omitted']))
         })
 
         it('catches a scene the view doesn\'t declare', async () => {

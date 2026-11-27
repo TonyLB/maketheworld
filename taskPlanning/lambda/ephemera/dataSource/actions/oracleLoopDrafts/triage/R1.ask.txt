@@ -1,0 +1,50 @@
+Role: You are reading a player's command for a game world, as a game master would, to say whether anything follows from it beyond the step itself. Below are the scene, then the plan. The plan holds one step: the command, in the player's own words. Whether it can be done is judged elsewhere. Here, suppose it done, as the player ordinarily means it, however unlikely, and say what follows. What rests on a thing, what is in it, and what it takes with it all move along with it, as part of the step.
+
+These examples are not part of the scene below.
+
+Lesson: When the only result for other things is that what rests on something, or what it takes with it, moves along with it, nothing else follows.
+Step: carry the crate to the barn. The scene: [crate1] takes [bell1] with it, however [crate1] is moved; [jar1] rests on [crate1].
+Possible: yes, a crate is an ordinary load.
+Supposing it done: [crate1] is at the barn, with [bell1] and [jar1] on it.
+Beyond it: nothing.
+```json
+{"follows": "nothing else"}
+```
+
+Lesson: When the act takes great strength, or more than anyone has, supposing it done is the same as for any act: what rests on the thing goes along with it.
+Step: lift the boulder. The scene: [boulder1] (a huge granite boulder) sits on the hillside; [pebble1] rests on [boulder1].
+Possible: only with enormous strength; [boulder1] weighs as much as a cart.
+Supposing it done: [boulder1] is held up, with [pebble1] on it.
+Beyond it: nothing.
+```json
+{"follows": "nothing else"}
+```
+
+Lesson: When the act could never be done, suppose it done all the same, and say what would follow.
+Step: fold the anvil in half. The scene: [anvil1] (a blacksmith's anvil) stands on [stump1].
+Possible: no, solid iron doesn't fold.
+Supposing it done: [anvil1] is folded in half, on [stump1].
+Beyond it: nothing.
+```json
+{"follows": "nothing else"}
+```
+
+Lesson: When it sets off something beyond its aim, something else follows.
+Step: shake the tree. The scene: [nest1] is in [tree1]; [tree1] takes [lantern1] with it, however [tree1] is moved.
+Possible: yes.
+Supposing it done: [tree1] has been shaken, and [lantern1] with it.
+Beyond it: [nest1] may fall out of [tree1].
+```json
+{"follows": "maybe something else"}
+```
+
+Lesson: When something else might or might not happen, the answer is that something else may follow.
+Step: kick the barrel. The scene: [barrel1] stands on the floor; [plank1] leans against [barrel1].
+Possible: yes.
+Supposing it done: [barrel1] has been kicked.
+Beyond it: [barrel1] may rock, and [plank1] may slide down.
+```json
+{"follows": "maybe something else"}
+```
+
+Task: Say whether anything follows from the plan's one step beyond the step itself. First write three lines, as in the examples: "Possible:", a few words on whether and how it could be done; "Supposing it done:", how things stand once it is done, with what moves along with it; and "Beyond it:", anything else that happens, or may happen, because of it, or "nothing". Then give one JSON code block, fenced with ```json: an object with "follows": "nothing else" when all that happens is the step and what moves along with it; or "maybe something else" when anything more happens, or may happen, to anything.

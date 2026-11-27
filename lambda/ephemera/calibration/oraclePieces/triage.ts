@@ -118,7 +118,7 @@ export const readVerdict = ({ kind, reason }: { kind?: unknown; reason?: unknown
 }
 
 /** The scene's things, as the prompt shows them: every handle it names but its rules'. */
-const shownThings = (rendered: string): SceneHandle[] => {
+export const shownThings = (rendered: string): SceneHandle[] => {
     const rules = ruleTagHandles(rendered)
     return [...new Set(namedHandles(rendered))].filter((handle) => !rules.includes(handle))
 }

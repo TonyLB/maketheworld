@@ -29,6 +29,12 @@
  *   target, as `carry`'s "When [y] moves, [x] goes with it"; the secured thing's own line keeps its place alone, and the Fiction is the
  *   scene's without its securing, so no fact word ("glued", "chained") is written anywhere. A securing to anything but a thing lets nothing
  *   be done, so it isn't rendered.
+ * - with `rules: 'drags'` (the user's, 2026-11-27, for triage's reach call), the reverse of `hostTakes`: each securing as what moving the
+ *   secured end does to the other, the consequence a securing brings about, and nothing of what it keeps from happening. A hosted end:
+ *   "Moving [teapot1] away from [table1] drags [table1] with it, or breaks [teapot1] free." Any other pair keeps its link's slack: "Moving
+ *   [table1] farther from [wall1] than being chained to it allows drags [wall1] with it, or breaks [table1] free." Nothing else of the
+ *   securing is said: the Fiction is the scene's without it, and a secured child is carried as a loose one is, "unless the motion slides or
+ *   tips it off", so what a securing would spare reads as able to happen. A securing to anything but a thing isn't rendered.
  *
  * The wording is provisional, pinned by `renderSceneExplicit.test.ts`. Shapes step 0 doesn't probe (a join, a spread thing, Concepts)
  * throw, rather than render a guess.
@@ -66,14 +72,15 @@ const refuseUnprobed = (scene: SceneModel): void => {
 
 /**
  * What the explicit render shows of the scene's rules: `none` (the default); `handles`, each securing tagged with its rule's handle;
- * `conditions`, the handles and each securing's condition; `carry`, each securing's fact and carry alone; or `hostTakes`, each securing
- * on its taker's line, as what moving the taker does. A render that tags takes the
+ * `conditions`, the handles and each securing's condition; `carry`, each securing's fact and carry alone; `hostTakes`, each securing
+ * on its taker's line, as what moving the taker does; or `drags`, the reverse, each securing as what moving its secured end drags along.
+ * A render that tags takes the
  * rule handles (`ruleHandlesOf`) from its caller.
  */
-export type ExplicitRenderOptions = { rules?: 'none' | 'carry' | 'hostTakes' } | { rules: 'handles' | 'conditions'; ruleHandles: RuleHandles }
+export type ExplicitRenderOptions = { rules?: 'none' | 'carry' | 'hostTakes' | 'drags' } | { rules: 'handles' | 'conditions'; ruleHandles: RuleHandles }
 
 /** How a securing past its fact is worded: as the default render has it, with its condition, as its carry alone, or on its taker's line. */
-type SecuringWording = 'default' | 'conditions' | 'carry' | 'hostTakes'
+type SecuringWording = 'default' | 'conditions' | 'carry' | 'hostTakes' | 'drags'
 
 /** The tag after a securing's fact: ` (rule [h])`. */
 const ruleTag = (handle: string): string => ` (rule ${bracket(handle)})`
@@ -156,6 +163,25 @@ const takenSentences = (scene: SceneModel, hosts: Map<SceneHandle, Set<SceneHand
     }, taken), new Map<SceneHandle, string[]>())
 )
 
+/**
+ * Under `rules: 'drags'`, each securing on the line of the end whose moving drags the other: the hosted end where one end hosts the other,
+ * otherwise the securing's subject, with its link's slack. A securing to anything but a thing drags nothing.
+ */
+const dragSentences = (scene: SceneModel, hosts: Map<SceneHandle, Set<SceneHandle>>): Map<SceneHandle, string[]> => (
+    Object.entries(scene.things).reduce((dragging, [subject, { relations }]) => relations.reduce((acc, relation) => {
+        const words = securingWords(relation)
+        if (words === undefined || relation.target.kind !== 'thing') {
+            return acc
+        }
+        const other = relation.target.handle
+        const hosted = hosts.get(subject)?.has(other) ? [subject, other] : hosts.get(other)?.has(subject) ? [other, subject] : undefined
+        const [mover, dragged] = hosted ?? [subject, other]
+        const away = hosted === undefined ? `farther from ${bracket(dragged)} than being ${words} it allows` : `away from ${bracket(dragged)}`
+        const sentence = `Moving ${bracket(mover)} ${away} drags ${bracket(dragged)} with it, or breaks ${bracket(mover)} free.`
+        return new Map(acc).set(mover, [...(acc.get(mover) ?? []), sentence])
+    }, dragging), new Map<SceneHandle, string[]>())
+)
+
 const isAre = (count: number): string => (count === 1 ? 'is' : 'are')
 
 /** What sits on or in a thing, one sentence per hosting kind, in the order the kinds first appear. */
@@ -206,7 +232,7 @@ const ordinary = (scene: SceneModel, handle: SceneHandle): string => {
 const thingLine = (scene: SceneModel, { entry, place }: Placed, hosts: Map<SceneHandle, Set<SceneHandle>>, secured: ReadonlySet<SceneHandle>, loose: SceneModel, tag: SecuringTag | undefined, wording: SecuringWording, taken: ReadonlyMap<SceneHandle, readonly string[]>): string => {
     const { handle } = entry
     const relations = scene.things[handle].relations
-    const securings = wording === 'hostTakes' ? [] : relations.flatMap((relation) => {
+    const securings = wording === 'hostTakes' || wording === 'drags' ? [] : relations.flatMap((relation) => {
         const words = securingWords(relation)
         return words === undefined ? [] : [securedSentence(handle, relation, words, hosts, tag, wording)]
     })
@@ -226,14 +252,15 @@ const thingLine = (scene: SceneModel, { entry, place }: Placed, hosts: Map<Scene
 export const renderSceneExplicit = (scene: SceneModel, options: ExplicitRenderOptions = {}): string => {
     refuseUnprobed(scene)
     const hosts = hostsOf(scene)
-    const secured = securedToHost(scene, hosts)
     const loose = withoutSecuring(scene)
     const tag = options.rules === 'handles' || options.rules === 'conditions' ? securingTag(options.ruleHandles) : undefined
-    const wording: SecuringWording = options.rules === 'conditions' || options.rules === 'carry' || options.rules === 'hostTakes' ? options.rules : 'default'
-    const taken = wording === 'hostTakes' ? takenSentences(scene, hosts) : new Map<SceneHandle, string[]>()
+    const wording: SecuringWording = options.rules === 'conditions' || options.rules === 'carry' || options.rules === 'hostTakes' || options.rules === 'drags' ? options.rules : 'default'
+    // Under `drags`, a secured child is carried as a loose one is, so what the securing would spare reads as able to happen.
+    const secured = wording === 'drags' ? new Set<SceneHandle>() : securedToHost(scene, hosts)
+    const taken = wording === 'hostTakes' ? takenSentences(scene, hosts) : wording === 'drags' ? dragSentences(scene, hosts) : new Map<SceneHandle, string[]>()
     return [
         `Scene: ${heading(scene)}`,
-        judgeSceneSections(wording === 'hostTakes' ? loose : scene).fiction,
+        judgeSceneSections(wording === 'hostTakes' || wording === 'drags' ? loose : scene).fiction,
         ['The things:', ...placed(scene).map((item) => thingLine(scene, item, hosts, secured, loose, tag, wording, taken))].join('\n'),
         'End of scene.',
     ].join('\n\n')

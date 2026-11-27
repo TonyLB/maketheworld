@@ -221,6 +221,29 @@ describe('the explicit scene render', () => {
         })
     })
 
+    describe("with rules: 'drags'", () => {
+        it('words each securing as what moving its secured end drags along, a hosted end without measure, any other pair with its link\'s slack', async () => {
+            const dragged = renderSceneExplicit(await fixture('teaTableChained'), { rules: 'drags' })
+            expect(dragged).toContain('[teapot1] Teapot is on [table1]. In it is [tea2]. When [teapot1] moves, what is in it moves with it, unless the motion spills it out. Moving [teapot1] away from [table1] drags [table1] with it, or breaks [teapot1] free.')
+            expect(dragged).toContain('Moving [table1] farther from [wall1] than being chained to it allows drags [wall1] with it, or breaks [table1] free.')
+            expect(dragged).not.toMatch(/glued|goes wherever|takes \[|cannot|as usual|\(rule /)
+        })
+
+        it('says nothing of what a securing spares: the secured child carried as a loose one, and the Fiction without the securing', async () => {
+            const scene = await fixture('teaTable')
+            const dragged = renderSceneExplicit(scene, { rules: 'drags' })
+            expect(dragged).toContain('On it are [saucer1] and [teapot1]. When [table1] moves, what is on it moves with it, unless the motion slides or tips it off.')
+            expect(dragged.slice(0, dragged.indexOf('The things:'))).toBe(renderSceneExplicit(withoutSecuring(scene)).slice(0, dragged.indexOf('The things:')))
+        })
+
+        it('renders nothing of a securing to something other than a thing', async () => {
+            const scene = await fixture('teaTable')
+            const boat = { ...scene, things: { ...scene.things, table1: { ...scene.things.table1, relations: [{ kind: 'SecuredTo' as const, target: { kind: 'notShown' as const } }] } } }
+            const unsecured = { ...boat, things: { ...boat.things, table1: { ...boat.things.table1, relations: [] } } }
+            expect(renderSceneExplicit(boat, { rules: 'drags' })).toBe(renderSceneExplicit(unsecured, { rules: 'drags' }))
+        })
+    })
+
     describe('refuses the shapes step 0 does not probe', () => {
         it('Concepts', async () => {
             const scene = await fixture('teaTable')
