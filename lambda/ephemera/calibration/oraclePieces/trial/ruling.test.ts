@@ -1,4 +1,5 @@
-import { renderSceneExplicit } from '../../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { viewedSceneModel } from '../../../dataSource/actions/sceneProse/viewedSceneModel'
+import { explicitScene } from '../../pieceProbe/sceneRenders'
 import { withoutSecuring } from '../../../dataSource/actions/sceneProse/sceneRules'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import type { ProbeInvoke } from '../../sceneReasoning/runSceneReasoningProbe'
@@ -41,7 +42,7 @@ describe('the trial\'s ruling stage', () => {
         it('renders every cell, its scene the explicit render of the fixture after `withoutSecuring`', async () => {
             for (const [id, cell] of Object.entries(trialRulingCells)) {
                 const text = await renderTrialRuling(cell, GOLDEN)
-                const scene = renderSceneExplicit(withoutSecuring(await fixtureScene(cell.inputs.fixture)))
+                const scene = explicitScene(viewedSceneModel(withoutSecuring(await fixtureScene(cell.inputs.fixture))))
                 expect([id, text.startsWith(`${scene}\n\nThe player's request: `)]).toEqual([id, true])
                 expect([id, text.endsWith(`\n\nThe question: ${cell.inputs.against.golden!.value.question}`)]).toEqual([id, true])
             }

@@ -4,7 +4,8 @@ import { pieces } from '../../pieceProbe/pieces'
 import { stageValueHash } from '../../pieceProbe/stageInput'
 import { nonRuleCellCells } from '../nonRuleCell'
 import { joinParts } from '../../pieceProbe/oraclePiece'
-import { renderSceneExplicit } from '../../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { viewedSceneModel } from '../../../dataSource/actions/sceneProse/viewedSceneModel'
+import { explicitScene } from '../../pieceProbe/sceneRenders'
 import { withoutSecuring } from '../../../dataSource/actions/sceneProse/sceneRules'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import { evidenceLines, quotesALine, rebuttalContract, renderArguedParts, renderTrialRebuttal, trialRebuttalCells } from './rebuttal'
@@ -86,7 +87,7 @@ describe('the trial\'s verdict stage', () => {
                     const judged = await renderTrialVerdict(cell, LIFTED)
                     expect([id, await renderTrialVerdict(cell, { ...LIFTED, scene: 'judge' })]).toEqual([id, judged])
                     const explicit = await renderTrialVerdict(cell, EXPLICIT)
-                    const scene = renderSceneExplicit(withoutSecuring(await fixtureScene(cell.inputs.fixture)))
+                    const scene = explicitScene(viewedSceneModel(withoutSecuring(await fixtureScene(cell.inputs.fixture))))
                     expect([id, explicit]).toEqual([id, `${scene}\n\n${judged.split('End of scene.\n\n')[1]}`])
                     expect([id, (await renderTrialVerdictParts(cell, EXPLICIT)).system.startsWith(scene)]).toEqual([id, true])
                 }

@@ -1,5 +1,6 @@
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
-import { renderSceneExplicit } from '../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { viewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'
+import { explicitScene } from '../pieceProbe/sceneRenders'
 import { withoutSecuring } from '../../dataSource/actions/sceneProse/sceneRules'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import { handlePieceProbe } from '../pieceProbe/handlePieceProbe'
@@ -56,7 +57,7 @@ describe('the scene reading piece', () => {
         it('`explicit` is the explicit render of the scene after `withoutSecuring`, then the question', async () => {
             const scene = withoutSecuring(await fixtureScene('teaTableCupOnFloor'))
             const text = await renderSceneReading(r1, { scene: 'explicit' })
-            expect(text).toBe(`${renderSceneExplicit(scene)}\n\nThe question: Could [table1] fit inside [cup1]?`)
+            expect(text).toBe(`${explicitScene(viewedSceneModel(scene))}\n\nThe question: Could [table1] fit inside [cup1]?`)
             expect(text).not.toContain('glued')
         })
 

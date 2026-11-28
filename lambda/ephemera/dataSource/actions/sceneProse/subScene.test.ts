@@ -1,7 +1,9 @@
 import { buildSceneFixture, sceneFixture } from '../../positions/ludicCache/sceneFixtures'
 import type { SceneModel } from '../../positions/ludicCache/sceneModel'
 import { renderScene, subScene } from '.'
-import { renderSceneJudge } from './renderSceneJudge'
+import { judgeFamily } from './composition/judge'
+import { renderComposedScene } from './composition/sceneRenderer'
+import { viewedSceneModel } from './viewedSceneModel'
 
 const fixtureScene = async (name: string): Promise<SceneModel> => {
     const fixture = sceneFixture(name)
@@ -148,7 +150,7 @@ describe('subScene', () => {
     })
 
     it('renders the judge\'s scene of a sub-scene, its Rules section limited to the securing inside the set', async () => {
-        expect(renderSceneJudge(subScene(await fixtureScene('teaTableChained'), ['teapot1', 'table1']))).toBe([
+        expect(renderComposedScene(judgeFamily, viewedSceneModel(subScene(await fixtureScene('teaTableChained'), ['teapot1', 'table1'])))).toBe([
             'Scene: The Parlour',
             '',
             'Fiction:',

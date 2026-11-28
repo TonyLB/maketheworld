@@ -3,7 +3,7 @@
 // one yes-or-no question of a scene alone, with no request, no steps and nothing argued. It compares two renders of the same scene, the
 // securing removed (`withoutSecuring`) in both, as the trial shows it:
 // - `judge`, the judge render the trial uses today, read with a Reading the scene guide in the draft (named `sections` until 2026-11-26);
-// - `explicit`, the explicit render (`renderSceneExplicit`), with no guide.
+// - `explicit`, the explicit render (`explicitScene`), with no guide.
 // The two arms are two payloads with different drafts, so the option has no default. Each cell's scene is a trial case's, and its question
 // is aimed at one of the trial's misses (QS-5). Code grades the reply's `answer` against the cell's expected one.
 //

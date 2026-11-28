@@ -13,7 +13,11 @@ export type SceneFamily<A> = {
     sections: (assemblers: A) => string[]
 }
 
-export const renderComposedScene = <A>({ assemble, orchestration, sections }: SceneFamily<A>, viewed: ViewedSceneModel): string => {
-    const assembled = sceneDetails(viewed.model).reduce((assemblers, detail) => applyDetail(orchestration, viewed, assemblers, detail), assemble(viewed))
-    return [`Scene: ${heading(viewed.model)}`, ...sections(assembled), 'End of scene.'].join('\n\n')
-}
+/** A family's assemblers once every detail of the viewed model has been through its orchestration, for a caller that frames the sections itself. */
+export const composeAssemblers = <A>({ assemble, orchestration }: SceneFamily<A>, viewed: ViewedSceneModel): A => (
+    sceneDetails(viewed.model).reduce((assemblers, detail) => applyDetail(orchestration, viewed, assemblers, detail), assemble(viewed))
+)
+
+export const renderComposedScene = <A>(family: SceneFamily<A>, viewed: ViewedSceneModel): string => (
+    [`Scene: ${heading(viewed.model)}`, ...family.sections(composeAssemblers(family, viewed)), 'End of scene.'].join('\n\n')
+)

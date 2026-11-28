@@ -7,7 +7,9 @@
 // what moving its secured end drags along, and nothing it spares.
 //
 import { jsonObject, type StageContract } from '../../llm/stageContract'
-import { renderSceneExplicit } from '../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { effectsFamily } from '../../dataSource/actions/sceneProse/composition/constraintsAsEffects'
+import { renderComposedScene } from '../../dataSource/actions/sceneProse/composition/sceneRenderer'
+import { dragSentence } from '../../dataSource/actions/sceneProse/composition/securingWording'
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../pieceProbe/pieceAnswer'
@@ -104,10 +106,13 @@ export const triageReachGradedCells = Object.keys(triageReachCells).filter((id) 
 export const TRIAGE_REACH_MAX_TOKENS = 256
 
 /**
- * Each securing as what moving its secured end drags along (`rules: 'consequencesCaused'`): what a securing brings about is said, and what it spares
- * isn't, so a secured child reads as loose, and reach errs toward "maybe something else" there, on the safe side.
+ * Each securing as what moving its secured end drags along (`consequencesCaused`: the effects family with the drag sentence, a secured
+ * child carried as a loose one): what a securing brings about is said, and what it spares isn't, so a secured child reads as loose, and
+ * reach errs toward "maybe something else" there, on the safe side.
  */
-export const consequencesCausedExplicitScene: SceneRenderer = ({ model }) => renderSceneExplicit(model, { rules: 'consequencesCaused' })
+export const consequencesCaused = effectsFamily({ effect: dragSentence, marksCarried: false })
+
+export const consequencesCausedExplicitScene: SceneRenderer = (viewed) => renderComposedScene(consequencesCaused, viewed)
 
 /** One arm, `consequencesCaused`. */
 export const TRIAGE_REACH_WORDING = { default: 'consequencesCaused', arms: { consequencesCaused: consequencesCausedExplicitScene } } as const satisfies SceneWording<'consequencesCaused'>

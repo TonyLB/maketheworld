@@ -10,7 +10,7 @@
 // reply's form (does the block merge?), and a reader reads the merged plans against each cell's `lookFor`.
 //
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import { ruleTagHandles } from '../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { ruleTagHandles } from '../../dataSource/actions/sceneProse/composition/securingWording'
 import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
 import {
     expansionClosed, mergeStepChanges, planOf, planSteps, renderPlanForGenerator, viewPlan, type ActionPlan, type MergeOptions, type Standing,

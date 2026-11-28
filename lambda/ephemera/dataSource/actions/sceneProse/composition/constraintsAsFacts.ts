@@ -3,7 +3,7 @@
 // from. Each securing goes on its subject's line as its fact, tagged with its rule's handle or not, then what follows from it in the
 // family's wording (`securingWording.ts`), and in the Fiction without its `secured` mark; a child secured to its host is left out of the
 // host's carry sentence. Every other relation goes on its subject's line and in the Fiction. The presets are the settings the explicit
-// render's wordings had; any other pairing of a tag and a wording is a family too.
+// render's wordings had that more than one piece takes; a piece's own pairing (triage's branch, `actsEnabled`) is built in its module.
 //
 import type { SceneRelation } from '../../../positions/ludicCache/sceneModel'
 import { hostsOf } from '../sceneRules'
@@ -15,7 +15,7 @@ import { fictionOf, type FictionLine } from './fiction'
 import type { Lines } from './lines'
 import type { SceneFamily } from './sceneRenderer'
 import { hostedPair, securingShape } from './securingShape'
-import { ACTS_ENABLED, CONDITIONS, contextTag, DEFAULT_FACTS, securingFact, wordFact, type FactWording } from './securingWording'
+import { CONDITIONS, contextTag, DEFAULT_FACTS, securingFact, wordFact, type FactWording } from './securingWording'
 
 export type ExplicitAssemblers = { fiction: Lines<FictionLine>; things: Lines<ExplicitLine> }
 
@@ -66,14 +66,11 @@ export const factsFamily = (settings: FactsSettings, options?: ExplicitItemOptio
     sections: explicitSections,
 })
 
-/** The explicit render's default, `renderSceneExplicit(model)`. */
+/** The explicit render's default: each securing's fact untagged, in the default wording. */
 export const constraintsAsFacts = factsFamily({ tagged: false, wording: DEFAULT_FACTS })
 
-/** The default with each securing's fact tagged with its rule's handle: `rules: 'handles'`. */
+/** The default with each securing's fact tagged with its rule's handle. */
 export const taggedFacts = factsFamily({ tagged: true, wording: DEFAULT_FACTS })
 
-/** Tagged, and each securing also as its condition: `rules: 'conditions'`. */
+/** Tagged, and each securing also as its condition. */
 export const conditionedFacts = factsFamily({ tagged: true, wording: CONDITIONS })
-
-/** Each securing as what it lets things do: `rules: 'actsEnabled'`. */
-export const actsEnabled = factsFamily({ tagged: false, wording: ACTS_ENABLED })

@@ -5,7 +5,7 @@
 // line renders, from the thing's contents less the children a securing step marked as carried by it.
 //
 import type { SceneEntry, SceneHandle, SceneModel } from '../../../positions/ludicCache/sceneModel'
-import { carrySentence, childGroups, groupSentence, ordinary, placed, refuseUnprobed, type Placed } from '../renderSceneExplicit'
+import { carrySentence, childGroups, groupSentence, ordinary, placed, refuseUnprobed, type Placed } from './explicitWording'
 import { relationSentences } from '../renderSceneRegisters'
 import { bracket, headText, relationPhrasesOf } from '../sceneWording'
 import { ClauseList, wordLineClauses, type LineClause } from './clauses'

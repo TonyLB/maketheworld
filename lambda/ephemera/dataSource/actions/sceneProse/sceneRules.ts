@@ -126,7 +126,6 @@ export const rulesLines = (scene: SceneModel, style: 'relative' | 'action' = 're
  * action does to it, with no instruction in front of the list. The hosted sentence is the agreed text. The other two are derived from
  * it and were not agreed, or probed. A pair with neither hosting the other says only that the two stay fixed: nothing here
  * says which of them can move. A rule's handle names its things by their stems, or by their whole handles where stems would collide.
- * Returns the lines of a `Rules:` section, or none when the scene has no securing.
  */
 type JudgeRule = { ends: SceneHandle[]; sentence: string }
 
@@ -134,36 +133,10 @@ type JudgeRule = { ends: SceneHandle[]; sentence: string }
 type RuleEdge = { subject: SceneHandle; target: SceneRelationTarget }
 
 /**
- * How a rule's sentence is worded: `v45`, the built judge's invariant; or `violation` (oracleLoop's drafts, a Prototype the oracle harness
- * selects), a test of a method: it keeps the rule by moving the two together or by first changing the fact behind it, and breaks it by
- * moving them apart beyond what the relation allows while the fact holds; or `inForce` (the same drafts, from draft 12): while in force the
- * rule blocks an action that moves the two apart beyond what the relation allows, and an action that makes the fact no longer true voids it.
- * The dry run settles the graph, so the sentence is about the fiction.
- */
-export type JudgeRulesWording = 'v45' | 'violation' | 'inForce'
-
-export const JUDGE_RULES_WORDINGS: readonly JudgeRulesWording[] = ['v45', 'violation', 'inForce']
-
-export const violationSentence = (subject: SceneHandle, target: SceneRelationTarget, words: string): string => {
-    if (target.kind !== 'thing') {
-        return `${bracket(subject)} is ${words} something not shown here. A method keeps this rule if it first changes that ${bracket(subject)} is ${words} it. A method breaks it if it moves ${bracket(subject)} relative to that thing more than "${words}" allows while ${bracket(subject)} is still ${words} it.`
-    }
-    const [one, other] = [bracket(subject), bracket(target.handle)]
-    return `${one} is ${words} ${other}. A method keeps this rule if it moves ${one} and ${other} together, or first changes that ${one} is ${words} ${other}. A method breaks it if it moves ${one} and ${other} relative to each other more than "${words}" allows while ${one} is still ${words} ${other}.`
-}
-
-export const inForceSentence = (subject: SceneHandle, target: SceneRelationTarget, words: string): string => {
-    if (target.kind !== 'thing') {
-        return `${bracket(subject)} is ${words} something not shown here. While this rule is in force, it blocks an action that moves ${bracket(subject)} relative to that thing more than "${words}" allows. An action that makes it no longer true that ${bracket(subject)} is ${words} it voids this rule.`
-    }
-    const [one, other] = [bracket(subject), bracket(target.handle)]
-    return `${one} is ${words} ${other}. While this rule is in force, it blocks an action that moves ${one} and ${other} relative to each other more than "${words}" allows, and it allows an action that moves them together. An action that makes it no longer true that ${one} is ${words} ${other} voids this rule.`
-}
-
-/**
  * A rule in parts (user, 2026-11-10, for the oracle's pieces): the fact behind it, the rubric for enforcing it, and the rubric for voiding it. A rule
  * in the abstract has both rubrics, and a piece of the oracle shows only the one it judges: the rule cell, which judges actions the rule
- * is in force for, the fact and the enforcing rubric. The parts don't depend on a wording; the wordings above stay as they were.
+ * is in force for, the fact and the enforcing rubric. The parts don't depend on how a render words the rule (the judge family's rule
+ * wordings, `composition/judge.ts`).
  *
  * The consequence (user, 2026-11-10, for the play-by-play) is what the rule does when the thing its subject is secured to is the one moved:
  * the subject goes with it. It runs one way, from the securing edge's target to its subject, so an action that moves the subject away is
@@ -189,11 +162,6 @@ const ruleParts = (subject: SceneHandle, target: SceneRelationTarget, words: str
     }
 }
 
-const draftSentences: Record<Exclude<JudgeRulesWording, 'v45'>, (subject: SceneHandle, target: SceneRelationTarget, words: string) => string> = {
-    violation: violationSentence,
-    inForce: inForceSentence,
-}
-
 const judgeRule = (subject: SceneHandle, target: SceneRelationTarget, hosts: Map<SceneHandle, Set<SceneHandle>>): JudgeRule => {
     if (target.kind !== 'thing') {
         return { ends: [subject], sentence: `${bracket(subject)} stays fixed relative to what ${bracket(subject)} is secured to.` }
@@ -217,13 +185,13 @@ const handleStem = (handle: SceneHandle): string => handle.replace(/-?\p{N}+$/u,
 const ruleHandle = (ends: string[]): string => (ends.length === 1 ? `${ends[0]}-secured` : ends.join('-secured-to-'))
 
 /**
- * One rule of the judge's Rules section: its handle, the things it names, its sentence in the given wording, its parts, and the securing
+ * One rule of the judge's Rules section: its handle, the things it names, its sentence (the built judge's invariant), its parts, and the securing
  * edge it is minted from (`subject`, `target`), so a render can find a securing's rule by its edge (calibration AGENT.md, Scene renders).
  */
 export type JudgeRuleLine = { handle: string; ends: SceneHandle[]; sentence: string; parts: JudgeRuleParts } & RuleEdge
 
-/** The rules `judgeRulesLines` lists, one by one, so a reader can take a single rule by its handle (the oracle's rule cell, `calibration/oraclePieces/ruleCell.ts`). */
-export const judgeRules = (scene: SceneModel, wording: JudgeRulesWording = 'v45'): JudgeRuleLine[] => {
+/** The judge's rules, one by one, in the built judge's invariant (its `Rules:` section is the judge family's, `composition/judge.ts`), so a reader can take a single rule by its handle (the oracle's rule cell, `calibration/oraclePieces/ruleCell.ts`). */
+export const judgeRules = (scene: SceneModel): JudgeRuleLine[] => {
     const hosts = hostsOf(scene)
     const rules = Object.entries(scene.things).flatMap(([subject, { relations }]) => relations.flatMap((relation) => {
         const words = securingWords(relation)
@@ -232,7 +200,7 @@ export const judgeRules = (scene: SceneModel, wording: JudgeRulesWording = 'v45'
         }
         const rule = judgeRule(subject, relation.target, hosts)
         const parts = ruleParts(subject, relation.target, words)
-        return [{ ...rule, parts, subject, target: relation.target, ...(wording === 'v45' ? {} : { sentence: draftSentences[wording](subject, relation.target, words) }) }]
+        return [{ ...rule, parts, subject, target: relation.target }]
     }))
     const stemmed = rules.map(({ ends }) => ruleHandle(ends.map(handleStem)))
     return rules.map(({ ends, sentence, parts, subject, target }, index) => {
@@ -255,8 +223,3 @@ export type RuleHandles = ReadonlyMap<string, string>
 export const ruleHandlesOf = (scene: SceneModel): RuleHandles => new Map(judgeRules(scene).flatMap(({ subject, target, handle }) => (
     target.kind === 'thing' ? [[securingEdge(subject, target.handle), handle] as const] : []
 )))
-
-export const judgeRulesLines = (scene: SceneModel, wording: JudgeRulesWording = 'v45'): string[] => {
-    const lines = judgeRules(scene, wording).map(({ handle, sentence }) => `- ${handle}: ${sentence}`)
-    return lines.length === 0 ? [] : ['Rules:', ...lines]
-}

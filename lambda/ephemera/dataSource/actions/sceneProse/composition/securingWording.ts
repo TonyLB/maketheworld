@@ -26,6 +26,9 @@ export const securingFact = (subject: SceneHandle, { target }: SceneRelation, wo
 /** The tag after a securing's fact: ` (rule [h])`. */
 export const ruleTag = (handle: string): string => ` (rule ${bracket(handle)})`
 
+/** The rule handles a rendered text tags its securings with (`ruleTag`), each once, in the order they first appear. */
+export const ruleTagHandles = (text: string): string[] => [...new Set([...text.matchAll(/ \(rule \[([^\]]+)\]\)/g)].map(([, handle]) => handle))]
+
 /**
  * A securing's tag, its rule's handle as the context has it (minted on the full model), found by its edge. A securing to anything but a
  * thing has no handle there, and no tag yet.

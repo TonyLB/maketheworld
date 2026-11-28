@@ -1,4 +1,5 @@
-import { renderSceneExplicit } from '../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { viewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'
+import { explicitScene } from '../pieceProbe/sceneRenders'
 import { withoutSecuring } from '../../dataSource/actions/sceneProse/sceneRules'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
@@ -51,7 +52,7 @@ describe('nonRuleCell', () => {
         it('with the explicit scene, swaps only the scene block: the explicit render of the same scene, then the same request and steps', async () => {
             const judged = await renderNonRuleCell(h7, { securing: 'omitted' })
             const explicit = await renderNonRuleCell(h7, { securing: 'omitted', scene: 'explicit' })
-            const scene = renderSceneExplicit(withoutSecuring(await fixtureScene(h7.inputs.fixture)))
+            const scene = explicitScene(viewedSceneModel(withoutSecuring(await fixtureScene(h7.inputs.fixture))))
             expect(explicit).toBe(`${scene}\n\n${judged.split('End of scene.\n\n')[1]}`)
             expect(explicit).toContain('The things:')
             expect(explicit).not.toContain('Graph:')
@@ -198,7 +199,7 @@ describe('nonRuleCell', () => {
         for (const cell of Object.values(nonRuleCellCells)) {
             expect(await nonRuleCell.render(cell, {})).toBe(await renderNonRuleCell(cell))
             const explicit = await nonRuleCell.render(cell, { scene: 'explicit' })
-            expect(explicit.startsWith(`${renderSceneExplicit(await fixtureScene(cell.inputs.fixture))}\n\nThe player's request: `)).toBe(true)
+            expect(explicit.startsWith(`${explicitScene(viewedSceneModel(await fixtureScene(cell.inputs.fixture)))}\n\nThe player's request: `)).toBe(true)
         }
         expect(await nonRuleCell.render(nonRuleCellCells['OC-1'], { scene: 'explicit' })).toContain('[teapot1] is glued to [table1], so it goes wherever [table1] goes, even when [table1] is tipped.')
     })

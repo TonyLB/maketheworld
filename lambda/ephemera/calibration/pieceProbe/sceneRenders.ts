@@ -4,9 +4,9 @@
 // (`viewedRender.ts`); how the scene is worded is a renderer of the viewed scene model, one of the piece's named arms. A leaf module, since
 // `nonRuleCell.ts` imports from `imaginationScene.ts`.
 //
-import { renderSceneExplicit } from '../../dataSource/actions/sceneProse/renderSceneExplicit'
-import { judgeSceneSections } from '../../dataSource/actions/sceneProse/renderSceneJudge'
-import { heading } from '../../dataSource/actions/sceneProse/sceneWording'
+import { conditionedFacts, constraintsAsFacts } from '../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
+import { judgeFamily, judgeFictionAndGraph } from '../../dataSource/actions/sceneProse/composition/judge'
+import { renderComposedScene } from '../../dataSource/actions/sceneProse/composition/sceneRenderer'
 import type { ViewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'
 
 /** How much of the scene a piece may know: all of it, the sub-scene of the things the piece's inputs name, or none. */
@@ -30,25 +30,22 @@ export type SceneView = {
 export type SceneRenderer = (viewed: ViewedSceneModel) => string
 
 /** The judge render's heading, Fiction and Graph, with no Rules section. */
-export const judgeScene: SceneRenderer = ({ model }) => {
-    const { fiction, graph } = judgeSceneSections(model)
-    return [`Scene: ${heading(model)}`, fiction, graph, 'End of scene.'].join('\n\n')
-}
+export const judgeScene: SceneRenderer = (viewed) => renderComposedScene(judgeFictionAndGraph, viewed)
 
-/** The judge render with the scene's own Rules section, in the built judge's `v45` wording, where the scene has a securing. */
-export const judgeSceneWithRules: SceneRenderer = ({ model }) => {
-    const { fiction, graph, rules } = judgeSceneSections(model)
-    return [`Scene: ${heading(model)}`, fiction, graph, ...(rules === undefined ? [] : [rules]), 'End of scene.'].join('\n\n')
-}
+/**
+ * The judge render with the scene's own Rules section, in the built judge's `v45` wording, where the scene has a securing. Its rule handles
+ * are minted on the model it renders, a sub-scene's own (`composition/judge.ts`).
+ */
+export const judgeSceneWithRules: SceneRenderer = (viewed) => renderComposedScene(judgeFamily, viewed)
 
-/** The explicit render (`renderSceneExplicit`), each securing in its own wording. */
-export const explicitScene: SceneRenderer = ({ model }) => renderSceneExplicit(model)
+/** The explicit render (`constraintsAsFacts`), each securing in its own wording. */
+export const explicitScene: SceneRenderer = (viewed) => renderComposedScene(constraintsAsFacts, viewed)
 
 /**
  * The explicit render with each securing tagged with its rule's handle, minted on the full model (`viewedSceneModel`), and stated as its
  * condition and carry.
  */
-export const taggedExplicitScene: SceneRenderer = ({ model, rules }) => renderSceneExplicit(model, { rules: 'conditions', ruleHandles: rules })
+export const taggedExplicitScene: SceneRenderer = (viewed) => renderComposedScene(conditionedFacts, viewed)
 
 /**
  * A piece's wording of the scene: its named arms, each a renderer, chosen by the payload's `scene` option, and the arm taken when the
