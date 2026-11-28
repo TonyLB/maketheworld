@@ -1,5 +1,5 @@
 //
-// The `constraintsAsEffects` family (the composition plan; calibration AGENT.md, Scene renders): a constraint given only as its effects,
+// The `constraintsAsEffects` family (calibration AGENT.md, Scene renders): a constraint given only as its effects,
 // already derived. No fact word of a securing is written anywhere: the Fiction gets nothing from a securing, and each securing is a
 // sentence after the carry sentence on the line of the thing whose moving brings its effect about (`securingWording.ts`). Every other
 // relation is as in `constraintsAsFacts`. Its settings are each one piece's, so each is built in its piece's module (triage's branch and

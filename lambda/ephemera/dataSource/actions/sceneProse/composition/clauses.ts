@@ -1,5 +1,5 @@
 //
-// A line's clauses in order (the composition plan's assembler; calibration AGENT.md, Scene renders): the line's skeleton, its fixed
+// A line's clauses in order (calibration AGENT.md, Scene renders: the assembler): the line's skeleton, its fixed
 // sections, with the clauses a render's steps add between them. A clause enters at its bookmark, the fixed section it follows, just
 // before the next fixed section, and moves forward past clauses of lower priority until it meets one of equal or higher priority, or a
 // fixed section. A priority belongs to a kind of clause, declared beside its wording, so ties keep the order they arrived in.

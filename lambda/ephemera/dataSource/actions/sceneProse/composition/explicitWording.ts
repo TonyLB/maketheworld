@@ -1,5 +1,5 @@
 //
-// The explicit render's line-level wording (the composition plan; calibration AGENT.md, Scene renders), which the item assembler
+// The explicit render's line-level wording (calibration AGENT.md, Scene renders), which the item assembler
 // (`explicitItem.ts`) words its fixed sections with: each thing's own place, what sits on or in it, the carry sentence, and "in
 // everything the scene doesn't say". The shapes the explicit render doesn't render yet (a join, a spread thing, Concepts) throw, rather
 // than render a guess.

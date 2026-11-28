@@ -1,5 +1,5 @@
 //
-// A securing's shape (the composition plan; calibration AGENT.md, Scene renders): how its two ends stand to each other in the scene's
+// A securing's shape (calibration AGENT.md, Scene renders): how its two ends stand to each other in the scene's
 // hosting, which is what every wording of a securing turns on. A child secured to its host goes wherever the host goes; a host secured
 // to its child carries it; two things with neither hosting the other are a pair; and a securing to anything but a thing has no other end
 // in the scene.

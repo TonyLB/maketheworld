@@ -1,5 +1,5 @@
 //
-// How a securing is worded on the explicit render's lines (the composition plan; calibration AGENT.md, Scene renders). A securing as a
+// How a securing is worded on the explicit render's lines (calibration AGENT.md, Scene renders). A securing as a
 // fact (the `constraintsAsFacts` family) is its fact, tagged or not, then what follows from it, by its shape: a fact wording is a map
 // from each shape to its sentence, so a wording missing a shape doesn't compile. A securing as an effect (the `constraintsAsEffects`
 // family) is a sentence on the line of the thing whose moving brings it about, with no fact word.

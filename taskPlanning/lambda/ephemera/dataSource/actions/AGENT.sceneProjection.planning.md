@@ -250,7 +250,7 @@ The evidence behind the frame and answer-format changes (the renders' first comp
 
 **Recorded here at the user's timing (2026-11-17), before the trial question plan folds back.** The source is the [trial question plan](AGENT.trialQuestion.planning.md)'s step 0, with its record in [`reading.1.notes.md`](oracleLoopDrafts/trial/reading.1.notes.md) and TR-L18 in the trial's [`iterations.md`](oracleLoopDrafts/trial/iterations.md).
 
-**The render** ([`renderSceneExplicit.ts`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/renderSceneExplicit.ts); the idea the user's, 2026-11-16) keeps the Fiction. In place of the Graph and its "Reading the scene" guide, it gives a line per thing:
+**The render** (then `renderSceneExplicit.ts`, since 2026-11-28 [`composition/constraintsAsFacts.ts`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/composition/constraintsAsFacts.ts); the idea the user's, 2026-11-16) keeps the Fiction. In place of the Graph and its "Reading the scene" guide, it gives a line per thing:
 - its place in words;
 - what is on or in it;
 - a conditional carry line ("When [table1] moves, what is on it moves with it, unless the motion slides or tips it off");
@@ -275,7 +275,7 @@ With the guide, every answer settled from absence ("the scene does not provide â
   - [`ruleCell.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/ruleCell.ts);
 - **the imagination's pieces,** through `renderScene` in [`imaginationScene.ts`](../../../../../lambda/ephemera/calibration/imaginationPieces/imaginationScene.ts): `playByPlay` and `consequences`;
 - **the judge prompt and its probes:**
-  - `renderSceneJudge` and `judgeSceneSections`, read by [`renderProposedOutcome.ts`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/renderProposedOutcome.ts);
+  - the judge family ([`composition/judge.ts`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/composition/judge.ts)), read through `judgeSections` by [`renderProposedOutcome.ts`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/renderProposedOutcome.ts);
   - the oracle probe (`handleOracleProbe.ts`) and the judge probe (`runJudgeProbe.ts`);
   - `/test scene` (`runSceneTestHarness.ts`) and the scene-reasoning probe's format axis, by way of `renderScene`.
 

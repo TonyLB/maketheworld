@@ -1,5 +1,5 @@
 //
-// The shared scene renderer (the composition plan; calibration AGENT.md, Scene renders). A family is a configuration: the assemblers
+// The shared scene renderer (calibration AGENT.md, Scene renders). A family is a configuration: the assemblers
 // it builds from the viewed model, its orchestration, and the sections it renders from them. The renderer builds the assemblers,
 // reduces the model's details through the orchestration, and frames the sections between the heading and `End of scene.`
 //

@@ -1,5 +1,5 @@
 //
-// The explicit render's line for one thing (the composition plan; calibration AGENT.md, Scene renders). Its skeleton, in order: where
+// The explicit render's line for one thing (calibration AGENT.md, Scene renders). Its skeleton, in order: where
 // it is, what is on it or in it, the carry sentence, and "in everything the scene doesn't say". Steps add clauses between them: a
 // securing's fact after where it is, a drag or a take after the carry sentence. The carry sentence is held as data and worded when the
 // line renders, from the thing's contents less the children a securing step marked as carried by it.

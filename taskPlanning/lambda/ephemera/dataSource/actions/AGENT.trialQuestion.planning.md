@@ -36,7 +36,7 @@ Task plan framework: [`taskPlanning/AGENT.md`](../../../../AGENT.md), an impleme
    - `rebuttal.ts`: `renderArguedParts`, whose scene and question parts the new stage reuses;
    - `verdict.ts`: the answered stage to copy the shape of, and its contract;
    - `index.ts`, and the render pins in `renderPins.test.ts`.
-5. For step 0, read sceneProjection's [SP-10 contenders](AGENT.sceneProjection.planning.md#candidate-formats) and its SP-10 row in [Open decisions](AGENT.sceneProjection.planning.md#open-decisions-implementation--plan-only). The `affordance` and `examples` renders are the nearest precedents. Then read the trial's renderer, [`sceneProse/renderSceneJudge.ts`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/renderSceneJudge.ts).
+5. For step 0, read sceneProjection's [SP-10 contenders](AGENT.sceneProjection.planning.md#candidate-formats) and its SP-10 row in [Open decisions](AGENT.sceneProjection.planning.md#open-decisions-implementation--plan-only). The `affordance` and `examples` renders are the nearest precedents. Then read the trial's renderer, the judge family in [`sceneProse/composition/judge.ts`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/composition/judge.ts) (`judgeFictionAndGraph`, which `judgeScene` in [`sceneRenders.ts`](../../../../../lambda/ephemera/calibration/pieceProbe/sceneRenders.ts) renders).
 6. Testing doc: [`lambda/ephemera/AGENT.md`](../../../../../lambda/ephemera/AGENT.md); if commands conflict, follow it. From `lambda/ephemera/`, `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null` should produce no output. Both pass before any edit.
 
 ## What is inherited as settled
@@ -400,7 +400,7 @@ It finishes at any step's checkpoint that ends the prototype, or after step 3. T
   - **if the question holds,** a design section in the non-rule cell plan records the three roles, each stage's contract, and the batches' results in brief. Its later items and the held labels item are revised to fit.
   - **if not,** the finding goes on the trial's step 3 item, and verdict drafting resumes from draft 8.
 - **The trial's `iterations.md` keeps the entries.** The `ruling.N` drafts and notes stay in the trial's folder.
-- **What step 0 showed about rendering** is already on sceneProjection's SP-10 (2026-11-17). At the fold-back, add what step 1 showed about the explicit render beside a request and steps, and move `renderSceneExplicit.ts`, if kept, into the `sceneProse` docs.
+- **What step 0 showed about rendering** is already on sceneProjection's SP-10 (2026-11-17). At the fold-back, add what step 1 showed about the explicit render beside a request and steps to calibration's [Scene renders](../../../../../lambda/ephemera/calibration/AGENT.md#scene-renders).
 - **What the batches showed about Micro** goes to [Writing prompts for Nova Micro](../../../../../lambda/ephemera/calibration/AGENT.md#writing-prompts-for-nova-micro). The ruling stage, if kept, goes in calibration's trial paragraphs.
 - **Open rows** move to the parent or are settled. QS-3's quest, weighing argued text as one fallible input, moves up as a set-aside direction, not a closed question (the user, 2026-11-17).
 - **A sweep for inbound links,** then this plan is deleted.

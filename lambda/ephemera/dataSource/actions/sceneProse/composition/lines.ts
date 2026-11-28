@@ -1,5 +1,5 @@
 //
-// The assemblers of a composed render (the composition plan; calibration AGENT.md, Scene renders): one per entry of the scene, in walk
+// The assemblers of a composed render (calibration AGENT.md, Scene renders): one per entry of the scene, in walk
 // order, each holding its line's clauses. A step changes a thing's line through its assembler's own methods, never its text.
 //
 import type { SceneEntry, SceneHandle, SceneModel } from '../../../positions/ludicCache/sceneModel'

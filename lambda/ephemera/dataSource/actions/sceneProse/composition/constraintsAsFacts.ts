@@ -1,5 +1,5 @@
 //
-// The `constraintsAsFacts` family (the composition plan; calibration AGENT.md, Scene renders): a constraint given as a fact to reason
+// The `constraintsAsFacts` family (calibration AGENT.md, Scene renders): a constraint given as a fact to reason
 // from. Each securing goes on its subject's line as its fact, tagged with its rule's handle or not, then what follows from it in the
 // family's wording (`securingWording.ts`), and in the Fiction without its `secured` mark; a child secured to its host is left out of the
 // host's carry sentence. Every other relation goes on its subject's line and in the Fiction. The presets are the settings the explicit

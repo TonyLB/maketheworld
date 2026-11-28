@@ -1,5 +1,5 @@
 //
-// The details a composed render orchestrates (the composition plan; calibration AGENT.md, Scene renders): what the scene model says
+// The details a composed render orchestrates (calibration AGENT.md, Scene renders): what the scene model says
 // beyond where each thing is. A render reduces over them, and its orchestration says, for each kind of detail, which things' lines voice
 // it and how. Today a detail is a thing's relation, a securing or another; `index` is its place among its subject's relations.
 //

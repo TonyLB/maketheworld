@@ -1,5 +1,5 @@
 //
-// The Fiction, the place in sentences (the composition plan; calibration AGENT.md, Scene renders), as `placeLines` words it: a block
+// The Fiction, the place in sentences (calibration AGENT.md, Scene renders), as `placeLines` words it: a block
 // per entry, in walk order, after the group sentences of the room's contents and of what is held. A block is the thing's relations,
 // added by steps, then the group sentences of what is on it or in it. Whether a securing's fact is in the Fiction is a step's doing.
 //

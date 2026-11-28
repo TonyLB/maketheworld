@@ -1,5 +1,5 @@
 //
-// The judge family (the composition plan; calibration AGENT.md, Scene renders): the judge render's Fiction, Graph and Rules. Each
+// The judge family (calibration AGENT.md, Scene renders): the judge render's Fiction, Graph and Rules. Each
 // securing's relation goes in the Fiction and the Graph without its `secured` mark, and its rule in the Rules section, in the family's
 // rule wording. Every other relation goes in the Fiction and the Graph. The rule's handle is `judgeRules`', minted on the model the
 // render is given, a sub-scene included, and not the context's (`viewed.rules`, minted on the full model): a securing to something

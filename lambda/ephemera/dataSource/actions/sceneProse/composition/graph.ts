@@ -1,5 +1,5 @@
 //
-// The judge render's Graph (the composition plan; calibration AGENT.md, Scene renders), as `sceneListLines` words it in the `subjected`
+// The judge render's Graph (calibration AGENT.md, Scene renders), as `sceneListLines` words it in the `subjected`
 // style, in a code fence: an indented row per entry, placed by its depth, its relations added by steps. A second implementation of the
 // line interface, for a different skeleton from the explicit line's.
 //

@@ -1,5 +1,5 @@
 //
-// The judge render's Rules section (the composition plan; calibration AGENT.md, Scene renders): a line per rule, `- handle: sentence`,
+// The judge render's Rules section (calibration AGENT.md, Scene renders): a line per rule, `- handle: sentence`,
 // in the order the steps add them. A scene with no rule has no section.
 //
 export type RuleLine = { handle: string; sentence: string }
