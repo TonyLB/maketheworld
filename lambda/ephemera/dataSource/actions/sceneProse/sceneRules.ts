@@ -144,7 +144,7 @@ export type JudgeRulesWording = 'v45' | 'violation' | 'inForce'
 
 export const JUDGE_RULES_WORDINGS: readonly JudgeRulesWording[] = ['v45', 'violation', 'inForce']
 
-const violationSentence = (subject: SceneHandle, target: SceneRelationTarget, words: string): string => {
+export const violationSentence = (subject: SceneHandle, target: SceneRelationTarget, words: string): string => {
     if (target.kind !== 'thing') {
         return `${bracket(subject)} is ${words} something not shown here. A method keeps this rule if it first changes that ${bracket(subject)} is ${words} it. A method breaks it if it moves ${bracket(subject)} relative to that thing more than "${words}" allows while ${bracket(subject)} is still ${words} it.`
     }
@@ -152,7 +152,7 @@ const violationSentence = (subject: SceneHandle, target: SceneRelationTarget, wo
     return `${one} is ${words} ${other}. A method keeps this rule if it moves ${one} and ${other} together, or first changes that ${one} is ${words} ${other}. A method breaks it if it moves ${one} and ${other} relative to each other more than "${words}" allows while ${one} is still ${words} ${other}.`
 }
 
-const inForceSentence = (subject: SceneHandle, target: SceneRelationTarget, words: string): string => {
+export const inForceSentence = (subject: SceneHandle, target: SceneRelationTarget, words: string): string => {
     if (target.kind !== 'thing') {
         return `${bracket(subject)} is ${words} something not shown here. While this rule is in force, it blocks an action that moves ${bracket(subject)} relative to that thing more than "${words}" allows. An action that makes it no longer true that ${bracket(subject)} is ${words} it voids this rule.`
     }

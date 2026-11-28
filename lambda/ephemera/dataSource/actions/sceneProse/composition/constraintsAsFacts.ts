@@ -1,19 +1,21 @@
 //
 // The `constraintsAsFacts` family (the composition plan; calibration AGENT.md, Scene renders): a constraint given as a fact to reason
-// from. Its default orchestration is the explicit render's default wording: each securing's fact on its subject's line, with its carry
-// (`securedSentence`), and in the Fiction; a child secured to its host left out of the host's carry sentence; every other relation on
-// its subject's line and in the Fiction.
+// from. Each securing goes on its subject's line as its fact, tagged with its rule's handle or not, then what follows from it in the
+// family's wording (`securingWording.ts`), and in the Fiction without its `secured` mark; a child secured to its host is left out of the
+// host's carry sentence. Every other relation goes on its subject's line and in the Fiction. The presets are the settings the explicit
+// render's wordings had; any other pairing of a tag and a wording is a family too.
 //
 import type { SceneRelation } from '../../../positions/ludicCache/sceneModel'
-import { securedSentence } from '../renderSceneExplicit'
 import { hostsOf } from '../sceneRules'
 import type { ViewedSceneModel } from '../viewedSceneModel'
 import type { LineClause } from './clauses'
-import { withoutMark, type Orchestration } from './details'
+import { withoutMark, type Orchestration, type Step } from './details'
 import { explicitThings, type ExplicitItemOptions, type ExplicitLine } from './explicitItem'
 import { fictionOf, type FictionLine } from './fiction'
 import type { Lines } from './lines'
 import type { SceneFamily } from './sceneRenderer'
+import { hostedPair, securingShape } from './securingShape'
+import { ACTS_ENABLED, CONDITIONS, contextTag, DEFAULT_FACTS, securingFact, wordFact, type FactWording } from './securingWording'
 
 export type ExplicitAssemblers = { fiction: Lines<FictionLine>; things: Lines<ExplicitLine> }
 
@@ -24,7 +26,7 @@ export const OTHER_RELATION = { bookmark: 'place', priority: 1 } as const
 /** A relation in the Fiction, after the thing its group sentence names: one priority, so the relations keep the model's order. */
 export const FICTION_RELATION = { bookmark: 'thing', priority: 1 } as const
 
-const relationClause = (relation: SceneRelation): LineClause => ({ kind: 'relation', relation })
+export const relationClause = (relation: SceneRelation): LineClause => ({ kind: 'relation', relation })
 
 export const explicitAssemblers = (options?: ExplicitItemOptions) => ({ model }: ViewedSceneModel): ExplicitAssemblers => ({
     things: explicitThings(model, options),
@@ -33,31 +35,45 @@ export const explicitAssemblers = (options?: ExplicitItemOptions) => ({ model }:
 
 export const explicitSections = ({ fiction, things }: ExplicitAssemblers): string[] => [fiction.render(), things.render()]
 
-export const CONSTRAINTS_AS_FACTS_ORCHESTRATION: Orchestration<ExplicitAssemblers> = {
-    securing: ({ model }, { fiction, things }, { subject, relation, words }) => {
+/** Every relation but a securing, on its subject's line and in the Fiction: the step both explicit families share. */
+export const otherRelationStep: Step<ExplicitAssemblers, 'relation'> = (_viewed, { fiction, things }, { subject, relation }) => ({
+    things: things.update(subject, (line) => line.add(OTHER_RELATION.bookmark, OTHER_RELATION.priority, relationClause(relation))),
+    fiction: fiction.update(subject, (block) => block.add(FICTION_RELATION.bookmark, FICTION_RELATION.priority, relationClause(relation))),
+})
+
+/** A family's settings: whether a securing's fact is tagged with its rule's handle (the context's), and how each shape is worded. */
+export type FactsSettings = { tagged: boolean; wording: FactWording }
+
+export const factsOrchestration = ({ tagged, wording }: FactsSettings): Orchestration<ExplicitAssemblers> => ({
+    securing: ({ model, rules }, { fiction, things }, { subject, relation, words }) => {
         const hosts = hostsOf(model)
-        const { target } = relation
-        const carried = target.kind !== 'thing'
-            ? undefined
-            : hosts.get(subject)?.has(target.handle)
-                ? { host: target.handle, child: subject }
-                : hosts.get(target.handle)?.has(subject) ? { host: subject, child: target.handle } : undefined
-        const sentence: LineClause = { kind: 'sentence', text: securedSentence(subject, relation, words, hosts, undefined, 'default') }
+        const shape = securingShape(hosts, subject, relation)
+        const fact = securingFact(subject, relation, words, tagged ? contextTag(rules, subject, relation) : '')
+        const sentence: LineClause = { kind: 'sentence', text: wordFact(wording, { subject, relation, words, fact, hosts }, shape) }
         const stated = things.update(subject, (line) => line.add(SECURING_FACT.bookmark, SECURING_FACT.priority, sentence))
+        const carried = hostedPair(subject, shape)
         return {
             things: carried === undefined ? stated : stated.update(carried.host, (line) => line.markCarried(carried.child)),
             fiction: fiction.update(subject, (block) => block.add(FICTION_RELATION.bookmark, FICTION_RELATION.priority, relationClause(withoutMark(relation)))),
         }
     },
-    relation: (_viewed, { fiction, things }, { subject, relation }) => ({
-        things: things.update(subject, (line) => line.add(OTHER_RELATION.bookmark, OTHER_RELATION.priority, relationClause(relation))),
-        fiction: fiction.update(subject, (block) => block.add(FICTION_RELATION.bookmark, FICTION_RELATION.priority, relationClause(relation))),
-    }),
-}
+    relation: otherRelationStep,
+})
 
-/** The explicit render's default: `renderSceneExplicit(model)`, by composition. */
-export const constraintsAsFacts: SceneFamily<ExplicitAssemblers> = {
-    assemble: explicitAssemblers(),
-    orchestration: CONSTRAINTS_AS_FACTS_ORCHESTRATION,
+export const factsFamily = (settings: FactsSettings, options?: ExplicitItemOptions): SceneFamily<ExplicitAssemblers> => ({
+    assemble: explicitAssemblers(options),
+    orchestration: factsOrchestration(settings),
     sections: explicitSections,
-}
+})
+
+/** The explicit render's default, `renderSceneExplicit(model)`. */
+export const constraintsAsFacts = factsFamily({ tagged: false, wording: DEFAULT_FACTS })
+
+/** The default with each securing's fact tagged with its rule's handle: `rules: 'handles'`. */
+export const taggedFacts = factsFamily({ tagged: true, wording: DEFAULT_FACTS })
+
+/** Tagged, and each securing also as its condition: `rules: 'conditions'`. */
+export const conditionedFacts = factsFamily({ tagged: true, wording: CONDITIONS })
+
+/** Each securing as what it lets things do: `rules: 'actsEnabled'`. */
+export const actsEnabled = factsFamily({ tagged: false, wording: ACTS_ENABLED })

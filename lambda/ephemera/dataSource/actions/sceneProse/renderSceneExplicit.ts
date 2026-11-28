@@ -80,7 +80,7 @@ export const refuseUnprobed = (scene: SceneModel): void => {
 export type ExplicitRenderOptions = { rules?: 'none' | 'actsEnabled' | 'consequencesSuppressed' | 'consequencesCaused' } | { rules: 'handles' | 'conditions'; ruleHandles: RuleHandles }
 
 /** How a securing past its fact is worded: as the default render has it, with its condition, as its carry alone, or on its taker's line. */
-export type SecuringWording = 'default' | 'conditions' | 'actsEnabled' | 'consequencesSuppressed' | 'consequencesCaused'
+type SecuringWording = 'default' | 'conditions' | 'actsEnabled' | 'consequencesSuppressed' | 'consequencesCaused'
 
 /** The tag after a securing's fact: ` (rule [h])`. */
 const ruleTag = (handle: string): string => ` (rule ${bracket(handle)})`
@@ -89,9 +89,9 @@ const ruleTag = (handle: string): string => ` (rule ${bracket(handle)})`
 export const ruleTagHandles = (text: string): string[] => [...new Set([...text.matchAll(/ \(rule \[([^\]]+)\]\)/g)].map(([, handle]) => handle))]
 
 /** A securing's tag under `rules: 'handles'`: its rule's handle, found by its edge. A target other than a thing has no form yet. */
-export type SecuringTag = (subject: SceneHandle, relation: SceneRelation) => string
+type SecuringTag = (subject: SceneHandle, relation: SceneRelation) => string
 
-export const securingTag = (ruleHandles: RuleHandles): SecuringTag => (subject, { target }) => {
+const securingTag = (ruleHandles: RuleHandles): SecuringTag => (subject, { target }) => {
     if (target.kind !== 'thing') {
         throw new Error(`The explicit render has no rule handle yet for a securing to ${targetWords(target)} ([${subject}])`)
     }
@@ -114,7 +114,7 @@ const conditionSentence = (one: SceneHandle, other: SceneHandle, words: string):
  * A securing as a carry line: a hosted end goes wherever its host goes; any other pair takes the action rule's sentences, or under
  * `conditions` its condition and a carry line that leaves the link its slack, or under `actsEnabled` the carry line alone.
  */
-export const securedSentence = (subject: SceneHandle, relation: SceneRelation, words: string, hosts: Map<SceneHandle, Set<SceneHandle>>, tag: SecuringTag | undefined, wording: SecuringWording): string => {
+const securedSentence = (subject: SceneHandle, relation: SceneRelation, words: string, hosts: Map<SceneHandle, Set<SceneHandle>>, tag: SecuringTag | undefined, wording: SecuringWording): string => {
     const { target } = relation
     const conditions = wording === 'conditions'
     const fact = `${bracket(subject)} is ${words} ${targetWords(target)}${tag === undefined ? '' : tag(subject, relation)}`
