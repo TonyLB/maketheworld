@@ -45,10 +45,10 @@ import { judgeSceneSections } from './renderSceneJudge'
 import { actionRule, hostsOf, securingEdge, securingWords, withoutSecuring, type RuleHandles } from './sceneRules'
 import { bracket, headText, heading, hostingClause, relationPhrases, roomRef, targetWords } from './sceneWording'
 
-type Placed = { entry: SceneEntry; place: string }
+export type Placed = { entry: SceneEntry; place: string }
 
 /** Every entry with its own place in words, in walk order: contents, then what is held. */
-const placed = (scene: SceneModel): Placed[] => {
+export const placed = (scene: SceneModel): Placed[] => {
     const walk = (entries: readonly SceneEntry[], target: string, held: boolean): Placed[] => entries.flatMap((entry) => [
         { entry, place: held ? 'held by you' : hostingClause(entry.hostingKind, target) },
         ...walk(entry.children, bracket(entry.handle), false),
@@ -56,7 +56,7 @@ const placed = (scene: SceneModel): Placed[] => {
     return [...walk(scene.contents, roomRef(scene), false), ...walk(scene.held, 'you', true)]
 }
 
-const refuseUnprobed = (scene: SceneModel): void => {
+export const refuseUnprobed = (scene: SceneModel): void => {
     if (scene.concepts.length > 0) {
         throw new Error('The explicit render doesn\'t render Concepts yet')
     }
@@ -80,7 +80,7 @@ const refuseUnprobed = (scene: SceneModel): void => {
 export type ExplicitRenderOptions = { rules?: 'none' | 'actsEnabled' | 'consequencesSuppressed' | 'consequencesCaused' } | { rules: 'handles' | 'conditions'; ruleHandles: RuleHandles }
 
 /** How a securing past its fact is worded: as the default render has it, with its condition, as its carry alone, or on its taker's line. */
-type SecuringWording = 'default' | 'conditions' | 'actsEnabled' | 'consequencesSuppressed' | 'consequencesCaused'
+export type SecuringWording = 'default' | 'conditions' | 'actsEnabled' | 'consequencesSuppressed' | 'consequencesCaused'
 
 /** The tag after a securing's fact: ` (rule [h])`. */
 const ruleTag = (handle: string): string => ` (rule ${bracket(handle)})`
@@ -89,9 +89,9 @@ const ruleTag = (handle: string): string => ` (rule ${bracket(handle)})`
 export const ruleTagHandles = (text: string): string[] => [...new Set([...text.matchAll(/ \(rule \[([^\]]+)\]\)/g)].map(([, handle]) => handle))]
 
 /** A securing's tag under `rules: 'handles'`: its rule's handle, found by its edge. A target other than a thing has no form yet. */
-type SecuringTag = (subject: SceneHandle, relation: SceneRelation) => string
+export type SecuringTag = (subject: SceneHandle, relation: SceneRelation) => string
 
-const securingTag = (ruleHandles: RuleHandles): SecuringTag => (subject, { target }) => {
+export const securingTag = (ruleHandles: RuleHandles): SecuringTag => (subject, { target }) => {
     if (target.kind !== 'thing') {
         throw new Error(`The explicit render has no rule handle yet for a securing to ${targetWords(target)} ([${subject}])`)
     }
@@ -114,7 +114,7 @@ const conditionSentence = (one: SceneHandle, other: SceneHandle, words: string):
  * A securing as a carry line: a hosted end goes wherever its host goes; any other pair takes the action rule's sentences, or under
  * `conditions` its condition and a carry line that leaves the link its slack, or under `actsEnabled` the carry line alone.
  */
-const securedSentence = (subject: SceneHandle, relation: SceneRelation, words: string, hosts: Map<SceneHandle, Set<SceneHandle>>, tag: SecuringTag | undefined, wording: SecuringWording): string => {
+export const securedSentence = (subject: SceneHandle, relation: SceneRelation, words: string, hosts: Map<SceneHandle, Set<SceneHandle>>, tag: SecuringTag | undefined, wording: SecuringWording): string => {
     const { target } = relation
     const conditions = wording === 'conditions'
     const fact = `${bracket(subject)} is ${words} ${targetWords(target)}${tag === undefined ? '' : tag(subject, relation)}`
@@ -185,7 +185,7 @@ const dragSentences = (scene: SceneModel, hosts: Map<SceneHandle, Set<SceneHandl
 const isAre = (count: number): string => (count === 1 ? 'is' : 'are')
 
 /** What sits on or in a thing, one sentence per hosting kind, in the order the kinds first appear. */
-const childGroups = (children: readonly SceneEntry[]): { hostingKind: SceneEntry['hostingKind']; handles: SceneHandle[] }[] => children.reduce<{ hostingKind: SceneEntry['hostingKind']; handles: SceneHandle[] }[]>(
+export const childGroups = (children: readonly SceneEntry[]): { hostingKind: SceneEntry['hostingKind']; handles: SceneHandle[] }[] => children.reduce<{ hostingKind: SceneEntry['hostingKind']; handles: SceneHandle[] }[]>(
     (groups, { hostingKind, handle }) => {
         const index = groups.findIndex((group) => group.hostingKind === hostingKind)
         return index >= 0
@@ -196,7 +196,7 @@ const childGroups = (children: readonly SceneEntry[]): { hostingKind: SceneEntry
 )
 
 /** The carry line for one kind of hosting, or none for a kind that doesn't carry (a part, a section). */
-const carrySentence = (host: SceneHandle, hostingKind: SceneEntry['hostingKind'], handles: readonly SceneHandle[], secured: ReadonlySet<SceneHandle>): string[] => {
+export const carrySentence = (host: SceneHandle, hostingKind: SceneEntry['hostingKind'], handles: readonly SceneHandle[], secured: ReadonlySet<SceneHandle>): string[] => {
     if (hostingKind === 'PartOf' || hostingKind === 'SectionOf') {
         return []
     }
@@ -212,7 +212,7 @@ const carrySentence = (host: SceneHandle, hostingKind: SceneEntry['hostingKind']
     return [`When ${bracket(host)} moves, ${what} ${verb} with it, unless the motion ${on ? `slides or tips ${pronoun} off` : `spills ${pronoun} out`}.`]
 }
 
-const groupSentence = ({ hostingKind, handles }: { hostingKind: SceneEntry['hostingKind']; handles: SceneHandle[] }): string => {
+export const groupSentence = ({ hostingKind, handles }: { hostingKind: SceneEntry['hostingKind']; handles: SceneHandle[] }): string => {
     const list = listWords(handles.map(bracket))
     switch (hostingKind) {
         case 'On': return `On it ${isAre(handles.length)} ${list}.`
@@ -223,7 +223,7 @@ const groupSentence = ({ hostingKind, handles }: { hostingKind: SceneEntry['host
 }
 
 /** "an ordinary small round tea table": the gloss without its article, or the name lowercased, or the kind. */
-const ordinary = (scene: SceneModel, handle: SceneHandle): string => {
+export const ordinary = (scene: SceneModel, handle: SceneHandle): string => {
     const { gloss, name, kind } = scene.things[handle]
     const what = gloss !== undefined ? gloss.replace(/^(?:a|an|the)\s+/i, '') : (name ?? kind).toLowerCase()
     return `an ordinary ${what}`

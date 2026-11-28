@@ -31,16 +31,22 @@ export const parentClause = (scene: SceneModel, entry: SceneEntry, parent: Paren
  */
 export type RelationStyle = 'clause' | 'subjected'
 
-const relationText = (entry: SceneEntry, phrase: string, style: RelationStyle): string => (
+/** A relation phrase as a row writes it after its head. */
+export const relationText = (entry: Pick<SceneEntry, 'handle'>, phrase: string, style: RelationStyle): string => (
     style === 'subjected' ? `; ${bracket(entry.handle)} ${phrase}` : `, ${phrase}`
 )
+
+/** A row's text before its relations: the thing, where it sits, and its notes. */
+export const rowHead = (scene: SceneModel, entry: SceneEntry, parent: Parent): string => [
+    headText(scene, entry),
+    `, ${parentClause(scene, entry, parent)}`,
+    ...lineNotes(scene, entry).map((note) => ` ${note}`),
+].join('')
 
 const renderEntries = (scene: SceneModel, entries: readonly SceneEntry[], parent: Parent, depth: number, step: string, style: RelationStyle): string[] => (
     entries.flatMap((entry) => [
         `${step.repeat(depth)}- ${[
-            headText(scene, entry),
-            `, ${parentClause(scene, entry, parent)}`,
-            ...lineNotes(scene, entry).map((note) => ` ${note}`),
+            rowHead(scene, entry, parent),
             ...lineRelations(scene, entry).map((phrase) => relationText(entry, phrase, style)),
         ].join('')}`,
         ...renderEntries(scene, entry.children, { kind: 'thing', handle: entry.handle }, depth + 1, step, style),

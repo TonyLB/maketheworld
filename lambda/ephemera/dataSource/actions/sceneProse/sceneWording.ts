@@ -119,9 +119,12 @@ const relationLead = (relation: SceneRelation): { lead: string; tail: string } =
  * A thing's relations as phrases (SP-3), read as English about it: "tied to [post1], secured", "secured to [post1]",
  * "associated with [x]". Relations with identical wording join their targets with "and".
  */
-export const relationPhrases = (scene: SceneModel, handle: SceneHandle): string[] => {
+export const relationPhrases = (scene: SceneModel, handle: SceneHandle): string[] => relationPhrasesOf(scene.things[handle]?.relations ?? [])
+
+/** Relations as phrases, worded as `relationPhrases` words a thing's: for a render that holds a thing's relations itself. */
+export const relationPhrasesOf = (relations: readonly SceneRelation[]): string[] => {
     const groups: { lead: string; tail: string; targets: string[] }[] = []
-    for (const relation of scene.things[handle]?.relations ?? []) {
+    for (const relation of relations) {
         const { lead, tail } = relationLead(relation)
         const targets = targetWords(relation.target)
         const group = groups.find((candidate) => candidate.lead === lead && candidate.tail === tail)
