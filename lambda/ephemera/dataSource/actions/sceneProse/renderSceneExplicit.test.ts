@@ -174,10 +174,10 @@ describe('the explicit scene render', () => {
         })
     })
 
-    describe("with rules: 'carry'", () => {
+    describe("with rules: 'actsEnabled'", () => {
         it('words each securing as what it lets things do: a hosted pair as the default, a pair with neither hosting the other by its carry alone, and no handle or condition', async () => {
             const scene = await fixture('teaTableChained')
-            const carried = renderSceneExplicit(scene, { rules: 'carry' })
+            const carried = renderSceneExplicit(scene, { rules: 'actsEnabled' })
             expect(carried).toBe(CHAINED_SHOWN.replace(
                 '[table1] is chained to [wall1]. [table1] and [wall1] cannot be moved apart until they are freed. They can still be moved together.',
                 '[table1] is chained to [wall1]. When [wall1] moves, [table1] goes with it.',
@@ -188,15 +188,15 @@ describe('the explicit scene render', () => {
         it('gives a securing to something other than a thing its fact alone', async () => {
             const scene = await fixture('teaTable')
             const boat = { ...scene, things: { ...scene.things, table1: { ...scene.things.table1, relations: [{ kind: 'SecuredTo' as const, target: { kind: 'notShown' as const } }] } } }
-            expect(renderSceneExplicit(boat, { rules: 'carry' })).not.toMatch(/cannot leave/)
+            expect(renderSceneExplicit(boat, { rules: 'actsEnabled' })).not.toMatch(/cannot leave/)
             expect(renderSceneExplicit(boat)).toMatch(/cannot leave/)
         })
     })
 
-    describe("with rules: 'hostTakes'", () => {
+    describe("with rules: 'consequencesSuppressed'", () => {
         it('words each securing on its taker\'s line as what moving the taker does, with no fact word anywhere: the host where one end hosts the other, otherwise the target', async () => {
             const scene = await fixture('teaTableChained')
-            const taken = renderSceneExplicit(scene, { rules: 'hostTakes' })
+            const taken = renderSceneExplicit(scene, { rules: 'consequencesSuppressed' })
             expect(taken).toBe(CHAINED_SHOWN
                 .replace('[table1] is chained to [wall1].\n', '')
                 .replace('[teapot1] is glued to [table1].\n', '')
@@ -217,13 +217,13 @@ describe('the explicit scene render', () => {
             const scene = await fixture('teaTable')
             const boat = { ...scene, things: { ...scene.things, table1: { ...scene.things.table1, relations: [{ kind: 'SecuredTo' as const, target: { kind: 'notShown' as const } }] } } }
             const unsecured = { ...boat, things: { ...boat.things, table1: { ...boat.things.table1, relations: [] } } }
-            expect(renderSceneExplicit(boat, { rules: 'hostTakes' })).toBe(renderSceneExplicit(unsecured, { rules: 'hostTakes' }))
+            expect(renderSceneExplicit(boat, { rules: 'consequencesSuppressed' })).toBe(renderSceneExplicit(unsecured, { rules: 'consequencesSuppressed' }))
         })
     })
 
-    describe("with rules: 'drags'", () => {
+    describe("with rules: 'consequencesCaused'", () => {
         it('words each securing as what moving its secured end drags along, a hosted end without measure, any other pair with its link\'s slack', async () => {
-            const dragged = renderSceneExplicit(await fixture('teaTableChained'), { rules: 'drags' })
+            const dragged = renderSceneExplicit(await fixture('teaTableChained'), { rules: 'consequencesCaused' })
             expect(dragged).toContain('[teapot1] Teapot is on [table1]. In it is [tea2]. When [teapot1] moves, what is in it moves with it, unless the motion spills it out. Moving [teapot1] away from [table1] drags [table1] with it, or breaks [teapot1] free.')
             expect(dragged).toContain('Moving [table1] farther from [wall1] than being chained to it allows drags [wall1] with it, or breaks [table1] free.')
             expect(dragged).not.toMatch(/glued|goes wherever|takes \[|cannot|as usual|\(rule /)
@@ -231,7 +231,7 @@ describe('the explicit scene render', () => {
 
         it('says nothing of what a securing spares: the secured child carried as a loose one, and the Fiction without the securing', async () => {
             const scene = await fixture('teaTable')
-            const dragged = renderSceneExplicit(scene, { rules: 'drags' })
+            const dragged = renderSceneExplicit(scene, { rules: 'consequencesCaused' })
             expect(dragged).toContain('On it are [saucer1] and [teapot1]. When [table1] moves, what is on it moves with it, unless the motion slides or tips it off.')
             expect(dragged.slice(0, dragged.indexOf('The things:'))).toBe(renderSceneExplicit(withoutSecuring(scene)).slice(0, dragged.indexOf('The things:')))
         })
@@ -240,7 +240,7 @@ describe('the explicit scene render', () => {
             const scene = await fixture('teaTable')
             const boat = { ...scene, things: { ...scene.things, table1: { ...scene.things.table1, relations: [{ kind: 'SecuredTo' as const, target: { kind: 'notShown' as const } }] } } }
             const unsecured = { ...boat, things: { ...boat.things, table1: { ...boat.things.table1, relations: [] } } }
-            expect(renderSceneExplicit(boat, { rules: 'drags' })).toBe(renderSceneExplicit(unsecured, { rules: 'drags' }))
+            expect(renderSceneExplicit(boat, { rules: 'consequencesCaused' })).toBe(renderSceneExplicit(unsecured, { rules: 'consequencesCaused' }))
         })
     })
 

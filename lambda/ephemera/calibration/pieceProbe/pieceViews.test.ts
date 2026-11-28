@@ -275,8 +275,8 @@ const renderedScenes = async (id: string, piece: RegisteredPiece, named: unknown
 }
 
 /**
- * A securing stated with no fact word: as what moving its taker does (`rules: 'hostTakes'`), "[table1] takes [teapot1] with it, however", or
- * as what moving its secured end drags along (`rules: 'drags'`), "drags [table1] with it, or breaks".
+ * A securing stated with no fact word: as what moving its taker does (`rules: 'consequencesSuppressed'`), "[table1] takes [teapot1] with it, however", or
+ * as what moving its secured end drags along (`rules: 'consequencesCaused'`), "drags [table1] with it, or breaks".
  */
 const TAKEN_SENTENCE = /takes \[[^\]]+\] with it, however|drags \[[^\]]+\] with it, or breaks/g
 
@@ -582,7 +582,7 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
         })
 
         it('reads a securing stated with no fact word, as what moving its taker does or what moving its secured end drags along, as stated', async () => {
-            const branch = await renderedScenes('triageBranch', piece('triageBranch'), { scene: 'hostTakes' })
+            const branch = await renderedScenes('triageBranch', piece('triageBranch'), { scene: 'consequencesSuppressed' })
             expect(renderedSceneProblems({ ...piece('triageBranch').view.scene, securing: 'omitted' }, branch)).toEqual(expect.arrayContaining(['T-1: states "takes [teapot1] with it, however" with the securing omitted']))
             const reach = await renderedScenes('triageReach', piece('triageReach'))
             expect(renderedSceneProblems({ ...piece('triageReach').view.scene, securing: 'omitted' }, reach)).toEqual(expect.arrayContaining(['T-1: states "drags [table1] with it, or breaks" with the securing omitted']))

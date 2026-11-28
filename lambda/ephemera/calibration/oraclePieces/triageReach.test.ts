@@ -98,7 +98,7 @@ describe('triage\'s reach alone', () => {
 
         it('takes no options', () => {
             expect(triageReach.parseOptions(undefined)).toBeUndefined()
-            expect(triageReach.parseOptions({ scene: 'drags' })).toBe('triageReach takes no options')
+            expect(triageReach.parseOptions({ scene: 'consequencesCaused' })).toBe('triageReach takes no options')
         })
     })
 })

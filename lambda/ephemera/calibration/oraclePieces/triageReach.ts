@@ -3,7 +3,7 @@
 // act supposed done as the player ordinarily means it. Whether it can be done is the branch's, so the reply's lines may say so, and code
 // reads none of them: only the fenced block's `affects`, the handles of the things affected (the user, 2026-11-27, after R1 and R2's
 // `follows`, which Micro read as "anything beyond the rules given", and answered "nothing else"). Whether an affected thing is beyond the
-// step is code's: one the step's grounding doesn't name. Its inputs are triage's, and its scene is on the `drags` wording, each securing as
+// step is code's: one the step's grounding doesn't name. Its inputs are triage's, and its scene is on the `consequencesCaused` wording, each securing as
 // what moving its secured end drags along, and nothing it spares.
 //
 import { jsonObject, type StageContract } from '../../llm/stageContract'
@@ -104,13 +104,13 @@ export const triageReachGradedCells = Object.keys(triageReachCells).filter((id) 
 export const TRIAGE_REACH_MAX_TOKENS = 256
 
 /**
- * Each securing as what moving its secured end drags along (`rules: 'drags'`): what a securing brings about is said, and what it spares
+ * Each securing as what moving its secured end drags along (`rules: 'consequencesCaused'`): what a securing brings about is said, and what it spares
  * isn't, so a secured child reads as loose, and reach errs toward "maybe something else" there, on the safe side.
  */
-export const dragsExplicitScene: SceneRenderer = ({ model }) => renderSceneExplicit(model, { rules: 'drags' })
+export const consequencesCausedExplicitScene: SceneRenderer = ({ model }) => renderSceneExplicit(model, { rules: 'consequencesCaused' })
 
-/** One arm, `drags`. */
-export const TRIAGE_REACH_WORDING = { default: 'drags', arms: { drags: dragsExplicitScene } } as const satisfies SceneWording<'drags'>
+/** One arm, `consequencesCaused`. */
+export const TRIAGE_REACH_WORDING = { default: 'consequencesCaused', arms: { consequencesCaused: consequencesCausedExplicitScene } } as const satisfies SceneWording<'consequencesCaused'>
 
 /** Triage's view, its securing known, on the reach's wording. */
 export const TRIAGE_REACH_VIEW: PieceView = { ...TRIAGE_VIEW, wording: TRIAGE_REACH_WORDING }

@@ -33,9 +33,9 @@ const TRIAGE_PINS: Pin[] = [
     } },
 ]
 
-// Triage's branch under its `hostTakes` arm, from 2026-11-26: each securing on its taker's line, with no fact word. The cells with no securing
-// keep carry's pins.
-const TRIAGE_HOSTTAKES_PINS: Record<string, string> = {
+// Triage's branch under its `consequencesSuppressed` arm, from 2026-11-26: each securing on its taker's line, with no fact word. The cells with no securing
+// keep actsEnabled's pins.
+const TRIAGE_CONSEQUENCES_SUPPRESSED_PINS: Record<string, string> = {
     'T-1': 'c452fc97', 'T-2': 'e39161e4', 'T-3': '528cf6f8', 'T-4': '546b390c', 'T-5': '2f40ed77', 'T-6': '9dc95a82',
     'T-7': 'd4174b56', 'T-8': 'f959ddba', 'T-9': 'b37437b9', 'T-10': 'fe79c4fa', 'T-11': '829551fd', 'T-12': '8b45ae59',
     'T-13': '90a4d2b0', 'T-14': 'bc5c240d', 'T-15': 'ab189bc4', 'T-16': '0430db53', 'T-17': 'a94543b0', 'T-18': '68d87700',
@@ -44,10 +44,10 @@ const TRIAGE_HOSTTAKES_PINS: Record<string, string> = {
     'T-30': 'ea30f583', 'T-31': 'd7a1c61b', 'T-32': '77937191',
 }
 
-// Triage's reach alone, from 2026-11-27, on its `drags` wording: what moving a secured end drags along, nothing it spares. The cells with no
-// securing keep hostTakes's pins.
+// Triage's reach alone, from 2026-11-27, on its `consequencesCaused` wording: what moving a secured end drags along, nothing it spares. The cells with no
+// securing keep consequencesSuppressed's pins.
 const TRIAGE_REACH_PINS: Record<string, string> = {
-    ...TRIAGE_HOSTTAKES_PINS,
+    ...TRIAGE_CONSEQUENCES_SUPPRESSED_PINS,
     'T-1': '3e884dbe', 'T-2': '55df489e', 'T-3': '54b531d5', 'T-4': '75cd0668', 'T-5': '450a4658', 'T-6': '5e0308ff',
     'T-7': '8dff882c', 'T-9': '6dd3590f', 'T-10': '16867a12', 'T-11': '3dbb8d27', 'T-12': 'd91eac37', 'T-13': '75dd65eb',
     'T-14': 'bb498f9f', 'T-15': '2beefbe1', 'T-16': '46a8d9ad', 'T-25': 'f969278a', 'T-31': 'fcd87083', 'T-32': 'a4db266b',
@@ -158,15 +158,15 @@ const PINS: Record<string, Pin[]> = {
     ],
     'triage': TRIAGE_PINS,
     'triageGrounding': [{ options: undefined, hashes: TRIAGE_GROUNDING_PINS }],
-    // Its own wording's `carry` arm, from 2026-11-26: each securing as what it lets things do. The cells with no securing keep triage's pins.
-    'triageBranch': [...TRIAGE_PINS, { options: { scene: 'carry' }, hashes: {
+    // Its own wording's `actsEnabled` arm, from 2026-11-26: each securing as what it lets things do. The cells with no securing keep triage's pins.
+    'triageBranch': [...TRIAGE_PINS, { options: { scene: 'actsEnabled' }, hashes: {
         'T-1': '6ef0a4d8', 'T-2': 'fca1518b', 'T-3': 'abae1d26', 'T-4': '3d5f6bc1', 'T-5': 'b7ec2a9f', 'T-6': '4859d6fa',
         'T-7': 'cc8d13a0', 'T-8': 'f959ddba', 'T-9': '2a4aa5bc', 'T-10': '36e1e9e6', 'T-11': 'c8fd4f79', 'T-12': 'b63552fd',
         'T-13': 'bd6f69ee', 'T-14': '10fcdabf', 'T-15': 'a5ddc44e', 'T-16': '15e44c07', 'T-17': 'a94543b0', 'T-18': '68d87700',
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': 'f3c4d7bc', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
         'T-30': 'ea30f583', 'T-31': '84672de9', 'T-32': '7fb45ead',
-    } }, { options: { scene: 'hostTakes' }, hashes: TRIAGE_HOSTTAKES_PINS }],
+    } }, { options: { scene: 'consequencesSuppressed' }, hashes: TRIAGE_CONSEQUENCES_SUPPRESSED_PINS }],
     'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }],
 }
 
