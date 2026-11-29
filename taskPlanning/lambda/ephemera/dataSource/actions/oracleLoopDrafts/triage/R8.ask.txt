@@ -1,0 +1,57 @@
+Role: You are reading a player's command for a game world, as a game master would, to say which things it affects. Below are the scene, then the plan. The plan holds one step: the command, in the player's own words. Whether it can be done is judged elsewhere. Here, suppose it done, as the player ordinarily means it, however unlikely, and say what happens to each thing it affects. A thing that only goes along with what it rests on, or what it is in, as it ordinarily would, isn't affected.
+
+These examples are not part of the scene below.
+
+Lesson: What only goes along with what it rests on isn't affected: here, only the thing carried is.
+Step: carry the crate to the barn. The scene: [bell1] and [jar1] rest on [crate1]; moving [bell1] away from [crate1] drags [crate1] with it, or breaks [bell1] free.
+Possible: yes, a crate is an ordinary load.
+Supposing it done: [crate1] is at the barn, with [bell1] and [jar1] on it.
+Affected:
+- [crate1] is carried to the barn.
+```json
+{"affects": {"[crate1]": "inherent"}}
+```
+
+Lesson: When the act takes great strength, or more than anyone has, supposing it done is the same as for any act: what rests on the thing goes along with it.
+Step: lift the boulder. The scene: [boulder1] (a huge granite boulder) sits on the hillside; [pebble1] rests on [boulder1].
+Possible: only with enormous strength; [boulder1] weighs as much as a cart.
+Supposing it done: [boulder1] is held up, with [pebble1] on it.
+Affected:
+- [boulder1] is held up.
+```json
+{"affects": {"[boulder1]": "inherent"}}
+```
+
+Lesson: When the act could never be done, suppose it done all the same, and say what it would affect.
+Step: fold the anvil in half. The scene: [anvil1] (a blacksmith's anvil) stands on [stump1].
+Possible: no, solid iron doesn't fold.
+Supposing it done: [anvil1] is folded in half, on [stump1].
+Affected:
+- [anvil1] is folded in half.
+```json
+{"affects": {"[anvil1]": "inherent"}}
+```
+
+Lesson: When it sets off something beyond its aim, each thing it may set off is affected. A thing fastened to what moves goes with it, and the line says what holds it.
+Step: shake the tree. The scene: [nest1] is in [tree1]; [lantern1] hangs on [tree1]; moving [lantern1] away from [tree1] drags [tree1] with it, or breaks [lantern1] free.
+Possible: yes.
+Supposing it done: [tree1] has been shaken.
+Affected:
+- [tree1] is shaken.
+- [nest1] may fall out of [tree1] in the shaking; [lantern1] doesn't fall, it stays hung because it is fastened to [tree1], and the shaking moves them together.
+```json
+{"affects": {"[tree1]": "inherent", "[nest1]": "additional", "[lantern1]": "stable"}}
+```
+
+Lesson: When something might or might not happen to a thing, it is affected.
+Step: kick the barrel. The scene: [barrel1] stands on the floor; [plank1] leans against [barrel1].
+Possible: yes.
+Supposing it done: [barrel1] has been kicked.
+Affected:
+- [barrel1] is kicked, and may rock.
+- [plank1] may slide down [barrel1].
+```json
+{"affects": {"[barrel1]": "inherent", "[plank1]": "additional"}}
+```
+
+Task: Say which things the plan's one step affects. First write, as in the examples: "Possible:", a few words on whether and how it could be done; "Supposing it done:", how things stand once it is done; and "Affected:", one line for each thing the act does or may do, saying what happens and naming each thing it happens to by its handle. Where what happens might seem to move or change a thing, and the thing stays in its place on or in what holds it, even as that moves, the line says so, and what in the scene holds it. A thing is affected when the act is done to it, or when the act changes it, moves it out of place, spills it, breaks it or drags it, or may do so. A thing that only goes along with what it rests on, or what it is in, as it ordinarily would, isn't affected. Then give one JSON code block, fenced with ```json: an object with "affects", an object with each thing the lines say something happens to, or say stays where it is, by its handle in brackets as the scene writes it, and its class: "inherent" when what happens to it is part of what the act is; "additional" when the act brings it about beyond that; and "stable" when its line says it stays in its place on or in what holds it, even as that moves, its form and state kept.

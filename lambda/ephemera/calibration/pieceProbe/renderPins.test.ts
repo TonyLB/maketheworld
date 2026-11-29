@@ -53,6 +53,16 @@ const TRIAGE_REACH_PINS: Record<string, string> = {
     'T-14': 'bb498f9f', 'T-15': '2beefbe1', 'T-16': '46a8d9ad', 'T-25': 'f969278a', 'T-31': 'fcd87083', 'T-32': 'a4db266b',
 }
 
+// triageReach's `withoutCarry` arm, from 2026-11-28: `consequencesCaused` with no carry sentence, so every cell moves.
+const TRIAGE_REACH_WITHOUT_CARRY_PINS: Record<string, string> = {
+    'T-1': '6d891908', 'T-2': 'e558e998', 'T-3': '0b03b435', 'T-4': 'bc412ea8', 'T-5': 'af8b363a', 'T-6': '6d0260c0',
+    'T-7': '82030873', 'T-8': '4a9848d9', 'T-9': '5127fd07', 'T-10': '8b81e295', 'T-11': '542d98d3', 'T-12': '144c729e',
+    'T-13': '769e1dcf', 'T-14': '573db2c0', 'T-15': '800ab7f9', 'T-16': '69c47cef', 'T-17': '1b61f89d', 'T-18': '5b560781',
+    'T-19': '1e73d404', 'T-20': 'c3987f3b', 'T-21': 'a390bd7e', 'T-22': '754b9b5a', 'T-23': '737a84d2', 'T-24': '15d04940',
+    'T-25': '6bedc5a4', 'T-26': 'f9ca0316', 'T-27': '6623fbbb', 'T-28': '41701acd', 'T-29': '2c852798',
+    'T-30': '636f211e', 'T-31': 'dda62025', 'T-32': '7023bd80',
+}
+
 const PINS: Record<string, Pin[]> = {
     'ruleCell': [
         { options: undefined, hashes: {
@@ -167,7 +177,7 @@ const PINS: Record<string, Pin[]> = {
         'T-25': 'f3c4d7bc', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
         'T-30': 'ea30f583', 'T-31': '84672de9', 'T-32': '7fb45ead',
     } }, { options: { scene: 'consequencesSuppressed' }, hashes: TRIAGE_CONSEQUENCES_SUPPRESSED_PINS }],
-    'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }],
+    'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }
 
 const registered: [string, RegisteredPiece][] = Object.entries(pieces).flatMap(([name, entry]): [string, RegisteredPiece][] => (
