@@ -8,13 +8,22 @@ Production context: [`../dataSource/actions/enrich/objectManipulation/embeddingM
 
 ## Access
 
-**Direct Lambda invoke only** (AWS Console, CLI, or SDK). Requires IAM `lambda:InvokeFunction` on `EphemeraFunction`.
+**Direct Lambda invoke only** (AWS Console, CLI, or SDK), on either of two functions. Not exposed via API Gateway or WebSocket. Player sessions cannot reach these `event.type` payloads.
 
-Not exposed via API Gateway or WebSocket. Player sessions cannot reach these `event.type` payloads.
+Handlers are read-only: Bedrock embed + compare (or, for the scene probe, Bedrock converse). No Dynamo writes, no `messageBus` publish, no game-state side effects. Worst case is Bedrock cost.
 
-Handlers are read-only: Bedrock embed + compare (or, for the scene probe, Bedrock converse). No Dynamo writes, no `messageBus` publish, no game-state side effects. Worst case is Bedrock cost (same trust boundary as diagnostics sweeps).
+**`EphemeraCalibrationFunction`, the calibration-only function.** Built from this package as `build/calibration.js`, handler [`lambda.ts`](lambda.ts). It clears `internalCache` and `messageBus` (warm containers), routes through [`routeCalibrationEvent.ts`](routeCalibrationEvent.ts), and leaves the refusal of anything else to the router's own default (400, with `supportedTypes`). In [`template.yaml`](../../../template.yaml):
+- **Its role is Bedrock and logs only:** `BedrockModelsPolicy`, the managed policy holding every model Ephemera's functions call (shared with `EphemeraFunction`, so a new model is added once), plus basic execution. No table, bus, topic, state machine or WebSocket rights, and no environment variables for them.
+- **Reserved concurrency 2,** which bounds a runaway caller's Bedrock spend (a batch's cells run in parallel inside one invocation). **Timeout 120 s**, raised only on an actual overrun.
+- **Logs to `/mtw/${TablePrefix}/calibration`,** kept 14 days.
+- **`CalibrationAgentGroup`,** unnamed so stacks can coexist: `lambda:InvokeFunction` on that function (unqualified), and `logs:FilterLogEvents` and `logs:GetLogEvents` on its log group. Nothing else. Its member is a hand-made IAM user with an access key and no console access. A stack with a member in the group can't be deleted until the member is removed.
+- **Stack outputs** name each one: `CalibrationFunctionName`, `CalibrationAgentGroupName`, `CalibrationLogGroupName`.
 
-Routing: early return in [`app.ts`](../app.ts) via [`routeCalibrationEvent.ts`](routeCalibrationEvent.ts). [`lambda.ts`](lambda.ts) is the handler of a calibration-only function, built beside it as `build/calibration.js` (not yet deployed). It clears `internalCache` and `messageBus`, routes through the same router, and leaves the refusal of anything else to the router's own default (400, with `supportedTypes`).
+**Calibration depends on no `messageBus` listener** and loads none of `app.ts`'s data-source side-effect imports: a listener would reach past the Bedrock-only role, so a probe that needs one is a defect in the probe.
+
+**Why a separate function:** invoke rights on `EphemeraFunction` amount to its whole role. The handler takes caller-shaped EventBridge and API Gateway payloads after the calibration early return, so anyone who may invoke it may write its tables, put events and start its state machine.
+
+**`EphemeraFunction`** also still routes calibration events, by an early return in [`app.ts`](../app.ts) through the same router, so console runs there keep working until that route is removed (requires IAM `lambda:InvokeFunction` on `EphemeraFunction`).
 
 ## Console payloads
 

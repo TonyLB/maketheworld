@@ -1,6 +1,6 @@
 # Calibration invoke: a least-privilege path for the agent to run probe batches
 
-**Status (2026-11-29): reviewed with the user; CI-1 to CI-6 decided. Slice 1, the entry point and its bundle, is built. Next: Slice 2, the template.**
+**Status (2026-11-29): reviewed with the user; Slice 1, the entry point and its bundle, is built. Slice 2, the template, is done (2026-11-29), with every function on `nodejs26.x` and a play session checked. CI-1, CI-2, CI-3 and CI-6 shipped with it and are recorded in calibration's [Access](../../../../lambda/ephemera/calibration/AGENT.md#access). Slice 3, the identity, is done: the smoke invoke ran and `EphemeraFunction` refused the profile. Next: Slice 4, the runner.**
 
 Task plan framework: [`taskPlanning/AGENT.md`](../../../AGENT.md), an implementation plan.
 
@@ -31,8 +31,8 @@ Mine, unless marked; for the user's review.
    - The Bedrock client needs nothing from startup: it is built on first call from `AWS_REGION` and the role's credentials ([`invokeBedrockConverseText.ts`](../../../../lambda/ephemera/llm/invokeBedrockConverseText.ts), `getDefaultClient`).
    - **Its execution role is Bedrock and logs only:** `bedrock:InvokeModel` (and `...WithResponseStream`) on the Nova Micro and Nova Lite inference profiles and foundation models, and Titan Embed Text v2. No table, bus, topic, state machine or WebSocket environment variables.
    - Worst case for a bad payload: Bedrock spend.
-2. **The group** (the user's): `lambda:InvokeFunction` on `EphemeraCalibrationFunction`'s ARN only, and read access to that function's log group ([CI-2](#open-decisions-implementation--plan-only)).
-3. **A spend bound:** `ReservedConcurrentExecutions` on the function ([CI-3](#open-decisions-implementation--plan-only)). A runaway loop on the agent's side is then slow. **No budget alert** (the user, 2026-11-29): Bedrock bills by model, not by caller, so a budget can't single out this function, its data lags by hours, and the account's own alert, outside this template, already covers monthly spend.
+2. **The group** (the user's): `lambda:InvokeFunction` on `EphemeraCalibrationFunction`'s ARN only, and read access to that function's log group (CI-2, shipped: [Access](../../../../lambda/ephemera/calibration/AGENT.md#access)).
+3. **A spend bound:** `ReservedConcurrentExecutions` on the function (CI-3, shipped: [Access](../../../../lambda/ephemera/calibration/AGENT.md#access)). A runaway loop on the agent's side is then slow. **No budget alert** (the user, 2026-11-29): Bedrock bills by model, not by caller, so a budget can't single out this function, its data lags by hours, and the account's own alert, outside this template, already covers monthly spend.
 4. **The credentials** (departs from the user's sketch; [CI-4](#open-decisions-implementation--plan-only)):
    - **access keys, not a password:** the CLI and SDK use a key pair, and the user needs no console access;
    - **a named profile in `~/.aws/credentials`** (say `[mtw-dev-agent]`), not the agent's memory. Memory files are loaded into context every session, so a secret there is in every transcript. With a profile, the agent only ever knows the profile's name, and memory records that name;
@@ -44,7 +44,7 @@ Mine, unless marked; for the user's review.
 - **Calibration code calls no store.** No file under `calibration/` imports DynamoDB, EventBridge, Step Functions or the API Gateway management client (grep, 2026-11-29).
 - **Its bundle still contains them, transitively.** A calibration-only esbuild of `routeCalibrationEvent` (2026-11-29, scratch) pulls in `mtw-utilities` `dynamoDB`, `eventBridge`, `messageBus` and `apiClient` through production imports, and reads `TABLE_PREFIX`, `WEBSOCKET_API`, `EVENT_BUS_NAME` at module level. Unset, these are `undefined` and harmless unless called. If a probe does reach a store at run time, the Bedrock-only role fails it with `AccessDenied`, loudly: that is the sensor, and [Slice 5](#recommended-order) runs every probe type once to read it.
 - **`CAPABILITY_IAM` is what [`samconfig.toml`](../../../../samconfig.toml) grants.** An unnamed group (CloudFormation-generated name) deploys under it; a fixed `GroupName` would need `CAPABILITY_NAMED_IAM`. **The group is unnamed** (the user, 2026-11-29): IAM names are account-wide, so a fixed name would stop two instances of the stack coexisting. Its generated name is a stack `Output`, so the user can find it to add the user. Deleting a stack whose group still has a member fails until the member is removed.
-- **The Bedrock statements on `EphemeraFunction`** ([`template.yaml`](../../../../template.yaml), its `Policies`) are three inline statements. The calibration role needs the same model list ([CI-1](#open-decisions-implementation--plan-only)).
+- **The Bedrock statements on `EphemeraFunction`** ([`template.yaml`](../../../../template.yaml), its `Policies`) are three inline statements. The calibration role needs the same model list (CI-1, shipped: [Access](../../../../lambda/ephemera/calibration/AGENT.md#access)).
 
 ## Getting Started
 
@@ -65,22 +65,25 @@ Pending work uses `[ ]` and completed work uses `[X]`; mark nested lines `[X]` a
 1. [X] **The entry point and its bundle** (2026-11-29).
    - [X] `calibration/lambda.ts`: the prelude, the route, the refusal; a unit test for a calibration type routed and an EventBridge-shaped, an API Gateway-shaped and an unknown payload each refused.
    - [X] `build` and `build:dev` also emit `build/calibration.js` (one esbuild call, `name=path` entries, `--outdir=build`); `.gitignore` names it beside `lambda.js`.
-2. [ ] **The template** (agent edits, user deploys).
-   - [ ] The Bedrock models as one managed policy, attached to `EphemeraFunction` in place of its three inline statements ([CI-1](#open-decisions-implementation--plan-only)).
-   - [ ] `EphemeraCalibrationFunction`: that policy and logs only, timeout 120 s ([CI-6](#open-decisions-implementation--plan-only)), reserved concurrency 2 ([CI-3](#open-decisions-implementation--plan-only)).
-   - [ ] The group, unnamed: invoke on that function, and log read on its log group ([CI-2](#open-decisions-implementation--plan-only)). Its name and the function's name as stack `Outputs`.
-   - [ ] The user deploys.
-3. [ ] **The identity** (the user's, by hand, except the last line).
-   - [ ] IAM console, Users, Create user: `developmentAgent`, **console access left unchecked**; add it to the group named in the stack's `Outputs`.
-   - [ ] The user's Security credentials tab, Create access key, use case "Command Line Interface (CLI)". Copy the key id and secret; the secret is shown only once.
-   - [ ] In a terminal: `aws configure --profile mtw-dev-agent`, then paste the key id and secret, give the stack's region, and output format `json`. This writes `[mtw-dev-agent]` to `~/.aws/credentials` (the keys) and `[profile mtw-dev-agent]` to `~/.aws/config` (region, format); the default profile is untouched.
-   - [ ] Check it: `aws sts get-caller-identity --profile mtw-dev-agent` names `user/developmentAgent`.
-   - [ ] The agent: one smoke invoke, `{ "type": "EmbeddingCompare", "left": "broom", "right": "sweeping tool" }`, and one refused invoke of `EphemeraFunction` under the same profile.
+2. [X] **The template** (agent edits, user deploys; done 2026-11-29).
+   - [X] The Bedrock models as one managed policy, `BedrockModelsPolicy`, attached to `EphemeraFunction` in place of its three inline statements (CI-1, shipped: [Access](../../../../lambda/ephemera/calibration/AGENT.md#access)).
+   - [X] `EphemeraCalibrationFunction`: that policy and logs only, timeout 120 s (CI-6, shipped: [Access](../../../../lambda/ephemera/calibration/AGENT.md#access)), reserved concurrency 2 (CI-3, shipped: [Access](../../../../lambda/ephemera/calibration/AGENT.md#access)), logging to its own `/mtw/${TablePrefix}/calibration` group (14 days).
+   - [X] The group, unnamed: invoke on that function, and log read on its log group (CI-2, shipped: [Access](../../../../lambda/ephemera/calibration/AGENT.md#access)). The function, group and log group names as stack `Outputs`.
+   - [X] **Every function on `nodejs26.x`** (the user, 2026-11-29), and the `DeployClientSource` layer's compatible runtime. Lint found `nodejs18.x` can no longer create a function (creation disabled 2026-02-03), so the new function couldn't deploy on it. Build targets stay `node18`, which runs unchanged on 26.
+   - [X] Before deploying (the user's): `aws lambda get-account-settings` shows `AccountLimit.ConcurrentExecutions` of at least 12, since Lambda keeps 10 unreserved (1,000, all unreserved); and `brew upgrade aws-sam-cli`, since 1.151's bundled linter didn't know `nodejs26.x` (on 1.174.1, `sam validate --lint` shows only the 7 older warnings, `W3005` and `W3011`).
+   - [X] The user deploys (2026-11-29).
+   - [X] A play session still runs on `EphemeraFunction` (every function's runtime changed; the user, 2026-11-29).
+3. [X] **The identity** (the user's, by hand, except the last line; done 2026-11-29).
+   - [X] IAM console, Users, Create user: `developmentAgent`, **console access left unchecked**; add it to the group named in the stack's `Outputs`.
+   - [X] The user's Security credentials tab, Create access key, use case "Command Line Interface (CLI)". Copy the key id and secret; the secret is shown only once.
+   - [X] In a terminal: `aws configure --profile mtw-dev-agent`, then paste the key id and secret, give the stack's region, and output format `json`. This writes `[mtw-dev-agent]` to `~/.aws/credentials` (the keys) and `[profile mtw-dev-agent]` to `~/.aws/config` (region, format); the default profile is untouched.
+   - [X] Check it: `aws sts get-caller-identity --profile mtw-dev-agent` names `user/developmentAgent`.
+   - [X] The agent: one smoke invoke, `{ "type": "EmbeddingCompare", "left": "broom", "right": "sweeping tool" }`, and one refused invoke of `EphemeraFunction` under the same profile. (2026-11-29: 200, similarity 0.158 from Titan v2; `AccessDeniedException`, no identity-based policy allows the invoke.)
    - Rotating later: create a second key, `aws configure --profile mtw-dev-agent` again, then deactivate and delete the old one.
 4. [ ] **The runner,** `npm run invoke-probe`, with its tests on a mocked Lambda client (payload read, response written, `FunctionError` surfaced, timeout set past the function's).
 5. [ ] **The sweep:** each calibration event type once on the new function, read for `AccessDenied` or any store call. A finding is fixed at its import, not by widening the role.
 6. [ ] **Graduation.**
-   - [ ] Calibration [Access](../../../../lambda/ephemera/calibration/AGENT.md#access): the new function, the group, the runner, that invoke rights on `EphemeraFunction` are the whole role, and that calibration depends on no `messageBus` listener.
+   - [ ] Calibration [Access](../../../../lambda/ephemera/calibration/AGENT.md#access): the runner. (The function, its role, cap, timeout and log group, the group's rights, the outputs, why it's separate, and the no-listener rule went in with Slice 2's deploy.)
    - [ ] The agent's memory: the profile name and the runner, no secret.
    - [ ] The calibration route removed from `app.ts` ([CI-5](#open-decisions-implementation--plan-only)), and calibration's console instructions pointed at the new function.
    - [ ] The profile setup steps from Slice 3 moved into calibration's Access section, so they outlive this plan.
@@ -92,12 +95,8 @@ Plan-only: decisions we are making in order to implement the next slice(s). Do n
 
 | ID | Decision | Blocks | Status |
 | --- | --- | --- | --- |
-| CI-1 | **The model list: once.** One `AWS::IAM::ManagedPolicy` holding the three Bedrock statements, attached to both functions, so a new model is added in one place | 2 | Decided (the user, 2026-11-29) |
-| CI-2 | **Log read for the group: yes.** `logs:FilterLogEvents` and `logs:GetLogEvents` on the calibration function's log group only, beside the invoke | 2 | Decided (the user, 2026-11-29) |
-| CI-3 | **The concurrency cap: 2.** Concurrent invocations; a batch's cells run in parallel inside one. The budget alert is dropped ([The design](#the-design), 3). No CloudWatch alarm in this plan; it can be added later | 2 | Decided (the user, 2026-11-29) |
 | CI-4 | **The credentials: an access key in a named profile,** memory holding only the profile's name; no password, no console access ([The design](#the-design), 4). The setup steps are in [Slice 3](#recommended-order) | 3 | Decided (the user, 2026-11-29) |
 | CI-5 | **The route on `EphemeraFunction`: removed,** once Slice 5 has proven the new function, so the player-facing function takes no operator payloads at all ("probably smarter", the user) | 6 | Decided (the user, 2026-11-29) |
-| CI-6 | **The timeout: 120 s,** as `EphemeraFunction`'s; most runs finish in parallel in under 2 s. Raised only on an actual overrun | 2 | Decided (the user, 2026-11-29) |
 
 ## Verification
 
@@ -112,8 +111,8 @@ From `lambda/ephemera/`:
 | Slice | State |
 | --- | --- |
 | 1. Entry point and bundle | Done (2026-11-29) |
-| 2. Template | Not started |
-| 3. Identity | Not started (the user's) |
+| 2. Template | Done (2026-11-29), play session checked on `nodejs26.x` |
+| 3. Identity | Done (2026-11-29) |
 | 4. Runner | Not started |
 | 5. Sweep | Not started |
 | 6. Graduation | Not started |

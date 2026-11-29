@@ -187,7 +187,7 @@ Resources:
           CodeUri: lambda/authentication/build/
           Handler: lambda.handler
           MemorySize: 512
-          Runtime: nodejs18.x
+          Runtime: nodejs26.x
           Timeout: 5
           Environment:
               Variables:
@@ -229,7 +229,7 @@ Resources:
         CodeUri: lambda/connections/build/
         Handler: lambda.handler
         MemorySize: 256
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 5
         Environment:
             Variables:
@@ -314,7 +314,7 @@ Resources:
         CodeUri: lambda/subscriptions/build/
         Handler: lambda.handler
         MemorySize: 256
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 5
         Environment:
             Variables:
@@ -410,7 +410,7 @@ Resources:
       CodeUri: lambda/dbStream/build/
       Handler: lambda.handler
       MemorySize: 128
-      Runtime: nodejs18.x
+      Runtime: nodejs26.x
       Timeout: 5
       Environment:
         Variables:
@@ -466,7 +466,7 @@ Resources:
       CodeUri: lambda/ephemera/build/
       Handler: lambda.handler
       MemorySize: 512
-      Runtime: nodejs18.x
+      Runtime: nodejs26.x
       # 60s to accommodate Bedrock calls (including Coyote harness runs) plus prompt/build overhead
       Timeout: 120
       Environment:
@@ -507,32 +507,8 @@ Resources:
           - Effect: Allow
             Action: execute-api:ManageConnections
             Resource: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:**/@connections/*'
-        # Nova 2 Lite via US cross-region inference profile (us.amazon.nova-2-lite-v1:0).
-        # Requires: inference profile in source region + foundation model in source and each destination region.
-        - Statement:
-          - Effect: Allow
-            Action:
-              - bedrock:InvokeModel
-              - bedrock:InvokeModelWithResponseStream
-            Resource:
-              - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.amazon.nova-2-lite-v1:0'
-              - 'arn:aws:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0'
-        # Nova Micro via US cross-region inference profile (us.amazon.nova-micro-v1:0).
-        # Requires: inference profile in source region + foundation model in source and each destination region.
-        - Statement:
-          - Effect: Allow
-            Action:
-              - bedrock:InvokeModel
-              - bedrock:InvokeModelWithResponseStream
-            Resource:
-              - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.amazon.nova-micro-v1:0'
-              - 'arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0'
-        # Titan Embed Text v2 (object impromptu embeddings; direct foundation model invoke).
-        - Statement:
-          - Effect: Allow
-            Action:
-              - bedrock:InvokeModel
-            Resource: 'arn:aws:bedrock:*::foundation-model/amazon.titan-embed-text-v2:0'
+        # Nova 2 Lite, Nova Micro and Titan Embed v2, shared with EphemeraCalibrationFunction
+        - !Ref BedrockModelsPolicy
         - Statement:
           - Effect: Allow
             Action:
@@ -641,6 +617,78 @@ Resources:
                 - Ludic Graph Port Mismatch Finding
                 - Fixed Containment Drift Finding
                 - Presence Cover Drift Finding
+  # The Bedrock models Ephemera's functions may call, in one place for both of them.
+  BedrockModelsPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          # Nova 2 Lite via US cross-region inference profile (us.amazon.nova-2-lite-v1:0).
+          # Requires: inference profile in source region + foundation model in source and each destination region.
+          - Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+            Resource:
+              - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.amazon.nova-2-lite-v1:0'
+              - 'arn:aws:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0'
+          # Nova Micro via US cross-region inference profile (us.amazon.nova-micro-v1:0).
+          # Requires: inference profile in source region + foundation model in source and each destination region.
+          - Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+            Resource:
+              - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.amazon.nova-micro-v1:0'
+              - 'arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0'
+          # Titan Embed Text v2 (object impromptu embeddings; direct foundation model invoke).
+          - Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+            Resource: 'arn:aws:bedrock:*::foundation-model/amazon.titan-embed-text-v2:0'
+  EphemeraCalibrationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/mtw/${TablePrefix}/calibration'
+      RetentionInDays: 14
+  # Calibration-only operator Lambda: the probes (lambda/ephemera/calibration/AGENT.md) from the
+  # same build as EphemeraFunction, entry calibration/lambda.ts. Its role is Bedrock and logs only,
+  # so a direct invoke can cost Bedrock calls and nothing else; EphemeraFunction's invoke rights
+  # would carry its whole role. See taskPlanning/lambda/ephemera/calibration/AGENT.calibrationInvoke.planning.md
+  EphemeraCalibrationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: lambda/ephemera/build/
+      Handler: calibration.handler
+      MemorySize: 512
+      Runtime: nodejs26.x
+      Timeout: 120
+      # Bounds Bedrock spend from a runaway caller; one batch's cells run in parallel inside one invocation
+      ReservedConcurrentExecutions: 2
+      LoggingConfig:
+        LogGroup: !Ref EphemeraCalibrationLogGroup
+      Policies:
+        - !Ref BedrockModelsPolicy
+  # For the developmentAgent IAM user (created by hand, outside this template): run the
+  # calibration function and read its logs, nothing else. Unnamed, so stacks can coexist.
+  CalibrationAgentGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      Policies:
+        - PolicyName: CalibrationInvoke
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource: !GetAtt EphemeraCalibrationFunction.Arn
+              - Effect: Allow
+                Action:
+                  - logs:FilterLogEvents
+                  - logs:GetLogEvents
+                Resource: !GetAtt EphemeraCalibrationLogGroup.Arn
   DisconnectRoute:
     Type: AWS::ApiGatewayV2::Route
     Properties:
@@ -1315,7 +1363,7 @@ Resources:
           Description: Layer providing access to client build
           ContentUri: charcoal-client/build/
           CompatibleRuntimes:
-              - nodejs18.x
+              - nodejs26.x
   MTWFeedbackTopic:
       Type: AWS::SNS::Topic
       Properties:
@@ -1327,7 +1375,7 @@ Resources:
         CodeUri: lambda/feedback/build
         Handler: lambda.handler
         MemorySize: 128
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 2
         Environment:
           Variables:
@@ -1362,7 +1410,7 @@ Resources:
       Properties:
           Tracing: Active
           CodeUri: lambda/cognitoEvent/build/
-          Runtime: nodejs18.x
+          Runtime: nodejs26.x
           Handler: lambda.handler
           MemorySize: 128
           Timeout: 20
@@ -1394,7 +1442,7 @@ Resources:
       Properties:
           Tracing: Active
           CodeUri: lambda/initialize/build/
-          Runtime: nodejs18.x
+          Runtime: nodejs26.x
           Handler: lambda.handler
           Timeout: 600
           Layers:
@@ -1447,7 +1495,7 @@ Resources:
           CodeUri: lambda/assets/build/
           Handler: lambda.handler
           MemorySize: 1024
-          Runtime: nodejs18.x
+          Runtime: nodejs26.x
           Timeout: 30
           Environment:
               Variables:
@@ -1571,7 +1619,7 @@ Resources:
         CodeUri: lambda/deliverMessageSync/build/
         Handler: lambda.handler
         MemorySize: 256
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 3
         Environment:
           Variables:
@@ -1593,7 +1641,7 @@ Resources:
         CodeUri: lambda/imageProcessor/build/
         Handler: lambda.handler
         MemorySize: 256
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 5
         Environment:
           Variables:
@@ -1641,7 +1689,7 @@ Resources:
         CodeUri: lambda/wml/build/
         Handler: lambda.handler
         MemorySize: 512
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 5
         Environment:
           Variables:
@@ -1734,7 +1782,7 @@ Resources:
         CodeUri: lambda/chaos/build/
         Handler: lambda.handler
         MemorySize: 256
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 5
         Environment:
           Variables:
@@ -1751,7 +1799,7 @@ Resources:
         CodeUri: lambda/diagnostics/build/
         Handler: lambda.handler
         MemorySize: 512
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 30
         Environment:
           Variables:
@@ -1804,7 +1852,7 @@ Resources:
         CodeUri: lambda/updateEphemera/build/
         Handler: lambda.handler
         MemorySize: 256
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 5
         Environment:
           Variables:
@@ -1819,7 +1867,7 @@ Resources:
         CodeUri: lambda/llm/build/
         Handler: lambda.handler
         MemorySize: 256
-        Runtime: nodejs18.x
+        Runtime: nodejs26.x
         Timeout: 15
         Environment:
           Variables:
@@ -2081,3 +2129,15 @@ Outputs:
   AnonymousApiURI:
       Description: "The URI for anonymous API messages"
       Value: !Join [ '', [ 'https://', !Ref AnonymousAPI, '.execute-api.',!Ref 'AWS::Region','.amazonaws.com/prod'] ]
+
+  CalibrationFunctionName:
+      Description: "The calibration-only Lambda the development agent invokes"
+      Value: !Ref EphemeraCalibrationFunction
+
+  CalibrationAgentGroupName:
+      Description: "The IAM group to add the developmentAgent user to"
+      Value: !Ref CalibrationAgentGroup
+
+  CalibrationLogGroupName:
+      Description: "The calibration Lambda's log group"
+      Value: !Ref EphemeraCalibrationLogGroup
