@@ -31,10 +31,6 @@ export type CalibrationEventType = (typeof CALIBRATION_EVENT_TYPES)[number]
 
 export type { CalibrationRouteResponse }
 
-export const isCalibrationEventType = (type: unknown): type is CalibrationEventType =>
-    typeof type === 'string' &&
-    (CALIBRATION_EVENT_TYPES as readonly string[]).includes(type)
-
 export async function routeCalibrationEvent(event: {
     type?: string
     [key: string]: unknown

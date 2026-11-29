@@ -49,6 +49,15 @@ describe('app handler', () => {
         }
     })
 
+    describe('calibration payloads', () => {
+        it('refuses a calibration payload: those run only on EphemeraCalibrationFunction', async () => {
+            const response = await handler({ type: 'EmbeddingCompare', left: 'broom', right: 'sweeping tool' }, {})
+
+            expect(response).toEqual({ statusCode: 400, body: expect.stringContaining('Invalid message') })
+            expect(mockMessageBus.publish).not.toHaveBeenCalled()
+        })
+    })
+
     describe('action message handling', () => {
         it('should route SayMessage action messages to sendActionAssessed CharacterSpoke', async () => {
             const actionMessage = {

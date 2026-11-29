@@ -655,7 +655,7 @@ Resources:
   # Calibration-only operator Lambda: the probes (lambda/ephemera/calibration/AGENT.md) from the
   # same build as EphemeraFunction, entry calibration/lambda.ts. Its role is Bedrock and logs only,
   # so a direct invoke can cost Bedrock calls and nothing else; EphemeraFunction's invoke rights
-  # would carry its whole role. See taskPlanning/lambda/ephemera/calibration/AGENT.calibrationInvoke.planning.md
+  # would carry its whole role. Access and setup: lambda/ephemera/calibration/AGENT.md, Access.
   EphemeraCalibrationFunction:
     Type: AWS::Serverless::Function
     Properties:

@@ -1,6 +1,5 @@
 import {
     CALIBRATION_EVENT_TYPES,
-    isCalibrationEventType,
     routeCalibrationEvent,
 } from './routeCalibrationEvent'
 
@@ -76,12 +75,6 @@ describe('routeCalibrationEvent', () => {
             'PieceProbe',
             'CompositionProbe',
         ])
-    })
-
-    it('isCalibrationEventType narrows supported types', () => {
-        expect(isCalibrationEventType('EmbeddingCompare')).toBe(true)
-        expect(isCalibrationEventType('EmbeddingVerifyRepeat')).toBe(true)
-        expect(isCalibrationEventType('Command')).toBe(false)
     })
 
     it('dispatches SceneReasoningFixtures (no Bedrock)', async () => {
