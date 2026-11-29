@@ -1,7 +1,8 @@
 import { calibrationJsonResponse } from '../calibrationResponse'
 import { buildSceneFixture, sceneFixture } from '../../dataSource/positions/ludicCache/sceneFixtures'
-import { renderSceneJudge } from '../../dataSource/actions/sceneProse/renderSceneJudge'
-import { JUDGE_RULES_WORDINGS, type JudgeRulesWording } from '../../dataSource/actions/sceneProse/sceneRules'
+import { IN_FORCE, INVARIANT, judgeFamilyWith, VIOLATION } from '../../dataSource/actions/sceneProse/composition/judge'
+import { renderComposedScene } from '../../dataSource/actions/sceneProse/composition/sceneRenderer'
+import { viewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'
 import { composeJudgePrompt, withJudgeRecap } from '../../dataSource/actions/sceneProse/frame'
 import { PROPOSED_OUTCOME_AFTERS } from '../../dataSource/actions/sceneProse/renderProposedOutcome'
 import { isNovaModel, type NovaModel } from '../../llm/novaModel'
@@ -30,6 +31,13 @@ export type OracleProbeEvent = {
     /** The scene's Rules wording: `v45` (default, the built judge's), `violation` (a test of a method) or `inForce` (in force, voids, blocks). */
     rules?: unknown
 }
+
+/** The Rules wordings a payload names by its `rules` option. */
+export const ORACLE_RULE_WORDINGS = { v45: INVARIANT, violation: VIOLATION, inForce: IN_FORCE } as const
+
+type OracleRuleWordingName = keyof typeof ORACLE_RULE_WORDINGS
+
+const ruleWordingNames = Object.keys(ORACLE_RULE_WORDINGS) as OracleRuleWordingName[]
 
 export type OracleProbeDeps = { invoke?: ProbeInvoke }
 
@@ -108,16 +116,17 @@ export async function handleOracleProbe(event: OracleProbeEvent, deps: OraclePro
         return refuse(show)
     }
     const rules = event.rules === undefined ? 'v45' : event.rules
-    if (!(JUDGE_RULES_WORDINGS as readonly unknown[]).includes(rules)) {
-        return refuse(`rules must be one of: ${JUDGE_RULES_WORDINGS.join(', ')}`)
+    if (!(ruleWordingNames as readonly unknown[]).includes(rules)) {
+        return refuse(`rules must be one of: ${ruleWordingNames.join(', ')}`)
     }
-    const rulesWording = rules as JudgeRulesWording
+    const rulesName = rules as OracleRuleWordingName
+    const ruleWording = ORACLE_RULE_WORDINGS[rulesName]
 
     const prepared = await Promise.all(caseIds.map(async (caseId) => {
         const oracleCase = oracleCases[caseId]
         const fixture = sceneFixture(oracleCase.scene.fixture)
-        const sceneText = renderSceneJudge((await buildSceneFixture(fixture)).scene({ exits: fixture.exits }).scene, rulesWording)
-        return { caseId, oracleCase, sceneText, inputs: await renderOracleInputs(fixture, oracleCase, { framing, show, rules: rulesWording }) }
+        const sceneText = renderComposedScene(judgeFamilyWith(ruleWording), viewedSceneModel((await buildSceneFixture(fixture)).scene({ exits: fixture.exits }).scene))
+        return { caseId, oracleCase, sceneText, inputs: await renderOracleInputs(fixture, oracleCase, { framing, show, rules: ruleWording }) }
     }))
     const refusedCase = prepared.find(({ inputs }) => inputs.status === 'refused')
     if (refusedCase !== undefined && refusedCase.inputs.status === 'refused') {
@@ -149,7 +158,7 @@ export async function handleOracleProbe(event: OracleProbeEvent, deps: OraclePro
         instructions: { hash: textHash(instructions), chars: instructions.length, development: event.development === true },
         framing: { overridden: event.framing === undefined ? [] : Object.keys(event.framing as object) },
         show,
-        rules: rulesWording,
+        rules: rulesName,
         cases: rendered.map(({ caseId, oracleCase, sceneText, text }) => ({
             case: caseId,
             fixture: oracleCase.scene.fixture,

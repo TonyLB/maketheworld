@@ -2,7 +2,8 @@ import type { ProbeInvoke } from '../../sceneReasoning/runSceneReasoningProbe'
 import { handlePieceProbe } from '../../pieceProbe/handlePieceProbe'
 import { pieces } from '../../pieceProbe/pieces'
 import { nonRuleCellCells, renderNonRuleCell } from '../nonRuleCell'
-import { renderSceneExplicit } from '../../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { viewedSceneModel } from '../../../dataSource/actions/sceneProse/viewedSceneModel'
+import { explicitScene } from '../../pieceProbe/sceneRenders'
 import { withoutSecuring } from '../../../dataSource/actions/sceneProse/sceneRules'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import { againstContract, checkTrialAgainst, trialAgainst, trialAgainstCells } from './against'
@@ -106,7 +107,7 @@ describe('the trial\'s against stage', () => {
                 const judge = await trialAgainst.render(cell, { securing: 'omitted' })
                 const explicit = await trialAgainst.render(cell, { securing: 'omitted', scene: 'explicit' })
                 expect(await trialAgainst.render(cell, { securing: 'omitted', scene: 'judge' })).toBe(judge)
-                const scene = renderSceneExplicit(withoutSecuring(await fixtureScene(cell.inputs.fixture)))
+                const scene = explicitScene(viewedSceneModel(withoutSecuring(await fixtureScene(cell.inputs.fixture))))
                 const tail = judge.slice(judge.indexOf('\n\nThe player\'s request: '))
                 expect([id, explicit]).toEqual([id, `${scene}${tail}`])
             }

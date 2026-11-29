@@ -5,7 +5,10 @@
 // its own. The grounding a split would join it with is another call's, and the guard runs on the two together (`triageCombine.ts`). The
 // branch judges the act alone: what the scene lacks, which thing is meant, and what a securing forbids are the guard's (the user, 2026-11-26).
 //
-import { renderSceneExplicit } from '../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { factsFamily } from '../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
+import { effectsFamily } from '../../dataSource/actions/sceneProse/composition/constraintsAsEffects'
+import { renderComposedScene } from '../../dataSource/actions/sceneProse/composition/sceneRenderer'
+import { ACTS_ENABLED, takenSentence } from '../../dataSource/actions/sceneProse/composition/securingWording'
 import { replyJsonObject, type StageContract } from '../../llm/stageContract'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../pieceProbe/pieceAnswer'
@@ -54,22 +57,28 @@ export const triageBranchCells: Record<string, PieceCell<TriageInputs>> = Object
 export const TRIAGE_BRANCH_MAX_TOKENS = 128
 
 /**
- * Each securing as what it lets things do, and nothing it forbids (`rules: 'carry'`): its fact and its carry line, with no rule handle and no
- * condition, since what a securing forbids is the guard's (the user, 2026-11-26).
+ * Each securing as what it lets things do, and nothing it forbids (`actsEnabled`: the facts family untagged, in the `ACTS_ENABLED`
+ * wording): its fact and its carry line, with no rule handle and no condition, since what a securing forbids is the guard's (the user,
+ * 2026-11-26).
  */
-export const carryExplicitScene: SceneRenderer = ({ model }) => renderSceneExplicit(model, { rules: 'carry' })
+export const actsEnabled = factsFamily({ tagged: false, wording: ACTS_ENABLED })
+
+export const actsEnabledExplicitScene: SceneRenderer = (viewed) => renderComposedScene(actsEnabled, viewed)
 
 /**
  * Each securing on the line of the thing that takes the other along, as what moving that thing does, with no fact word anywhere
- * (`rules: 'hostTakes'`): the branch reads a securing only for what it lets acts on the taker do (the user, 2026-11-26).
+ * (`consequencesSuppressed`: the effects family with the take sentence, a secured child left out of its host's carry sentence): the
+ * branch reads a securing only for what it lets acts on the taker do (the user, 2026-11-26).
  */
-export const hostTakesExplicitScene: SceneRenderer = ({ model }) => renderSceneExplicit(model, { rules: 'hostTakes' })
+export const consequencesSuppressed = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true })
+
+export const consequencesSuppressedExplicitScene: SceneRenderer = (viewed) => renderComposedScene(consequencesSuppressed, viewed)
 
 /**
  * The branch's wording: triage's, each securing tagged and stated as its condition and carry (`conditions`, B1's and B2's), by default; or
- * `carry`, each securing as what it lets things do alone; or `hostTakes`, each securing as what moving its taker does.
+ * `actsEnabled`, each securing as what it lets things do alone; or `consequencesSuppressed`, each securing as what moving its taker does.
  */
-export const TRIAGE_BRANCH_WORDING = { default: 'conditions', arms: { conditions: taggedExplicitScene, carry: carryExplicitScene, hostTakes: hostTakesExplicitScene } } as const satisfies SceneWording<'conditions' | 'carry' | 'hostTakes'>
+export const TRIAGE_BRANCH_WORDING = { default: 'conditions', arms: { conditions: taggedExplicitScene, actsEnabled: actsEnabledExplicitScene, consequencesSuppressed: consequencesSuppressedExplicitScene } } as const satisfies SceneWording<'conditions' | 'actsEnabled' | 'consequencesSuppressed'>
 type TriageBranchScene = keyof typeof TRIAGE_BRANCH_WORDING.arms
 
 export type TriageBranchOptions = { scene: TriageBranchScene }
@@ -79,7 +88,7 @@ export const TRIAGE_BRANCH_VIEW: PieceView = { ...TRIAGE_VIEW, wording: TRIAGE_B
 
 const TRIAGE_BRANCH_OPTIONS: TriageBranchOptions = { scene: TRIAGE_BRANCH_WORDING.default }
 
-/** No options, or `{ scene: 'conditions' | 'carry' | 'hostTakes' }`. */
+/** No options, or `{ scene: 'conditions' | 'actsEnabled' | 'consequencesSuppressed' }`. */
 const parseTriageBranchOptions = (value: unknown): TriageBranchOptions | string => {
     if (value === undefined) {
         return TRIAGE_BRANCH_OPTIONS

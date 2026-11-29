@@ -5,7 +5,7 @@
 // answered piece, its cells the corpus's rows (`triageCorpus.ts`). What code makes of its answer is `triageGuard.ts`'s, and the grade keeps
 // the branch, the branch after the guard and the grounding apart.
 //
-import { ruleTagHandles } from '../../dataSource/actions/sceneProse/renderSceneExplicit'
+import { ruleTagHandles } from '../../dataSource/actions/sceneProse/composition/securingWording'
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
 import { replyJsonObject, type StageContract, type StageShown } from '../../llm/stageContract'
 import { ambiguityProblems, bracketedReferences, fixtureScene, namedHandles, planHandles, planTexts } from '../imaginationPieces/imaginationScene'
@@ -118,7 +118,7 @@ export const readVerdict = ({ kind, reason }: { kind?: unknown; reason?: unknown
 }
 
 /** The scene's things, as the prompt shows them: every handle it names but its rules'. */
-const shownThings = (rendered: string): SceneHandle[] => {
+export const shownThings = (rendered: string): SceneHandle[] => {
     const rules = ruleTagHandles(rendered)
     return [...new Set(namedHandles(rendered))].filter((handle) => !rules.includes(handle))
 }

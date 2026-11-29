@@ -28,6 +28,8 @@ export const PLATFORM_HOLDOUTS: Readonly<Record<string, readonly PlatformPart[]>
     consequences: ['change language'],
     // Triage's branch-only arm, a split's quick call: its reply is the verdict alone, and merges nothing.
     triageBranch: ['change language'],
+    // Triage's reach-only arm, as the branch's: its reply is the reach alone, and merges nothing.
+    triageReach: ['change language'],
 }
 
 /** The pieces the list doesn't cover: `sceneReading`, a probe of the render itself, which names its render in every payload and has nothing to plan. */

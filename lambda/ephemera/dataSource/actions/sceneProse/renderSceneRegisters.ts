@@ -23,7 +23,7 @@ import { bracket, exitsLine, heading, headText, hostingClause, lineNotes, relati
 
 export type RegistersOptions = { foreground: boolean; examples: boolean; relationStyle?: RelationStyle }
 
-type Parent = { kind: 'room' } | { kind: 'held' } | { kind: 'thing'; handle: SceneHandle }
+export type Parent = { kind: 'room' } | { kind: 'held' } | { kind: 'thing'; handle: SceneHandle }
 
 export const listWords = (words: readonly string[]): string => (
     words.length <= 2 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
@@ -94,8 +94,13 @@ const targetOf = (scene: SceneModel, entry: SceneEntry, parent: Parent): string 
     return parent.kind === 'thing' ? bracket(parent.handle) : parent.kind === 'room' ? roomRef(scene) : 'you'
 }
 
-/** One sentence per (hosting kind, host) among `entries`, then (pre-order) the sentences about what is under each. */
-const placeSentences = (scene: SceneModel, entries: readonly SceneEntry[], parent: Parent): string[] => {
+/** A thing's relations as sentences about it: "[teapot1] is glued to [table1]." */
+export const relationSentences = (handle: SceneHandle, phrases: readonly string[]): string[] => (
+    phrases.map((phrase) => `${bracket(handle)} is ${phrase.replace(/^is /, '')}.`)
+)
+
+/** One sentence per (hosting kind, host) among `entries`, the children of `parent`: "On [table1] there are [saucer1] Saucer and [teapot1] Teapot." */
+export const childGroupSentences = (scene: SceneModel, entries: readonly SceneEntry[], parent: Parent): string[] => {
     const groups = entries.reduce<{ hostingKind: SceneEntry['hostingKind']; target: string; entries: SceneEntry[] }[]>((found, entry) => {
         const target = targetOf(scene, entry, parent)
         const index = found.findIndex((group) => group.hostingKind === entry.hostingKind && group.target === target)
@@ -103,16 +108,26 @@ const placeSentences = (scene: SceneModel, entries: readonly SceneEntry[], paren
             ? found.map((group, at) => at === index ? { ...group, entries: [...group.entries, entry] } : group)
             : [...found, { hostingKind: entry.hostingKind, target, entries: [entry] }]
     }, [])
-    return [
-        ...groups.map(({ hostingKind, target, entries: group }) => groupSentence(scene, group, parent.kind === 'held' ? 'Held' : hostingKind, target)),
-        ...entries.flatMap((entry) => [
-            ...(entry.first
-                ? relationPhrases(scene, entry.handle).map((phrase) => `${bracket(entry.handle)} is ${phrase.replace(/^is /, '')}.`)
-                : []),
-            ...placeSentences(scene, entry.children, { kind: 'thing', handle: entry.handle }),
-        ]),
-    ]
+    return groups.map(({ hostingKind, target, entries: group }) => groupSentence(scene, group, parent.kind === 'held' ? 'Held' : hostingKind, target))
 }
+
+/** One entry's own sentences in the place: its relations, on its first line only, then what sits on it or in it. */
+export const entryBlock = (scene: SceneModel, entry: SceneEntry): string[] => [
+    ...(entry.first ? relationSentences(entry.handle, relationPhrases(scene, entry.handle)) : []),
+    ...childGroupSentences(scene, entry.children, { kind: 'thing', handle: entry.handle }),
+]
+
+/** An entry's block, then the blocks of everything under it, in pre-order. */
+const entryBlocks = (scene: SceneModel, entry: SceneEntry): string[] => [
+    ...entryBlock(scene, entry),
+    ...entry.children.flatMap((child) => entryBlocks(scene, child)),
+]
+
+/** One sentence per (hosting kind, host) among `entries`, then (pre-order) the sentences about each and what is under it. */
+const placeSentences = (scene: SceneModel, entries: readonly SceneEntry[], parent: Parent): string[] => [
+    ...childGroupSentences(scene, entries, parent),
+    ...entries.flatMap((entry) => entryBlocks(scene, entry)),
+]
 
 export const placeLines = (scene: SceneModel): string[] => [
     'The place:',

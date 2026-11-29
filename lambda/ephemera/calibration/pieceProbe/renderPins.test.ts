@@ -19,6 +19,7 @@ const TRIAGE_GROUNDING_PINS: Record<string, string> = {
     'T-13': 'f4983ae8', 'T-14': '82782ad0', 'T-15': 'ed0bf3c7', 'T-16': '8b946f9d', 'T-17': 'a94543b0', 'T-18': '68d87700',
     'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
     'T-25': '9235c877', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
+    'T-30': 'ea30f583', 'T-31': '23c4c92c', 'T-32': 'cfa3a7ee',
 }
 
 const TRIAGE_PINS: Pin[] = [
@@ -28,8 +29,39 @@ const TRIAGE_PINS: Pin[] = [
         'T-13': '4a81ba61', 'T-14': '85a51d9e', 'T-15': '6a6c279b', 'T-16': '29424e40', 'T-17': 'a94543b0', 'T-18': '68d87700',
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': '7a201487', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
+        'T-30': 'ea30f583', 'T-31': '9874ede5', 'T-32': 'cffadbfc',
     } },
 ]
+
+// Triage's branch under its `consequencesSuppressed` arm, from 2026-11-26: each securing on its taker's line, with no fact word. The cells with no securing
+// keep actsEnabled's pins.
+const TRIAGE_CONSEQUENCES_SUPPRESSED_PINS: Record<string, string> = {
+    'T-1': 'c452fc97', 'T-2': 'e39161e4', 'T-3': '528cf6f8', 'T-4': '546b390c', 'T-5': '2f40ed77', 'T-6': '9dc95a82',
+    'T-7': 'd4174b56', 'T-8': 'f959ddba', 'T-9': 'b37437b9', 'T-10': 'fe79c4fa', 'T-11': '829551fd', 'T-12': '8b45ae59',
+    'T-13': '90a4d2b0', 'T-14': 'bc5c240d', 'T-15': 'ab189bc4', 'T-16': '0430db53', 'T-17': 'a94543b0', 'T-18': '68d87700',
+    'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
+    'T-25': 'e925d802', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
+    'T-30': 'ea30f583', 'T-31': 'd7a1c61b', 'T-32': '77937191',
+}
+
+// Triage's reach alone, from 2026-11-27, on its `consequencesCaused` wording: what moving a secured end drags along, nothing it spares. The cells with no
+// securing keep consequencesSuppressed's pins.
+const TRIAGE_REACH_PINS: Record<string, string> = {
+    ...TRIAGE_CONSEQUENCES_SUPPRESSED_PINS,
+    'T-1': '3e884dbe', 'T-2': '55df489e', 'T-3': '54b531d5', 'T-4': '75cd0668', 'T-5': '450a4658', 'T-6': '5e0308ff',
+    'T-7': '8dff882c', 'T-9': '6dd3590f', 'T-10': '16867a12', 'T-11': '3dbb8d27', 'T-12': 'd91eac37', 'T-13': '75dd65eb',
+    'T-14': 'bb498f9f', 'T-15': '2beefbe1', 'T-16': '46a8d9ad', 'T-25': 'f969278a', 'T-31': 'fcd87083', 'T-32': 'a4db266b',
+}
+
+// triageReach's `withoutCarry` arm, from 2026-11-28: `consequencesCaused` with no carry sentence, so every cell moves.
+const TRIAGE_REACH_WITHOUT_CARRY_PINS: Record<string, string> = {
+    'T-1': '6d891908', 'T-2': 'e558e998', 'T-3': '0b03b435', 'T-4': 'bc412ea8', 'T-5': 'af8b363a', 'T-6': '6d0260c0',
+    'T-7': '82030873', 'T-8': '4a9848d9', 'T-9': '5127fd07', 'T-10': '8b81e295', 'T-11': '542d98d3', 'T-12': '144c729e',
+    'T-13': '769e1dcf', 'T-14': '573db2c0', 'T-15': '800ab7f9', 'T-16': '69c47cef', 'T-17': '1b61f89d', 'T-18': '5b560781',
+    'T-19': '1e73d404', 'T-20': 'c3987f3b', 'T-21': 'a390bd7e', 'T-22': '754b9b5a', 'T-23': '737a84d2', 'T-24': '15d04940',
+    'T-25': '6bedc5a4', 'T-26': 'f9ca0316', 'T-27': '6623fbbb', 'T-28': '41701acd', 'T-29': '2c852798',
+    'T-30': '636f211e', 'T-31': 'dda62025', 'T-32': '7023bd80',
+}
 
 const PINS: Record<string, Pin[]> = {
     'ruleCell': [
@@ -136,21 +168,16 @@ const PINS: Record<string, Pin[]> = {
     ],
     'triage': TRIAGE_PINS,
     'triageGrounding': [{ options: undefined, hashes: TRIAGE_GROUNDING_PINS }],
-    // Its own wording's `carry` arm, from 2026-11-26: each securing as what it lets things do. The cells with no securing keep triage's pins.
-    'triageBranch': [...TRIAGE_PINS, { options: { scene: 'carry' }, hashes: {
+    // Its own wording's `actsEnabled` arm, from 2026-11-26: each securing as what it lets things do. The cells with no securing keep triage's pins.
+    'triageBranch': [...TRIAGE_PINS, { options: { scene: 'actsEnabled' }, hashes: {
         'T-1': '6ef0a4d8', 'T-2': 'fca1518b', 'T-3': 'abae1d26', 'T-4': '3d5f6bc1', 'T-5': 'b7ec2a9f', 'T-6': '4859d6fa',
         'T-7': 'cc8d13a0', 'T-8': 'f959ddba', 'T-9': '2a4aa5bc', 'T-10': '36e1e9e6', 'T-11': 'c8fd4f79', 'T-12': 'b63552fd',
         'T-13': 'bd6f69ee', 'T-14': '10fcdabf', 'T-15': 'a5ddc44e', 'T-16': '15e44c07', 'T-17': 'a94543b0', 'T-18': '68d87700',
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': 'f3c4d7bc', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
-    } }, { options: { scene: 'hostTakes' }, hashes: {
-        // Its `hostTakes` arm, from 2026-11-26: each securing on its taker's line, with no fact word. The cells with no securing keep carry's pins.
-        'T-1': 'c452fc97', 'T-2': 'e39161e4', 'T-3': '528cf6f8', 'T-4': '546b390c', 'T-5': '2f40ed77', 'T-6': '9dc95a82',
-        'T-7': 'd4174b56', 'T-8': 'f959ddba', 'T-9': 'b37437b9', 'T-10': 'fe79c4fa', 'T-11': '829551fd', 'T-12': '8b45ae59',
-        'T-13': '90a4d2b0', 'T-14': 'bc5c240d', 'T-15': 'ab189bc4', 'T-16': '0430db53', 'T-17': 'a94543b0', 'T-18': '68d87700',
-        'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
-        'T-25': 'e925d802', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
-    } }],
+        'T-30': 'ea30f583', 'T-31': '84672de9', 'T-32': '7fb45ead',
+    } }, { options: { scene: 'consequencesSuppressed' }, hashes: TRIAGE_CONSEQUENCES_SUPPRESSED_PINS }],
+    'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }
 
 const registered: [string, RegisteredPiece][] = Object.entries(pieces).flatMap(([name, entry]): [string, RegisteredPiece][] => (
