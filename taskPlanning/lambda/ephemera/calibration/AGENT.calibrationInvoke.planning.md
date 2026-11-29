@@ -1,6 +1,6 @@
 # Calibration invoke: a least-privilege path for the agent to run probe batches
 
-**Status (2026-11-29): reviewed with the user; Slice 1, the entry point and its bundle, is built. Slice 2, the template, is done (2026-11-29), with every function on `nodejs26.x` and a play session checked. CI-1, CI-2, CI-3 and CI-6 shipped with it and are recorded in calibration's [Access](../../../../lambda/ephemera/calibration/AGENT.md#access). Slice 3, the identity, is done: the smoke invoke ran and `EphemeraFunction` refused the profile. Next: Slice 4, the runner.**
+**Status (2026-11-29): reviewed with the user; Slice 1, the entry point and its bundle, is built. Slice 2, the template, is done (2026-11-29), with every function on `nodejs26.x` and a play session checked. CI-1, CI-2, CI-3 and CI-6 shipped with it and are recorded in calibration's [Access](../../../../lambda/ephemera/calibration/AGENT.md#access). Slice 3, the identity, is done: the smoke invoke ran and `EphemeraFunction` refused the profile. Slice 4, the runner, is built and run live (2026-11-29). Next: Slice 5, the sweep.**
 
 Task plan framework: [`taskPlanning/AGENT.md`](../../../AGENT.md), an implementation plan.
 
@@ -37,7 +37,7 @@ Mine, unless marked; for the user's review.
    - **access keys, not a password:** the CLI and SDK use a key pair, and the user needs no console access;
    - **a named profile in `~/.aws/credentials`** (say `[mtw-dev-agent]`), not the agent's memory. Memory files are loaded into context every session, so a secret there is in every transcript. With a profile, the agent only ever knows the profile's name, and memory records that name;
    - optionally, a Claude Code permission rule allowing only invokes of that function under that profile. IAM is the boundary; the rule stops mistakes earlier.
-5. **A runner, `npm run invoke-probe`** ([Tooling in codebase](../../../../lambda/ephemera/calibration/AGENT.md#8-running-and-reading-a-batch)): `-- <payload.json> <out.json>`. It invokes the calibration function with the AWS SDK v3 Lambda client under `AWS_PROFILE`, writes the response payload to `<out.json>`, and prints the function name, duration, status and any `FunctionError`. A tested TS module and CLI beside `assemble-draft`, read afterwards with `jq` and the existing readers.
+5. **A runner, `npm run invoke-probe`** ([Tooling in codebase](../../../../lambda/ephemera/calibration/AGENT.md#8-running-and-reading-a-batch)): `-- <payload.json> <out.json>`. It invokes the calibration function with the AWS SDK v3 Lambda client under `AWS_PROFILE` (required, so the default credential chain is never used by accident), naming the function from `CALIBRATION_FUNCTION`, with one attempt only (an SDK retry would run a Bedrock batch twice) and a 150 s request timeout. It writes the response payload to `<out.json>`, and prints the function name, duration, status and any `FunctionError`. A tested TS module and CLI beside `assemble-draft`, read afterwards with `jq` and the existing readers.
 
 ### What the code already shows
 
@@ -80,11 +80,15 @@ Pending work uses `[ ]` and completed work uses `[X]`; mark nested lines `[X]` a
    - [X] Check it: `aws sts get-caller-identity --profile mtw-dev-agent` names `user/developmentAgent`.
    - [X] The agent: one smoke invoke, `{ "type": "EmbeddingCompare", "left": "broom", "right": "sweeping tool" }`, and one refused invoke of `EphemeraFunction` under the same profile. (2026-11-29: 200, similarity 0.158 from Titan v2; `AccessDeniedException`, no identity-based policy allows the invoke.)
    - Rotating later: create a second key, `aws configure --profile mtw-dev-agent` again, then deactivate and delete the old one.
-4. [ ] **The runner,** `npm run invoke-probe`, with its tests on a mocked Lambda client (payload read, response written, `FunctionError` surfaced, timeout set past the function's).
+4. [X] **The runner,** `npm run invoke-probe`, with its tests on a mocked Lambda client (payload read, response written, `FunctionError` surfaced, timeout set past the function's) (2026-11-29).
+   - [X] `@aws-sdk/client-lambda` as a devDependency: only the local CLI uses it.
+   - [X] [`calibration/invokeProbe.ts`](../../../../lambda/ephemera/calibration/invokeProbe.ts) and its test: the payload checked as JSON before any call, the response bytes written verbatim (an error payload too), the `REPORT` line's durations read from the log tail, `maxAttempts: 1`, and a 150 s request timeout.
+   - [X] [`calibration/invokeProbeCli.ts`](../../../../lambda/ephemera/calibration/invokeProbeCli.ts) and the `invoke-probe` script: it refuses without `AWS_PROFILE` or `CALIBRATION_FUNCTION`, and exits 1 on a `FunctionError`.
+   - [X] Live (2026-11-29): the smoke payload gave status 200 and similarity 0.158; an unknown type gave status 200 with the router's 400 body; with `AWS_PROFILE` unset, the runner refused before any call.
 5. [ ] **The sweep:** each calibration event type once on the new function, read for `AccessDenied` or any store call. A finding is fixed at its import, not by widening the role.
 6. [ ] **Graduation.**
    - [ ] Calibration [Access](../../../../lambda/ephemera/calibration/AGENT.md#access): the runner. (The function, its role, cap, timeout and log group, the group's rights, the outputs, why it's separate, and the no-listener rule went in with Slice 2's deploy.)
-   - [ ] The agent's memory: the profile name and the runner, no secret.
+   - [X] The agent's memory: the profile name and the runner, no secret. (Done with Slice 4, 2026-11-29, because the next triage run uses it.)
    - [ ] The calibration route removed from `app.ts` ([CI-5](#open-decisions-implementation--plan-only)), and calibration's console instructions pointed at the new function.
    - [ ] The profile setup steps from Slice 3 moved into calibration's Access section, so they outlive this plan.
    - [ ] Delete this plan.
@@ -113,6 +117,6 @@ From `lambda/ephemera/`:
 | 1. Entry point and bundle | Done (2026-11-29) |
 | 2. Template | Done (2026-11-29), play session checked on `nodejs26.x` |
 | 3. Identity | Done (2026-11-29) |
-| 4. Runner | Not started |
+| 4. Runner | Done (2026-11-29), run live |
 | 5. Sweep | Not started |
 | 6. Graduation | Not started |
