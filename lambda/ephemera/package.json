@@ -8,8 +8,9 @@
   "license": "MIT",
   "scripts": {
     "test": "jest",
-    "build:dev": "esbuild app.ts --bundle --platform=node --target=es2020,node18 --external:@aws-sdk --minify --outfile=build/lambda.js --sourcemap",
-    "build": "esbuild app.ts --bundle --platform=node --target=es2020,node18 --external:@aws-sdk --minify --outfile=build/lambda.js",
+    "build:dev": "esbuild lambda=app.ts calibration=calibration/lambda.ts --bundle --platform=node --target=es2020,node18 --external:@aws-sdk --minify --outdir=build --sourcemap",
+    "build": "esbuild lambda=app.ts calibration=calibration/lambda.ts --bundle --platform=node --target=es2020,node18 --external:@aws-sdk --minify --outdir=build",
+    "invoke-probe": "esbuild calibration/invokeProbeCli.ts --bundle --platform=node --log-level=warning | node -",
     "assemble-draft": "esbuild calibration/pieceProbe/assembleDraftCli.ts --bundle --platform=node --log-level=warning | node -",
     "assemble-chain": "esbuild calibration/compositionProbe/assembleChainCli.ts --bundle --platform=node --log-level=warning | node -",
     "read-chains": "esbuild calibration/compositionProbe/readChainsCli.ts --bundle --platform=node --log-level=warning | node -",
@@ -23,8 +24,8 @@
     "@aws-sdk/client-sfn": "^3.405.0",
     "@tonylb/mtw-asset-workspace": "file:../../packages/mtw-asset-workspace",
     "@tonylb/mtw-base": "file:../../packages/mtw-base",
-    "@tonylb/mtw-interfaces": "file:../../packages/mtw-interfaces",
     "@tonylb/mtw-gateways": "file:../../packages/mtw-gateways",
+    "@tonylb/mtw-interfaces": "file:../../packages/mtw-interfaces",
     "@tonylb/mtw-lambda-patterns": "file:../../packages/mtw-lambda-patterns",
     "@tonylb/mtw-sessions": "file:../../packages/mtw-sessions",
     "@tonylb/mtw-utilities": "file:../../packages/mtw-utilities",
@@ -33,6 +34,7 @@
     "uuid": "^8.3.2"
   },
   "devDependencies": {
+    "@aws-sdk/client-lambda": "^3.1179.0",
     "@types/jest": "^28.1.4",
     "esbuild": "^0.19.2",
     "jest": "^28.1.2",

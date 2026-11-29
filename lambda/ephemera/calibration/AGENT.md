@@ -8,13 +8,34 @@ Production context: [`../dataSource/actions/enrich/objectManipulation/embeddingM
 
 ## Access
 
-**Direct Lambda invoke only** (AWS Console, CLI, or SDK). Requires IAM `lambda:InvokeFunction` on `EphemeraFunction`.
+**Direct Lambda invoke only** (AWS Console, CLI, or SDK), on `EphemeraCalibrationFunction` alone. Not exposed via API Gateway or WebSocket. Player sessions cannot reach these `event.type` payloads.
 
-Not exposed via API Gateway or WebSocket. Player sessions cannot reach these `event.type` payloads.
+Handlers are read-only: Bedrock embed + compare (or, for the scene probe, Bedrock converse). No Dynamo writes, no `messageBus` publish, no game-state side effects. Worst case is Bedrock cost.
 
-Handlers are read-only: Bedrock embed + compare (or, for the scene probe, Bedrock converse). No Dynamo writes, no `messageBus` publish, no game-state side effects. Worst case is Bedrock cost (same trust boundary as diagnostics sweeps).
+**`EphemeraCalibrationFunction`, the calibration-only function.** Built from this package as `build/calibration.js`, handler [`lambda.ts`](lambda.ts). It clears `internalCache` and `messageBus` (warm containers), routes through [`routeCalibrationEvent.ts`](routeCalibrationEvent.ts), and leaves the refusal of anything else to the router's own default (400, with `supportedTypes`). In [`template.yaml`](../../../template.yaml):
+- **Its role is Bedrock and logs only:** `BedrockModelsPolicy`, the managed policy holding every model Ephemera's functions call (shared with `EphemeraFunction`, so a new model is added once), plus basic execution. No table, bus, topic, state machine or WebSocket rights, and no environment variables for them.
+- **Reserved concurrency 2,** which bounds a runaway caller's Bedrock spend (a batch's cells run in parallel inside one invocation). **Timeout 120 s**, raised only on an actual overrun.
+- **Logs to `/mtw/${TablePrefix}/calibration`,** kept 14 days.
+- **`CalibrationAgentGroup`,** unnamed so stacks can coexist: `lambda:InvokeFunction` on that function (unqualified), and `logs:FilterLogEvents` and `logs:GetLogEvents` on its log group. Nothing else. Its member is a hand-made IAM user with an access key and no console access. A stack with a member in the group can't be deleted until the member is removed.
+- **Stack outputs** name each one: `CalibrationFunctionName`, `CalibrationAgentGroupName`, `CalibrationLogGroupName`.
 
-Routing: early return in [`app.ts`](../app.ts) via [`routeCalibrationEvent.ts`](routeCalibrationEvent.ts).
+**Calibration depends on no `messageBus` listener** and loads none of `app.ts`'s data-source side-effect imports: a listener would reach past the Bedrock-only role, so a probe that needs one is a defect in the probe. The bundle still holds the store clients (`mtw-utilities` `dynamoDB`, `eventBridge`, `apiClient`) through production imports, and their environment variables are unset here, so they're harmless unless a probe calls one. A probe that reaches a store on this function fails with `AccessDenied`, which is the sensor. Swept 2026-11-29: every type in `CALIBRATION_EVENT_TYPES`, every registered piece and each trial stage ran once on it with no `AccessDenied` in any response or log. That includes the paths that build fixture scenes, dry-run proposals, fold an after scene and run chains. A new probe type gets its own run on this function before it is relied on.
+
+**Why a separate function:** invoke rights on `EphemeraFunction` amount to its whole role. The handler takes caller-shaped EventBridge and API Gateway payloads after the calibration early return, so anyone who may invoke it may write its tables, put events and start its state machine.
+
+**`EphemeraFunction` takes no calibration payloads** (2026-11-29). Its calibration early return is gone, so the player-facing function takes no operator payloads at all: a calibration payload sent there gets its `400` "Invalid message", and nothing runs (`app.test.ts`). A console run picks `EphemeraCalibrationFunction` (the `CalibrationFunctionName` output) in place of it.
+
+### Running a probe
+
+- **The agent runs probes itself,** with `npm run invoke-probe` ([the tools](#8-running-and-reading-a-batch)) under a named AWS profile, `AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name>`. The raw CLI form is `aws lambda invoke --profile <profile> --function-name <fn> --cli-binary-format raw-in-base64-out --cli-read-timeout 150 --payload file://<payload.json> <out.json>`.
+- **Logs:** `aws logs filter-log-events --profile <profile> --log-group-name /mtw/<TablePrefix>/calibration --start-time <ms>`. Always pass `--start-time` and never `--limit`: an empty first page with a `nextToken` reads as "no logs".
+- **The credentials are an access key in a named profile** (the user, 2026-11-29), not a password, and there is no console access. The keys live in `~/.aws/credentials` only. The agent's memory holds the profile's name and the function's name, never a key, because memory is loaded into every session's context. Deployment and the IAM user are the user's: the agent never runs `sam deploy`, and never creates or alters IAM identities.
+- **Setting up the identity** (the user's, by hand, once per stack):
+  1. IAM console, Users, Create user (for example `developmentAgent`), with **console access left unchecked**. Add it to the group the stack's `CalibrationAgentGroupName` output names.
+  2. On the user's Security credentials tab, Create access key, with use case "Command Line Interface (CLI)". Copy the key id and secret; the secret is shown only once.
+  3. `aws configure --profile <profile>`: paste the key id and secret, give the stack's region exactly (for example `us-east-1`), and output format `json`. This writes `[<profile>]` to `~/.aws/credentials` and `[profile <profile>]` to `~/.aws/config`, and leaves the default profile untouched. If the region error "Credential should be scoped to a valid region" appears, use `aws configure set region <region> --profile <profile>`, and check that `AWS_REGION` and `AWS_DEFAULT_REGION` aren't set to something else.
+  4. Check it with `aws sts get-caller-identity --profile <profile>`, which names the user. Then run one smoke invoke (`{ "type": "EmbeddingCompare", "left": "broom", "right": "sweeping tool" }`) and one invoke of `EphemeraFunction` under the same profile, which must return `AccessDeniedException`.
+- **Rotating the key:** create a second key, run `aws configure --profile <profile>` again, then deactivate and delete the old one.
 
 ## Console payloads
 
@@ -384,7 +405,7 @@ A piece with no closed answer set, such as a generator, is registered with `kind
 ```
 
 - `pieces` is required: each live piece by its registered name, with its draft's `instructions` and, where it takes them, `options`. A piece can be called only if it declares a `part` ([a read piece](#a-read-piece)). `mocks` names the pieces each case's own mock stands in for, none by default. `cases` defaults to all ([`compositionCases.ts`](compositionProbe/compositionCases.ts)), `repeats` to 1 and `model` to `NovaMicro`. Delivery is always `user`.
-- **Caps** ([`handleCompositionProbe.ts`](compositionProbe/handleCompositionProbe.ts)): a chain takes at most 7 hops (`CHAIN_HOP_CAP`). A chain's calls run one after another, at up to 15 seconds each, and 7 of them fit `EphemeraFunction`'s 120 second timeout with 15 to spare. A batch's cases x repeats x 7 is at most 48 (`COMPOSITION_PROBE_HOP_CAP`). Both count mocked hops. Chains run concurrently.
+- **Caps** ([`handleCompositionProbe.ts`](compositionProbe/handleCompositionProbe.ts)): a chain takes at most 7 hops (`CHAIN_HOP_CAP`). A chain's calls run one after another, at up to 15 seconds each, and 7 of them fit `EphemeraCalibrationFunction`'s 120 second timeout with 15 to spare. A batch's cases x repeats x 7 is at most 48 (`COMPOSITION_PROBE_HOP_CAP`). Both count mocked hops. Chains run concurrently.
 - **Every refusal happens before the first call:** an unknown case, piece or mock; a piece with no part; instructions that aren't a draft; options the piece refuses; bad repeats or model; a piece both live and mocked; two pieces that answer one kind of request; no judge, live or mocked; over the cap. Once a chain runs, however it stops is a result: a generator that isn't supplied stops the chain where it is asked for.
 - **Returns:**
   - `model`, `temperature`, `repeats`, `cap` and `mocks`, and each piece's instructions `hash` and `chars` with its parsed `options`;
@@ -610,6 +631,7 @@ What the drafts have shown, for whoever writes the next prompt for Micro, groupe
 - **Reasoning costs length.** With decision lines, the play-by-play's replies averaged 927 characters (33a), and 1,462 with the example inputs gone (33b). A 512-token cap once cut replies off (play-by-play PB-P6); the piece's cap is 1024.
 
 **The tools,** each run from `lambda/ephemera/`:
+- **`AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run invoke-probe -- <payload.json> <out.json>`** runs one payload on `EphemeraCalibrationFunction` ([Access](#access)). It writes the response bytes verbatim to `<out.json>`, an error payload included, and prints the status, the duration and any `FunctionError` (`invokeProbe.ts`). It refuses to run without an explicit `AWS_PROFILE`, makes one attempt only (an SDK retry would run a Bedrock batch twice), waits 150 s, past the function's 120 s timeout, and exits 1 on a `FunctionError`.
 - **`npm run assemble-draft -- <ask.txt> <core.txt | -> <out.json> --piece <name> [--repeats N] [--cells A,B] [--model M] [--options JSON]`** writes a [Piece probe](#piece-probe) payload from a draft's ask (and a core version, or `-` for none), and prints each part's hash (`pieceProbe/assembleDraft.ts`).
 - **`npm run assemble-chain -- <out.json> --piece <name> <ask.txt> <core.txt | -> [--piece ...] [--options <piece> JSON] [--mocks judge] [--cases A,B] [--repeats N] [--model M]`** writes a [Composition probe](#composition-probe) payload from each live piece's draft, and prints each part's hash. It checks the payload as the Lambda does, and refuses what it would (`compositionProbe/assembleChain.ts`).
 - **`npm run read-chains`** prints a composition probe's chains, hop by hop ([Composition probe](#composition-probe)).

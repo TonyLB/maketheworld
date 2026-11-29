@@ -28,7 +28,7 @@ export type CompositionProbeEvent = {
 
 export type CompositionProbeDeps = { invoke?: ProbeInvoke; pieces?: Record<string, RegistryEntry>; cases?: Record<string, CompositionCase> }
 
-/** `EphemeraFunction`'s timeout in `template.yaml`, and what of it is kept for building scenes and the cold start. */
+/** `EphemeraCalibrationFunction`'s timeout in `template.yaml`, and what of it is kept for building scenes and the cold start. */
 export const LAMBDA_TIMEOUT_MS = 120_000
 const OVERHEAD_MS = 15_000
 
