@@ -16,4 +16,6 @@ package-lock.json
 **/dist/*
 **/build/lambda.js
 **/build/lambda.js.map
+**/build/calibration.js
+**/build/calibration.js.map
 **/build/meta.json

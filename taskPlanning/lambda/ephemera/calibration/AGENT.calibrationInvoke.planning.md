@@ -1,6 +1,6 @@
 # Calibration invoke: a least-privilege path for the agent to run probe batches
 
-**Status (2026-11-29): reviewed with the user; CI-1 to CI-6 decided. Nothing is built. Next: Slice 1.**
+**Status (2026-11-29): reviewed with the user; CI-1 to CI-6 decided. Slice 1, the entry point and its bundle, is built. Next: Slice 2, the template.**
 
 Task plan framework: [`taskPlanning/AGENT.md`](../../../AGENT.md), an implementation plan.
 
@@ -26,7 +26,7 @@ Invoke rights on that function are its whole execution role: CRUD on four tables
 Mine, unless marked; for the user's review.
 
 1. **A separate function, `EphemeraCalibrationFunction`.** Same `CodeUri` (`lambda/ephemera/build/`), its own entry point and bundle, `calibration/lambda.ts` to `build/calibration.js`, handler `calibration.handler`.
-   - The entry point clears `internalCache` and `messageBus` as `app.ts` does (warm containers), routes a calibration event through [`routeCalibrationEvent`](../../../../lambda/ephemera/calibration/routeCalibrationEvent.ts), and refuses anything else with an error naming the type. It imports nothing from `app.ts`.
+   - The entry point clears `internalCache` and `messageBus` as `app.ts` does (warm containers), routes a calibration event through [`routeCalibrationEvent`](../../../../lambda/ephemera/calibration/routeCalibrationEvent.ts), and imports nothing from `app.ts`. Anything else is refused by the router's own default (400, with `supportedTypes`), so EventBridge-shaped, API Gateway-shaped and non-object payloads need no check of their own.
    - **It loads none of `app.ts`'s side-effect imports,** the data sources' `messageBus` listeners. **Calibration depends on no published chain or registered listener** (the user, 2026-11-29): those listeners would break out of the sandbox the function is constrained to, so a dependence on one is a defect in the probe, not a gap in the entry point. No two-handler equivalence test (the user's).
    - The Bedrock client needs nothing from startup: it is built on first call from `AWS_REGION` and the role's credentials ([`invokeBedrockConverseText.ts`](../../../../lambda/ephemera/llm/invokeBedrockConverseText.ts), `getDefaultClient`).
    - **Its execution role is Bedrock and logs only:** `bedrock:InvokeModel` (and `...WithResponseStream`) on the Nova Micro and Nova Lite inference profiles and foundation models, and Titan Embed Text v2. No table, bus, topic, state machine or WebSocket environment variables.
@@ -62,9 +62,9 @@ Mine, unless marked; for the user's review.
 
 Pending work uses `[ ]` and completed work uses `[X]`; mark nested lines `[X]` as they are done.
 
-1. [ ] **The entry point and its bundle.**
-   - [ ] `calibration/lambda.ts`: the prelude, the route, the refusal; a unit test for a calibration type routed and an EventBridge-shaped, an API Gateway-shaped and an unknown payload each refused.
-   - [ ] `build` and `build:dev` also emit `build/calibration.js`.
+1. [X] **The entry point and its bundle** (2026-11-29).
+   - [X] `calibration/lambda.ts`: the prelude, the route, the refusal; a unit test for a calibration type routed and an EventBridge-shaped, an API Gateway-shaped and an unknown payload each refused.
+   - [X] `build` and `build:dev` also emit `build/calibration.js` (one esbuild call, `name=path` entries, `--outdir=build`); `.gitignore` names it beside `lambda.js`.
 2. [ ] **The template** (agent edits, user deploys).
    - [ ] The Bedrock models as one managed policy, attached to `EphemeraFunction` in place of its three inline statements ([CI-1](#open-decisions-implementation--plan-only)).
    - [ ] `EphemeraCalibrationFunction`: that policy and logs only, timeout 120 s ([CI-6](#open-decisions-implementation--plan-only)), reserved concurrency 2 ([CI-3](#open-decisions-implementation--plan-only)).
@@ -111,7 +111,7 @@ From `lambda/ephemera/`:
 
 | Slice | State |
 | --- | --- |
-| 1. Entry point and bundle | Not started |
+| 1. Entry point and bundle | Done (2026-11-29) |
 | 2. Template | Not started |
 | 3. Identity | Not started (the user's) |
 | 4. Runner | Not started |

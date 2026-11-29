@@ -14,7 +14,7 @@ Not exposed via API Gateway or WebSocket. Player sessions cannot reach these `ev
 
 Handlers are read-only: Bedrock embed + compare (or, for the scene probe, Bedrock converse). No Dynamo writes, no `messageBus` publish, no game-state side effects. Worst case is Bedrock cost (same trust boundary as diagnostics sweeps).
 
-Routing: early return in [`app.ts`](../app.ts) via [`routeCalibrationEvent.ts`](routeCalibrationEvent.ts).
+Routing: early return in [`app.ts`](../app.ts) via [`routeCalibrationEvent.ts`](routeCalibrationEvent.ts). [`lambda.ts`](lambda.ts) is the handler of a calibration-only function, built beside it as `build/calibration.js` (not yet deployed). It clears `internalCache` and `messageBus`, routes through the same router, and leaves the refusal of anything else to the router's own default (400, with `supportedTypes`).
 
 ## Console payloads
 

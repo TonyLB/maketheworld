@@ -8,8 +8,8 @@
   "license": "MIT",
   "scripts": {
     "test": "jest",
-    "build:dev": "esbuild app.ts --bundle --platform=node --target=es2020,node18 --external:@aws-sdk --minify --outfile=build/lambda.js --sourcemap",
-    "build": "esbuild app.ts --bundle --platform=node --target=es2020,node18 --external:@aws-sdk --minify --outfile=build/lambda.js",
+    "build:dev": "esbuild lambda=app.ts calibration=calibration/lambda.ts --bundle --platform=node --target=es2020,node18 --external:@aws-sdk --minify --outdir=build --sourcemap",
+    "build": "esbuild lambda=app.ts calibration=calibration/lambda.ts --bundle --platform=node --target=es2020,node18 --external:@aws-sdk --minify --outdir=build",
     "assemble-draft": "esbuild calibration/pieceProbe/assembleDraftCli.ts --bundle --platform=node --log-level=warning | node -",
     "assemble-chain": "esbuild calibration/compositionProbe/assembleChainCli.ts --bundle --platform=node --log-level=warning | node -",
     "read-chains": "esbuild calibration/compositionProbe/readChainsCli.ts --bundle --platform=node --log-level=warning | node -",
