@@ -27,9 +27,19 @@ export type TriageInputs = {
     target: string
 }
 
-/** The kinds of answer: it can't be done, it is done as the plan says, or it is for a more complicated judgment. */
-export const TRIAGE_KINDS = ['No', 'Yes', 'Defer'] as const
-export type TriageKind = typeof TRIAGE_KINDS[number]
+/**
+ * The aggregate verdict on a command, in the order the split's join takes its rules (AGENT.triageJoin.planning.md): it can't be done, it is
+ * for a more complicated judgment, it is done and sets off something beyond its aim, or it is done as the plan says. Each arm's own answer is
+ * a readout of its own question (the branch's `BranchKind`, reach's `ReachKind`), joined into this (the user, 2026-11-30).
+ */
+export const TRIAGE_AGGREGATE_KINDS = ['No', 'Defer', 'Consequences', 'Yes'] as const
+export type TriageKind = typeof TRIAGE_AGGREGATE_KINDS[number]
+
+/** The verdict from what can't see reach: the single call's answer, and the guard's on it. */
+export type TriageKindWithoutReach = Exclude<TriageKind, 'Consequences'>
+
+/** The single call's kinds of answer: it can't be done, it is done as the plan says, or it is for a more complicated judgment. */
+export const TRIAGE_KINDS = ['No', 'Yes', 'Defer'] as const satisfies readonly TriageKindWithoutReach[]
 
 /**
  * The things the reply's `match` says the act involves, each as a bracketed reference (`[cup1]`, `[cup1 | cup2]`): what it found in the scene,

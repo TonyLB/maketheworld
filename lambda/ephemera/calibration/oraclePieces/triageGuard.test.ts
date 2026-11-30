@@ -1,7 +1,7 @@
 import type { SceneEntry, SceneHandle, SceneModel, SceneRelation, SceneRelationTarget } from '../../dataSource/positions/ludicCache/sceneModel'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import { planSteps, type ActionPlan } from '../oracleLoop/actionPlan'
-import { planFromCommand, renderTriage, triageContract, type TriageAnswer, type TriageKind } from './triage'
+import { planFromCommand, renderTriage, triageContract, type TriageAnswer, type TriageKindWithoutReach } from './triage'
 import { triageCorpus, type CorpusGrounding, type CorpusRow } from './triageCorpus'
 import { ambiguityDefers, guarded, improvisedDefers, involvedHandles, saysHandles, securedEnds, securingDefers } from './triageGuard'
 
@@ -176,7 +176,7 @@ describe('what code makes of triage\'s answer', () => {
         /** Their groundings that name the tea either way and leave the glued teapot out, so no securing is touched: their "Yes" is deferred as ambiguous. */
         const UNTOUCHED = ['pour [tea1 | tea2] into [cup1]', 'pour [tea1 | tea2]']
         const groundings = Object.entries(triageCorpus).flatMap(([id, row]) => row.grounded.map((grounding): [string, string, CorpusRow, CorpusGrounding] => [id, grounding.says, row, grounding]))
-        const asKind = ({ fixture, command }: CorpusRow, { says, improvise }: CorpusGrounding, kind: TriageKind): Promise<TriageAnswer> => (
+        const asKind = ({ fixture, command }: CorpusRow, { says, improvise }: CorpusGrounding, kind: TriageKindWithoutReach): Promise<TriageAnswer> => (
             answerTo(fixture, command, { says, kind, ...(improvise === undefined ? {} : { improvise }), ...(kind === 'No' ? { reason: 'it can\'t be done' } : {}) })
         )
 

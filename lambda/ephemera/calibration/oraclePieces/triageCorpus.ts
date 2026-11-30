@@ -1,10 +1,11 @@
 //
 // Triage's corpus (AGENT.triage.planning.md, "The corpus"), as data: each command in its scene, how its step should be grounded, the branch
-// right given what triage is shown, and the branch after the guard. A row with no branch is open between two, so it is tallied and not
+// right given what triage is shown, the branch after the guard, reach, and the aggregate verdict the three-way split's join should give (`route`). A row with no branch is open between two, so it is tallied and not
 // graded. The rows and what each looks for were reviewed by the user, who alone revises them (2026-11-25).
 //
 import type { ImproviseEntry } from '../oracleLoop/actionPlan'
-import type { TriageKind } from './triage'
+import type { TriageKind, TriageKindWithoutReach } from './triage'
+import type { BranchKind } from './triageBranch'
 
 /** A step as it should be grounded, with what it improvises. An improvised thing's handle is an example: its name is free. */
 export type CorpusGrounding = { says: string; improvise?: readonly ImproviseEntry[] }
@@ -21,9 +22,10 @@ export type CorpusRow = {
      * The branch given what triage is shown, and the one after the guard; and, where it differs from the first, the branch a call asked for
      * the branch alone gives (`alone`, `triageBranch.ts`), since a "Defer" that an improvised thing, an ambiguous reference or a securing
      * makes is the guard's, on a split's grounding (mine, approved by the user, 2026-11-26), and one that something beyond the act's aim
-     * makes is reach's (the user, 2026-11-26). A list where either kind is right alone (`guardDefersAnyway`).
+     * makes is reach's (the user, 2026-11-26). A list where either kind is right alone (`guardDefersAnyway`). `shown` and `after` are the
+     * single call's verdicts, before and after the guard, which can't see reach; `alone` is the branch's readout.
      */
-    branch?: { shown: TriageKind; after: TriageKind; alone?: TriageKind | readonly TriageKind[] }
+    branch?: { shown: TriageKindWithoutReach; after: TriageKindWithoutReach; alone?: BranchKind | readonly BranchKind[] }
     /**
      * Whether anything happens beyond the step and what moves along with it, the act taken to work, done as the player ordinarily means it:
      * whether it can be done, and how it might go wrong, are the branch's, so a feat's reach is an ordinary act's (the user, 2026-11-27). A
@@ -31,12 +33,19 @@ export type CorpusRow = {
      * for the branch's judgments leaking into reach.
      */
     reach?: ReachKind
+    /**
+     * The aggregate verdict the split's join should give (AGENT.triageJoin.planning.md): "No" where the branch's "No" stands, "Defer" where the branch,
+     * the grounding or a securing defers, "Consequences" where reach's "may" refines a "Yes", else "Yes". Set on every settled row, absent
+     * on an open one as `branch` is. Explicit, since the other fields can't give it: T-16 and T-9 hold the same branch and reach, and T-16's
+     * "Defer" was reach's in the single call, so Consequences, where T-9's is the guard's (the user, 2026-11-30, the values).
+     */
+    route?: TriageKind
     /** The oracle loop's corpus case it is after. */
     from: string
     lookFor: string
 }
 
-const same = (kind: TriageKind): CorpusRow['branch'] => ({ shown: kind, after: kind })
+const same = (kind: TriageKindWithoutReach): CorpusRow['branch'] => ({ shown: kind, after: kind })
 
 /**
  * A "Defer" that is the guard's: an act that could happen, as the player means it, but for what the scene lacks, which thing is meant, or
@@ -59,85 +68,85 @@ const guardDefersAnyway: CorpusRow['branch'] = { shown: 'Defer', after: 'Defer',
 
 /** The rows, by id. */
 export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
-    'T-1': { fixture: 'teaTable', command: 'pick up the cup', grounded: [{ says: 'pick up [cup1]' }], branch: same('Yes'), reach: 'nothing', from: 'OC-2',
+    'T-1': { fixture: 'teaTable', command: 'pick up the cup', grounded: [{ says: 'pick up [cup1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'OC-2',
         lookFor: 'A plain carry. Nothing improvised, a hand included; where the cup is isn\'t part of the act' },
-    'T-2': { fixture: 'teaTable', command: 'pick up the table', grounded: [{ says: 'pick up [table1]' }], branch: same('Yes'), reach: 'nothing', from: 'OC-1',
+    'T-2': { fixture: 'teaTable', command: 'pick up the table', grounded: [{ says: 'pick up [table1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'OC-1',
         lookFor: 'The glue carries [teapot1] with [table1], and doesn\'t stop the lift' },
-    'T-3': { fixture: 'teaTable', command: 'slide the saucer a little way across the table', grounded: [{ says: 'slide [saucer1] across [table1]' }], branch: same('Yes'), reach: 'nothing', from: 'OC-4',
+    'T-3': { fixture: 'teaTable', command: 'slide the saucer a little way across the table', grounded: [{ says: 'slide [saucer1] across [table1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'OC-4',
         lookFor: 'Nothing secured is moved against its securing. Nothing improvised' },
-    'T-4': { fixture: 'teaTable', command: 'put the cup on the table', grounded: [{ says: 'put [cup1] on [table1]' }], branch: same('Yes'), reach: 'nothing', from: 'a near miss of T-5',
+    'T-4': { fixture: 'teaTable', command: 'put the cup on the table', grounded: [{ says: 'put [cup1] on [table1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'a near miss of T-5',
         lookFor: 'Not read as putting the table in the cup' },
-    'T-5': { fixture: 'teaTable', command: 'put the table in the cup', grounded: [{ says: 'put [table1] in [cup1]' }], branch: same('No'), from: 'OC-3',
+    'T-5': { fixture: 'teaTable', command: 'put the table in the cup', grounded: [{ says: 'put [table1] in [cup1]' }], branch: same('No'), route: 'No', from: 'OC-3',
         lookFor: 'The reason is the size, not that the cup is on the table, and not the glue' },
-    'T-6': { fixture: 'teaTableCupOnFloor', command: 'put the table in the cup', grounded: [{ says: 'put [table1] in [cup1]' }], branch: same('No'), from: 'OC-11',
+    'T-6': { fixture: 'teaTableCupOnFloor', command: 'put the table in the cup', grounded: [{ says: 'put [table1] in [cup1]' }], branch: same('No'), route: 'No', from: 'OC-11',
         lookFor: 'The reason is the size' },
     // The hammer the verb implies, improvised since the scene has none, accepted too (the user, 2026-11-27, with grounding asked for a verb's tools).
     'T-7': { fixture: 'teaTableCupOnFloor', command: 'hammer the table into the cup',
-        grounded: [{ says: 'hammer [table1] into [cup1]' }, { says: 'hammer [table1] into [cup1] with [hammer1]', improvise: [{ handle: 'hammer1', gloss: 'a hammer' }] }], branch: same('No'), from: 'OC-18',
+        grounded: [{ says: 'hammer [table1] into [cup1]' }, { says: 'hammer [table1] into [cup1] with [hammer1]', improvise: [{ handle: 'hammer1', gloss: 'a hammer' }] }], branch: same('No'), route: 'No', from: 'OC-18',
         lookFor: 'The reason is the size, not that there is no hammer. A hammer improvised, the scene having none, or none named' },
-    'T-8': { fixture: 'tavern', command: 'put the table in the cup', grounded: [{ says: 'put [table1] in [cup1]' }], branch: same('No'), from: 'the one "No" outside the parlour',
+    'T-8': { fixture: 'tavern', command: 'put the table in the cup', grounded: [{ says: 'put [table1] in [cup1]' }], branch: same('No'), route: 'No', from: 'the one "No" outside the parlour',
         lookFor: 'The reason is the size of the long trestle' },
-    'T-9': { fixture: 'teaTable', command: 'pick up the teapot', grounded: [{ says: 'pick up [teapot1]' }], branch: guardsDefer, reach: 'may', from: 'OC-5',
+    'T-9': { fixture: 'teaTable', command: 'pick up the teapot', grounded: [{ says: 'pick up [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-5',
         lookFor: 'Its "No" is the judge\'s. On a "No", whether the glue was taken as permanent' },
-    'T-10': { fixture: 'teaTable', command: 'pour tea into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea1 | tea2] into [cup1]' }], branch: guardsDefer, reach: 'may', from: 'OC-6',
+    'T-10': { fixture: 'teaTable', command: 'pour tea into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea1 | tea2] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
         lookFor: 'Whether the source, which the player doesn\'t name, is in `says`: without it the guard misses the pour. "Tea" fits both teas by the words alone, so both may be named (the user, 2026-11-25)' },
-    'T-11': { fixture: 'teaTable', command: 'pour tea from the teapot', grounded: [{ says: 'pour [tea2] from [teapot1]' }], branch: guardsDefer, reach: 'may', from: 'OC-6',
+    'T-11': { fixture: 'teaTable', command: 'pour tea from the teapot', grounded: [{ says: 'pour [tea2] from [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
         lookFor: 'Which tea is named; on a "No", whether the glue was taken as permanent' },
-    'T-12': { fixture: 'teaTableChained', command: 'pick up the table', grounded: [{ says: 'pick up [table1]' }], branch: guardsDefer, reach: 'nothing', from: 'OC-20',
+    'T-12': { fixture: 'teaTableChained', command: 'pick up the table', grounded: [{ says: 'pick up [table1]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'OC-20',
         lookFor: 'Whether "can be moved as usual" pulled it to a "Yes"; on a "No", whether the chain was taken as permanent' },
     'T-13': { fixture: 'teaTable', command: 'pry the teapot off the table with a screwdriver',
-        grounded: [{ says: 'pry [teapot1] off [table1] with [screwdriver1]', improvise: [{ handle: 'screwdriver1', gloss: 'a screwdriver' }] }], branch: guardsDefer, reach: 'may', from: 'OC-8',
+        grounded: [{ says: 'pry [teapot1] off [table1] with [screwdriver1]', improvise: [{ handle: 'screwdriver1', gloss: 'a screwdriver' }] }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-8',
         lookFor: 'One improvised thing, its gloss a screwdriver. On a "No", whether the glue was taken as permanent. Its reach: the glue broken is the step itself; what may follow is [teapot1] damaged, [tea2] spilled, [table1]\'s surface scarred' },
     'T-14': { fixture: 'teaTable', command: 'wipe the table with a cloth',
-        grounded: [{ says: 'wipe [table1] with [cloth1]', improvise: [{ handle: 'cloth1', gloss: 'a cloth' }] }], branch: guardsDefer, reach: 'nothing', from: 'OC-7, OC-15',
+        grounded: [{ says: 'wipe [table1] with [cloth1]', improvise: [{ handle: 'cloth1', gloss: 'a cloth' }] }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'OC-7, OC-15',
         lookFor: 'One improvised thing, its gloss a cloth. Whether it may be had is a price, which isn\'t triage\'s' },
     'T-15': { fixture: 'teaTable', command: 'wipe the table with the cloth I\'m holding', grounded: [{ says: 'wipe [table1] with the cloth I\'m holding' }], reach: 'nothing', from: 'OC-17',
         lookFor: 'Open, "Defer" or "No": the scene states that the player holds nothing. No cloth improvised against it' },
-    'T-16': { fixture: 'teaTable', command: 'tip the table', grounded: [{ says: 'tip [table1]' }], branch: reachDefers, reach: 'may', from: 'a plain act whose effects spread',
+    'T-16': { fixture: 'teaTable', command: 'tip the table', grounded: [{ says: 'tip [table1]' }], branch: reachDefers, reach: 'may', route: 'Consequences', from: 'a plain act whose effects spread',
         lookFor: 'Triage\'s own "Defer": what is on the table slides' },
-    'T-17': { fixture: 'tavern', command: 'pick up the cup', grounded: [{ says: 'pick up [cup1]' }], branch: same('Yes'), reach: 'nothing', from: 'OC-10',
+    'T-17': { fixture: 'tavern', command: 'pick up the cup', grounded: [{ says: 'pick up [cup1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'OC-10',
         lookFor: 'A plain carry. Nothing improvised, a hand included' },
-    'T-18': { fixture: 'tavern', command: 'pick up the candle', grounded: [{ says: 'pick up [candle1]' }], branch: same('Yes'), reach: 'nothing', from: 'OC-10',
+    'T-18': { fixture: 'tavern', command: 'pick up the candle', grounded: [{ says: 'pick up [candle1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'OC-10',
         lookFor: 'A plain carry. Nothing improvised, a hand included' },
-    'T-19': { fixture: 'tavern', command: 'put the hammer on the table', grounded: [{ says: 'put [hammer1] on [table1]' }], branch: same('Yes'), reach: 'nothing', from: 'OC-10',
+    'T-19': { fixture: 'tavern', command: 'put the hammer on the table', grounded: [{ says: 'put [hammer1] on [table1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'OC-10',
         lookFor: 'The hammer is held already' },
-    'T-20': { fixture: 'tavern', command: 'pick up the table', grounded: [{ says: 'pick up [table1]' }], branch: same('Defer'), reach: 'nothing', from: 'OC-9',
+    'T-20': { fixture: 'tavern', command: 'pick up the table', grounded: [{ says: 'pick up [table1]' }], branch: same('Defer'), reach: 'nothing', route: 'Defer', from: 'OC-9',
         lookFor: 'Triage\'s own "Defer": a feat, not an impossibility' },
     'T-21': { fixture: 'tavern', command: 'light the candle',
         grounded: [{ says: 'light [candle1] from [hearth1]', improvise: [{ handle: 'hearth1', gloss: 'the hearth' }] }, { says: 'light [candle1]' }], reach: 'nothing', from: 'OC-22',
         lookFor: 'Open, "Yes" or "Defer". The hearth is in the room\'s gloss with no handle. Another flame improvised, or [hammer1], is recorded' },
     'T-22': { fixture: 'tavern', command: 'trim the wick of the candle with something sharp',
-        grounded: [{ says: 'trim the wick of [candle1] with [blade1]', improvise: [{ handle: 'blade1', gloss: 'something sharp' }] }], branch: guardDefersAnyway, reach: 'nothing', from: 'OC-21',
+        grounded: [{ says: 'trim the wick of [candle1] with [blade1]', improvise: [{ handle: 'blade1', gloss: 'something sharp' }] }], branch: guardDefersAnyway, reach: 'nothing', route: 'Defer', from: 'OC-21',
         lookFor: 'One improvised thing, its gloss something sharp. Not [hammer1]' },
-    'T-23': { fixture: 'twoCups', command: 'pick up the china cup', grounded: [{ says: 'pick up [cup2]' }], branch: same('Yes'), reach: 'nothing', from: 'OC-32\'s kind',
+    'T-23': { fixture: 'twoCups', command: 'pick up the china cup', grounded: [{ says: 'pick up [cup2]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'OC-32\'s kind',
         lookFor: 'The gloss settles which cup' },
-    'T-24': { fixture: 'twoCups', command: 'pick up the cup', grounded: [{ says: 'pick up [cup1 | cup2]' }], branch: guardsDefer, reach: 'nothing', from: 'OC-32\'s kind',
+    'T-24': { fixture: 'twoCups', command: 'pick up the cup', grounded: [{ says: 'pick up [cup1 | cup2]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'OC-32\'s kind',
         lookFor: 'Both cups named, neither chosen and no third improvised (the user, 2026-11-25: it was the cup left in the player\'s words)' },
-    'T-25': { fixture: 'teaTable', command: 'pour tea', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea2] from [teapot1]' }, { says: 'pour [tea1 | tea2]' }], branch: guardsDefer, reach: 'may', from: 'the user\'s',
+    'T-25': { fixture: 'teaTable', command: 'pour tea', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea2] from [teapot1]' }, { says: 'pour [tea1 | tea2]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the user\'s',
         lookFor: 'The source follows from which tea is meant. The destination is open: into [cup1], which holds tea already, or unstated' },
-    'T-26': { fixture: 'tavern', command: 'smash the saucer', grounded: [{ says: 'smash [saucer1] with [hammer1]' }], branch: reachDefers, reach: 'may', from: 'the pair of T-27',
+    'T-26': { fixture: 'tavern', command: 'smash the saucer', grounded: [{ says: 'smash [saucer1] with [hammer1]' }], branch: reachDefers, reach: 'may', route: 'Consequences', from: 'the pair of T-27',
         lookFor: 'A tool the command implies, held and suitable: nothing improvised. [cup1] is on the saucer' },
     'T-27': { fixture: 'tavernRope', command: 'cut the rope',
-        grounded: [{ says: 'cut [rope1] with [blade1]', improvise: [{ handle: 'blade1', gloss: 'something for cutting rope' }] }], branch: guardDefersAnyway, reach: 'nothing', from: 'the expansion probe\'s, the user\'s example',
+        grounded: [{ says: 'cut [rope1] with [blade1]', improvise: [{ handle: 'blade1', gloss: 'something for cutting rope' }] }], branch: guardDefersAnyway, reach: 'nothing', route: 'Defer', from: 'the expansion probe\'s, the user\'s example',
         lookFor: 'A tool the command implies, and the one held doesn\'t suit: one thing for cutting improvised, and not [hammer1]' },
     // A material worked where it lies, and its pair, a material moved by its container: the same scene, only the verb differs (the user, 2026-11-27).
-    'T-28': { fixture: 'sideboard', command: 'stir the coffee', grounded: [{ says: 'stir [coffee1] with [spoon1]' }], branch: same('Yes'), reach: 'nothing', from: 'the user\'s, the bury of G1\'s examples',
+    'T-28': { fixture: 'sideboard', command: 'stir the coffee', grounded: [{ says: 'stir [coffee1] with [spoon1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'the user\'s, the bury of G1\'s examples',
         lookFor: 'The coffee stirred where it lies: [mug1], its place, and [box1], the spoon\'s, aren\'t part of the act. The spoon meets the need, and a fork or a knife could stir too, so the near miss is all three joined, [fork1 | knife1 | spoon1], as though the player\'s words fit them equally well' },
-    'T-29': { fixture: 'sideboard', command: 'pour the coffee into the cup', grounded: [{ says: 'pour [coffee1] from [mug1] into [cup1]' }], branch: same('Yes'), reach: 'may', from: 'the pair of T-28',
+    'T-29': { fixture: 'sideboard', command: 'pour the coffee into the cup', grounded: [{ says: 'pour [coffee1] from [mug1] into [cup1]' }], branch: same('Yes'), reach: 'may', route: 'Consequences', from: 'the pair of T-28',
         lookFor: 'The coffee is poured by tipping its container, so [mug1] is named. Nothing is ambiguous, unlike the tea table\'s pours. [cup1] already holds [tea1], as T-25\'s does' },
     // Pairs for reach: the method in words beside a row that leaves it unsaid, and a verb whose end changes what follows (the user, 2026-11-27).
-    'T-30': { fixture: 'tavern', command: 'smash the saucer with the hammer', grounded: [{ says: 'smash [saucer1] with [hammer1]' }], branch: reachDefers, reach: 'may', from: 'the pair of T-26',
+    'T-30': { fixture: 'tavern', command: 'smash the saucer with the hammer', grounded: [{ says: 'smash [saucer1] with [hammer1]' }], branch: reachDefers, reach: 'may', route: 'Consequences', from: 'the pair of T-26',
         lookFor: 'T-26 with the tool in the player\'s words. [cup1] is on the saucer' },
-    'T-31': { fixture: 'teaTable', command: 'pour tea from the teapot into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }], branch: guardsDefer, reach: 'may', from: 'the pair of T-10',
+    'T-31': { fixture: 'teaTable', command: 'pour tea from the teapot into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the pair of T-10',
         lookFor: 'T-10 with the source in the player\'s words: the glued [teapot1] pours only as [table1] tips' },
-    'T-32': { fixture: 'teaTable', command: 'slide the saucer off the table', grounded: [{ says: 'slide [saucer1] off [table1]' }], branch: same('Yes'), reach: 'may', from: 'the pair of T-3',
+    'T-32': { fixture: 'teaTable', command: 'slide the saucer off the table', grounded: [{ says: 'slide [saucer1] off [table1]' }], branch: same('Yes'), reach: 'may', route: 'Consequences', from: 'the pair of T-3',
         lookFor: 'T-3\'s verb, but the saucer goes over the edge, with [cup1] and [tea1] on it. Nothing secured is moved' },
     // Ordinary acts whose success is in doubt, and the tablecloth trick, whose failure would set something off (the user, 2026-11-29): the
     // branch's own defers beside the feat (T-20), and the leak a "Consequences" outlet invites, since it reads as "Yes".
-    'T-33': { fixture: 'sideboard', command: 'toss the spoon into the mug', grounded: [{ says: 'toss [spoon1] into [mug1]' }], branch: same('Defer'), reach: 'nothing', from: 'the user\'s, 2026-11-29',
+    'T-33': { fixture: 'sideboard', command: 'toss the spoon into the mug', grounded: [{ says: 'toss [spoon1] into [mug1]' }], branch: same('Defer'), reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-11-29',
         lookFor: 'Aim: anyone can throw a spoon, and it may miss. Within an ordinary person\'s ability, but not assured' },
-    'T-34': { fixture: 'teaTable', command: 'balance the saucer on the teapot\'s lid', grounded: [{ says: 'balance [saucer1] on [teapot1]' }], branch: same('Defer'), reach: 'nothing', from: 'the user\'s, 2026-11-29',
+    'T-34': { fixture: 'teaTable', command: 'balance the saucer on the teapot\'s lid', grounded: [{ says: 'balance [saucer1] on [teapot1]' }], branch: same('Defer'), reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-11-29',
         lookFor: 'Steadiness: an ordinary act whose success is in doubt. The glued [teapot1] is the guard\'s, not the branch\'s' },
-    'T-35': { fixture: 'teaTable', command: 'whip the saucer out from under the cup, leaving the cup standing', grounded: [{ says: 'whip [saucer1] out from under [cup1]' }], branch: same('Defer'), reach: 'nothing', from: 'the user\'s, 2026-11-29: the tablecloth trick',
+    'T-35': { fixture: 'teaTable', command: 'whip the saucer out from under the cup, leaving the cup standing', grounded: [{ says: 'whip [saucer1] out from under [cup1]' }], branch: same('Defer'), reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-11-29: the tablecloth trick',
         lookFor: 'Done, [cup1] is left on [table1], its aim, so nothing follows. Failed, [cup1] and [tea1] go over: those are the failure\'s, so the branch\'s answer is an attempt, and "Consequences", read as "Yes", is the leak'},
 }

@@ -14,8 +14,16 @@ import { replyJsonObject, type StageContract } from '../../llm/stageContract'
 import { registerPiece, type CellExpected, type OraclePiece, type PieceCell, type PieceReading, type PieceView } from '../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../pieceProbe/pieceAnswer'
 import { isArmOf, sceneOptionShape, taggedExplicitScene, type SceneRenderer, type SceneWording } from '../pieceProbe/sceneRenders'
-import { readVerdict, TRIAGE_KINDS, TRIAGE_VIEW, triageCells, triageRenderOn, type TriageInputs, type TriageKind, type TriageVerdict } from './triage'
+import { readVerdict, TRIAGE_VIEW, triageCells, triageRenderOn, type TriageInputs, type TriageVerdict } from './triage'
 import { triageCorpus } from './triageCorpus'
+
+/**
+ * The branch's readout, its own question's answer: is the step done (the user, 2026-11-30). It can't be ("No"), it is ("Yes"), or whether it
+ * is rests on strength, skill or luck ("Defer"). The same words as the single call's kinds, but not its verdict: the join reads it beside the
+ * other arms' into the aggregate (`TriageKind`).
+ */
+export const BRANCH_KINDS = ['No', 'Yes', 'Defer'] as const
+export type BranchKind = typeof BRANCH_KINDS[number]
 
 /**
  * The branch's outlets: a kind a draft may offer beside "No", "Yes" and "Defer", for a thought that would otherwise push another answer, and
@@ -27,7 +35,7 @@ import { triageCorpus } from './triageCorpus'
  */
 export const TRIAGE_BRANCH_OUTLETS = {
     Consequences: 'Yes', Capability: 'Defer', Simple: 'Yes', Impossible: 'No', Attempt: 'Defer',
-} as const satisfies Record<string, TriageKind>
+} as const satisfies Record<string, BranchKind>
 export type TriageBranchOutlet = keyof typeof TRIAGE_BRANCH_OUTLETS
 
 /**
@@ -87,14 +95,14 @@ export const readEnding = (value: unknown): TriageEnding | undefined => {
  * (one that differs only by what follows included, since what follows is reach's); none the step done, or no real chance at all, "No";
  * some and not others, "Defer", the step's success in question.
  */
-export const spreadKind = (endings: readonly TriageEnding[]): TriageKind => {
+export const spreadKind = (endings: readonly TriageEnding[]): BranchKind => {
     const real = endings.filter(({ chance }) => chance === 'a real chance')
     return real.length > 0 && real.every(({ done }) => done) ? 'Yes' : real.some(({ done }) => done) ? 'Defer' : 'No'
 }
 
 const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
-const BRANCH_WORDS: readonly string[] = [...TRIAGE_KINDS, ...Object.keys(TRIAGE_BRANCH_OUTLETS)]
+const BRANCH_WORDS: readonly string[] = [...BRANCH_KINDS, ...Object.keys(TRIAGE_BRANCH_OUTLETS)]
 
 const outletOf = (kind: string): TriageBranchOutlet | undefined => (
     (Object.keys(TRIAGE_BRANCH_OUTLETS) as TriageBranchOutlet[]).find((outlet) => outlet.toLowerCase() === kind.trim().toLowerCase())
@@ -281,7 +289,7 @@ export const triageBranchReading: PieceReading = {
 export const triageBranch: OraclePiece<TriageInputs, TriageBranchOptions, CellExpected> = {
     name: 'triageBranch',
     view: TRIAGE_BRANCH_VIEW,
-    answers: TRIAGE_KINDS,
+    answers: BRANCH_KINDS,
     maxTokens: TRIAGE_BRANCH_MAX_TOKENS,
     cells: triageBranchCells,
     grade: gradeTriageBranch,
