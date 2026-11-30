@@ -1,6 +1,6 @@
 import type { PieceCall } from '../../pieceProbe/runPieceProbe'
 import { triageCells } from './triage'
-import { combinedSummary, combinedText, combineTriage, ownDefer } from './combine'
+import { combinedSummary, combinedText, combineTriage, latestCalls, ownDefer } from './combine'
 
 const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 const call = (cell: string, object: unknown, repeat = 1): PieceCall => ({ cell, repeat, answer: fenced(object) })
@@ -199,5 +199,14 @@ describe('the split, graded from two batches', () => {
             expect(combinedSummary(pairs)).not.toHaveProperty('route')
             expect(combinedText(pairs).split('\n')[1]).toBe('T-16, repeat 1 [Defer, alone Yes]: branch Yes; grounding table1 (its own kind Yes); after the guard Yes')
         })
+    })
+
+    it('keeps a later batch\'s call of a cell and repeat over an earlier one\'s, and names what it superseded', () => {
+        const stale = call('T-3', { says: 'slide [saucer1]' })
+        const fresh = call('T-3', { says: 'slide [saucer1] across [table1]' })
+        const other = call('T-1', { says: 'pick up [cup1]' })
+        const again = call('T-3', { says: 'slide [saucer1]' }, 2)
+        expect(latestCalls([[stale, other, again], [fresh]])).toEqual({ calls: [fresh, other, again], superseded: [stale] })
+        expect(latestCalls([[other], [again]])).toEqual({ calls: [other, again], superseded: [] })
     })
 })

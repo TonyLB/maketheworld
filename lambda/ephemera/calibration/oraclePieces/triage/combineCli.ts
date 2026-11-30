@@ -1,7 +1,8 @@
 //
 // Grades the split from saved batches (`combine.ts`): the branch-only arm's results, paired by cell and repeat with a grounding
 // batch's: the grounding alone (`triageGrounding`), or a whole triage batch, read for its grounding. The grounding batches' piece is read from
-// their results, and must be one for all. Given reach's batches too (`--reach`, triageReach's results, on one set of options for all),
+// their results, and must be one for all. Among the grounding batches, and among reach's, a later batch's call of a cell and repeat
+// supersedes an earlier one's, each named on stderr. Given reach's batches too (`--reach`, triageReach's results, on one set of options for all),
 // each pair is joined into its route (`join.ts`), and the route's counts follow the bar's. Prints each pair, then the counts as JSON. From
 // lambda/ephemera:
 //
@@ -9,9 +10,9 @@
 //
 import { readFileSync } from 'fs'
 import type { PieceCall } from '../../pieceProbe/runPieceProbe'
-import { combinedSummary, combinedText, combineTriage, type GroundingPiece, type ReachBatch } from './combine'
+import { combinedSummary, combinedText, combineTriage, latestCalls, type GroundingPiece, type ReachBatch } from './combine'
 
-const USAGE = 'usage: npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding or triage results.json>... [--reach <triageReach results.json>...]'
+const USAGE = 'usage: npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding or triage results.json>... [--reach <triageReach results.json>...]\n(later batches supersede earlier ones\' calls of a cell and repeat)'
 
 const args = process.argv.slice(2)
 const groundingAt = args.indexOf('--grounding')
@@ -46,7 +47,14 @@ if (groundingPieces.length !== 1) {
     console.error(`the grounding batches are from ${groundingPieces.join(' and ')}: give batches of one piece`)
     process.exit(1)
 }
-const groundingCalls = groundings.flatMap(({ calls }) => calls)
+/** An arm's calls, a later batch's superseding an earlier one's, each superseded call named on stderr. */
+const latestOf = (arm: string, batches: readonly { calls: PieceCall[] }[]): PieceCall[] => {
+    const { calls, superseded } = latestCalls(batches.map(({ calls: batch }) => batch))
+    superseded.forEach(({ cell, repeat }) => console.error(`${arm}: ${cell}, repeat ${repeat}, superseded by a later batch`))
+    return calls
+}
+
+const groundingCalls = latestOf('grounding', groundings)
 const reaches = reachPaths?.map((path) => callsOf(path, ['triageReach']))
 const reachOptions = [...new Set(reaches?.map(({ options }) => JSON.stringify(options ?? {})))]
 if (reachOptions.length > 1) {
@@ -55,7 +63,7 @@ if (reachOptions.length > 1) {
 }
 const reach: ReachBatch | undefined = reaches === undefined
     ? undefined
-    : { calls: reaches.flatMap(({ calls }) => calls), options: JSON.parse(reachOptions[0]) as ReachBatch['options'] }
+    : { calls: latestOf('reach', reaches), options: JSON.parse(reachOptions[0]) as ReachBatch['options'] }
 // Building a fixture's scene logs, so its console output is dropped and the pairs written straight to stdout.
 console.log = () => {}
 console.info = () => {}

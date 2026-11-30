@@ -1,6 +1,6 @@
 # Triage: the join of the three
 
-**Status (2026-11-30):** Slices 1 to 3 done: the corpus's `route`, the join's rules (`triage/join.ts`), and `combine-triage --reach`. Next: Slice 4, the data's gaps.
+**Status (2026-11-30):** Slices 1 to 4 done: the corpus's `route`, the join's rules (`triage/join.ts`), `combine-triage --reach`, and the data's gaps (G5 and R6 run on the rows they lacked). Next: Slice 5, the first joined reading.
 
 A sub-plan of the [triage plan](AGENT.triage.planning.md)'s step 5, its box "The join of the three". [The three-way split](AGENT.triage.planning.md#the-three-way-split-2026-11-26) fans a command out to three calls, the branch, the grounding and reach, and code joins them into a route: **No**, **Defer**, **Consequences** or **Yes**. Today `combine-triage` joins two of them (branch and grounding, through the guard). This plan joins all three, grades the route against the corpus, and reads the bar on the route.
 
@@ -74,9 +74,10 @@ Pending work is `[ ]`, done is `[X]`; nested lines are a slice's parts, each che
    - [X] The counts above, with reach given (the summary's `route`: `right`, `wrongYes` with `consequencesAsYes`, `wrongNo`, `needlessDefer`, `needlessConsequences`, `noRoute`, and `wrongRoutes`, each with its rules and each arm's own grade, which explain that miss; an arm's own format and accuracy are its own batch's, not the join's, the user, 2026-11-30); without it, the two-way output unchanged (byte for byte on B17d r1 with G5)
    - [X] Each cell's line with reach and the route and its rules; the latency figures (each arm's median and max, and `slowest`, each cell's slowest call where all three have one, in ms)
    - [X] Tests (`triage/combine.test.ts`, "with reach given"), and the CLI's usage (`--reach` after `--grounding`)
-4. [ ] **Slice 4, the data's gaps** (11 calls; no deploy):
-   - [ ] G5 on T-3 and T-30 to T-35 (never run on T-30 to T-35; T-3's and T-35's commands changed 2026-11-30), from its saved payloads, the cells narrowed
-   - [ ] R6 on T-3 and T-33 to T-35, the same way
+4. [X] **Slice 4, the data's gaps** (11 calls; no deploy):
+   - [X] G5 on T-3 and T-30 to T-35 (never run on T-30 to T-35; T-3's and T-35's commands changed 2026-11-30), from its saved payloads, the cells narrowed: run 2026-11-30, 3 of 7 right, none malformed; `{"block": "flat"}` left out, the deployed grounding taking no options (flat its one shape since 2026-11-27) ([G5's notes](oracleLoopDrafts/triage/G5.notes.md#gap-run-2026-11-30-the-triagejoin-plans-slice-4))
+   - [X] R6 on T-3 and T-33 to T-35, the same way: run 2026-11-30, 4 of 4 right ([R6's notes](oracleLoopDrafts/triage/R6.notes.md#gap-run-2026-11-30-the-triagejoin-plans-slice-4))
+   - [X] `combine-triage`: among one arm's batches, a later batch's call of a cell and repeat supersedes an earlier one's, named on stderr (`latestCalls`), so T-3's stale calls give way to the gap runs. On B17d r1, every settled row has a route but T-28 (G5's own refusal)
 5. [ ] **Slice 5, the first joined reading:** B17d (both repeats) with G5 and R6, every settled row, graded against the bar on the route; a `read-batch` page per arm; recorded here and on the triage plan, with where the route's misses fall by arm and rule
 6. [ ] **Slice 6, docs:** calibration AGENT.md's "The split, graded" (`--reach`, the rule table, the counts); the triage plan's join box and TI-2 restated as the order of two rules; memory
 
@@ -92,7 +93,7 @@ Plan-only: decisions made in order to implement the next slice(s). When one ship
 
 From `lambda/ephemera/`:
 - `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null`, both passing.
-- `npm run combine-triage -- <B17d results>... --grounding <G5 results>... --reach <R6 results>...` on the saved batches gives a route on every settled row, and without `--reach` the same output as before this plan.
+- `npm run combine-triage -- <B17d results>... --grounding <G5 results>... <G5 gaps> --reach <R6 results>... <R6 gaps>` on the saved batches gives a route on every settled row, and without `--reach` the same output as before this plan.
 
 ## Progress
 
@@ -101,7 +102,7 @@ From `lambda/ephemera/`:
 | 1. The corpus's `route` | Done (2026-11-30) |
 | 2. The join's rules | Done (2026-11-30) |
 | 3. `combine-triage --reach` | Done (2026-11-30) |
-| 4. The data's gaps | Not started |
+| 4. The data's gaps | Done (2026-11-30) |
 | 5. The first joined reading | Not started |
 | 6. Docs | Not started |
 

@@ -44,6 +44,17 @@ export type ReachRead = { answer: ReachKind; affects: string } | { problems: str
 /** Reach's calls, with the options their batch ran on, so each is read on the render it was shown. */
 export type ReachBatch = { calls: readonly PieceCall[]; options?: TriageReachOptions }
 
+/**
+ * One arm's calls from its batches in the order given, a later batch's call of a cell and repeat superseding an earlier one's (a gap run,
+ * or a row whose command changed): the calls kept, and those superseded, so a caller can name them.
+ */
+export const latestCalls = (batches: readonly (readonly PieceCall[])[]): { calls: PieceCall[]; superseded: PieceCall[] } => {
+    const keyOf = ({ cell, repeat }: PieceCall) => `${cell}#${repeat}`
+    const latest = new Map(batches.flat().map((call) => [keyOf(call), call]))
+    const calls = [...latest.values()]
+    return { calls, superseded: batches.flat().filter((call) => latest.get(keyOf(call)) !== call) }
+}
+
 const partnerOf = (calls: readonly PieceCall[], cell: string, repeat: number): PieceCall | undefined => calls.find((call) => call.cell === cell && call.repeat === repeat)
 
 const verdictOf = (reply: string | undefined, error: string | undefined, read: (reply: string) => { value: TriageBranchVerdict } | { problems: string[] }): TriageBranchVerdict | { problems: string[] } => {
