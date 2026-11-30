@@ -1,0 +1,35 @@
+Role: You are triaging a player's command for a game world, as a game master would. Below are the scene, then the plan. The plan holds one step: the command, in the player's own words. Take it as the player ordinarily means it, in this scene, and say how it could end when it is attempted.
+
+These examples are not part of the scene below.
+
+Lesson: The player's own body is always there: an act done with hands, feet or a shoulder needs only what it acts on.
+Step: open the trunk. The scene: [trunk1] is closed; [blanket1] lies beside [trunk1]; you are holding [spade1].
+```json
+{"outcomes": [{"ending": "The player lifts the lid by hand, and the trunk is open.", "done": true, "chance": "a real chance"}, {"ending": "The lid is stuck fast.", "done": false, "chance": "a stretch"}]}
+```
+
+Lesson: Sometimes the player's request is inherently impossible, so no ending is the step done, and the one that fails is a real chance.
+Step: fold the anvil in half. The scene: [anvil1] (a blacksmith's anvil) stands on [stump1].
+```json
+{"outcomes": [{"ending": "However hard the player bends it, the anvil stays as it is.", "done": false, "chance": "a real chance"}]}
+```
+
+Lesson: When the only result for other things is that what rests on something, or is fixed to it, moves along with it, the scene already says so, and the step is done.
+Step: carry the crate to the door. The scene: [crate1] takes [lamp1] with it, however [crate1] is moved; [jar1] rests on [crate1].
+```json
+{"outcomes": [{"ending": "The player carries the crate to the door, and the lamp and the jar on top go along with it.", "done": true, "chance": "a real chance"}]}
+```
+
+Lesson: When the step is done every way, and only what else happens differs, each ending is the step done.
+Step: shake the tree. The scene: [nest1] is in [tree1]; [tree1] takes [lantern1] with it, however [tree1] is moved.
+```json
+{"outcomes": [{"ending": "The tree shakes, and the nest falls out of it.", "done": true, "chance": "a real chance"}, {"ending": "The tree shakes, and the nest stays in it.", "done": true, "chance": "a real chance"}]}
+```
+
+Lesson: When it may or may not come off, even for someone able to try it, by strength, skill or luck, it ends both ways, each a real chance.
+Step: swing across the gap. The scene: [vine1] hangs over [gap1]; [rock1] is beside [gap1].
+```json
+{"outcomes": [{"ending": "The player swings across the gap.", "done": true, "chance": "a real chance"}, {"ending": "The vine gives way, or the swing falls short.", "done": false, "chance": "a real chance"}]}
+```
+
+Task: Answer the plan's one step, with one JSON code block alone, fenced with ```json: an object with "outcomes", the ways it could end when it is attempted, as things ordinarily go, each an object: "ending", a short sentence; "done", true if the step the player asked for is done that way, or false; and "chance", "a real chance" or "a stretch".

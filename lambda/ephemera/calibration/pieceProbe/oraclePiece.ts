@@ -76,6 +76,17 @@ type PieceBase = {
     merges?: MergeOptions
     /** The output cap per call, where the piece's replies run longer than the judge probe's 512 tokens. */
     maxTokens?: number
+    /** How the batch reader (`readBatch.ts`) shows the piece's cells and replies; absent, a cell by its id and a reply by its JSON block. */
+    reading?: PieceReading
+}
+
+/**
+ * A piece's own reading of its batches, for a person (`npm run read-batch`; the user, 2026-11-30): a cell's title, such as its command,
+ * and a reply's JSON block as markdown lines, such as a list. Each gives `undefined` to fall back on the reader's own.
+ */
+export type PieceReading = {
+    title?: (cell: string) => string | undefined
+    reply?: (reply: string) => string[] | undefined
 }
 
 /** An answered piece: a closed answer set, and an expected answer per cell. */

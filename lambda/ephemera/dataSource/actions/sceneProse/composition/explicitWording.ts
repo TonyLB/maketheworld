@@ -46,8 +46,12 @@ export const childGroups = (children: readonly SceneEntry[]): { hostingKind: Sce
     [],
 )
 
-/** The carry line for one kind of hosting, less the children a securing carries, or none for a kind that doesn't carry (a part, a section). */
-export const carrySentence = (host: SceneHandle, hostingKind: SceneEntry['hostingKind'], handles: readonly SceneHandle[], carried: ReadonlySet<SceneHandle>): string[] => {
+/**
+ * The carry line for one kind of hosting, less the children a securing carries, or none for a kind that doesn't carry (a part, a section).
+ * With its exception, "…, unless the motion slides or tips it off" (or "spills it out"), by default; `plain`, the fact alone, "When [saucer1]
+ * moves, what is on it moves with it." (the user, 2026-11-30: the exception names our fixtures' own mishaps and says nothing a reader can use).
+ */
+export const carrySentence = (host: SceneHandle, hostingKind: SceneEntry['hostingKind'], handles: readonly SceneHandle[], carried: ReadonlySet<SceneHandle>, plain = false): string[] => {
     if (hostingKind === 'PartOf' || hostingKind === 'SectionOf') {
         return []
     }
@@ -60,7 +64,7 @@ export const carrySentence = (host: SceneHandle, hostingKind: SceneEntry['hostin
     const [what, verb, pronoun] = loose.length === handles.length
         ? [`what is ${on ? 'on' : 'in'} it`, 'moves', 'it']
         : [listWords(loose.map(bracket)), one ? 'moves' : 'move', one ? 'it' : 'them']
-    return [`When ${bracket(host)} moves, ${what} ${verb} with it, unless the motion ${on ? `slides or tips ${pronoun} off` : `spills ${pronoun} out`}.`]
+    return [plain ? `When ${bracket(host)} moves, ${what} ${verb} with it.` : `When ${bracket(host)} moves, ${what} ${verb} with it, unless the motion ${on ? `slides or tips ${pronoun} off` : `spills ${pronoun} out`}.`]
 }
 
 export const groupSentence = ({ hostingKind, handles }: { hostingKind: SceneEntry['hostingKind']; handles: SceneHandle[] }): string => {

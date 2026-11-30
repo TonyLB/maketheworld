@@ -50,6 +50,11 @@ describe('the explicit line', () => {
         expect(text).toMatch(/is in the Kitchen\. After the place\. On it are .* tips it off\. After the carry\. In everything/)
     })
 
+    it('with the carry sentence plain, writes the fact alone, with no exception, for what is on a thing and what is in one', () => {
+        expect(tray({ hostingConsequences: 'plain' }).render()[0]).toContain('On it are [cup1] and [jug1]. When [tray1] moves, what is on it moves with it. In everything')
+        expect(tray({ hostingConsequences: 'plain' }).markCarried('cup1').render()[0]).toContain('When [tray1] moves, [jug1] moves with it. In everything')
+    })
+
     it('with the carry sentence omitted, writes none, and a clause after it still lands before the default', () => {
         const [text] = tray({ hostingConsequences: 'omitted' }).add('carry', 1, sentence('After the carry.')).render()
         expect(text).toBe('- [tray1] Tray (a wooden tray) is in the Kitchen. On it are [cup1] and [jug1]. After the carry. In everything the scene doesn\'t say, [tray1] is as an ordinary wooden tray is.')

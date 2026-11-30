@@ -16,8 +16,11 @@ export type ExplicitBookmark = 'place' | 'contents' | 'carry' | 'ordinary'
 
 const EXPLICIT_SECTIONS: readonly ExplicitBookmark[] = ['place', 'contents', 'carry', 'ordinary']
 
-/** A skeleton section a render can drop: `omitted` renders nothing there, and its bookmark stays, so a clause after it lands as before. */
-export type ExplicitItemOptions = { hostingConsequences: 'stated' | 'omitted' }
+/**
+ * A skeleton section a render can drop or narrow: `omitted` renders nothing there, and its bookmark stays, so a clause after it lands as
+ * before; `plain` renders the carry sentence as the fact alone, without its exception (`carrySentence`).
+ */
+export type ExplicitItemOptions = { hostingConsequences: 'stated' | 'plain' | 'omitted' }
 
 const STATED: ExplicitItemOptions = { hostingConsequences: 'stated' }
 
@@ -74,7 +77,7 @@ export class ExplicitItem implements ExplicitLine {
                 case 'contents': return groups.map(groupSentence)
                 case 'carry': return this.options.hostingConsequences === 'omitted'
                     ? []
-                    : groups.flatMap(({ hostingKind, handles }) => carrySentence(handle, hostingKind, handles, this.carried))
+                    : groups.flatMap(({ hostingKind, handles }) => carrySentence(handle, hostingKind, handles, this.carried, this.options.hostingConsequences === 'plain'))
                 case 'ordinary': return [`In everything the scene doesn't say, ${bracket(handle)} is as ${ordinary(this.scene, handle)} is.`]
             }
         }

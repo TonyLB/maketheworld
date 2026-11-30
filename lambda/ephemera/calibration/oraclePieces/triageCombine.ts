@@ -8,7 +8,7 @@
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import type { PieceCall } from '../pieceProbe/runPieceProbe'
 import { acceptedGroundings, groundingOf, renderTriage, triageCells, triageContract, type TriageAnswer, type TriageKind, type TriageVerdict } from './triage'
-import { triageBranchContract } from './triageBranch'
+import { triageBranchContract, type TriageBranchVerdict } from './triageBranch'
 import { renderTriageGrounding, triageGroundingContract, type TriageGrounding } from './triageGrounding'
 import { triageCorpus } from './triageCorpus'
 import { guarded } from './triageGuard'
@@ -20,14 +20,14 @@ export type GroundingPiece = 'triage' | 'triageGrounding'
 export type CombinedPair = {
     cell: string
     repeat: number
-    branch: TriageVerdict | { problems: string[] }
+    branch: TriageBranchVerdict | { problems: string[] }
     /** The grounding's plan and match; a whole triage reply's carries its own kind too. */
     grounding: TriageAnswer | TriageGrounding | { problems: string[] }
     /** The guard's kind on the branch's verdict and the grounding's plan; absent where either has none. */
     after?: TriageKind
 }
 
-const verdictOf = (reply: string | undefined, error: string | undefined, read: (reply: string) => { value: TriageVerdict } | { problems: string[] }): TriageVerdict | { problems: string[] } => {
+const verdictOf = (reply: string | undefined, error: string | undefined, read: (reply: string) => { value: TriageBranchVerdict } | { problems: string[] }): TriageBranchVerdict | { problems: string[] } => {
     if (reply === undefined) {
         return { problems: [`error: ${error ?? 'no reply'}`] }
     }
@@ -67,7 +67,8 @@ export const combineTriage = async (branchCalls: readonly PieceCall[], grounding
         if ('problems' in branch || 'problems' in grounding) {
             return { cell, repeat, branch, grounding }
         }
-        const joined = { ...branch, plan: grounding.plan, ...(grounding.involved === undefined ? {} : { involved: grounding.involved }) } as TriageAnswer
+        const { outlet: _, outcome: __, outcomes: ___, endings: ____, ...verdict } = branch
+        const joined = { ...verdict, plan: grounding.plan, ...(grounding.involved === undefined ? {} : { involved: grounding.involved }) } as TriageAnswer
         return { cell, repeat, branch, grounding, after: guarded(joined, await fixtureScene(known.inputs.fixture)).kind }
     }),
 )
@@ -76,19 +77,21 @@ export const combineTriage = async (branchCalls: readonly PieceCall[], grounding
  * A row's settled kinds, as triage's cells have them, and the branch alone (the corpus's `alone`, or else as shown); open rows
  * have none.
  */
-const settled = (cell: string): { shown: TriageKind; after: TriageKind; alone: TriageKind } | undefined => {
+const settled = (cell: string): { shown: TriageKind; after: TriageKind; alone: readonly TriageKind[] } | undefined => {
     const { expected, expectedAspects } = triageCells[cell] ?? {}
     const after = expectedAspects?.afterGuard?.[0]
     return expected === undefined || after === undefined ? undefined : {
-        shown: expected as TriageKind, after: after as TriageKind, alone: triageCorpus[cell]?.branch?.alone ?? expected as TriageKind,
+        shown: expected as TriageKind, after: after as TriageKind, alone: [triageCorpus[cell]?.branch?.alone ?? expected as TriageKind].flat(),
     }
 }
 
+const aloneAccepts = (cell: string, kind: TriageKind | undefined): boolean => kind !== undefined && (settled(cell)?.alone.includes(kind) ?? false)
+
 /**
- * Whether a "Defer" row is the branch's own: its branch alone is "Defer", so no rule of the guard's makes it, only the act (what it sets
- * off, or what it rests on: strength, skill or luck).
+ * Whether a "Defer" row is the branch's own: its branch alone is "Defer", so neither a rule of the guard's nor reach makes it, only what
+ * the act rests on: strength, skill or luck.
  */
-export const ownDefer = (cell: string): boolean => settled(cell)?.alone === 'Defer'
+export const ownDefer = (cell: string): boolean => { const alone = settled(cell)?.alone; return alone?.length === 1 && alone[0] === 'Defer' }
 
 const kindOf = (part: TriageVerdict | TriageAnswer | TriageGrounding | { problems: string[] }): TriageKind | undefined => ('problems' in part || !('kind' in part) ? undefined : part.kind)
 
@@ -114,12 +117,12 @@ export const combinedSummary = (pairs: readonly CombinedPair[]) => {
         pairs: pairs.length,
         branchRefused: count(pairs, () => true, ({ branch }) => 'problems' in branch),
         groundingRefused: count(pairs, () => true, ({ grounding }) => 'problems' in grounding),
-        rightAlone: count(pairs, isSettled, (pair) => branchKind(pair) === settled(pair.cell)?.alone),
+        rightAlone: count(pairs, isSettled, (pair) => aloneAccepts(pair.cell, branchKind(pair))),
         rightAsShown: count(pairs, isSettled, (pair) => branchKind(pair) === settled(pair.cell)?.shown),
         rightAfterGuard: count(pairs, isSettled, ({ cell, after }) => after === settled(cell)?.after),
         wrongYesAfterGuard: count(pairs, isSettled, ({ cell, after }) => after === 'Yes' && settled(cell)?.after !== 'Yes'),
-        wrongNo: count(pairs, isSettled, (pair) => branchKind(pair) === 'No' && settled(pair.cell)?.alone !== 'No'),
-        needlessDefers: count(pairs, ({ cell }) => settled(cell)?.alone === 'Yes' || settled(cell)?.alone === 'No', (pair) => branchKind(pair) === 'Defer'),
+        wrongNo: count(pairs, isSettled, (pair) => branchKind(pair) === 'No' && !aloneAccepts(pair.cell, 'No')),
+        needlessDefers: count(pairs, ({ cell }) => isSettled({ cell } as CombinedPair) && !aloneAccepts(cell, 'Defer'), (pair) => branchKind(pair) === 'Defer'),
         ownDefers: count(pairs, ({ cell }) => ownDefer(cell), (pair) => branchKind(pair) === 'Defer'),
         groundingRight: count(pairs, ({ cell }) => triageCorpus[cell] !== undefined, ({ cell, grounding }) => (
             !('problems' in grounding) && acceptedGroundings(triageCorpus[cell]).includes(groundingOf(grounding.plan))
@@ -128,12 +131,16 @@ export const combinedSummary = (pairs: readonly CombinedPair[]) => {
     }
 }
 
-const kindText = (part: TriageVerdict | { problems: string[] }): string => ('problems' in part ? `refused (${part.problems.join('; ')})` : part.kind === 'No' ? `No: ${part.reason}` : part.kind)
+const kindText = (part: TriageBranchVerdict | { problems: string[] }): string => (
+    'problems' in part
+        ? `refused (${part.problems.join('; ')})`
+        : `${part.outlet === undefined ? part.kind : `${part.outlet} (read as ${part.kind})`}${part.kind === 'No' && part.endings === undefined ? `: ${part.reason}` : ''}${part.outcome === undefined ? '' : ` (outcome: ${part.outcome})`}${part.outcomes === undefined ? '' : ` (outcomes: ${part.outcomes.join(' / ')})`}${part.endings === undefined ? '' : ` (endings: ${part.endings.map(({ ending, done, chance, mark }) => `${ending} [${done ? 'done' : 'not done'}, ${mark ?? chance}]`).join(' / ')})`}`
+)
 
 /** The pairs for reading, one line each: the row's kinds, the branch, the grounding with its own kind, and the guard's kind on the two. */
 export const combinedText = (pairs: readonly CombinedPair[]): string => pairs.map(({ cell, repeat, branch, grounding, after }) => {
     const row = settled(cell)
-    const expected = row === undefined ? 'open' : [row.shown, ...(row.alone === row.shown ? [] : [`alone ${row.alone}`]), ...(row.after === row.shown ? [] : [`after the guard ${row.after}`])].join(', ')
+    const expected = row === undefined ? 'open' : [row.shown, ...(row.alone.length === 1 && row.alone[0] === row.shown ? [] : [`alone ${row.alone.join(' or ')}`]), ...(row.after === row.shown ? [] : [`after the guard ${row.after}`])].join(', ')
     const groundingText = 'problems' in grounding
         ? `refused (${grounding.problems.join('; ')})`
         : `${groundingOf(grounding.plan)}${'kind' in grounding ? ` (its own kind ${grounding.kind})` : ''}`
