@@ -1,0 +1,86 @@
+import { registerPiece, type OraclePiece, type ReadPiece } from './oraclePiece'
+import { textHash } from '../textHash'
+import { readBatchMarkdown, replyMarkdown, verdictOf, type SavedBatch } from './readBatch'
+
+const view = { plan: {}, scene: { knows: 'none' } } as unknown as OraclePiece['view']
+const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
+
+const answered = registerPiece<{ word: string }, { loud: boolean }>({
+    name: 'echo',
+    view,
+    answers: ['Yes', 'No'],
+    cells: { A: { inputs: { word: 'apple' }, source: 'hand-written', expected: 'Yes', lookFor: 'a fruit' }, B: { inputs: { word: 'brick' }, source: 'hand-written', expected: 'No' } },
+    parseOptions: (value) => (value === undefined ? { loud: false } : value as { loud: boolean }),
+    render: async ({ inputs: { word } }, { loud }) => (loud ? word.toUpperCase() : word),
+    reading: { title: (cell) => (cell === 'A' ? 'the apple' : undefined) },
+})
+
+const read = registerPiece<{ word: string }, undefined>({
+    kind: 'read',
+    name: 'free',
+    view,
+    cells: { A: { inputs: { word: 'apple' }, source: 'hand-written', lookFor: 'a fruit' } },
+    check: () => [],
+    parseOptions: () => undefined,
+    render: async ({ inputs: { word } }) => word,
+})
+
+const pieces = { echo: answered, free: read }
+
+const batch = (repeat: number, answers: Record<string, string>, options?: unknown): SavedBatch => ({
+    piece: 'echo',
+    options,
+    instructions: { hash: 'abcd1234', chars: 10 },
+    cells: [{ cell: 'A', expected: 'Yes', lookFor: 'a fruit', inputs: { hash: textHash('apple') } }, { cell: 'B', expected: 'No', inputs: { hash: textHash('brick') } }],
+    read: Object.entries(answers).map(([cell, answer]) => ({ cell, repeat, answer: fenced({ answer }), grade: { answer } })),
+})
+
+describe('the batch reader', () => {
+    it('says what code made of a reply, and whether that was right', () => {
+        expect(verdictOf({ cell: 'A', repeat: 1, reply: 'x', grade: { answer: 'Yes' } }, 'Yes')).toEqual({ text: 'Yes', right: true })
+        expect(verdictOf({ cell: 'A', repeat: 1, reply: 'x', grade: { answer: 'No' } }, ['Yes', 'Defer'])).toEqual({ text: 'No', right: false })
+        expect(verdictOf({ cell: 'A', repeat: 1, reply: 'x', grade: { malformed: 'no JSON block' } }, 'Yes')).toEqual({ text: 'refused: no JSON block', right: false })
+        expect(verdictOf({ cell: 'A', repeat: 1, error: 'throttled' }, 'Yes')).toEqual({ text: 'error: throttled', right: false })
+        expect(verdictOf({ cell: 'A', repeat: 1, reply: 'x', grade: { answer: 'Yes' } }, undefined)).toEqual({ text: 'Yes (open)' })
+        expect(verdictOf({ cell: 'A', repeat: 1, reply: 'x', problems: [] }, undefined)).toEqual({ text: 'form passes', right: true })
+    })
+
+    it('shows the prose before a block as a quote, then the block pretty-printed, or the piece\'s own reading of it', () => {
+        expect(replyMarkdown(`I think so.\n\n${fenced({ answer: 'Yes' })}`, answered)).toEqual(['> I think so.', '', '```json', '{\n  "answer": "Yes"\n}', '```'])
+        expect(replyMarkdown('no block here', answered)).toEqual(['```', 'no block here', '```'])
+        const listed = { ...answered, reading: { reply: () => ['- yes'] } }
+        expect(replyMarkdown(fenced({ answer: 'Yes' }), listed)).toEqual(['- yes'])
+    })
+
+    it('puts each cell\'s question once, under its title, with each batch\'s reply under it, and a summary table first', async () => {
+        const page = await readBatchMarkdown([{ label: 'r1', bodies: [batch(1, { A: 'Yes' }), batch(1, { B: 'Yes' })] }, { label: 'r2', bodies: [batch(1, { A: 'No', B: 'No' })] }], pieces)
+        expect(page).toContain('| [A](#A) | the apple | Yes | Yes ✓ | No ✗ |')
+        expect(page).toContain('| [B](#B) |  | No | Yes ✗ | No ✓ |')
+        expect(page).toContain('## A: the apple')
+        expect(page).toContain('**Expected:** Yes · *Look for:* a fruit')
+        expect(page.match(/<summary>The question<\/summary>/g)).toHaveLength(2)
+        expect(page).toContain('**r1** → Yes ✓')
+        expect(page).toContain('**r2** → No ✗')
+        expect(page).not.toContain('may not be the question')
+    })
+
+    it('shows a question per render where the batches\' options differ, and says where a render no longer matches the batch\'s hash', async () => {
+        const page = await readBatchMarkdown([{ label: 'quiet', bodies: [batch(1, { A: 'Yes' })] }, { label: 'loud', bodies: [batch(1, { A: 'Yes' }, { loud: true })] }], pieces)
+        expect(page).toContain('<details><summary>The question, for quiet</summary>')
+        expect(page).toContain(`<details><summary>The question, for loud (rendered now as \`${textHash('APPLE')}\`; the batch recorded \`${textHash('apple')}\`, so this may not be the question asked)</summary>`)
+    })
+
+    it('splits a batch\'s repeats into columns, and reads a read piece\'s grouped replies by their form', async () => {
+        const twice: SavedBatch = { ...batch(1, { A: 'Yes' }), read: [...batch(1, { A: 'Yes' }).read, ...batch(2, { A: 'No' }).read] }
+        expect(await readBatchMarkdown([{ label: 'r', bodies: [twice] }], pieces)).toContain('| [A](#A) | the apple | Yes | Yes ✓ | No ✗ |')
+        const free: SavedBatch = { piece: 'free', read: [{ cell: 'A', lookFor: 'a fruit', replies: [{ repeat: 1, reply: 'An apple.', problems: [] }] }] }
+        const page = await readBatchMarkdown([{ label: 'f', bodies: [free] }], pieces)
+        expect(page).toContain('**f** → form passes ✓')
+        expect(page).toContain('An apple.')
+    })
+
+    it('refuses batches of more than one piece, or of a piece not registered', async () => {
+        await expect(readBatchMarkdown([{ label: 'a', bodies: [batch(1, { A: 'Yes' })] }, { label: 'b', bodies: [{ piece: 'free', read: [] }] }], pieces)).rejects.toThrow('more than one piece: echo, free')
+        await expect(readBatchMarkdown([{ label: 'a', bodies: [{ piece: 'gone', read: [] }] }], pieces)).rejects.toThrow('piece gone is not registered')
+    })
+})

@@ -1,5 +1,5 @@
 import { renderTriage, triageCells } from './triage'
-import { gradeTriageBranch, readEnding, renderTriageBranch, spreadKind, triageBranch, triageBranchCells, triageBranchContract } from './triageBranch'
+import { gradeTriageBranch, readEnding, renderTriageBranch, spreadKind, triageBranch, triageBranchCells, triageBranchContract, triageBranchReading } from './triageBranch'
 
 const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 const shown = { input: triageCells['T-1'].inputs, rendered: '' }
@@ -90,6 +90,14 @@ describe('triage\'s branch alone', () => {
         expect(triageBranchContract.parse(fenced({ outcomes: ['It opens (done, a real chance).'], reason: 'Easy.' }), shown)).toEqual({ problems: ['has "reason", beside "outcomes", with the kind left to code'] })
     })
 
+    it('reads for a person: a cell by its command, a spread as its endings with their marks, a kind with what is beside it', () => {
+        expect(triageBranchReading.title?.('T-33')).toBe('toss the spoon into the mug')
+        expect(triageBranchReading.reply?.(fenced({ outcomes: ['The spoon misses (not done, a natural outcome).', { ending: 'It lands.', done: true, chance: 'a real chance' }] }))).toEqual(['- The spoon misses: *not done, a natural outcome*', '- It lands: *done, a real chance*'])
+        expect(triageBranchReading.reply?.(fenced({ outcomes: ['The spoon misses (not done, a natural outcome).'] }))).toEqual(['- The spoon misses: *not done, a natural outcome*'])
+        expect(triageBranchReading.reply?.(fenced({ outcome: 'It opens.', kind: 'Impossible', reason: 'Too big.' }))).toEqual(['- outcome: It opens.', '- **kind:** Impossible', '- reason: Too big.'])
+        expect(triageBranchReading.reply?.('no block')).toBeUndefined()
+    })
+
     it('grades the kind as code reads it, with the kind as written beside it, or the form problems', () => {
         expect(gradeTriageBranch(fenced({ kind: 'Defer' }), triageBranchCells['T-9'], '')).toEqual({ answer: 'Defer', aspects: { said: 'Defer' } })
         expect(gradeTriageBranch(fenced({ kind: 'Consequences' }), triageBranchCells['T-16'], '')).toEqual({ answer: 'Yes', aspects: { said: 'Consequences' } })
@@ -102,10 +110,11 @@ describe('triage\'s branch alone', () => {
         expect(Object.entries(triageBranchCells).map(([id, { inputs }]) => [id, inputs])).toEqual(Object.entries(triageCells).map(([id, { inputs }]) => [id, inputs]))
     })
 
-    it('expects the branch alone: as shown, but "Yes" where the "Defer" is the guard\'s (what the scene lacks, which thing is meant, or a securing) or reach\'s (something beyond the aim)', () => {
+    it('expects the branch alone: as shown, but "Yes" where the "Defer" is the guard\'s (what the scene lacks, which thing is meant, or a securing) or reach\'s (something beyond the aim), and either where the guard defers on every grounding', () => {
         const differs = Object.keys(triageCells).filter((id) => triageBranchCells[id].expected !== triageCells[id].expected)
         expect(differs).toEqual(['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-16', 'T-22', 'T-24', 'T-25', 'T-26', 'T-27', 'T-30', 'T-31'])
-        expect(differs.map((id) => [triageCells[id].expected, triageBranchCells[id].expected])).toEqual(differs.map(() => ['Defer', 'Yes']))
+        const either = ['T-22', 'T-27']
+        expect(differs.map((id) => [triageCells[id].expected, triageBranchCells[id].expected])).toEqual(differs.map((id) => ['Defer', either.includes(id) ? ['Yes', 'Defer'] : 'Yes']))
     })
 
     describe('its wording', () => {
@@ -119,8 +128,24 @@ describe('triage\'s branch alone', () => {
             expect(triageBranch.parseOptions(undefined)).toEqual({ scene: 'conditions' })
             expect(triageBranch.parseOptions({ scene: 'actsEnabled' })).toEqual({ scene: 'actsEnabled' })
             expect(triageBranch.parseOptions({ scene: 'consequencesSuppressed' })).toEqual({ scene: 'consequencesSuppressed' })
-            expect(triageBranch.parseOptions({ scene: 'judge' })).toBe("triageBranch's options must be { scene?: 'conditions' | 'actsEnabled' | 'consequencesSuppressed' }")
-            expect(triageBranch.parseOptions({ scene: 'actsEnabled', more: 1 })).toBe("triageBranch's options must be { scene?: 'conditions' | 'actsEnabled' | 'consequencesSuppressed' }")
+            expect(triageBranch.parseOptions({ scene: 'plainCarry' })).toEqual({ scene: 'plainCarry' })
+            expect(triageBranch.parseOptions({ scene: 'relationsOnly' })).toEqual({ scene: 'relationsOnly' })
+            expect(triageBranch.parseOptions({ scene: 'judge' })).toBe("triageBranch's options must be { scene?: 'conditions' | 'actsEnabled' | 'consequencesSuppressed' | 'plainCarry' | 'relationsOnly' }")
+            expect(triageBranch.parseOptions({ scene: 'actsEnabled', more: 1 })).toBe("triageBranch's options must be { scene?: 'conditions' | 'actsEnabled' | 'consequencesSuppressed' | 'plainCarry' | 'relationsOnly' }")
+        })
+
+        it('under plainCarry states each carry as the fact alone, with no exception, and keeps a securing\'s "however"', async () => {
+            const text = await renderTriageBranch(triageBranchCells['T-3'], { scene: 'plainCarry' })
+            expect(text).toContain('When [saucer1] moves, what is on it moves with it. In everything')
+            expect(text).toContain('[table1] takes [teapot1] with it, however [table1] is moved.')
+            expect(text).not.toMatch(/unless the motion/)
+        })
+
+        it('under relationsOnly states what is on or in each thing and a securing\'s take, and no carry sentence', async () => {
+            const text = await renderTriageBranch(triageBranchCells['T-3'], { scene: 'relationsOnly' })
+            expect(text).toContain('[saucer1] Saucer is on [table1]. On it is [cup1]. In everything')
+            expect(text).toContain('[table1] takes [teapot1] with it, however [table1] is moved.')
+            expect(text).not.toMatch(/moves with it/)
         })
 
         it('renders as triage by default, and under actsEnabled states what each securing lets things do, and nothing it forbids', async () => {

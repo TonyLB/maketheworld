@@ -57,16 +57,17 @@ describe('the split, graded from two batches', () => {
         expect(verdictLeaked[0].grounding).toEqual({ problems: [expect.stringContaining('"kind"')] })
     })
 
-    it('grades the branch alone where it differs from the branch as shown, and prints both', async () => {
+    it('grades the branch alone where it differs from the branch as shown, either kind where the row accepts both, and prints both', async () => {
         const pairs = await combineTriage([call('T-14', { kind: 'Yes' }), call('T-27', { kind: 'Defer' })], [
             call('T-14', { improvise: [{ handle: '[cloth1]', gloss: 'a cloth' }], says: 'wipe [table1] with [cloth1]', kind: 'Defer' }),
             call('T-27', { says: 'cut [rope1]', kind: 'Defer' }),
         ])
         expect(pairs.map(({ cell, after }) => [cell, after])).toEqual([['T-14', 'Defer'], ['T-27', 'Defer']])
         expect(combinedSummary(pairs)).toMatchObject({
-            rightAlone: { n: 1, cells: ['T-14'] }, rightAsShown: { n: 1, cells: ['T-27'] }, rightAfterGuard: { n: 2 }, needlessDefers: { n: 1, of: 2, cells: ['T-27'] },
+            rightAlone: { n: 2, cells: ['T-14', 'T-27'] }, rightAsShown: { n: 1, cells: ['T-27'] }, rightAfterGuard: { n: 2 }, needlessDefers: { n: 0, of: 1 },
         })
         expect(combinedText(pairs).split('\n')[0]).toBe('T-14, repeat 1 [Defer, alone Yes]: branch Yes; grounding table1, improvised (its own kind Defer); after the guard Defer')
+        expect(combinedText(pairs).split('\n')[1]).toMatch(/^T-27, repeat 1 \[Defer, alone Yes or Defer\]: branch Defer;/)
     })
 
     it('joins an outlet as the kind it stands for, and prints it as written', async () => {

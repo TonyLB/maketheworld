@@ -14,58 +14,58 @@ type Pin = { options: unknown; hashes: Record<string, string> }
 // they keep. Its branch-only arm renders the same inputs on its default wording, so it keeps the same pins.
 // triageGrounding's own view, from 2026-11-27: the scene without its securing, in the explicit render. The cells with no securing keep triage's pins.
 const TRIAGE_GROUNDING_PINS: Record<string, string> = {
-    'T-1': 'c63ac521', 'T-2': '5c909626', 'T-3': 'f6e600f2', 'T-4': '15ddbc30', 'T-5': 'd441b61e', 'T-6': '574998a1',
+    'T-1': 'c63ac521', 'T-2': '5c909626', 'T-3': '5bdf9e63', 'T-4': '15ddbc30', 'T-5': 'd441b61e', 'T-6': '574998a1',
     'T-7': 'ddda992e', 'T-8': 'f959ddba', 'T-9': '5d8ea1bf', 'T-10': '03cad431', 'T-11': 'c00c1031', 'T-12': '8c2c7619',
     'T-13': 'f4983ae8', 'T-14': '82782ad0', 'T-15': 'ed0bf3c7', 'T-16': '8b946f9d', 'T-17': 'a94543b0', 'T-18': '68d87700',
     'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
     'T-25': '9235c877', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
     'T-30': 'ea30f583', 'T-31': '23c4c92c', 'T-32': 'cfa3a7ee',
-    'T-33': '95179aff', 'T-34': 'dc3e5c2d', 'T-35': '001072a9',
+    'T-33': '95179aff', 'T-34': 'dc3e5c2d', 'T-35': 'ec7639b8',
 }
 
 const TRIAGE_PINS: Pin[] = [
     { options: undefined, hashes: {
-        'T-1': '898c77d2', 'T-2': '1770c9c5', 'T-3': 'a19e8f93', 'T-4': '5238e0e1', 'T-5': 'db253650', 'T-6': '0faae3ef',
+        'T-1': '898c77d2', 'T-2': '1770c9c5', 'T-3': 'd645294a', 'T-4': '5238e0e1', 'T-5': 'db253650', 'T-6': '0faae3ef',
         'T-7': 'dadeb7f8', 'T-8': 'f959ddba', 'T-9': 'b257f0ae', 'T-10': '61a7474a', 'T-11': '52d18167', 'T-12': '640f447e',
         'T-13': '4a81ba61', 'T-14': '85a51d9e', 'T-15': '6a6c279b', 'T-16': '29424e40', 'T-17': 'a94543b0', 'T-18': '68d87700',
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': '7a201487', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
         'T-30': 'ea30f583', 'T-31': '9874ede5', 'T-32': 'cffadbfc',
-        'T-33': '95179aff', 'T-34': 'e0069b0b', 'T-35': 'b011ef93',
+        'T-33': '95179aff', 'T-34': 'e0069b0b', 'T-35': '1d167dff',
     } },
 ]
 
 // Triage's branch under its `consequencesSuppressed` arm, from 2026-11-26: each securing on its taker's line, with no fact word. The cells with no securing
 // keep actsEnabled's pins.
 const TRIAGE_CONSEQUENCES_SUPPRESSED_PINS: Record<string, string> = {
-    'T-1': 'c452fc97', 'T-2': 'e39161e4', 'T-3': '528cf6f8', 'T-4': '546b390c', 'T-5': '2f40ed77', 'T-6': '9dc95a82',
+    'T-1': 'c452fc97', 'T-2': 'e39161e4', 'T-3': '112d9521', 'T-4': '546b390c', 'T-5': '2f40ed77', 'T-6': '9dc95a82',
     'T-7': 'd4174b56', 'T-8': 'f959ddba', 'T-9': 'b37437b9', 'T-10': 'fe79c4fa', 'T-11': '829551fd', 'T-12': '8b45ae59',
     'T-13': '90a4d2b0', 'T-14': 'bc5c240d', 'T-15': 'ab189bc4', 'T-16': '0430db53', 'T-17': 'a94543b0', 'T-18': '68d87700',
     'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
     'T-25': 'e925d802', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
     'T-30': 'ea30f583', 'T-31': 'd7a1c61b', 'T-32': '77937191',
-    'T-33': '95179aff', 'T-34': '689ec748', 'T-35': 'e7714e4f',
+    'T-33': '95179aff', 'T-34': '689ec748', 'T-35': '643d6ed5',
 }
 
 // Triage's reach alone, from 2026-11-27, on its `consequencesCaused` wording: what moving a secured end drags along, nothing it spares. The cells with no
 // securing keep consequencesSuppressed's pins.
 const TRIAGE_REACH_PINS: Record<string, string> = {
     ...TRIAGE_CONSEQUENCES_SUPPRESSED_PINS,
-    'T-1': '3e884dbe', 'T-2': '55df489e', 'T-3': '54b531d5', 'T-4': '75cd0668', 'T-5': '450a4658', 'T-6': '5e0308ff',
+    'T-1': '3e884dbe', 'T-2': '55df489e', 'T-3': 'e3b03c38', 'T-4': '75cd0668', 'T-5': '450a4658', 'T-6': '5e0308ff',
     'T-7': '8dff882c', 'T-9': '6dd3590f', 'T-10': '16867a12', 'T-11': '3dbb8d27', 'T-12': 'd91eac37', 'T-13': '75dd65eb',
     'T-14': 'bb498f9f', 'T-15': '2beefbe1', 'T-16': '46a8d9ad', 'T-25': 'f969278a', 'T-31': 'fcd87083', 'T-32': 'a4db266b',
-    'T-34': '94136c44', 'T-35': 'a727d4ed',
+    'T-34': '94136c44', 'T-35': '49c794b4',
 }
 
 // triageReach's `withoutCarry` arm, from 2026-11-28: `consequencesCaused` with no carry sentence, so every cell moves.
 const TRIAGE_REACH_WITHOUT_CARRY_PINS: Record<string, string> = {
-    'T-1': '6d891908', 'T-2': 'e558e998', 'T-3': '0b03b435', 'T-4': 'bc412ea8', 'T-5': 'af8b363a', 'T-6': '6d0260c0',
+    'T-1': '6d891908', 'T-2': 'e558e998', 'T-3': 'feddaba9', 'T-4': 'bc412ea8', 'T-5': 'af8b363a', 'T-6': '6d0260c0',
     'T-7': '82030873', 'T-8': '4a9848d9', 'T-9': '5127fd07', 'T-10': '8b81e295', 'T-11': '542d98d3', 'T-12': '144c729e',
     'T-13': '769e1dcf', 'T-14': '573db2c0', 'T-15': '800ab7f9', 'T-16': '69c47cef', 'T-17': '1b61f89d', 'T-18': '5b560781',
     'T-19': '1e73d404', 'T-20': 'c3987f3b', 'T-21': 'a390bd7e', 'T-22': '754b9b5a', 'T-23': '737a84d2', 'T-24': '15d04940',
     'T-25': '6bedc5a4', 'T-26': 'f9ca0316', 'T-27': '6623fbbb', 'T-28': '41701acd', 'T-29': '2c852798',
     'T-30': '636f211e', 'T-31': 'dda62025', 'T-32': '7023bd80',
-    'T-33': '5b8afaae', 'T-34': '0e47f219', 'T-35': '76f8cc2f',
+    'T-33': '5b8afaae', 'T-34': '0e47f219', 'T-35': 'd323ceff',
 }
 
 const PINS: Record<string, Pin[]> = {
@@ -175,14 +175,32 @@ const PINS: Record<string, Pin[]> = {
     'triageGrounding': [{ options: undefined, hashes: TRIAGE_GROUNDING_PINS }],
     // Its own wording's `actsEnabled` arm, from 2026-11-26: each securing as what it lets things do. The cells with no securing keep triage's pins.
     'triageBranch': [...TRIAGE_PINS, { options: { scene: 'actsEnabled' }, hashes: {
-        'T-1': '6ef0a4d8', 'T-2': 'fca1518b', 'T-3': 'abae1d26', 'T-4': '3d5f6bc1', 'T-5': 'b7ec2a9f', 'T-6': '4859d6fa',
+        'T-1': '6ef0a4d8', 'T-2': 'fca1518b', 'T-3': '833fc9b8', 'T-4': '3d5f6bc1', 'T-5': 'b7ec2a9f', 'T-6': '4859d6fa',
         'T-7': 'cc8d13a0', 'T-8': 'f959ddba', 'T-9': '2a4aa5bc', 'T-10': '36e1e9e6', 'T-11': 'c8fd4f79', 'T-12': 'b63552fd',
         'T-13': 'bd6f69ee', 'T-14': '10fcdabf', 'T-15': 'a5ddc44e', 'T-16': '15e44c07', 'T-17': 'a94543b0', 'T-18': '68d87700',
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': 'f3c4d7bc', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
         'T-30': 'ea30f583', 'T-31': '84672de9', 'T-32': '7fb45ead',
-        'T-33': '95179aff', 'T-34': '80eaf091', 'T-35': '226ebc14',
-    } }, { options: { scene: 'consequencesSuppressed' }, hashes: TRIAGE_CONSEQUENCES_SUPPRESSED_PINS }],
+        'T-33': '95179aff', 'T-34': '80eaf091', 'T-35': 'd4d9d960',
+    } }, { options: { scene: 'consequencesSuppressed' }, hashes: TRIAGE_CONSEQUENCES_SUPPRESSED_PINS },
+    // Its `relationsOnly` arm, from 2026-11-30 (B19): `consequencesSuppressed` with no carry sentence.
+    { options: { scene: 'relationsOnly' }, hashes: {
+        'T-1': 'f08dc507', 'T-2': 'a35520c4', 'T-3': 'd2ee02eb', 'T-4': 'f0fb1b10', 'T-5': 'ab683b54', 'T-6': '0be2c8b2',
+        'T-7': 'edd12d1d', 'T-8': '4a9848d9', 'T-9': '6abb4fa1', 'T-10': 'b4fa2620', 'T-11': 'cdd21a65', 'T-12': '6c406ec3',
+        'T-13': 'f683c9ad', 'T-14': '575f87d9', 'T-15': '60330d47', 'T-16': '193c1822', 'T-17': '1b61f89d', 'T-18': '5b560781',
+        'T-19': '1e73d404', 'T-20': 'c3987f3b', 'T-21': 'a390bd7e', 'T-22': '754b9b5a', 'T-23': '737a84d2', 'T-24': '15d04940',
+        'T-25': '844e9d91', 'T-26': 'f9ca0316', 'T-27': '6623fbbb', 'T-28': '41701acd', 'T-29': '2c852798', 'T-30': '636f211e',
+        'T-31': '2399d6fd', 'T-32': '2012b980', 'T-33': '5b8afaae', 'T-34': '4299f707', 'T-35': 'a6c08ccc',
+    } },
+    // Its `plainCarry` arm, from 2026-11-30 (B18): `consequencesSuppressed` with each carry sentence the fact alone, no exception.
+    { options: { scene: 'plainCarry' }, hashes: {
+        'T-1': '12ff0b57', 'T-2': 'e8f11b8b', 'T-3': '8ec7f812', 'T-4': 'c88a8e69', 'T-5': '2d91fd15', 'T-6': '794abb77',
+        'T-7': '9fa2b0c8', 'T-8': 'e2b5df22', 'T-9': 'b305af98', 'T-10': '8b76cdf3', 'T-11': '696086b2', 'T-12': '8aab302a',
+        'T-13': 'f3a399f2', 'T-14': '17f76309', 'T-15': '2bf4362b', 'T-16': '662a6c82', 'T-17': '002788d4', 'T-18': '7ebca5f8',
+        'T-19': 'bea80e75', 'T-20': '1abe7b18', 'T-21': 'ce23dfb4', 'T-22': '170869e6', 'T-23': '88863f43', 'T-24': '7e672609',
+        'T-25': '59a469a4', 'T-26': '3fc3c689', 'T-27': 'e4795a38', 'T-28': '7c18fe84', 'T-29': '208cb215', 'T-30': '01f5c7a5',
+        'T-31': 'd411254b', 'T-32': 'f8f089c8', 'T-33': '59b00037', 'T-34': '84bb0cff', 'T-35': '5c3ea6ee',
+    } }],
     'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }
 
