@@ -1,6 +1,6 @@
 # Triage: the join of the three
 
-**Status (2026-11-30):** Slices 1 and 2 done: the corpus's `route`, and the join's rules (`triage/join.ts`). Next: Slice 3, `combine-triage --reach`.
+**Status (2026-11-30):** Slices 1 to 3 done: the corpus's `route`, the join's rules (`triage/join.ts`), and `combine-triage --reach`. Next: Slice 4, the data's gaps.
 
 A sub-plan of the [triage plan](AGENT.triage.planning.md)'s step 5, its box "The join of the three". [The three-way split](AGENT.triage.planning.md#the-three-way-split-2026-11-26) fans a command out to three calls, the branch, the grounding and reach, and code joins them into a route: **No**, **Defer**, **Consequences** or **Yes**. Today `combine-triage` joins two of them (branch and grounding, through the guard). This plan joins all three, grades the route against the corpus, and reads the bar on the route.
 
@@ -69,11 +69,11 @@ Pending work is `[ ]`, done is `[X]`; nested lines are a slice's parts, each che
    - [X] The types (above): `TriageKind` the aggregate verdict, four values; `BranchKind` the branch's readout; the single call and the guard `Exclude<TriageKind, 'Consequences'>`; `TriageRoute` folded into `TriageKind`. Type-only: no rendered text, pin or grade moves
    - [X] One function over the branch's readout, the grounding's plan and match, reach's answer and the fixture's scene: the verdict, and every rule that applied (`joinTriage`, [`triage/join.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/join.ts); the guard's conditions shared as predicates)
    - [X] Tests: each rule; precedence (a securing over "No"; "No" over improvised; Defer over reach); every applying rule recorded; a missing or refused arm; and every settled row, joined from its own arms (`alone`, each accepted grounding, `reach`), gives its `route`: all agree
-3. [ ] **Slice 3, `combine-triage --reach`:**
-   - [ ] Reach calls paired by cell and repeat, read by reach's contract and grade on its own render
-   - [ ] The counts above, with reach given; without it, the two-way output unchanged
-   - [ ] Each cell's line with reach and the route and its rules; the latency figures
-   - [ ] Tests, and the CLI's usage
+3. [X] **Slice 3, `combine-triage --reach`:**
+   - [X] Reach calls paired by cell and repeat, read by reach's contract and grade on its own render (the batch's `options`, one for all the reach batches)
+   - [X] The counts above, with reach given (the summary's `route`: `right`, `wrongYes` with `consequencesAsYes`, `wrongNo`, `needlessDefer`, `needlessConsequences`, `noRoute`, and `wrongRoutes`, each with its rules and each arm's own grade, which explain that miss; an arm's own format and accuracy are its own batch's, not the join's, the user, 2026-11-30); without it, the two-way output unchanged (byte for byte on B17d r1 with G5)
+   - [X] Each cell's line with reach and the route and its rules; the latency figures (each arm's median and max, and `slowest`, each cell's slowest call where all three have one, in ms)
+   - [X] Tests (`triage/combine.test.ts`, "with reach given"), and the CLI's usage (`--reach` after `--grounding`)
 4. [ ] **Slice 4, the data's gaps** (11 calls; no deploy):
    - [ ] G5 on T-3 and T-30 to T-35 (never run on T-30 to T-35; T-3's and T-35's commands changed 2026-11-30), from its saved payloads, the cells narrowed
    - [ ] R6 on T-3 and T-33 to T-35, the same way
@@ -100,7 +100,7 @@ From `lambda/ephemera/`:
 | --- | --- |
 | 1. The corpus's `route` | Done (2026-11-30) |
 | 2. The join's rules | Done (2026-11-30) |
-| 3. `combine-triage --reach` | Not started |
+| 3. `combine-triage --reach` | Done (2026-11-30) |
 | 4. The data's gaps | Not started |
 | 5. The first joined reading | Not started |
 | 6. Docs | Not started |

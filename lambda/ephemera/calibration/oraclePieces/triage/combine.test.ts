@@ -4,6 +4,8 @@ import { combinedSummary, combinedText, combineTriage, ownDefer } from './combin
 
 const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 const call = (cell: string, object: unknown, repeat = 1): PieceCall => ({ cell, repeat, answer: fenced(object) })
+const timed = (piece: PieceCall, latencyMs: number): PieceCall => ({ ...piece, cost: { ms: latencyMs + 300, latencyMs } })
+const affects = (cell: string, classes: Record<string, string>, repeat = 1): PieceCall => call(cell, { affects: classes }, repeat)
 
 describe('the split, graded from two batches', () => {
     beforeEach(() => {
@@ -99,5 +101,103 @@ describe('the split, graded from two batches', () => {
         expect(pairs.map(({ after }) => after)).toEqual([undefined, undefined])
         expect(pairs[0].grounding).toEqual({ problems: ['no grounding call of this cell and repeat'] })
         expect(combinedSummary(pairs)).toMatchObject({ branchRefused: { n: 1, cells: ['T-2'] }, groundingRefused: { n: 1, cells: ['T-1'] } })
+    })
+
+    describe('with reach given, the join of the three', () => {
+        const branches = [call('T-1', { kind: 'Yes' }), call('T-16', { kind: 'Yes' }), call('T-9', { kind: 'Yes' }), call('T-5', { kind: 'No', reason: 'Far too big.' })]
+        const groundings = [
+            call('T-1', { says: 'pick up [cup1]', kind: 'Yes' }),
+            call('T-16', { says: 'tip [table1]', kind: 'Yes' }),
+            call('T-9', { says: 'pick up [teapot1]', kind: 'Yes' }),
+            call('T-5', { says: 'put [table1] in [cup1]', kind: 'Yes' }),
+        ]
+
+        it('gives each pair its route, with every rule that applied, and a missing reach no matter where an earlier rule settles it', async () => {
+            const pairs = await combineTriage(branches, groundings, 'triage', { calls: [
+                affects('T-1', { '[cup1]': 'inherent' }),
+                affects('T-16', { '[table1]': 'inherent', '[teapot1]': 'additional' }),
+                affects('T-9', { '[teapot1]': 'inherent', '[table1]': 'additional' }),
+            ] })
+            expect(pairs.map(({ cell, joined }) => [cell, joined])).toEqual([
+                ['T-1', { kind: 'Yes', rules: [], missing: [] }],
+                ['T-16', { kind: 'Consequences', rules: ['reach'], missing: [] }],
+                ['T-9', { kind: 'Defer', rules: ['securing', 'reach'], missing: [] }],
+                ['T-5', { kind: 'No', rules: ['branch'], missing: ['reach'] }],
+            ])
+            expect(pairs[3].reach).toEqual({ problems: ['no reach call of this cell and repeat'] })
+            expect(combinedSummary(pairs).route).toMatchObject({
+                right: { n: 4, of: 4 }, wrongYes: { n: 0 }, consequencesAsYes: { n: 0, of: 1 }, noRoute: { n: 0 }, wrongRoutes: [],
+            })
+            expect(combinedText(pairs).split('\n')[1]).toBe(
+                'T-16, repeat 1 [Defer, alone Yes, route Consequences]: branch Yes; grounding table1 (its own kind Yes); after the guard Yes; reach may (affects: table1, teapot1); route Consequences [reach]',
+            )
+            expect(combinedText(pairs).split('\n')[3]).toMatch(/; reach refused \(no reach call of this cell and repeat\); route No \[branch\]$/)
+        })
+
+        it('counts a wrong route by kind, and lists it with its rules and each arm\'s own grade', async () => {
+            const pairs = await combineTriage(
+                [call('T-1', { kind: 'Defer' }), call('T-16', { kind: 'Yes' }), call('T-2', { kind: 'Yes' }), call('T-28', { kind: 'Yes' })],
+                [
+                    call('T-1', { says: 'pick up [cup1]', kind: 'Yes' }),
+                    call('T-16', { says: 'tip [table1]', kind: 'Yes' }),
+                    call('T-2', { says: 'pick up [table1]', kind: 'Yes' }),
+                    call('T-28', { says: 'stir [coffee1] in [mug1] with [spoon1]', kind: 'Yes' }),
+                ],
+                'triage',
+                { calls: [
+                    affects('T-1', { '[cup1]': 'inherent' }),
+                    affects('T-16', { '[table1]': 'inherent' }),
+                    affects('T-2', { '[table1]': 'inherent', '[cup1]': 'additional' }),
+                    { cell: 'T-28', repeat: 1, answer: fenced({ affects: { '[nothing9]': 'inherent' } }) },
+                ] },
+            )
+            const { route } = combinedSummary(pairs)
+            expect(route).toMatchObject({
+                right: { n: 0, of: 4 },
+                wrongYes: { n: 1, cells: ['T-16'] },
+                consequencesAsYes: { n: 1, of: 1, cells: ['T-16'] },
+                needlessDefer: { n: 1, cells: ['T-1'] },
+                needlessConsequences: { n: 1, of: 3, cells: ['T-2'] },
+                noRoute: { n: 1, cells: ['T-28'] },
+            })
+            expect(route?.wrongRoutes).toEqual([
+                { cell: 'T-1', repeat: 1, route: 'Yes', kind: 'Defer', rules: ['branch'], missing: [], branchRight: false, groundingRight: true, reachRight: true },
+                { cell: 'T-16', repeat: 1, route: 'Consequences', kind: 'Yes', rules: [], missing: [], branchRight: true, groundingRight: true, reachRight: false },
+                { cell: 'T-2', repeat: 1, route: 'Yes', kind: 'Consequences', rules: ['reach'], missing: [], branchRight: true, groundingRight: true, reachRight: false },
+                { cell: 'T-28', repeat: 1, route: 'Yes', rules: [], missing: ['reach'], branchRight: true, groundingRight: false, reachRight: false },
+            ])
+            expect(combinedText(pairs).split('\n')[3]).toMatch(/; reach refused \(.*nothing9.*\); route - \(missing reach\)$/)
+        })
+
+        it('reads reach on the render its batch ran on', async () => {
+            const pairs = await combineTriage([call('T-16', { kind: 'Yes' })], [call('T-16', { says: 'tip [table1]', kind: 'Yes' })], 'triage', {
+                calls: [affects('T-16', { '[table1]': 'inherent', '[cup1]': 'additional' })], options: { scene: 'withoutCarry' },
+            })
+            expect(pairs[0].reach).toEqual({ answer: 'may', affects: 'cup1, table1' })
+            expect(pairs[0].joined?.kind).toBe('Consequences')
+        })
+
+        it('gives each arm\'s latency, and each cell\'s slowest call where all three have one', async () => {
+            const pairs = await combineTriage(
+                [timed(call('T-1', { kind: 'Yes' }), 400), timed(call('T-9', { kind: 'Yes' }), 500), timed(call('T-5', { kind: 'No', reason: 'Too big.' }), 600)],
+                [timed(call('T-1', { says: 'pick up [cup1]', kind: 'Yes' }), 700), timed(call('T-9', { says: 'pick up [teapot1]', kind: 'Yes' }), 300), timed(call('T-5', { says: 'put [table1] in [cup1]', kind: 'Yes' }), 200)],
+                'triage',
+                { calls: [timed(affects('T-1', { '[cup1]': 'inherent' }), 900), timed(affects('T-9', { '[teapot1]': 'inherent' }), 800)] },
+            )
+            expect(pairs[0].latencyMs).toEqual({ branch: 400, grounding: 700, reach: 900 })
+            expect(combinedSummary(pairs).route?.latency).toEqual({
+                branch: { n: 3, median: 500, max: 600 },
+                grounding: { n: 3, median: 300, max: 700 },
+                reach: { n: 2, median: 800, max: 900 },
+                slowest: { n: 2, median: 800, max: 900 },
+            })
+        })
+
+        it('leaves the pairs, the counts and the lines as they were without reach', async () => {
+            const pairs = await combineTriage(branches, groundings)
+            expect(pairs.every((pair) => !('reach' in pair) && !('joined' in pair) && !('latencyMs' in pair))).toBe(true)
+            expect(combinedSummary(pairs)).not.toHaveProperty('route')
+            expect(combinedText(pairs).split('\n')[1]).toBe('T-16, repeat 1 [Defer, alone Yes]: branch Yes; grounding table1 (its own kind Yes); after the guard Yes')
+        })
     })
 })

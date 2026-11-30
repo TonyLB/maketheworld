@@ -2,16 +2,21 @@
 // The split, graded from two batches (AGENT.triage.planning.md, step 5, the branch-only arm): each call of the branch alone
 // (`branch.ts`) paired by cell and repeat with a grounding call: the grounding alone (`grounding.ts`), or a whole triage reply,
 // read for its grounding only, its own kind set aside.
-// The guard (`guard.ts`) runs on the branch's kind and the grounding's plan and match, as a split would join them. It reads the saved
-// responses, so no call is made again; each cell is rendered as the batch was, since the contract reads the prompt it was shown.
+// The guard (`guard.ts`) runs on the branch's kind and the grounding's plan and match, as a split would join them. Given reach's calls
+// too (`reach.ts`), paired the same way, the join of the three (`join.ts`) gives each pair its route, graded against the corpus's
+// (AGENT.triageJoin.planning.md). It reads the saved responses, so no call is made again; each cell is rendered as the batch was, since
+// the contract reads the prompt it was shown.
 //
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import type { PieceCall } from '../../pieceProbe/runPieceProbe'
-import { acceptedGroundings, groundingOf, renderTriage, triageCells, triageContract, type TriageAnswer, type TriageKindWithoutReach, type TriageVerdict } from './triage'
+import { measure, type CostMeasure } from '../../callCost'
+import { acceptedGroundings, groundingOf, renderTriage, triageCells, triageContract, type TriageAnswer, type TriageKind, type TriageKindWithoutReach, type TriageVerdict } from './triage'
 import { triageBranchContract, type BranchKind, type TriageBranchVerdict } from './branch'
 import { renderTriageGrounding, triageGroundingContract, type TriageGrounding } from './grounding'
-import { triageCorpus } from './corpus'
+import { triageCorpus, type ReachKind } from './corpus'
 import { guarded } from './guard'
+import { gradeTriageReach, renderTriageReach, type TriageReachOptions } from './reach'
+import { joinTriage, type JoinArms, type JoinRule, type Joined, type JoinArm } from './join'
 
 /** The piece a grounding call is from: the grounding alone, or a whole triage reply, whose own kind is set aside. */
 export type GroundingPiece = 'triage' | 'triageGrounding'
@@ -25,7 +30,21 @@ export type CombinedPair = {
     grounding: TriageAnswer | TriageGrounding | { problems: string[] }
     /** The guard's kind on the branch's verdict and the grounding's plan; absent where either has none. */
     after?: TriageKindWithoutReach
+    /** Given reach's calls: reach's answer, as its grade reads it, or why it has none. */
+    reach?: ReachRead
+    /** Given reach's calls: the join of the three, the route and every rule that applied. */
+    joined?: Joined
+    /** Given reach's calls: each call's own latency (`cost.latencyMs`), where it has one. */
+    latencyMs?: Partial<Record<JoinArm, number>>
 }
+
+/** Reach's answer and the things it lists as moving, or why it has none. */
+export type ReachRead = { answer: ReachKind; affects: string } | { problems: string[] }
+
+/** Reach's calls, with the options their batch ran on, so each is read on the render it was shown. */
+export type ReachBatch = { calls: readonly PieceCall[]; options?: TriageReachOptions }
+
+const partnerOf = (calls: readonly PieceCall[], cell: string, repeat: number): PieceCall | undefined => calls.find((call) => call.cell === cell && call.repeat === repeat)
 
 const verdictOf = (reply: string | undefined, error: string | undefined, read: (reply: string) => { value: TriageBranchVerdict } | { problems: string[] }): TriageBranchVerdict | { problems: string[] } => {
     if (reply === undefined) {
@@ -43,33 +62,69 @@ const GROUNDING_READ: Record<GroundingPiece, GroundingRead> = {
     triageGrounding: { render: renderTriageGrounding, parse: (reply, shown) => triageGroundingContract.parse(reply, shown) },
 }
 
+/** Reach's call, read by its contract and graded on its own render: the grade's answer, "may" or "nothing". */
+const reachOf = async (call: PieceCall | undefined, known: (typeof triageCells)[string], options: TriageReachOptions | undefined): Promise<ReachRead> => {
+    if (call === undefined) {
+        return { problems: ['no reach call of this cell and repeat'] }
+    }
+    if (call.answer === undefined) {
+        return { problems: [`error: ${call.error ?? 'no reply'}`] }
+    }
+    const grade = gradeTriageReach(call.answer, known, await renderTriageReach(known, options))
+    return 'malformed' in grade ? { problems: [grade.malformed] } : { answer: grade.answer as ReachKind, affects: grade.aspects?.affects ?? 'none' }
+}
+
+/** A branch call and the grounding call of its cell and repeat, each read by its contract, and the guard's kind on the two. */
+const guardedPair = async ({ cell, repeat, answer, error }: PieceCall, known: (typeof triageCells)[string], groundingCalls: readonly PieceCall[], groundingPiece: GroundingPiece): Promise<CombinedPair> => {
+    const rendered = await renderTriage(known)
+    const shown = { input: known.inputs, rendered }
+    const branch = verdictOf(answer, error, (reply) => triageBranchContract.parse(reply, shown))
+    const partner = partnerOf(groundingCalls, cell, repeat)
+    const read = GROUNDING_READ[groundingPiece]
+    const groundingShown = { input: known.inputs, rendered: groundingPiece === 'triage' ? rendered : await read.render(known) }
+    const grounding = partner === undefined
+        ? { problems: ['no grounding call of this cell and repeat'] }
+        : partner.answer === undefined
+            ? { problems: [`error: ${partner.error ?? 'no reply'}`] }
+            : ((parsed) => ('value' in parsed ? parsed.value : parsed))(read.parse(partner.answer, groundingShown))
+    if ('problems' in branch || 'problems' in grounding) {
+        return { cell, repeat, branch, grounding }
+    }
+    const { outlet: _, outcome: __, outcomes: ___, endings: ____, ...verdict } = branch
+    const joined = { ...verdict, plan: grounding.plan, ...(grounding.involved === undefined ? {} : { involved: grounding.involved }) } as TriageAnswer
+    return { cell, repeat, branch, grounding, after: guarded(joined, await fixtureScene(known.inputs.fixture)).kind }
+}
+
 /**
  * Every branch call, with the grounding call of the same cell and repeat (or a problem, where there is none), and the guard's kind on the
- * two. A grounding call with no branch call beside it is left out.
+ * two. A grounding call with no branch call beside it is left out. Given reach's calls, each pair also has reach's answer, the join of the
+ * three over the fixture's scene (an arm with no answer left out of it, so the join says whether that matters), and each call's latency.
  */
-export const combineTriage = async (branchCalls: readonly PieceCall[], groundingCalls: readonly PieceCall[], groundingPiece: GroundingPiece = 'triage'): Promise<CombinedPair[]> => Promise.all(
-    branchCalls.map(async ({ cell, repeat, answer, error }): Promise<CombinedPair> => {
+export const combineTriage = async (branchCalls: readonly PieceCall[], groundingCalls: readonly PieceCall[], groundingPiece: GroundingPiece = 'triage', reach?: ReachBatch): Promise<CombinedPair[]> => Promise.all(
+    branchCalls.map(async (branchCall): Promise<CombinedPair> => {
+        const { cell, repeat } = branchCall
         const known = triageCells[cell]
         if (known === undefined) {
             return { cell, repeat, branch: { problems: ['not a triage cell'] }, grounding: { problems: ['not a triage cell'] } }
         }
-        const rendered = await renderTriage(known)
-        const shown = { input: known.inputs, rendered }
-        const branch = verdictOf(answer, error, (reply) => triageBranchContract.parse(reply, shown))
-        const partner = groundingCalls.find((call) => call.cell === cell && call.repeat === repeat)
-        const read = GROUNDING_READ[groundingPiece]
-        const groundingShown = { input: known.inputs, rendered: groundingPiece === 'triage' ? rendered : await read.render(known) }
-        const grounding = partner === undefined
-            ? { problems: ['no grounding call of this cell and repeat'] }
-            : partner.answer === undefined
-                ? { problems: [`error: ${partner.error ?? 'no reply'}`] }
-                : ((parsed) => ('value' in parsed ? parsed.value : parsed))(read.parse(partner.answer, groundingShown))
-        if ('problems' in branch || 'problems' in grounding) {
-            return { cell, repeat, branch, grounding }
+        const pair = await guardedPair(branchCall, known, groundingCalls, groundingPiece)
+        if (reach === undefined) {
+            return pair
         }
-        const { outlet: _, outcome: __, outcomes: ___, endings: ____, ...verdict } = branch
-        const joined = { ...verdict, plan: grounding.plan, ...(grounding.involved === undefined ? {} : { involved: grounding.involved }) } as TriageAnswer
-        return { cell, repeat, branch, grounding, after: guarded(joined, await fixtureScene(known.inputs.fixture)).kind }
+        const reachCall = partnerOf(reach.calls, cell, repeat)
+        const reachRead = await reachOf(reachCall, known, reach.options)
+        const arms: JoinArms = {
+            ...('problems' in pair.branch ? {} : { branch: pair.branch.kind }),
+            ...('problems' in pair.grounding ? {} : { grounding: { plan: pair.grounding.plan, ...(pair.grounding.involved === undefined ? {} : { involved: pair.grounding.involved }) } }),
+            ...('problems' in reachRead ? {} : { reach: reachRead.answer }),
+        }
+        const latencies: [JoinArm, PieceCall | undefined][] = [['branch', branchCall], ['grounding', partnerOf(groundingCalls, cell, repeat)], ['reach', reachCall]]
+        return {
+            ...pair,
+            reach: reachRead,
+            joined: joinTriage(arms, await fixtureScene(known.inputs.fixture)),
+            latencyMs: Object.fromEntries(latencies.flatMap(([arm, call]) => (call?.cost?.latencyMs === undefined ? [] : [[arm, call.cost.latencyMs]]))),
+        }
     }),
 )
 
@@ -124,10 +179,76 @@ export const combinedSummary = (pairs: readonly CombinedPair[]) => {
         wrongNo: count(pairs, isSettled, (pair) => branchKind(pair) === 'No' && !aloneAccepts(pair.cell, 'No')),
         needlessDefers: count(pairs, ({ cell }) => isSettled({ cell } as CombinedPair) && !aloneAccepts(cell, 'Defer'), (pair) => branchKind(pair) === 'Defer'),
         ownDefers: count(pairs, ({ cell }) => ownDefer(cell), (pair) => branchKind(pair) === 'Defer'),
-        groundingRight: count(pairs, ({ cell }) => triageCorpus[cell] !== undefined, ({ cell, grounding }) => (
-            !('problems' in grounding) && acceptedGroundings(triageCorpus[cell]).includes(groundingOf(grounding.plan))
-        )),
+        groundingRight: count(pairs, ({ cell }) => triageCorpus[cell] !== undefined, groundingRight),
         disagreements: count(pairs, ({ branch, grounding }) => !('problems' in branch) && kindOf(grounding) !== undefined, (pair) => branchKind(pair) !== kindOf(pair.grounding)),
+        ...(pairs.some(({ joined }) => joined !== undefined) ? { route: routeSummary(pairs) } : {}),
+    }
+}
+
+const routeOf = (cell: string): TriageKind | undefined => triageCorpus[cell]?.route
+
+const reachAnswer = ({ reach }: CombinedPair): ReachKind | undefined => (reach === undefined || 'problems' in reach ? undefined : reach.answer)
+
+/** Reach graded against the row's `reach`; on a row with none, an act that can't be done, there is nothing to grade. */
+const reachRight = (pair: CombinedPair): boolean | 'n/a' => { const expected = triageCorpus[pair.cell]?.reach; return expected === undefined ? 'n/a' : reachAnswer(pair) === expected }
+
+const groundingRight = ({ cell, grounding }: CombinedPair): boolean => (
+    triageCorpus[cell] !== undefined && !('problems' in grounding) && acceptedGroundings(triageCorpus[cell]).includes(groundingOf(grounding.plan))
+)
+
+/** A pair whose route is wrong or missing: what the join gave, every rule that applied, and each arm's own grade beside them. */
+export type WrongRoute = {
+    cell: string
+    repeat: number
+    route: TriageKind
+    kind?: TriageKind
+    rules: JoinRule[]
+    missing: JoinArm[]
+    branchRight: boolean
+    groundingRight: boolean
+    reachRight: boolean | 'n/a'
+}
+
+/**
+ * The bar's counts on the route (AGENT.triageJoin.planning.md), over the rows with a route: the route right; a wrong "Yes", and within
+ * it a Consequences row routed to "Yes"; a wrong "No"; a needless "Defer" (on a Yes, No or Consequences row); a needless Consequences (on a
+ * Yes row); no route, an arm missing where it would decide; each wrong or missing route with its rules and each arm's own grade, which
+ * explain that miss; and the latency: each arm's, and each cell's slowest call where all three have one, since
+ * a route waits on its slowest call.
+ */
+const routeSummary = (pairs: readonly CombinedPair[]) => {
+    const hasRoute = ({ cell }: CombinedPair) => routeOf(cell) !== undefined
+    const routed = (route: TriageKind) => ({ cell }: CombinedPair) => routeOf(cell) === route
+    const kind = ({ joined }: CombinedPair) => joined?.kind
+    const latencies = (arm: JoinArm): number[] => pairs.flatMap(({ latencyMs }) => { const value = latencyMs?.[arm]; return value === undefined ? [] : [value] })
+    const slowest = pairs.flatMap(({ latencyMs }) => {
+        const found = (['branch', 'grounding', 'reach'] as const).map((arm) => latencyMs?.[arm])
+        return found.every((value) => value !== undefined) ? [Math.max(...(found as number[]))] : []
+    })
+    const latency: Partial<Record<JoinArm | 'slowest', CostMeasure>> = Object.fromEntries(
+        ([['branch', latencies('branch')], ['grounding', latencies('grounding')], ['reach', latencies('reach')], ['slowest', slowest]] as const)
+            .flatMap(([name, values]) => { const found = measure(values); return found === undefined ? [] : [[name, found]] }),
+    )
+    return {
+        right: count(pairs, hasRoute, (pair) => kind(pair) === routeOf(pair.cell)),
+        wrongYes: count(pairs, hasRoute, (pair) => kind(pair) === 'Yes' && routeOf(pair.cell) !== 'Yes'),
+        consequencesAsYes: count(pairs, routed('Consequences'), (pair) => kind(pair) === 'Yes'),
+        wrongNo: count(pairs, hasRoute, (pair) => kind(pair) === 'No' && routeOf(pair.cell) !== 'No'),
+        needlessDefer: count(pairs, (pair) => hasRoute(pair) && routeOf(pair.cell) !== 'Defer', (pair) => kind(pair) === 'Defer'),
+        needlessConsequences: count(pairs, routed('Yes'), (pair) => kind(pair) === 'Consequences'),
+        noRoute: count(pairs, hasRoute, (pair) => kind(pair) === undefined),
+        wrongRoutes: pairs.filter((pair) => hasRoute(pair) && kind(pair) !== routeOf(pair.cell)).map((pair): WrongRoute => ({
+            cell: pair.cell,
+            repeat: pair.repeat,
+            route: routeOf(pair.cell) as TriageKind,
+            ...(kind(pair) === undefined ? {} : { kind: kind(pair) }),
+            rules: pair.joined?.rules ?? [],
+            missing: pair.joined?.missing ?? [],
+            branchRight: aloneAccepts(pair.cell, kindOf(pair.branch)),
+            groundingRight: groundingRight(pair),
+            reachRight: reachRight(pair),
+        })),
+        latency,
     }
 }
 
@@ -137,13 +258,29 @@ const kindText = (part: TriageBranchVerdict | { problems: string[] }): string =>
         : `${part.outlet === undefined ? part.kind : `${part.outlet} (read as ${part.kind})`}${part.kind === 'No' && part.endings === undefined ? `: ${part.reason}` : ''}${part.outcome === undefined ? '' : ` (outcome: ${part.outcome})`}${part.outcomes === undefined ? '' : ` (outcomes: ${part.outcomes.join(' / ')})`}${part.endings === undefined ? '' : ` (endings: ${part.endings.map(({ ending, done, chance, mark }) => `${ending} [${done ? 'done' : 'not done'}, ${mark ?? chance}]`).join(' / ')})`}`
 )
 
-/** The pairs for reading, one line each: the row's kinds, the branch, the grounding with its own kind, and the guard's kind on the two. */
-export const combinedText = (pairs: readonly CombinedPair[]): string => pairs.map(({ cell, repeat, branch, grounding, after }) => {
+const reachText = (reach: ReachRead): string => ('problems' in reach ? `refused (${reach.problems.join('; ')})` : `${reach.answer} (affects: ${reach.affects})`)
+
+const joinedText = ({ kind, rules, missing }: Joined): string => (
+    `${kind ?? '-'}${rules.length === 0 ? '' : ` [${rules.join(', ')}]`}${kind === undefined && missing.length > 0 ? ` (missing ${missing.join(', ')})` : ''}`
+)
+
+/**
+ * The pairs for reading, one line each: the row's kinds, the branch, the grounding with its own kind, and the guard's kind on the two; given
+ * reach, its answer and the route with its rules, and the row's route where it isn't the kind shown.
+ */
+export const combinedText = (pairs: readonly CombinedPair[]): string => pairs.map(({ cell, repeat, branch, grounding, after, reach, joined }) => {
     const row = settled(cell)
-    const expected = row === undefined ? 'open' : [row.shown, ...(row.alone.length === 1 && row.alone[0] === row.shown ? [] : [`alone ${row.alone.join(' or ')}`]), ...(row.after === row.shown ? [] : [`after the guard ${row.after}`])].join(', ')
+    const route = joined === undefined ? undefined : routeOf(cell)
+    const expected = row === undefined ? 'open' : [
+        row.shown,
+        ...(row.alone.length === 1 && row.alone[0] === row.shown ? [] : [`alone ${row.alone.join(' or ')}`]),
+        ...(row.after === row.shown ? [] : [`after the guard ${row.after}`]),
+        ...(route === undefined || route === row.shown ? [] : [`route ${route}`]),
+    ].join(', ')
     const groundingText = 'problems' in grounding
         ? `refused (${grounding.problems.join('; ')})`
         : `${groundingOf(grounding.plan)}${'kind' in grounding ? ` (its own kind ${grounding.kind})` : ''}`
-    return `${cell}, repeat ${repeat} [${expected}]: branch ${kindText(branch)}; grounding ${groundingText}; after the guard ${after ?? '-'}`
+    const joinedLine = reach === undefined || joined === undefined ? '' : `; reach ${reachText(reach)}; route ${joinedText(joined)}`
+    return `${cell}, repeat ${repeat} [${expected}]: branch ${kindText(branch)}; grounding ${groundingText}; after the guard ${after ?? '-'}${joinedLine}`
 }).join('\n')
 
