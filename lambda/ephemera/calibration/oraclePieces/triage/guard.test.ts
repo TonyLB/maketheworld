@@ -1,9 +1,9 @@
-import type { SceneEntry, SceneHandle, SceneModel, SceneRelation, SceneRelationTarget } from '../../dataSource/positions/ludicCache/sceneModel'
-import { fixtureScene } from '../imaginationPieces/imaginationScene'
-import { planSteps, type ActionPlan } from '../oracleLoop/actionPlan'
+import type { SceneEntry, SceneHandle, SceneModel, SceneRelation, SceneRelationTarget } from '../../../dataSource/positions/ludicCache/sceneModel'
+import { fixtureScene } from '../../imaginationPieces/imaginationScene'
+import { planSteps, type ActionPlan } from '../../oracleLoop/actionPlan'
 import { planFromCommand, renderTriage, triageContract, type TriageAnswer, type TriageKindWithoutReach } from './triage'
-import { triageCorpus, type CorpusGrounding, type CorpusRow } from './triageCorpus'
-import { ambiguityDefers, guarded, improvisedDefers, involvedHandles, saysHandles, securedEnds, securingDefers } from './triageGuard'
+import { triageCorpus, type CorpusGrounding, type CorpusRow } from './corpus'
+import { ambiguityDefers, guarded, improvisedDefers, involvedHandles, saysHandles, securedEnds, securingDefers } from './guard'
 
 /** A reply to the command, as the contract reads it. */
 const answerTo = async (fixture: string, command: string | ActionPlan, reply: object): Promise<TriageAnswer> => {

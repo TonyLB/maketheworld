@@ -2,10 +2,10 @@
 // What code makes of triage's answer (AGENT.triage.planning.md), from the handles the step it restated names. It runs after the contract, so
 // the contract's value stays the answer triage gave, and the two can be read apart.
 //
-import { hostsOf, judgeRules } from '../../dataSource/actions/sceneProse/sceneRules'
-import type { SceneHandle, SceneModel } from '../../dataSource/positions/ludicCache/sceneModel'
-import { ambiguousReferences, namedHandles } from '../imaginationPieces/imaginationScene'
-import type { ActionPlan } from '../oracleLoop/actionPlan'
+import { hostsOf, judgeRules } from '../../../dataSource/actions/sceneProse/sceneRules'
+import type { SceneHandle, SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
+import { ambiguousReferences, namedHandles } from '../../imaginationPieces/imaginationScene'
+import type { ActionPlan } from '../../oracleLoop/actionPlan'
 import type { TriageAnswer } from './triage'
 
 /** What an answer or a grounding says the act involves: its plan, and what its match found. Every condition below reads only these. */

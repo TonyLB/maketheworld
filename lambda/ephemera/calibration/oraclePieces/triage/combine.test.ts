@@ -1,6 +1,6 @@
-import type { PieceCall } from '../pieceProbe/runPieceProbe'
+import type { PieceCall } from '../../pieceProbe/runPieceProbe'
 import { triageCells } from './triage'
-import { combinedSummary, combinedText, combineTriage, ownDefer } from './triageCombine'
+import { combinedSummary, combinedText, combineTriage, ownDefer } from './combine'
 
 const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 const call = (cell: string, object: unknown, repeat = 1): PieceCall => ({ cell, repeat, answer: fenced(object) })

@@ -1,9 +1,9 @@
-import { planOf, planSteps, type ActionPlan } from '../oracleLoop/actionPlan'
-import { fixtureScene } from '../imaginationPieces/imaginationScene'
-import type { PieceCell } from '../pieceProbe/oraclePiece'
-import { handlePieceProbe, PIECE_PROBE_CALL_CAP } from '../pieceProbe/handlePieceProbe'
+import { planOf, planSteps, type ActionPlan } from '../../oracleLoop/actionPlan'
+import { fixtureScene } from '../../imaginationPieces/imaginationScene'
+import type { PieceCell } from '../../pieceProbe/oraclePiece'
+import { handlePieceProbe, PIECE_PROBE_CALL_CAP } from '../../pieceProbe/handlePieceProbe'
 import { addedWords, gradeTriage, groundingOf, planFromCommand, renderTriage, triage, triageCells, triageContract, triagePlansText, TRIAGE_AGGREGATE_KINDS, type TriageAnswer, type TriageInputs } from './triage'
-import { triageCorpus } from './triageCorpus'
+import { triageCorpus } from './corpus'
 
 const fenced = (value: unknown): string => `The tea has to come from somewhere.\n\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\``
 

@@ -1,13 +1,13 @@
 //
-// Grades the split from saved batches (`triageCombine.ts`): the branch-only arm's results, paired by cell and repeat with a grounding
+// Grades the split from saved batches (`combine.ts`): the branch-only arm's results, paired by cell and repeat with a grounding
 // batch's: the grounding alone (`triageGrounding`), or a whole triage batch, read for its grounding. The grounding batches' piece is read from
 // their results, and must be one for all. Prints each pair, then the bar's counts as JSON. From lambda/ephemera:
 //
 //   npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding or triage results.json>...
 //
 import { readFileSync } from 'fs'
-import type { PieceCall } from '../pieceProbe/runPieceProbe'
-import { combinedSummary, combinedText, combineTriage, type GroundingPiece } from './triageCombine'
+import type { PieceCall } from '../../pieceProbe/runPieceProbe'
+import { combinedSummary, combinedText, combineTriage, type GroundingPiece } from './combine'
 
 const USAGE = 'usage: npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding or triage results.json>...'
 

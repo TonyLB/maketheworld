@@ -1,6 +1,6 @@
 # Triage: the join of the three
 
-**Status (2026-11-30):** Slices 1 and 2 done: the corpus's `route`, and the join's rules (`triageJoin.ts`). Next: Slice 3, `combine-triage --reach`.
+**Status (2026-11-30):** Slices 1 and 2 done: the corpus's `route`, and the join's rules (`triage/join.ts`). Next: Slice 3, `combine-triage --reach`.
 
 A sub-plan of the [triage plan](AGENT.triage.planning.md)'s step 5, its box "The join of the three". [The three-way split](AGENT.triage.planning.md#the-three-way-split-2026-11-26) fans a command out to three calls, the branch, the grounding and reach, and code joins them into a route: **No**, **Defer**, **Consequences** or **Yes**. Today `combine-triage` joins two of them (branch and grounding, through the guard). This plan joins all three, grades the route against the corpus, and reads the bar on the route.
 
@@ -12,11 +12,11 @@ A sub-plan of the [triage plan](AGENT.triage.planning.md)'s step 5, its box "The
 2. Read the triage plan's [three-way split](AGENT.triage.planning.md#the-three-way-split-2026-11-26), [the bar](AGENT.triage.planning.md#the-bar) and [the corpus](AGENT.triage.planning.md#the-corpus), and its step 5 boxes "The branch, without reach's part" (its **Parked** entry) and "The join of the three".
 3. Read calibration [AGENT.md](../../../../../lambda/ephemera/calibration/AGENT.md): "Triage's branch alone" (its "Parked on B17d" and "The split, graded" entries), triage's reach and grounding entries, and "The tools" (`combine-triage`, `read-batch`).
 4. Read the code it builds on:
-   - [`oraclePieces/triageCombine.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triageCombine.ts) and [`combineTriageCli.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/combineTriageCli.ts), the two-way join this extends;
-   - [`oraclePieces/triageGuard.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triageGuard.ts), the guard's three rules, which the join's table reuses: `securedEnds`, the improvised and the ambiguity checks;
-   - [`oraclePieces/triageCorpus.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triageCorpus.ts), each row's branch (`shown`, `after`, `alone`) and `reach`;
-   - [`oraclePieces/triageReach.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triageReach.ts), reach's contract and grade (`gradeTriageReach`: "may" or "nothing");
-   - [`oraclePieces/triageBranch.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triageBranch.ts), the branch's contract (`spreadKind`, the kind code reads from the endings).
+   - [`oraclePieces/triage/combine.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/combine.ts) and [`triage/combineCli.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/combineCli.ts), the two-way join this extends;
+   - [`oraclePieces/triage/guard.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/guard.ts), the guard's three rules, which the join's table reuses: `securedEnds`, the improvised and the ambiguity checks;
+   - [`oraclePieces/triage/corpus.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/corpus.ts), each row's branch (`shown`, `after`, `alone`) and `reach`;
+   - [`oraclePieces/triage/reach.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/reach.ts), reach's contract and grade (`gradeTriageReach`: "may" or "nothing");
+   - [`oraclePieces/triage/branch.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/branch.ts), the branch's contract (`spreadKind`, the kind code reads from the endings).
 5. Testing doc: [`lambda/ephemera/AGENT.md`](../../../../../lambda/ephemera/AGENT.md); if commands conflict, follow it. From `lambda/ephemera/`: `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null`. Baseline: both pass before the first edit.
 
 ## The design (the user's, 2026-11-30)
@@ -54,7 +54,7 @@ A sub-plan of the [triage plan](AGENT.triage.planning.md)'s step 5, its box "The
 - **The aggregate verdict is `TriageKind`, widened to four values,** No, Defer, Consequences, Yes: what the join returns and what the corpus's `route` holds. `TriageRoute` goes.
 - **The branch's readout is a type of its own, `BranchKind`** (No, Yes, Defer): what `spreadKind` returns, and what the corpus's `alone` and the branch's contract hold.
 - **The single call and the guard are the verdict without reach,** `Exclude<TriageKind, 'Consequences'>`: aggregates that can't see reach, as are the corpus's `shown` and `after`, the single call's expected answers before and after the guard. The single call's answer set (`TRIAGE_KINDS`) keeps its three values, so its contract and grade are unchanged.
-- **The names** (mine, 2026-11-30): `TRIAGE_AGGREGATE_KINDS` (in the table's precedence) and `TriageKind` in `triage.ts`; `TriageKindWithoutReach`, with `TRIAGE_KINDS` its single call's set; `BRANCH_KINDS` and `BranchKind` in `triageBranch.ts`. Not "verdict", since `TriageVerdict` is already an answer without its plan.
+- **The names** (mine, 2026-11-30): `TRIAGE_AGGREGATE_KINDS` (in the table's precedence) and `TriageKind` in `triage/triage.ts`; `TriageKindWithoutReach`, with `TRIAGE_KINDS` its single call's set; `BRANCH_KINDS` and `BranchKind` in `triage/branch.ts`. Not "verdict", since `TriageVerdict` is already an answer without its plan.
 - **The branch's endings of what else happens stay unread** by the join: they are an outlet, there so the branch's done-ness stays clean (B17d), never a source for reach's question.
 
 ## Recommended order
@@ -63,11 +63,11 @@ Pending work is `[ ]`, done is `[X]`; nested lines are a slice's parts, each che
 
 1. [X] **Slice 1, the corpus's `route`:**
    - [X] `route` on every settled row (`TriageRoute`: No, Defer, Consequences, Yes; `TRIAGE_ROUTES` in precedence), the values above
-   - [X] The consistency test against `after`, `reach` and the rows the table names (`triage.test.ts`, "the corpus's route")
+   - [X] The consistency test against `after`, `reach` and the rows the table names (`triage/triage.test.ts`, "the corpus's route")
    - [X] The triage plan's corpus table: a route column; calibration AGENT.md's triage cells entry
 2. [X] **Slice 2, the join's rules:**
    - [X] The types (above): `TriageKind` the aggregate verdict, four values; `BranchKind` the branch's readout; the single call and the guard `Exclude<TriageKind, 'Consequences'>`; `TriageRoute` folded into `TriageKind`. Type-only: no rendered text, pin or grade moves
-   - [X] One function over the branch's readout, the grounding's plan and match, reach's answer and the fixture's scene: the verdict, and every rule that applied (`joinTriage`, [`triageJoin.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triageJoin.ts); the guard's conditions shared as predicates)
+   - [X] One function over the branch's readout, the grounding's plan and match, reach's answer and the fixture's scene: the verdict, and every rule that applied (`joinTriage`, [`triage/join.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/join.ts); the guard's conditions shared as predicates)
    - [X] Tests: each rule; precedence (a securing over "No"; "No" over improvised; Defer over reach); every applying rule recorded; a missing or refused arm; and every settled row, joined from its own arms (`alone`, each accepted grounding, `reach`), gives its `route`: all agree
 3. [ ] **Slice 3, `combine-triage --reach`:**
    - [ ] Reach calls paired by cell and repeat, read by reach's contract and grade on its own render

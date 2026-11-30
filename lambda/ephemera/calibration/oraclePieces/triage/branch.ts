@@ -2,20 +2,20 @@
 // Triage's branch alone (AGENT.triage.planning.md, step 5, the branch-only arm): the split's branch call, asked only "No", "Yes" or "Defer",
 // with the reason on "No", kind first, under a small output cap, so the call is quick. Its inputs and view are triage's, and on its default
 // wording so is its render, so their inputs hashes match. It merges nothing, since its reply is no step record, so it is a registration of
-// its own. The grounding a split would join it with is another call's, and the guard runs on the two together (`triageCombine.ts`). The
+// its own. The grounding a split would join it with is another call's, and the guard runs on the two together (`combine.ts`). The
 // branch judges the act alone: what the scene lacks, which thing is meant, and what a securing forbids are the guard's, and what the act
-// sets off beyond its aim is reach's (`triageReach.ts`; the user, 2026-11-26).
+// sets off beyond its aim is reach's (`reach.ts`; the user, 2026-11-26).
 //
-import { factsFamily } from '../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
-import { effectsFamily } from '../../dataSource/actions/sceneProse/composition/constraintsAsEffects'
-import { renderComposedScene } from '../../dataSource/actions/sceneProse/composition/sceneRenderer'
-import { ACTS_ENABLED, takenSentence } from '../../dataSource/actions/sceneProse/composition/securingWording'
-import { replyJsonObject, type StageContract } from '../../llm/stageContract'
-import { registerPiece, type CellExpected, type OraclePiece, type PieceCell, type PieceReading, type PieceView } from '../pieceProbe/oraclePiece'
-import type { PieceGrade } from '../pieceProbe/pieceAnswer'
-import { isArmOf, sceneOptionShape, taggedExplicitScene, type SceneRenderer, type SceneWording } from '../pieceProbe/sceneRenders'
+import { factsFamily } from '../../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
+import { effectsFamily } from '../../../dataSource/actions/sceneProse/composition/constraintsAsEffects'
+import { renderComposedScene } from '../../../dataSource/actions/sceneProse/composition/sceneRenderer'
+import { ACTS_ENABLED, takenSentence } from '../../../dataSource/actions/sceneProse/composition/securingWording'
+import { replyJsonObject, type StageContract } from '../../../llm/stageContract'
+import { registerPiece, type CellExpected, type OraclePiece, type PieceCell, type PieceReading, type PieceView } from '../../pieceProbe/oraclePiece'
+import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
+import { isArmOf, sceneOptionShape, taggedExplicitScene, type SceneRenderer, type SceneWording } from '../../pieceProbe/sceneRenders'
 import { readVerdict, TRIAGE_VIEW, triageCells, triageRenderOn, type TriageInputs, type TriageVerdict } from './triage'
-import { triageCorpus } from './triageCorpus'
+import { triageCorpus } from './corpus'
 
 /**
  * The branch's readout, its own question's answer: is the step done (the user, 2026-11-30). It can't be ("No"), it is ("Yes"), or whether it

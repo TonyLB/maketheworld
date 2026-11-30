@@ -1,5 +1,5 @@
 import { renderTriage, triageCells } from './triage'
-import { gradeTriageBranch, readEnding, renderTriageBranch, spreadKind, triageBranch, triageBranchCells, triageBranchContract, triageBranchReading } from './triageBranch'
+import { gradeTriageBranch, readEnding, renderTriageBranch, spreadKind, triageBranch, triageBranchCells, triageBranchContract, triageBranchReading } from './branch'
 
 const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 const shown = { input: triageCells['T-1'].inputs, rendered: '' }

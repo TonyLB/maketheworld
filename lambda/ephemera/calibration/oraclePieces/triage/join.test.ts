@@ -1,9 +1,9 @@
-import { fixtureScene } from '../imaginationPieces/imaginationScene'
-import { planSteps } from '../oracleLoop/actionPlan'
+import { fixtureScene } from '../../imaginationPieces/imaginationScene'
+import { planSteps } from '../../oracleLoop/actionPlan'
 import { planFromCommand, renderTriage, triageContract, type TriageAnswer } from './triage'
-import type { BranchKind } from './triageBranch'
-import { triageCorpus } from './triageCorpus'
-import { joinTriage } from './triageJoin'
+import type { BranchKind } from './branch'
+import { triageCorpus } from './corpus'
+import { joinTriage } from './join'
 
 /** A grounding of the command, as a reply's plan and match read by the contract: what the join reads of the grounding arm. */
 const groundingOf = async (fixture: string, command: string, reply: object): Promise<Pick<TriageAnswer, 'plan' | 'involved'>> => {

@@ -3,9 +3,9 @@
 // right given what triage is shown, the branch after the guard, reach, and the aggregate verdict the three-way split's join should give (`route`). A row with no branch is open between two, so it is tallied and not
 // graded. The rows and what each looks for were reviewed by the user, who alone revises them (2026-11-25).
 //
-import type { ImproviseEntry } from '../oracleLoop/actionPlan'
+import type { ImproviseEntry } from '../../oracleLoop/actionPlan'
 import type { TriageKind, TriageKindWithoutReach } from './triage'
-import type { BranchKind } from './triageBranch'
+import type { BranchKind } from './branch'
 
 /** A step as it should be grounded, with what it improvises. An improvised thing's handle is an example: its name is free. */
 export type CorpusGrounding = { says: string; improvise?: readonly ImproviseEntry[] }
@@ -20,7 +20,7 @@ export type CorpusRow = {
     grounded: readonly [CorpusGrounding, ...CorpusGrounding[]]
     /**
      * The branch given what triage is shown, and the one after the guard; and, where it differs from the first, the branch a call asked for
-     * the branch alone gives (`alone`, `triageBranch.ts`), since a "Defer" that an improvised thing, an ambiguous reference or a securing
+     * the branch alone gives (`alone`, `branch.ts`), since a "Defer" that an improvised thing, an ambiguous reference or a securing
      * makes is the guard's, on a split's grounding (mine, approved by the user, 2026-11-26), and one that something beyond the act's aim
      * makes is reach's (the user, 2026-11-26). A list where either kind is right alone (`guardDefersAnyway`). `shown` and `after` are the
      * single call's verdicts, before and after the guard, which can't see reach; `alone` is the branch's readout.

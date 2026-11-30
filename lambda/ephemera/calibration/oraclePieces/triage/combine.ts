@@ -1,17 +1,17 @@
 //
 // The split, graded from two batches (AGENT.triage.planning.md, step 5, the branch-only arm): each call of the branch alone
-// (`triageBranch.ts`) paired by cell and repeat with a grounding call: the grounding alone (`triageGrounding.ts`), or a whole triage reply,
+// (`branch.ts`) paired by cell and repeat with a grounding call: the grounding alone (`grounding.ts`), or a whole triage reply,
 // read for its grounding only, its own kind set aside.
-// The guard (`triageGuard.ts`) runs on the branch's kind and the grounding's plan and match, as a split would join them. It reads the saved
+// The guard (`guard.ts`) runs on the branch's kind and the grounding's plan and match, as a split would join them. It reads the saved
 // responses, so no call is made again; each cell is rendered as the batch was, since the contract reads the prompt it was shown.
 //
-import { fixtureScene } from '../imaginationPieces/imaginationScene'
-import type { PieceCall } from '../pieceProbe/runPieceProbe'
+import { fixtureScene } from '../../imaginationPieces/imaginationScene'
+import type { PieceCall } from '../../pieceProbe/runPieceProbe'
 import { acceptedGroundings, groundingOf, renderTriage, triageCells, triageContract, type TriageAnswer, type TriageKindWithoutReach, type TriageVerdict } from './triage'
-import { triageBranchContract, type BranchKind, type TriageBranchVerdict } from './triageBranch'
-import { renderTriageGrounding, triageGroundingContract, type TriageGrounding } from './triageGrounding'
-import { triageCorpus } from './triageCorpus'
-import { guarded } from './triageGuard'
+import { triageBranchContract, type BranchKind, type TriageBranchVerdict } from './branch'
+import { renderTriageGrounding, triageGroundingContract, type TriageGrounding } from './grounding'
+import { triageCorpus } from './corpus'
+import { guarded } from './guard'
 
 /** The piece a grounding call is from: the grounding alone, or a whole triage reply, whose own kind is set aside. */
 export type GroundingPiece = 'triage' | 'triageGrounding'

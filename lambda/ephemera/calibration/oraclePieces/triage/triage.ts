@@ -2,22 +2,22 @@
 // Triage (AGENT.triage.planning.md): the first screen on a command. Given the player's raw command, as a plan's one unchecked step, and the
 // whole scene, it says the step in full, and answers it: "No", with its reason, "Yes", or "Defer" to a more complicated judgment. The reply is
 // the step record (calibration AGENT.md, "The action plan"), its improvised things with it, all of it merged, and beside it the verdict. An
-// answered piece, its cells the corpus's rows (`triageCorpus.ts`). What code makes of its answer is `triageGuard.ts`'s, and the grade keeps
+// answered piece, its cells the corpus's rows (`corpus.ts`). What code makes of its answer is `guard.ts`'s, and the grade keeps
 // the branch, the branch after the guard and the grounding apart.
 //
-import { ruleTagHandles } from '../../dataSource/actions/sceneProse/composition/securingWording'
-import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import { replyJsonObject, type StageContract, type StageShown } from '../../llm/stageContract'
-import { ambiguityProblems, bracketedReferences, fixtureScene, namedHandles, planHandles, planTexts } from '../imaginationPieces/imaginationScene'
-import { plansText } from '../imaginationPieces/plansText'
-import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions } from '../oracleLoop/actionPlan'
-import { mergeStepRecord } from '../oracleLoop/stepRecord'
-import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
-import type { PieceGrade } from '../pieceProbe/pieceAnswer'
-import { sceneRendererOf, taggedExplicitScene, type SceneWording } from '../pieceProbe/sceneRenders'
-import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
-import { triageCorpus, type CorpusRow } from './triageCorpus'
-import { guarded } from './triageGuard'
+import { ruleTagHandles } from '../../../dataSource/actions/sceneProse/composition/securingWording'
+import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
+import { replyJsonObject, type StageContract, type StageShown } from '../../../llm/stageContract'
+import { ambiguityProblems, bracketedReferences, fixtureScene, namedHandles, planHandles, planTexts } from '../../imaginationPieces/imaginationScene'
+import { plansText } from '../../imaginationPieces/plansText'
+import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions } from '../../oracleLoop/actionPlan'
+import { mergeStepRecord } from '../../oracleLoop/stepRecord'
+import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
+import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
+import { sceneRendererOf, taggedExplicitScene, type SceneWording } from '../../pieceProbe/sceneRenders'
+import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
+import { triageCorpus, type CorpusRow } from './corpus'
+import { guarded } from './guard'
 
 export type TriageInputs = {
     fixture: string
@@ -95,7 +95,7 @@ const prepareTriage = ({ inputs: { plan, target } }: Pick<PieceCell<TriageInputs
 
 /**
  * Triage's render on a wording: the scene its view shows, in the arm its options name (or the wording's default), then `The plan:`. Triage's
- * branch alone (`triageBranch.ts`) takes it on a wording of its own, and its grounding alone (`triageGrounding.ts`) on a view of its own.
+ * branch alone (`branch.ts`) takes it on a wording of its own, and its grounding alone (`grounding.ts`) on a view of its own.
  */
 export const triageRenderOn = <Arm extends string>(wording: SceneWording<Arm>, view: Pick<PieceView, 'scene' | 'plan'> = TRIAGE_VIEW) => withViewedScene(view.scene, (
     { inputs: { plan } }: Pick<PieceCell<TriageInputs>, 'inputs'>, options: { scene?: Arm } | undefined, viewed,

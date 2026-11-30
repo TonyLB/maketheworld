@@ -1,8 +1,8 @@
 import { renderTriage, triageCells } from './triage'
-import { triageCorpus } from './triageCorpus'
+import { triageCorpus } from './corpus'
 import {
     gradeTriageGrounding, renderTriageGrounding, triageGrounding, triageGroundingCells, triageGroundingContract,
-} from './triageGrounding'
+} from './grounding'
 
 const fenced = (object: unknown): string => `Named: [table1].\nNeeds: only named items.\n\n\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 

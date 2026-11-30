@@ -2,14 +2,14 @@
 // The join of the three (AGENT.triageJoin.planning.md): the three-way split's arms, each a readout of its own question (the branch: is the
 // step done; the grounding: which things; reach: does anything beyond move), joined by code into the aggregate verdict (`TriageKind`). The
 // verdict is the first rule that applies, and every rule that applies is recorded beside it, so a wrong verdict names its arm and rule (the
-// user, 2026-11-30). The guard's conditions are reused, not the guard (`triageGuard.ts`), which stays the single call's. The branch's endings
+// user, 2026-11-30). The guard's conditions are reused, not the guard (`guard.ts`), which stays the single call's. The branch's endings
 // of what else happens are no input: they are its outlet, there to keep its readout clean, and never reach's.
 //
-import type { SceneModel } from '../../dataSource/positions/ludicCache/sceneModel'
+import type { SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
 import type { TriageKind } from './triage'
-import type { BranchKind } from './triageBranch'
-import type { ReachKind } from './triageCorpus'
-import { namesAmbiguous, namesImprovised, namesSecured, type Involves } from './triageGuard'
+import type { BranchKind } from './branch'
+import type { ReachKind } from './corpus'
+import { namesAmbiguous, namesImprovised, namesSecured, type Involves } from './guard'
 
 /** A rule of the join's table, as a verdict records it. */
 export type JoinRule = 'securing' | 'branch' | 'improvised' | 'ambiguous' | 'reach'
