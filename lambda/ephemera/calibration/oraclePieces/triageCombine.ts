@@ -8,7 +8,7 @@
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import type { PieceCall } from '../pieceProbe/runPieceProbe'
 import { acceptedGroundings, groundingOf, renderTriage, triageCells, triageContract, type TriageAnswer, type TriageKind, type TriageVerdict } from './triage'
-import { triageBranchContract } from './triageBranch'
+import { triageBranchContract, type TriageBranchVerdict } from './triageBranch'
 import { renderTriageGrounding, triageGroundingContract, type TriageGrounding } from './triageGrounding'
 import { triageCorpus } from './triageCorpus'
 import { guarded } from './triageGuard'
@@ -20,14 +20,14 @@ export type GroundingPiece = 'triage' | 'triageGrounding'
 export type CombinedPair = {
     cell: string
     repeat: number
-    branch: TriageVerdict | { problems: string[] }
+    branch: TriageBranchVerdict | { problems: string[] }
     /** The grounding's plan and match; a whole triage reply's carries its own kind too. */
     grounding: TriageAnswer | TriageGrounding | { problems: string[] }
     /** The guard's kind on the branch's verdict and the grounding's plan; absent where either has none. */
     after?: TriageKind
 }
 
-const verdictOf = (reply: string | undefined, error: string | undefined, read: (reply: string) => { value: TriageVerdict } | { problems: string[] }): TriageVerdict | { problems: string[] } => {
+const verdictOf = (reply: string | undefined, error: string | undefined, read: (reply: string) => { value: TriageBranchVerdict } | { problems: string[] }): TriageBranchVerdict | { problems: string[] } => {
     if (reply === undefined) {
         return { problems: [`error: ${error ?? 'no reply'}`] }
     }
@@ -67,7 +67,8 @@ export const combineTriage = async (branchCalls: readonly PieceCall[], grounding
         if ('problems' in branch || 'problems' in grounding) {
             return { cell, repeat, branch, grounding }
         }
-        const joined = { ...branch, plan: grounding.plan, ...(grounding.involved === undefined ? {} : { involved: grounding.involved }) } as TriageAnswer
+        const { outlet: _, outcome: __, outcomes: ___, endings: ____, ...verdict } = branch
+        const joined = { ...verdict, plan: grounding.plan, ...(grounding.involved === undefined ? {} : { involved: grounding.involved }) } as TriageAnswer
         return { cell, repeat, branch, grounding, after: guarded(joined, await fixtureScene(known.inputs.fixture)).kind }
     }),
 )
@@ -85,8 +86,8 @@ const settled = (cell: string): { shown: TriageKind; after: TriageKind; alone: T
 }
 
 /**
- * Whether a "Defer" row is the branch's own: its branch alone is "Defer", so no rule of the guard's makes it, only the act (what it sets
- * off, or what it rests on: strength, skill or luck).
+ * Whether a "Defer" row is the branch's own: its branch alone is "Defer", so neither a rule of the guard's nor reach makes it, only what
+ * the act rests on: strength, skill or luck.
  */
 export const ownDefer = (cell: string): boolean => settled(cell)?.alone === 'Defer'
 
@@ -128,7 +129,11 @@ export const combinedSummary = (pairs: readonly CombinedPair[]) => {
     }
 }
 
-const kindText = (part: TriageVerdict | { problems: string[] }): string => ('problems' in part ? `refused (${part.problems.join('; ')})` : part.kind === 'No' ? `No: ${part.reason}` : part.kind)
+const kindText = (part: TriageBranchVerdict | { problems: string[] }): string => (
+    'problems' in part
+        ? `refused (${part.problems.join('; ')})`
+        : `${part.outlet === undefined ? part.kind : `${part.outlet} (read as ${part.kind})`}${part.kind === 'No' && part.endings === undefined ? `: ${part.reason}` : ''}${part.outcome === undefined ? '' : ` (outcome: ${part.outcome})`}${part.outcomes === undefined ? '' : ` (outcomes: ${part.outcomes.join(' / ')})`}${part.endings === undefined ? '' : ` (endings: ${part.endings.map(({ ending, done, chance, mark }) => `${ending} [${done ? 'done' : 'not done'}, ${mark ?? chance}]`).join(' / ')})`}`
+)
 
 /** The pairs for reading, one line each: the row's kinds, the branch, the grounding with its own kind, and the guard's kind on the two. */
 export const combinedText = (pairs: readonly CombinedPair[]): string => pairs.map(({ cell, repeat, branch, grounding, after }) => {

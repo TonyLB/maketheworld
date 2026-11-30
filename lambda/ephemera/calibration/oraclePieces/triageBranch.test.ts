@@ -1,5 +1,5 @@
 import { renderTriage, triageCells } from './triage'
-import { gradeTriageBranch, renderTriageBranch, triageBranch, triageBranchCells, triageBranchContract } from './triageBranch'
+import { gradeTriageBranch, readEnding, renderTriageBranch, spreadKind, triageBranch, triageBranchCells, triageBranchContract } from './triageBranch'
 
 const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 const shown = { input: triageCells['T-1'].inputs, rendered: '' }
@@ -13,13 +13,86 @@ describe('triage\'s branch alone', () => {
 
     it('refuses a "No" with no reason, an unknown kind, no block, and anything written beside the verdict', () => {
         expect(triageBranchContract.parse(fenced({ kind: 'No' }), shown)).toEqual({ problems: ['"No" has no non-empty string "reason"'] })
-        expect(triageBranchContract.parse(fenced({ kind: 'Maybe' }), shown)).toEqual({ problems: ['kind "Maybe" is not one of No, Yes, Defer'] })
+        expect(triageBranchContract.parse(fenced({ kind: 'Maybe' }), shown)).toEqual({ problems: ['kind "Maybe" is not one of No, Yes, Defer, Consequences, Capability, Simple, Impossible, Attempt'] })
         expect(triageBranchContract.parse('Yes', shown)).toEqual({ problems: ['no JSON block'] })
-        expect(triageBranchContract.parse(fenced({ says: 'lift [table1]', kind: 'Yes' }), shown)).toEqual({ problems: ['has "says", beside "kind" and "reason"'] })
+        expect(triageBranchContract.parse(fenced({ says: 'lift [table1]', kind: 'Yes' }), shown)).toEqual({ problems: ['has "says", beside "kind", "reason", "outcome" and "outcomes"'] })
     })
 
-    it('grades the kind as given, or the form problems', () => {
-        expect(gradeTriageBranch(fenced({ kind: 'Defer' }), triageBranchCells['T-9'], '')).toEqual({ answer: 'Defer' })
+    it('reads an outlet as the kind it stands for, in any case, and keeps it beside: "Consequences" as "Yes", "Capability" as "Defer"', () => {
+        expect(triageBranchContract.parse(fenced({ reason: 'It may be too heavy.', kind: 'Capability' }), shown)).toEqual({ value: { kind: 'Defer', outlet: 'Capability' } })
+        expect(triageBranchContract.parse(fenced({ kind: 'simple' }), shown)).toEqual({ value: { kind: 'Yes', outlet: 'Simple' } })
+        expect(triageBranchContract.parse(fenced({ kind: 'Attempt' }), shown)).toEqual({ value: { kind: 'Defer', outlet: 'Attempt' } })
+        expect(triageBranchContract.parse(fenced({ reason: ' Far too big. ', kind: 'Impossible' }), shown)).toEqual({ value: { kind: 'No', reason: 'Far too big.', outlet: 'Impossible' } })
+        expect(triageBranchContract.parse(fenced({ kind: 'Impossible' }), shown)).toEqual({ problems: ['"No" has no non-empty string "reason"'] })
+        expect(triageBranchContract.parse(fenced({ reason: 'The cup slides off.', kind: ' consequences ' }), shown)).toEqual({ value: { kind: 'Yes', outlet: 'Consequences' } })
+        expect(triageBranchContract.parse(fenced({ kind: 'Consequences', extra: 1 }), shown)).toEqual({ problems: ['has "extra", beside "kind", "reason", "outcome" and "outcomes"'] })
+    })
+
+    it('keeps an outcome beside the verdict, trimmed, and refuses one that is no non-empty string', () => {
+        expect(triageBranchContract.parse(fenced({ outcome: ' It might not hold. ', kind: 'Attempt' }), shown)).toEqual({ value: { kind: 'Defer', outlet: 'Attempt', outcome: 'It might not hold.' } })
+        expect(triageBranchContract.parse(fenced({ outcome: 'It cannot fit.', kind: 'Impossible', reason: 'Far too big.' }), shown)).toEqual({ value: { kind: 'No', reason: 'Far too big.', outlet: 'Impossible', outcome: 'It cannot fit.' } })
+        expect(triageBranchContract.parse(fenced({ outcome: 'It opens.', kind: 'Yes' }), shown)).toEqual({ value: { kind: 'Yes', outcome: 'It opens.' } })
+        expect(triageBranchContract.parse(fenced({ outcome: ' ', kind: 'Yes' }), shown)).toEqual({ problems: ['"outcome" is not a non-empty string'] })
+        expect(triageBranchContract.parse(fenced({ outcome: 3, kind: 'Yes' }), shown)).toEqual({ problems: ['"outcome" is not a non-empty string'] })
+    })
+
+    it('keeps the outcomes beside the verdict, each trimmed, and refuses an empty list or one with an entry that is no non-empty string', () => {
+        expect(triageBranchContract.parse(fenced({ outcomes: [' The player swings across. ', 'The vine gives way.'], kind: 'Attempt' }), shown)).toEqual({ value: { kind: 'Defer', outlet: 'Attempt', outcomes: ['The player swings across.', 'The vine gives way.'] } })
+        expect(triageBranchContract.parse(fenced({ outcomes: [], kind: 'Simple' }), shown)).toEqual({ problems: ['"outcomes" is not a list of non-empty strings'] })
+        expect(triageBranchContract.parse(fenced({ outcomes: ['It opens.', ''], kind: 'Simple' }), shown)).toEqual({ problems: ['"outcomes" is not a list of non-empty strings'] })
+        expect(triageBranchContract.parse(fenced({ outcomes: 'It opens.', kind: 'Simple' }), shown)).toEqual({ problems: ['"outcomes" is not a list of non-empty strings'] })
+    })
+
+    it('reads an ending in either form, its marks in any case, and nothing else', () => {
+        const swings = { ending: 'The player swings across.', done: true, chance: 'a real chance' }
+        expect(readEnding('The player swings across (done, a real chance).')).toEqual({ ...swings, ending: 'The player swings across' })
+        expect(readEnding(' The player swings across. ( Done , A Stretch ) ')).toEqual({ ...swings, chance: 'a stretch' })
+        expect(readEnding('The vine gives way (not done, a real chance)')).toEqual({ ending: 'The vine gives way', done: false, chance: 'a real chance' })
+        expect(readEnding({ ending: ' The player swings across. ', done: true, chance: 'A real chance' })).toEqual(swings)
+        expect(readEnding('The player swings across (a real chance).')).toBeUndefined()
+        expect(readEnding('(done, a real chance)')).toBeUndefined()
+        expect(readEnding('The player swings across (done, likely).')).toBeUndefined()
+        expect(readEnding({ ending: 'It opens.', done: 'yes', chance: 'a real chance' })).toBeUndefined()
+        expect(readEnding({ ending: 'It opens.', done: true, chance: 'a real chance', note: 1 })).toBeUndefined()
+    })
+
+    it('reads B16\'s chance words as the side each stands for, with or without "a", and keeps the word as written', () => {
+        expect(readEnding('The spoon misses the mug (not done, a natural outcome).')).toEqual({ ending: 'The spoon misses the mug', done: false, chance: 'a real chance', mark: 'a natural outcome' })
+        expect(readEnding('The cup is too hot (not done, Contrived outcome)')).toEqual({ ending: 'The cup is too hot', done: false, chance: 'a stretch', mark: 'contrived outcome' })
+        expect(readEnding('The spoon misses (not done, could  well happen).')).toEqual({ ending: 'The spoon misses', done: false, chance: 'a real chance', mark: 'could well happen' })
+        expect(readEnding({ ending: 'The cup is too hot.', done: false, chance: 'far-fetched' })).toEqual({ ending: 'The cup is too hot.', done: false, chance: 'a stretch', mark: 'far-fetched' })
+        expect(readEnding('The spoon misses (not done, plausible outcome).')).toBeUndefined()
+    })
+
+    it('reads the kind from the real chances: every one the step done "Yes", some "Defer", none or no real chance "No"', () => {
+        const ending = (done: boolean, chance: 'a real chance' | 'a stretch') => ({ ending: 'x', done, chance })
+        expect(spreadKind([ending(true, 'a real chance'), ending(true, 'a real chance')])).toBe('Yes')
+        expect(spreadKind([ending(true, 'a real chance'), ending(false, 'a stretch')])).toBe('Yes')
+        expect(spreadKind([ending(true, 'a real chance'), ending(false, 'a real chance')])).toBe('Defer')
+        expect(spreadKind([ending(false, 'a real chance'), ending(true, 'a stretch')])).toBe('No')
+        expect(spreadKind([ending(true, 'a stretch')])).toBe('No')
+    })
+
+    it('leaves the kind to code where the reply writes none, the real chances standing in as a "No"\'s reason', () => {
+        expect(triageBranchContract.parse(fenced({ outcomes: ['The spoon lands in the mug (done, a real chance).', 'The spoon misses (not done, a real chance).'] }), shown)).toEqual({
+            value: { kind: 'Defer', endings: [{ ending: 'The spoon lands in the mug', done: true, chance: 'a real chance' }, { ending: 'The spoon misses', done: false, chance: 'a real chance' }] },
+        })
+        expect(triageBranchContract.parse(fenced({ outcomes: [{ ending: 'The anvil stays as it is.', done: false, chance: 'a real chance' }, { ending: 'It folds.', done: true, chance: 'a stretch' }] }), shown)).toEqual({
+            value: { kind: 'No', reason: 'The anvil stays as it is.', endings: [{ ending: 'The anvil stays as it is.', done: false, chance: 'a real chance' }, { ending: 'It folds.', done: true, chance: 'a stretch' }] },
+        })
+        expect(triageBranchContract.parse(fenced({ outcomes: ['It cannot fit (not done, a stretch).'] }), shown)).toMatchObject({ value: { kind: 'No', reason: 'It cannot fit' } })
+    })
+
+    it('refuses a spread with an unmarked ending, mixed forms, an empty list, or anything beside it', () => {
+        expect(triageBranchContract.parse(fenced({ outcomes: ['It opens (done, a real chance).', 'It sticks (a stretch).'] }), shown)).toEqual({ problems: ['ending 2 is not a marked string or an { ending, done, chance } object'] })
+        expect(triageBranchContract.parse(fenced({ outcomes: ['It opens (done, a real chance).', { ending: 'It sticks.', done: false, chance: 'a stretch' }] }), shown)).toEqual({ problems: ['"outcomes" mixes strings and objects'] })
+        expect(triageBranchContract.parse(fenced({ outcomes: [] }), shown)).toEqual({ problems: ['"outcomes" is not a non-empty list'] })
+        expect(triageBranchContract.parse(fenced({ outcomes: ['It opens (done, a real chance).'], reason: 'Easy.' }), shown)).toEqual({ problems: ['has "reason", beside "outcomes", with the kind left to code'] })
+    })
+
+    it('grades the kind as code reads it, with the kind as written beside it, or the form problems', () => {
+        expect(gradeTriageBranch(fenced({ kind: 'Defer' }), triageBranchCells['T-9'], '')).toEqual({ answer: 'Defer', aspects: { said: 'Defer' } })
+        expect(gradeTriageBranch(fenced({ kind: 'Consequences' }), triageBranchCells['T-16'], '')).toEqual({ answer: 'Yes', aspects: { said: 'Consequences' } })
         expect(gradeTriageBranch(fenced({ kind: 'No' }), triageBranchCells['T-9'], '')).toEqual({ malformed: '"No" has no non-empty string "reason"' })
     })
 
@@ -29,9 +102,9 @@ describe('triage\'s branch alone', () => {
         expect(Object.entries(triageBranchCells).map(([id, { inputs }]) => [id, inputs])).toEqual(Object.entries(triageCells).map(([id, { inputs }]) => [id, inputs]))
     })
 
-    it('expects the branch alone: as shown, but "Yes" where the "Defer" is the guard\'s, on what the scene lacks, which thing is meant, or a securing', () => {
+    it('expects the branch alone: as shown, but "Yes" where the "Defer" is the guard\'s (what the scene lacks, which thing is meant, or a securing) or reach\'s (something beyond the aim)', () => {
         const differs = Object.keys(triageCells).filter((id) => triageBranchCells[id].expected !== triageCells[id].expected)
-        expect(differs).toEqual(['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-22', 'T-24', 'T-25', 'T-27', 'T-31'])
+        expect(differs).toEqual(['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-16', 'T-22', 'T-24', 'T-25', 'T-26', 'T-27', 'T-30', 'T-31'])
         expect(differs.map((id) => [triageCells[id].expected, triageBranchCells[id].expected])).toEqual(differs.map(() => ['Defer', 'Yes']))
     })
 

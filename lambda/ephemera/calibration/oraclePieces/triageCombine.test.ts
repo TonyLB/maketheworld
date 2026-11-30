@@ -12,8 +12,8 @@ describe('the split, graded from two batches', () => {
     })
     afterEach(() => jest.restoreAllMocks())
 
-    it('counts as the branch\'s own defers the rows whose branch alone is "Defer": what the act sets off, or what it rests on', () => {
-        expect(Object.keys(triageCells).filter(ownDefer)).toEqual(['T-16', 'T-20', 'T-26', 'T-30'])
+    it('counts as the branch\'s own defers the rows whose branch alone is "Defer": what the act rests on, since what it sets off is reach\'s', () => {
+        expect(Object.keys(triageCells).filter(ownDefer)).toEqual(['T-20', 'T-33', 'T-34', 'T-35'])
     })
 
     it('runs the guard on the branch\'s kind and the grounding\'s plan, the grounding call\'s own kind set aside', async () => {
@@ -67,6 +67,30 @@ describe('the split, graded from two batches', () => {
             rightAlone: { n: 1, cells: ['T-14'] }, rightAsShown: { n: 1, cells: ['T-27'] }, rightAfterGuard: { n: 2 }, needlessDefers: { n: 1, of: 2, cells: ['T-27'] },
         })
         expect(combinedText(pairs).split('\n')[0]).toBe('T-14, repeat 1 [Defer, alone Yes]: branch Yes; grounding table1, improvised (its own kind Defer); after the guard Defer')
+    })
+
+    it('joins an outlet as the kind it stands for, and prints it as written', async () => {
+        const pairs = await combineTriage([call('T-16', { kind: 'Consequences' }), call('T-9', { kind: 'Consequences' })], [
+            call('T-16', { says: 'tip [table1]', kind: 'Defer' }),
+            call('T-9', { says: 'pick up [teapot1]', kind: 'Yes' }),
+        ])
+        expect(pairs.map(({ cell, after }) => [cell, after])).toEqual([['T-16', 'Yes'], ['T-9', 'Defer']])
+        expect(combinedSummary(pairs)).toMatchObject({ rightAlone: { n: 2 } })
+        expect(combinedText(pairs).split('\n')[0]).toBe('T-16, repeat 1 [Defer, alone Yes]: branch Consequences (read as Yes); grounding table1 (its own kind Defer); after the guard Yes')
+    })
+
+    it('joins on the kind alone, an outcome or outcomes set aside, and prints them after it', async () => {
+        const pairs = await combineTriage([call('T-1', { outcome: 'The cup comes up in hand.', kind: 'Simple' })], [call('T-1', { says: 'pick up [cup1]', kind: 'Yes' })])
+        expect(pairs.map(({ after }) => after)).toEqual(['Yes'])
+        expect(combinedText(pairs)).toBe('T-1, repeat 1 [Yes]: branch Simple (read as Yes) (outcome: The cup comes up in hand.); grounding cup1 (its own kind Yes); after the guard Yes')
+        const spread = await combineTriage([call('T-1', { outcomes: ['The player has the cup.', 'The cup slips.'], kind: 'Attempt' })], [call('T-1', { says: 'pick up [cup1]', kind: 'Yes' })])
+        expect(combinedText(spread)).toBe('T-1, repeat 1 [Yes]: branch Attempt (read as Defer) (outcomes: The player has the cup. / The cup slips.); grounding cup1 (its own kind Yes); after the guard Defer')
+    })
+
+    it('joins a spread\'s kind as code read it, and prints its endings with their marks in place of a "No"\'s reason', async () => {
+        const pairs = await combineTriage([call('T-5', { outcomes: [{ ending: 'The table does not fit.', done: false, chance: 'a real chance' }] })], [call('T-5', { says: 'put [table1] in [cup1]', kind: 'Yes' })])
+        expect(pairs.map(({ after }) => after)).toEqual(['No'])
+        expect(combinedText(pairs)).toBe('T-5, repeat 1 [No]: branch No (endings: The table does not fit. [not done, a real chance]); grounding cup1, table1 (its own kind Yes); after the guard No')
     })
 
     it('pairs by cell and repeat, and gives a pair with no grounding, or a refused side, no kind after the guard', async () => {

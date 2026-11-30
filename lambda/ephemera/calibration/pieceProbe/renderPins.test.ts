@@ -20,6 +20,7 @@ const TRIAGE_GROUNDING_PINS: Record<string, string> = {
     'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
     'T-25': '9235c877', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
     'T-30': 'ea30f583', 'T-31': '23c4c92c', 'T-32': 'cfa3a7ee',
+    'T-33': '95179aff', 'T-34': 'dc3e5c2d', 'T-35': '001072a9',
 }
 
 const TRIAGE_PINS: Pin[] = [
@@ -30,6 +31,7 @@ const TRIAGE_PINS: Pin[] = [
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': '7a201487', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
         'T-30': 'ea30f583', 'T-31': '9874ede5', 'T-32': 'cffadbfc',
+        'T-33': '95179aff', 'T-34': 'e0069b0b', 'T-35': 'b011ef93',
     } },
 ]
 
@@ -42,6 +44,7 @@ const TRIAGE_CONSEQUENCES_SUPPRESSED_PINS: Record<string, string> = {
     'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
     'T-25': 'e925d802', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
     'T-30': 'ea30f583', 'T-31': 'd7a1c61b', 'T-32': '77937191',
+    'T-33': '95179aff', 'T-34': '689ec748', 'T-35': 'e7714e4f',
 }
 
 // Triage's reach alone, from 2026-11-27, on its `consequencesCaused` wording: what moving a secured end drags along, nothing it spares. The cells with no
@@ -51,6 +54,7 @@ const TRIAGE_REACH_PINS: Record<string, string> = {
     'T-1': '3e884dbe', 'T-2': '55df489e', 'T-3': '54b531d5', 'T-4': '75cd0668', 'T-5': '450a4658', 'T-6': '5e0308ff',
     'T-7': '8dff882c', 'T-9': '6dd3590f', 'T-10': '16867a12', 'T-11': '3dbb8d27', 'T-12': 'd91eac37', 'T-13': '75dd65eb',
     'T-14': 'bb498f9f', 'T-15': '2beefbe1', 'T-16': '46a8d9ad', 'T-25': 'f969278a', 'T-31': 'fcd87083', 'T-32': 'a4db266b',
+    'T-34': '94136c44', 'T-35': 'a727d4ed',
 }
 
 // triageReach's `withoutCarry` arm, from 2026-11-28: `consequencesCaused` with no carry sentence, so every cell moves.
@@ -61,6 +65,7 @@ const TRIAGE_REACH_WITHOUT_CARRY_PINS: Record<string, string> = {
     'T-19': '1e73d404', 'T-20': 'c3987f3b', 'T-21': 'a390bd7e', 'T-22': '754b9b5a', 'T-23': '737a84d2', 'T-24': '15d04940',
     'T-25': '6bedc5a4', 'T-26': 'f9ca0316', 'T-27': '6623fbbb', 'T-28': '41701acd', 'T-29': '2c852798',
     'T-30': '636f211e', 'T-31': 'dda62025', 'T-32': '7023bd80',
+    'T-33': '5b8afaae', 'T-34': '0e47f219', 'T-35': '76f8cc2f',
 }
 
 const PINS: Record<string, Pin[]> = {
@@ -176,6 +181,7 @@ const PINS: Record<string, Pin[]> = {
         'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
         'T-25': 'f3c4d7bc', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
         'T-30': 'ea30f583', 'T-31': '84672de9', 'T-32': '7fb45ead',
+        'T-33': '95179aff', 'T-34': '80eaf091', 'T-35': '226ebc14',
     } }, { options: { scene: 'consequencesSuppressed' }, hashes: TRIAGE_CONSEQUENCES_SUPPRESSED_PINS }],
     'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }

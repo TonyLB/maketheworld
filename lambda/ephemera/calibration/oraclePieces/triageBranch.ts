@@ -3,7 +3,8 @@
 // with the reason on "No", kind first, under a small output cap, so the call is quick. Its inputs and view are triage's, and on its default
 // wording so is its render, so their inputs hashes match. It merges nothing, since its reply is no step record, so it is a registration of
 // its own. The grounding a split would join it with is another call's, and the guard runs on the two together (`triageCombine.ts`). The
-// branch judges the act alone: what the scene lacks, which thing is meant, and what a securing forbids are the guard's (the user, 2026-11-26).
+// branch judges the act alone: what the scene lacks, which thing is meant, and what a securing forbids are the guard's, and what the act
+// sets off beyond its aim is reach's (`triageReach.ts`; the user, 2026-11-26).
 //
 import { factsFamily } from '../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
 import { effectsFamily } from '../../dataSource/actions/sceneProse/composition/constraintsAsEffects'
@@ -13,33 +14,159 @@ import { replyJsonObject, type StageContract } from '../../llm/stageContract'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../pieceProbe/pieceAnswer'
 import { isArmOf, sceneOptionShape, taggedExplicitScene, type SceneRenderer, type SceneWording } from '../pieceProbe/sceneRenders'
-import { readVerdict, TRIAGE_KINDS, TRIAGE_VIEW, triageCells, triageRenderOn, type TriageInputs, type TriageVerdict } from './triage'
+import { readVerdict, TRIAGE_KINDS, TRIAGE_VIEW, triageCells, triageRenderOn, type TriageInputs, type TriageKind, type TriageVerdict } from './triage'
 import { triageCorpus } from './triageCorpus'
 
 /**
- * The reply's one object: `kind`, and `reason`, read as triage reads its verdict (`readVerdict`): required on "No", where the player reads
- * it, and dropped on another kind, where a draft may ask for it as room to think before the verdict (B4). Any other key refuses the reply,
- * since a branch call that writes more than its verdict has spent the time the split is for.
+ * The branch's outlets: a kind a draft may offer beside "No", "Yes" and "Defer", for a thought that would otherwise push another answer, and
+ * the kind code reads it as (the user, 2026-11-29). "Consequences" is an act that works and sets off something beyond its aim: what follows is
+ * reach's, so it is read as "Yes" (B7). "Capability" is an act that may or may not come off, by strength, skill or luck, read as "Defer"
+ * (B8b), so a doubt about strength has a word of its own beside "No" and "Consequences". A label may also stand for a kind under a name
+ * whose plain sense is its criterion (the user, 2026-11-29, B9b): "Simple" for "Yes", "Impossible" for "No" (so its reason is required, as
+ * on "No"), "Attempt" for "Capability", read as "Defer". A draft that doesn't offer one is read as before.
  */
-export const triageBranchContract: StageContract<TriageInputs, TriageVerdict> = {
+export const TRIAGE_BRANCH_OUTLETS = {
+    Consequences: 'Yes', Capability: 'Defer', Simple: 'Yes', Impossible: 'No', Attempt: 'Defer',
+} as const satisfies Record<string, TriageKind>
+export type TriageBranchOutlet = keyof typeof TRIAGE_BRANCH_OUTLETS
+
+/**
+ * The kind as code reads it; the outlet the reply named, where it named one; and its `outcome`, where it wrote one: a description, before
+ * the verdict, of how trying the act would go and what else it would set off (the user, 2026-11-29, B11), kept for reading and read by
+ * nothing, since the verdict is the kind; or its `outcomes`, the ways the attempt could end, a list (the user, 2026-11-29, B12), kept the same
+ * way.
+ */
+export type TriageBranchVerdict = TriageVerdict & { outlet?: TriageBranchOutlet; outcome?: string; outcomes?: string[]; endings?: TriageEnding[] }
+
+/**
+ * One way the attempt could end, as a reply that leaves the kind to code writes it (the user, 2026-11-30, B15): the ending, whether it is
+ * the step done, and whether it is a real chance or a stretch.
+ */
+export type TriageEnding = { ending: string; done: boolean; chance: 'a real chance' | 'a stretch'; mark?: string }
+
+/**
+ * The words a draft may give the chance mark, each read as the side it stands for: B13b's and B15's own, and B16's, whose words fasten
+ * the mark to the ending, not to success (the user, 2026-11-30): "a natural outcome" or "a contrived outcome" (the narrative arm), "could
+ * well happen" or "far-fetched" (the likelihood arm). A leading "a" is optional. Any other word is no mark.
+ */
+const CHANCE_WORDS: Record<string, TriageEnding['chance']> = {
+    'a real chance': 'a real chance', 'a stretch': 'a stretch',
+    'natural outcome': 'a real chance', 'contrived outcome': 'a stretch',
+    'could well happen': 'a real chance', 'far-fetched': 'a stretch',
+}
+const readChance = (value: unknown): Pick<TriageEnding, 'chance' | 'mark'> | undefined => {
+    if (typeof value !== 'string') {
+        return undefined
+    }
+    const mark = value.trim().toLowerCase().replace(/\s+/g, ' ')
+    const chance = CHANCE_WORDS[mark] ?? CHANCE_WORDS[mark.replace(/^an? /, '')]
+    return chance === undefined ? undefined : chance === mark ? { chance } : { chance, mark }
+}
+const STRING_MARKS = /^(.*?)\s*\(\s*(done|not done)\s*,\s*([^()]+?)\s*\)\s*\.?\s*$/i
+
+/**
+ * An ending in either form: a string ending with its marks, "The player swings across (done, a real chance).", or an object,
+ * `{ "ending": "The player swings across.", "done": true, "chance": "a real chance" }`. Undefined for anything else.
+ */
+export const readEnding = (value: unknown): TriageEnding | undefined => {
+    if (typeof value === 'string') {
+        const marked = STRING_MARKS.exec(value.trim())
+        const chance = readChance(marked?.[3])
+        return marked === null || chance === undefined || marked[1].trim() === '' ? undefined : { ending: marked[1].trim(), done: marked[2].toLowerCase() === 'done', ...chance }
+    }
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        return undefined
+    }
+    const { ending, done, chance, ...rest } = value as Record<string, unknown>
+    const read = readChance(chance)
+    return Object.keys(rest).length > 0 || !nonEmpty(ending) || typeof done !== 'boolean' || read === undefined ? undefined : { ending: ending.trim(), done, ...read }
+}
+
+/**
+ * The kind, read from the spread by code (the user, 2026-11-30): of the endings that are a real chance, every one the step done is "Yes"
+ * (one that differs only by what follows included, since what follows is reach's); none the step done, or no real chance at all, "No";
+ * some and not others, "Defer", the step's success in question.
+ */
+export const spreadKind = (endings: readonly TriageEnding[]): TriageKind => {
+    const real = endings.filter(({ chance }) => chance === 'a real chance')
+    return real.length > 0 && real.every(({ done }) => done) ? 'Yes' : real.some(({ done }) => done) ? 'Defer' : 'No'
+}
+
+const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+
+const BRANCH_WORDS: readonly string[] = [...TRIAGE_KINDS, ...Object.keys(TRIAGE_BRANCH_OUTLETS)]
+
+const outletOf = (kind: string): TriageBranchOutlet | undefined => (
+    (Object.keys(TRIAGE_BRANCH_OUTLETS) as TriageBranchOutlet[]).find((outlet) => outlet.toLowerCase() === kind.trim().toLowerCase())
+)
+
+/**
+ * The reply's one object: `kind`, and `reason`, read as triage reads its verdict (`readVerdict`): required on "No", where the player reads
+ * it, and dropped on another kind, where a draft may ask for it as room to think before the verdict (B4). An outlet's kind is read as the
+ * kind it stands for, and kept beside it. `outcome`, where a draft asks for one, is room to think under its own name, so the reason stays
+ * the player's (B11): a non-empty string, kept beside the verdict, or else the reply is refused. `outcomes` is its spread (B12): a list
+ * of non-empty strings, each trimmed, or else the reply is refused. A reply with no `kind` leaves it to code (B15): its `outcomes` are
+ * endings (`readEnding`), each in either form, one form throughout, and the kind is read from them (`spreadKind`); a "No" so read carries the
+ * real chances' endings as its reason, standing in for the player's sentence, which a follow-up call is to write (the user, 2026-11-30).
+ * Any other key refuses the reply, since a branch call that writes more than its verdict has spent the time the split is for.
+ */
+export const triageBranchContract: StageContract<TriageInputs, TriageBranchVerdict> = {
     name: 'triageBranch',
     parse: (reply) => {
         const parsed = replyJsonObject(reply)
         if ('malformed' in parsed) {
             return { problems: [parsed.malformed] }
         }
-        const { kind, reason, ...rest } = parsed.object
-        const extra = Object.keys(rest).map((key) => `has "${key}", beside "kind" and "reason"`)
-        const verdict = readVerdict({ kind, reason })
+        const { kind, reason, outcome, outcomes, ...rest } = parsed.object
+        if (kind === undefined && outcomes !== undefined) {
+            return readSpread(outcomes, Object.keys(parsed.object).filter((key) => key !== 'outcomes'))
+        }
+        const extra = [
+            ...Object.keys(rest).map((key) => `has "${key}", beside "kind", "reason", "outcome" and "outcomes"`),
+            ...(outcome === undefined || nonEmpty(outcome) ? [] : ['"outcome" is not a non-empty string']),
+            ...(outcomes === undefined || (Array.isArray(outcomes) && outcomes.length > 0 && outcomes.every(nonEmpty)) ? [] : ['"outcomes" is not a list of non-empty strings']),
+        ]
+        if (typeof kind === 'string' && !BRANCH_WORDS.some((word) => word.toLowerCase() === kind.trim().toLowerCase())) {
+            return { problems: [...extra, `kind "${kind}" is not one of ${BRANCH_WORDS.join(', ')}`] }
+        }
+        const outlet = typeof kind === 'string' ? outletOf(kind) : undefined
+        const verdict = readVerdict({ kind: outlet === undefined ? kind : TRIAGE_BRANCH_OUTLETS[outlet], reason })
         const problems = [...extra, ...('problems' in verdict ? verdict.problems : [])]
-        return problems.length > 0 ? { problems } : { value: verdict as TriageVerdict }
+        if (problems.length > 0 || 'problems' in verdict) {
+            return { problems }
+        }
+        return { value: { ...verdict, ...(outlet === undefined ? {} : { outlet }), ...(typeof outcome === 'string' ? { outcome: outcome.trim() } : {}), ...(Array.isArray(outcomes) ? { outcomes: (outcomes as string[]).map((each) => each.trim()) } : {}) } }
     },
 }
 
-/** The grade: the kind as given, against the row's branch alone; or the parse's problems. What the guard makes of it needs a grounding. */
+const readSpread = (outcomes: unknown, others: readonly string[]): { value: TriageBranchVerdict } | { problems: string[] } => {
+    const list = Array.isArray(outcomes) ? outcomes : []
+    const endings = list.map(readEnding)
+    const oneForm = list.every((each) => typeof each === 'string') || list.every((each) => typeof each === 'object')
+    const problems = [
+        ...others.map((key) => `has "${key}", beside "outcomes", with the kind left to code`),
+        ...(list.length === 0 ? ['"outcomes" is not a non-empty list'] : []),
+        ...endings.flatMap((ending, index) => (ending === undefined ? [`ending ${index + 1} is not a marked string or an { ending, done, chance } object`] : [])),
+        ...(oneForm ? [] : ['"outcomes" mixes strings and objects']),
+    ]
+    if (problems.length > 0) {
+        return { problems }
+    }
+    const read = endings as TriageEnding[]
+    const kind = spreadKind(read)
+    const verdict: TriageVerdict = kind === 'No'
+        ? { kind, reason: (read.filter(({ chance }) => chance === 'a real chance').length > 0 ? read.filter(({ chance }) => chance === 'a real chance') : read).map(({ ending }) => ending).join(' ') }
+        : { kind }
+    return { value: { ...verdict, endings: read } }
+}
+
+/**
+ * The grade: the kind as code reads it, against the row's branch alone; and, as an aspect tallied and never graded, the kind as the reply
+ * wrote it (`said`), so a batch shows which rows took an outlet. What the guard makes of it needs a grounding.
+ */
 export const gradeTriageBranch = (reply: string, { inputs }: PieceCell<TriageInputs>, rendered: string): PieceGrade => {
     const parsed = triageBranchContract.parse(reply, { input: inputs, rendered })
-    return 'problems' in parsed ? { malformed: parsed.problems.join('; ') } : { answer: parsed.value.kind }
+    return 'problems' in parsed ? { malformed: parsed.problems.join('; ') } : { answer: parsed.value.kind, aspects: { said: parsed.value.outlet ?? parsed.value.kind } }
 }
 
 /**
@@ -53,8 +180,11 @@ export const triageBranchCells: Record<string, PieceCell<TriageInputs>> = Object
     }),
 )
 
-/** Room for a short reason in its fenced block, and little else: a reply that writes more is cut off, and shows as malformed. */
-export const TRIAGE_BRANCH_MAX_TOKENS = 128
+/**
+ * Room for a short spread in its fenced block, and little else: a reply that writes more is cut off, and shows as malformed. 128 until
+ * B15, whose object form writes three keys an ending (2026-11-30).
+ */
+export const TRIAGE_BRANCH_MAX_TOKENS = 192
 
 /**
  * Each securing as what it lets things do, and nothing it forbids (`actsEnabled`: the facts family untagged, in the `ACTS_ENABLED`
