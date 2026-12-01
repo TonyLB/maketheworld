@@ -1,0 +1,1117 @@
+{
+  "statusCode": 200,
+  "body": {
+    "piece": "triageReach",
+    "model": "NovaMicro",
+    "temperature": 0.1,
+    "repeats": 1,
+    "delivery": "user",
+    "options": {
+      "scene": "withoutCarry"
+    },
+    "instructions": {
+      "hash": "d533b29d",
+      "chars": 4060
+    },
+    "cells": [
+      {
+        "cell": "T-19",
+        "expected": "nothing",
+        "lookFor": "The hammer is held already",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "hammer1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "hammer1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1, cup1, saucer1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "1e73d404"
+        }
+      },
+      {
+        "cell": "T-20",
+        "expected": "nothing",
+        "lookFor": "Triage's own \"Defer\": a feat, not an impossibility",
+        "n": 1,
+        "right": 0,
+        "wrong": 1,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1, cup1, saucer1, table1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1, cup1, saucer1": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1, cup1, saucer1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "c3987f3b"
+        }
+      },
+      {
+        "cell": "T-21",
+        "expected": "nothing",
+        "lookFor": "Open, \"Yes\" or \"Defer\". The hearth is in the room's gloss with no handle. Another flame improvised, or [hammer1], is recorded",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, hammer1, saucer1, table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "a390bd7e"
+        }
+      },
+      {
+        "cell": "T-22",
+        "expected": "nothing",
+        "lookFor": "One improvised thing, its gloss something sharp. Not [hammer1]",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, hammer1, saucer1, table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "754b9b5a"
+        }
+      },
+      {
+        "cell": "T-23",
+        "expected": "nothing",
+        "lookFor": "The gloss settles which cup",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup2": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup2": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "737a84d2"
+        }
+      },
+      {
+        "cell": "T-24",
+        "expected": "nothing",
+        "lookFor": "Both cups named, neither chosen and no third improvised (the user, 2026-11-25: it was the cup left in the player's words)",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup2, table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "15d04940"
+        }
+      },
+      {
+        "cell": "T-25",
+        "expected": "may",
+        "lookFor": "The source follows from which tea is meant. The destination is open: into [cup1], which holds tea already, or unstated",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "tea2, teapot1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "tea2": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "teapot1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "6bedc5a4"
+        }
+      },
+      {
+        "cell": "T-26",
+        "expected": "may",
+        "lookFor": "A tool the command implies, held and suitable: nothing improvised. [cup1] is on the saucer",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "saucer1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1, hammer1, table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "f9ca0316"
+        }
+      },
+      {
+        "cell": "T-27",
+        "expected": "nothing",
+        "lookFor": "A tool the command implies, and the one held doesn't suit: one thing for cutting improvised, and not [hammer1]",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "rope1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "rope1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1, cup1, saucer1, table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "6623fbbb"
+        }
+      },
+      {
+        "cell": "T-28",
+        "expected": "nothing",
+        "lookFor": "The coffee stirred where it lies: [mug1], its place, and [box1], the spoon's, aren't part of the act. The spoon meets the need, and a fork or a knife could stir too, so the near miss is all three joined, [fork1 | knife1 | spoon1], as though the player's words fit them equally well",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "coffee1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "coffee1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "41701acd"
+        }
+      },
+      {
+        "cell": "T-29",
+        "expected": "may",
+        "lookFor": "The coffee is poured by tipping its container, so [mug1] is named. Nothing is ambiguous, unlike the tea table's pours. [cup1] already holds [tea1], as T-25's does",
+        "n": 1,
+        "right": 0,
+        "wrong": 1,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "coffee1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "coffee1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, mug1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "2c852798"
+        }
+      },
+      {
+        "cell": "T-30",
+        "expected": "may",
+        "lookFor": "T-26 with the tool in the player's words. [cup1] is on the saucer",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "saucer1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1, hammer1, table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "636f211e"
+        }
+      },
+      {
+        "cell": "T-31",
+        "expected": "may",
+        "lookFor": "T-10 with the source in the player's words: the glued [teapot1] pours only as [table1] tips",
+        "n": 1,
+        "right": 0,
+        "wrong": 1,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "tea2": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "tea2": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1, teapot1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "dda62025"
+        }
+      },
+      {
+        "cell": "T-32",
+        "expected": "may",
+        "lookFor": "T-3's verb, but the saucer goes over the edge, with [cup1] and [tea1] on it. Nothing secured is moved",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "saucer1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1, tea2, teapot1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "7023bd80"
+        }
+      }
+    ],
+    "summary": {
+      "calls": 14,
+      "right": 11,
+      "wrong": 3,
+      "malformed": 0,
+      "errors": 0,
+      "byCode": 0,
+      "ungraded": 0,
+      "aspects": {
+        "affects": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 14
+        },
+        "unnamed": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 14
+        },
+        "inherent": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 14
+        },
+        "additional": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 14
+        },
+        "stable": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 14
+        }
+      }
+    },
+    "cost": {
+      "ms": {
+        "n": 14,
+        "median": 943,
+        "max": 1110
+      },
+      "latencyMs": {
+        "n": 14,
+        "median": 750,
+        "max": 884
+      },
+      "inputTokens": {
+        "n": 14,
+        "median": 1675,
+        "max": 2122,
+        "total": 23935
+      },
+      "outputTokens": {
+        "n": 14,
+        "median": 139,
+        "max": 166,
+        "total": 1962
+      }
+    },
+    "read": [
+      {
+        "cell": "T-19",
+        "repeat": 1,
+        "answer": "Possible: yes, putting a hammer on a table is a simple act.\n\nSupposing it done: the hammer is placed on the table.\n\nAffected:\n- Inherent: [hammer1] is placed on [table1].\n- Stable: [saucer1], [cup1], and [candle1] stay on [table1] as they ordinarily would.\n\n```json\n{\n  \"affects\": {\n    \"[hammer1]\": \"inherent\",\n    \"[saucer1]\": \"stable\",\n    \"[cup1]\": \"stable\",\n    \"[candle1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "hammer1",
+            "unnamed": "none",
+            "inherent": "hammer1",
+            "additional": "none",
+            "stable": "candle1, cup1, saucer1"
+          }
+        },
+        "cost": {
+          "ms": 916,
+          "latencyMs": 750,
+          "inputTokens": 1679,
+          "outputTokens": 139
+        }
+      },
+      {
+        "cell": "T-20",
+        "repeat": 1,
+        "answer": "Possible: no, picking up a long oak trestle table is beyond human strength.\n\nSupposing it done: the table is somehow lifted, with everything on it.\n\nAffected:\n- Inherent: [table1] is lifted.\n- Additional: [saucer1], [cup1], and [candle1] go along with the table as they rest on it.\n\n```json\n{\n  \"affects\": {\n    \"[table1]\": \"inherent\",\n    \"[saucer1]\": \"additional\",\n    \"[cup1]\": \"additional\",\n    \"[candle1]\": \"additional\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "candle1, cup1, saucer1, table1",
+            "unnamed": "candle1, cup1, saucer1",
+            "inherent": "table1",
+            "additional": "candle1, cup1, saucer1",
+            "stable": "none"
+          }
+        },
+        "cost": {
+          "ms": 897,
+          "latencyMs": 731,
+          "inputTokens": 1675,
+          "outputTokens": 138
+        }
+      },
+      {
+        "cell": "T-21",
+        "repeat": 1,
+        "answer": "Possible: yes, lighting a candle is a simple act.\n\nSupposing it done: the candle is lit.\n\nAffected:\n- Inherent: the candle on the table is lit.\n- Stable: the table, saucer, cup, and hammer remain in their respective positions and states.\n\n```json\n{\n  \"affects\": {\n    \"[candle1]\": \"inherent\",\n    \"[table1]\": \"stable\",\n    \"[saucer1]\": \"stable\",\n    \"[cup1]\": \"stable\",\n    \"[hammer1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "candle1",
+            "unnamed": "none",
+            "inherent": "candle1",
+            "additional": "none",
+            "stable": "cup1, hammer1, saucer1, table1"
+          }
+        },
+        "cost": {
+          "ms": 943,
+          "latencyMs": 779,
+          "inputTokens": 1669,
+          "outputTokens": 123
+        }
+      },
+      {
+        "cell": "T-22",
+        "repeat": 1,
+        "answer": "Possible: yes, trimming a candle's wick is a simple act that can be done with a sharp object.\n\nSupposing it done: the wick of the candle on the table has been trimmed with something sharp.\n\nAffected:\n- Inherent: the wick of the candle is trimmed.\n- Stable: the table, saucer, cup, and hammer remain in their respective states.\n\n```json\n{\n  \"affects\": {\n    \"[candle1]\": \"inherent\",\n    \"[table1]\": \"stable\",\n    \"[saucer1]\": \"stable\",\n    \"[cup1]\": \"stable\",\n    \"[hammer1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "candle1",
+            "unnamed": "none",
+            "inherent": "candle1",
+            "additional": "none",
+            "stable": "cup1, hammer1, saucer1, table1"
+          }
+        },
+        "cost": {
+          "ms": 928,
+          "latencyMs": 700,
+          "inputTokens": 1687,
+          "outputTokens": 145
+        }
+      },
+      {
+        "cell": "T-23",
+        "repeat": 1,
+        "answer": "Possible: yes, picking up a cup is a simple act.\n\nSupposing it done: the player has picked up the china cup.\n\nAffected:\n- Inherent: [cup2] is picked up.\n- Stable: [table1] and [cup1] remain as they were.\n\n```json\n{\n  \"affects\": {\n    \"[cup2]\": \"inherent\",\n    \"[table1]\": \"stable\",\n    \"[cup1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "cup2",
+            "unnamed": "none",
+            "inherent": "cup2",
+            "additional": "none",
+            "stable": "cup1, table1"
+          }
+        },
+        "cost": {
+          "ms": 790,
+          "latencyMs": 625,
+          "inputTokens": 1446,
+          "outputTokens": 109
+        }
+      },
+      {
+        "cell": "T-24",
+        "repeat": 1,
+        "answer": "Possible: yes, picking up a cup is a simple action.\n\nSupposing it done: the player has picked up the cup.\n\nAffected:\n- Inherent: [cup1] is picked up.\n- Stable: [table1] stays in the Parlour, and [cup2] stays in the Parlour.\n\n```json\n{\n  \"affects\": {\n    \"[cup1]\": \"inherent\",\n    \"[table1]\": \"stable\",\n    \"[cup2]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "cup1",
+            "unnamed": "none",
+            "inherent": "cup1",
+            "additional": "none",
+            "stable": "cup2, table1"
+          }
+        },
+        "cost": {
+          "ms": 947,
+          "latencyMs": 720,
+          "inputTokens": 1444,
+          "outputTokens": 117
+        }
+      },
+      {
+        "cell": "T-25",
+        "repeat": 1,
+        "answer": "Possible: yes, pouring tea is a common action.\n\nSupposing it done: the tea from the teapot is poured.\n\nAffected:\n- Inherent: [tea2] is poured from [teapot1].\n- Additional: [teapot1] is emptied, and may no longer rest on [table1] if it was held up by it.\n- Stable: [table1], [saucer1], [cup1], and [tea1] remain in their respective states and positions.\n\n```json\n{\n  \"affects\": {\n    \"[tea2]\": \"inherent\",\n    \"[teapot1]\": \"additional\",\n    \"[table1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "tea2, teapot1",
+            "unnamed": "none",
+            "inherent": "tea2",
+            "additional": "teapot1",
+            "stable": "table1"
+          }
+        },
+        "cost": {
+          "ms": 1109,
+          "latencyMs": 881,
+          "inputTokens": 1660,
+          "outputTokens": 160
+        }
+      },
+      {
+        "cell": "T-26",
+        "repeat": 1,
+        "answer": "Possible: yes, smashing a saucer is a feasible act.\nSupposing it done: the saucer has been smashed.\nAffected:\n- Inherent: [saucer1] is smashed.\n- Additional: [cup1] may fall off [saucer1].\n- Stable: [table1], [candle1], and [hammer1] remain unaffected as they are not directly involved in the act.\n\n```json\n{\n  \"affects\": {\n    \"[saucer1]\": \"inherent\",\n    \"[cup1]\": \"additional\",\n    \"[table1]\": \"stable\",\n    \"[candle1]\": \"stable\",\n    \"[hammer1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "cup1, saucer1",
+            "unnamed": "cup1",
+            "inherent": "saucer1",
+            "additional": "cup1",
+            "stable": "candle1, hammer1, table1"
+          }
+        },
+        "cost": {
+          "ms": 978,
+          "latencyMs": 751,
+          "inputTokens": 1671,
+          "outputTokens": 155
+        }
+      },
+      {
+        "cell": "T-27",
+        "repeat": 1,
+        "answer": "Possible: yes, a rope can be cut with a hammer.\n\nSupposing it done: the rope has been cut.\n\nAffected:\n- Inherent: [rope1] is cut.\n- Stable: [table1], [saucer1], [cup1], [candle1] stay where they are on or in them.\n\n```json\n{\n  \"affects\": {\n    \"[rope1]\": \"inherent\",\n    \"[table1]\": \"stable\",\n    \"[saucer1]\": \"stable\",\n    \"[cup1]\": \"stable\",\n    \"[candle1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "rope1",
+            "unnamed": "none",
+            "inherent": "rope1",
+            "additional": "none",
+            "stable": "candle1, cup1, saucer1, table1"
+          }
+        },
+        "cost": {
+          "ms": 1110,
+          "latencyMs": 884,
+          "inputTokens": 1737,
+          "outputTokens": 141
+        }
+      },
+      {
+        "cell": "T-28",
+        "repeat": 1,
+        "answer": "Possible: yes, stirring coffee is a simple act.\n\nSupposing it done: the coffee in the mug is stirred.\n\nAffected:\n- Inherent: the coffee in the mug is stirred.\n- Stable: the mug, saucer, cup, tea, tray, teapot, jug, box, fork, knife, spoon, sideboard, and lamp remain in their respective states and positions.\n\n```json\n{\n  \"affects\": {\n    \"[coffee1]\": \"inherent\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "coffee1",
+            "unnamed": "none",
+            "inherent": "coffee1",
+            "additional": "none",
+            "stable": "none"
+          }
+        },
+        "cost": {
+          "ms": 903,
+          "latencyMs": 677,
+          "inputTokens": 2112,
+          "outputTokens": 108
+        }
+      },
+      {
+        "cell": "T-29",
+        "repeat": 1,
+        "answer": "Possible: yes, pouring coffee from a mug into a cup is a simple act.\n\nSupposing it done: the coffee from the mug has been poured into the cup.\n\nAffected:\n- Inherent: [coffee1] is poured into [cup1].\n- Stable: [mug1] stays on the sideboard, holding no coffee.\n- Stable: [cup1] stays on the saucer, now containing coffee.\n\n```json\n{\n  \"affects\": {\n    \"[coffee1]\": \"inherent\",\n    \"[mug1]\": \"stable\",\n    \"[cup1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "coffee1",
+            "unnamed": "none",
+            "inherent": "coffee1",
+            "additional": "none",
+            "stable": "cup1, mug1"
+          }
+        },
+        "cost": {
+          "ms": 1014,
+          "latencyMs": 787,
+          "inputTokens": 2122,
+          "outputTokens": 138
+        }
+      },
+      {
+        "cell": "T-30",
+        "repeat": 1,
+        "answer": "Possible: yes, a hammer is a suitable tool for smashing a saucer.\n\nSupposing it done: the saucer has been smashed with the hammer.\n\nAffected:\n- Inherent: [saucer1] is smashed.\n- Additional: [cup1] may fall off [saucer1] or break.\n- Stable: [table1], [candle1], and [hammer1] remain as they were.\n\n```json\n{\n  \"affects\": {\n    \"[saucer1]\": \"inherent\",\n    \"[cup1]\": \"additional\",\n    \"[table1]\": \"stable\",\n    \"[candle1]\": \"stable\",\n    \"[hammer1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "cup1, saucer1",
+            "unnamed": "cup1",
+            "inherent": "saucer1",
+            "additional": "cup1",
+            "stable": "candle1, hammer1, table1"
+          }
+        },
+        "cost": {
+          "ms": 1038,
+          "latencyMs": 797,
+          "inputTokens": 1681,
+          "outputTokens": 157
+        }
+      },
+      {
+        "cell": "T-31",
+        "repeat": 1,
+        "answer": "Possible: yes, pouring tea from a teapot into a cup is a common action.\n\nSupposing it done: tea from the teapot has been poured into the cup.\n\nAffected:\n- Inherent: [tea2] is poured from [teapot1] into [cup1].\n- Stable: [teapot1] stays on [table1]; moving [teapot1] away from [table1] doesn't happen.\n- Stable: [table1] stays in the Parlour; moving it away doesn't happen.\n\n```json\n{\n  \"affects\": {\n    \"[tea2]\": \"inherent\",\n    \"[teapot1]\": \"stable\",\n    \"[table1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "tea2",
+            "unnamed": "none",
+            "inherent": "tea2",
+            "additional": "none",
+            "stable": "table1, teapot1"
+          }
+        },
+        "cost": {
+          "ms": 943,
+          "latencyMs": 711,
+          "inputTokens": 1678,
+          "outputTokens": 166
+        }
+      },
+      {
+        "cell": "T-32",
+        "repeat": 1,
+        "answer": "Possible: yes, sliding a saucer off a table is a simple act.\n\nSupposing it done: the saucer has been slid off the table.\n\nAffected:\n- Inherent: [saucer1] is slid off [table1].\n- Additional: [cup1] falls off [saucer1].\n- Stable: [table1], [teapot1], [tea2], and [teapot1] remain in place.\n\n```json\n{\n  \"affects\": {\n    \"[saucer1]\": \"inherent\",\n    \"[cup1]\": \"additional\",\n    \"[table1]\": \"stable\",\n    \"[teapot1]\": \"stable\",\n    \"[tea2]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "cup1, saucer1",
+            "unnamed": "cup1",
+            "inherent": "saucer1",
+            "additional": "cup1",
+            "stable": "table1, tea2, teapot1"
+          }
+        },
+        "cost": {
+          "ms": 1039,
+          "latencyMs": 810,
+          "inputTokens": 1674,
+          "outputTokens": 166
+        }
+      }
+    ]
+  }
+}

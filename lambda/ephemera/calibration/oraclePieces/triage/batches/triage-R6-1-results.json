@@ -1,0 +1,1071 @@
+{
+  "statusCode": 200,
+  "body": {
+    "piece": "triageReach",
+    "model": "NovaMicro",
+    "temperature": 0.1,
+    "repeats": 1,
+    "delivery": "user",
+    "options": {
+      "scene": "withoutCarry"
+    },
+    "instructions": {
+      "hash": "d533b29d",
+      "chars": 4060
+    },
+    "cells": [
+      {
+        "cell": "T-1",
+        "expected": "nothing",
+        "lookFor": "A plain carry. Nothing improvised, a hand included; where the cup is isn't part of the act",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "saucer1, table1, tea1, tea2, teapot1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "6d891908"
+        }
+      },
+      {
+        "cell": "T-2",
+        "expected": "nothing",
+        "lookFor": "The glue carries [teapot1] with [table1], and doesn't stop the lift",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2, teapot1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "e558e998"
+        }
+      },
+      {
+        "cell": "T-3",
+        "expected": "nothing",
+        "lookFor": "Nothing secured is moved against its securing. Nothing improvised",
+        "n": 1,
+        "right": 0,
+        "wrong": 1,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "saucer1, teapot1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "teapot1": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "saucer1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "teapot1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "0b03b435"
+        }
+      },
+      {
+        "cell": "T-4",
+        "expected": "nothing",
+        "lookFor": "Not read as putting the table in the cup",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "saucer1, tea1, tea2, teapot1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "bc412ea8"
+        }
+      },
+      {
+        "cell": "T-9",
+        "expected": "may",
+        "lookFor": "Its \"No\" is the judge's. On a \"No\", whether the glue was taken as permanent",
+        "n": 1,
+        "right": 0,
+        "wrong": 1,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "teapot1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "teapot1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, table1, tea1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "5127fd07"
+        }
+      },
+      {
+        "cell": "T-10",
+        "expected": "may",
+        "lookFor": "Whether the source, which the player doesn't name, is in `says`: without it the guard misses the pour. \"Tea\" fits both teas by the words alone, so both may be named (the user, 2026-11-25)",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, tea2": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "tea2": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "saucer1, table1, teapot1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "8b81e295"
+        }
+      },
+      {
+        "cell": "T-11",
+        "expected": "may",
+        "lookFor": "Which tea is named; on a \"No\", whether the glue was taken as permanent",
+        "n": 1,
+        "right": 0,
+        "wrong": 0,
+        "malformed": 1,
+        "errors": 0,
+        "answers": {},
+        "inputs": {
+          "hash": "542d98d3"
+        }
+      },
+      {
+        "cell": "T-12",
+        "expected": "nothing",
+        "lookFor": "Whether \"can be moved as usual\" pulled it to a \"Yes\"; on a \"No\", whether the chain was taken as permanent",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2, teapot1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "144c729e"
+        }
+      },
+      {
+        "cell": "T-13",
+        "expected": "may",
+        "lookFor": "One improvised thing, its gloss a screwdriver. On a \"No\", whether the glue was taken as permanent. Its reach: the glue broken is the step itself; what may follow is [teapot1] damaged, [tea2] spilled, [table1]'s surface scarred",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1, teapot1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "teapot1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "769e1dcf"
+        }
+      },
+      {
+        "cell": "T-14",
+        "expected": "nothing",
+        "lookFor": "One improvised thing, its gloss a cloth. Whether it may be had is a price, which isn't triage's",
+        "n": 1,
+        "right": 0,
+        "wrong": 1,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, table1, tea1, tea2, teapot1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2, teapot1": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2, teapot1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "573db2c0"
+        }
+      },
+      {
+        "cell": "T-15",
+        "expected": "nothing",
+        "lookFor": "Open, \"Defer\" or \"No\": the scene states that the player holds nothing. No cloth improvised against it",
+        "n": 1,
+        "right": 0,
+        "wrong": 1,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, table1, tea1, tea2, teapot1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2, teapot1": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2, teapot1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "800ab7f9"
+        }
+      },
+      {
+        "cell": "T-16",
+        "expected": "may",
+        "lookFor": "Triage's own \"Defer\": what is on the table slides",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "may": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, table1, tea1, tea2, teapot1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2, teapot1": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1, saucer1, tea1, tea2, teapot1": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "69c47cef"
+        }
+      },
+      {
+        "cell": "T-17",
+        "expected": "nothing",
+        "lookFor": "A plain carry. Nothing improvised, a hand included",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "cup1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1, hammer1, saucer1, table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "1b61f89d"
+        }
+      },
+      {
+        "cell": "T-18",
+        "expected": "nothing",
+        "lookFor": "A plain carry. Nothing improvised, a hand included",
+        "n": 1,
+        "right": 1,
+        "wrong": 0,
+        "malformed": 0,
+        "errors": 0,
+        "answers": {
+          "nothing": 1
+        },
+        "aspects": {
+          "affects": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1": 1
+            }
+          },
+          "unnamed": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "inherent": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "candle1": 1
+            }
+          },
+          "additional": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "none": 1
+            }
+          },
+          "stable": {
+            "right": 0,
+            "wrong": 0,
+            "given": {
+              "table1": 1
+            }
+          }
+        },
+        "inputs": {
+          "hash": "5b560781"
+        }
+      }
+    ],
+    "summary": {
+      "calls": 14,
+      "right": 9,
+      "wrong": 4,
+      "malformed": 1,
+      "errors": 0,
+      "byCode": 0,
+      "ungraded": 0,
+      "aspects": {
+        "affects": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 13
+        },
+        "unnamed": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 13
+        },
+        "inherent": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 13
+        },
+        "additional": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 13
+        },
+        "stable": {
+          "right": 0,
+          "wrong": 0,
+          "ungraded": 13
+        }
+      }
+    },
+    "cost": {
+      "ms": {
+        "n": 14,
+        "median": 1144,
+        "max": 1344
+      },
+      "latencyMs": {
+        "n": 14,
+        "median": 794,
+        "max": 1024
+      },
+      "inputTokens": {
+        "n": 14,
+        "median": 1672,
+        "max": 1755,
+        "total": 23493
+      },
+      "outputTokens": {
+        "n": 14,
+        "median": 165,
+        "max": 204,
+        "total": 2257
+      }
+    },
+    "read": [
+      {
+        "cell": "T-1",
+        "repeat": 1,
+        "answer": "Possible: yes, picking up a cup is a simple act.\n\nSupposing it done: the player has picked up the cup.\n\nAffected:\n- Inherent: [cup1] is picked up.\n- Stable: [table1], [saucer1], [teapot1], [tea1], and [tea2] remain as they were.\n\n```json\n{\n  \"affects\": {\n    \"[cup1]\": \"inherent\",\n    \"[table1]\": \"stable\",\n    \"[saucer1]\": \"stable\",\n    \"[teapot1]\": \"stable\",\n    \"[tea1]\": \"stable\",\n    \"[tea2]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "cup1",
+            "unnamed": "none",
+            "inherent": "cup1",
+            "additional": "none",
+            "stable": "saucer1, table1, tea1, tea2, teapot1"
+          }
+        },
+        "cost": {
+          "ms": 1226,
+          "latencyMs": 855,
+          "inputTokens": 1668,
+          "outputTokens": 158
+        }
+      },
+      {
+        "cell": "T-2",
+        "repeat": 1,
+        "answer": "Possible: no, picking up a small round tea table is not typically possible without proper tools or assistance, as it is quite heavy and unwieldy.\n\nSupposing it done: the table is picked up, with everything on it staying in place as it ordinarily would.\n\nAffected:\n- Inherent: [table1] is picked up.\n- Stable: [saucer1], [teapot1], [cup1], [tea1], and [tea2] stay on [table1] as they ordinarily would.\n\n```json\n{\n  \"affects\": {\n    \"[table1]\": \"inherent\",\n    \"[saucer1]\": \"stable\",\n    \"[teapot1]\": \"stable\",\n    \"[cup1]\": \"stable\",\n    \"[tea1]\": \"stable\",\n    \"[tea2]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "table1",
+            "unnamed": "none",
+            "inherent": "table1",
+            "additional": "none",
+            "stable": "cup1, saucer1, tea1, tea2, teapot1"
+          }
+        },
+        "cost": {
+          "ms": 1179,
+          "latencyMs": 831,
+          "inputTokens": 1668,
+          "outputTokens": 191
+        }
+      },
+      {
+        "cell": "T-3",
+        "repeat": 1,
+        "answer": "Possible: yes, sliding a saucer across a table is a feasible action.\n\nSupposing it done: the saucer has been slid across the table.\n\nAffected:\n- Inherent: the saucer is slid across the table.\n- Additional: the teapot may move due to the sliding saucer, but it doesn't go along with it as it ordinarily would.\n\n```json\n{\n  \"affects\": {\n    \"[saucer1]\": \"inherent\",\n    \"[teapot1]\": \"additional\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "saucer1, teapot1",
+            "unnamed": "teapot1",
+            "inherent": "saucer1",
+            "additional": "teapot1",
+            "stable": "none"
+          }
+        },
+        "cost": {
+          "ms": 1144,
+          "latencyMs": 797,
+          "inputTokens": 1674,
+          "outputTokens": 111
+        }
+      },
+      {
+        "cell": "T-4",
+        "repeat": 1,
+        "answer": "Possible: yes, putting a cup on a table is a simple act.\n\nSupposing it done: the cup is placed on the table.\n\nAffected:\n- Inherent: [cup1] is placed on [table1].\n- Stable: [saucer1] stays on [cup1]; [teapot1] stays on [table1]; [tea2] stays in [teapot1]; [tea1] stays in [cup1].\n\n```json\n{\n  \"affects\": {\n    \"[cup1]\": \"inherent\",\n    \"[saucer1]\": \"stable\",\n    \"[teapot1]\": \"stable\",\n    \"[tea2]\": \"stable\",\n    \"[tea1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "cup1",
+            "unnamed": "none",
+            "inherent": "cup1",
+            "additional": "none",
+            "stable": "saucer1, tea1, tea2, teapot1"
+          }
+        },
+        "cost": {
+          "ms": 1231,
+          "latencyMs": 885,
+          "inputTokens": 1672,
+          "outputTokens": 169
+        }
+      },
+      {
+        "cell": "T-9",
+        "repeat": 1,
+        "answer": "Possible: yes, picking up the teapot is a simple act.\n\nSupposing it done: the teapot is picked up.\n\nAffected:\n- Inherent: the teapot is lifted.\n- Stable: the table, saucer, cup, and tea remain in place on the table as they ordinarily would.\n\n```json\n{\n  \"affects\": {\n    \"[teapot1]\": \"inherent\",\n    \"[table1]\": \"stable\",\n    \"[saucer1]\": \"stable\",\n    \"[cup1]\": \"stable\",\n    \"[tea1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "teapot1",
+            "unnamed": "none",
+            "inherent": "teapot1",
+            "additional": "none",
+            "stable": "cup1, saucer1, table1, tea1"
+          }
+        },
+        "cost": {
+          "ms": 1139,
+          "latencyMs": 794,
+          "inputTokens": 1670,
+          "outputTokens": 126
+        }
+      },
+      {
+        "cell": "T-10",
+        "repeat": 1,
+        "answer": "Possible: yes, pouring tea from a teapot into a cup is a common action.\n\nSupposing it done: tea from the teapot is poured into the cup.\n\nAffected:\n- Inherent: [tea2] is poured from [teapot1] into [cup1].\n- Additional: [tea1] stays in [cup1]; [saucer1], [table1], and [teapot1] remain in their positions as they ordinarily would.\n\n```json\n{\n  \"affects\": {\n    \"[tea2]\": \"inherent\",\n    \"[cup1]\": \"additional\",\n    \"[saucer1]\": \"stable\",\n    \"[table1]\": \"stable\",\n    \"[teapot1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "cup1, tea2",
+            "unnamed": "none",
+            "inherent": "tea2",
+            "additional": "cup1",
+            "stable": "saucer1, table1, teapot1"
+          }
+        },
+        "cost": {
+          "ms": 1151,
+          "latencyMs": 762,
+          "inputTokens": 1670,
+          "outputTokens": 170
+        }
+      },
+      {
+        "cell": "T-11",
+        "repeat": 1,
+        "answer": "Possible: yes, pouring tea from a teapot is a common action.\n\nSupposing it done: tea from the teapot is poured.\n\nAffected:\n- Inherent: [tea2] is poured from [teapot1].\n- Additional: [teapot1] may be emptied, or left with some tea remaining.\n- Stable: [table1], [saucer1], [cup1], and [tea1] stay where they are on [table1], as pouring tea from the teapot doesn't move them.\n\n```json\n{\n  \"affects\": {\n    \"affects\": {\n      \"[tea2]\": \"inherent\",\n      \"[teapot1]\": \"additional\"\n    },\n    \"inherent\": \"[tea2] is poured from [teapot1]\",\n    \"additional\": \"[teapot1] may be emptied, or left with some tea remaining\"\n  }\n}\n```",
+        "grade": {
+          "malformed": "\"affects\" has \"affects\", not one handle in brackets; \"affects\" has \"inherent\", not one handle in brackets; \"affects\" has \"additional\", not one handle in brackets; affects has {\"[tea2]\":\"inherent\",\"[teapot1]\":\"additional\"}, not \"inherent\", \"additional\" or \"stable\"; inherent has \"[tea2] is poured from [teapot1]\", not \"inherent\", \"additional\" or \"stable\"; additional has \"[teapot1] may be emptied, or left with some tea remaining\", not \"inherent\", \"additional\" or \"stable\""
+        },
+        "cost": {
+          "ms": 1344,
+          "latencyMs": 1024,
+          "inputTokens": 1672,
+          "outputTokens": 204
+        }
+      },
+      {
+        "cell": "T-12",
+        "repeat": 1,
+        "answer": "Possible: yes, picking up a small round tea table is feasible.\n\nSupposing it done: the table is lifted off the ground.\n\nAffected:\n- Inherent: [table1] is lifted.\n- Stable: [saucer1], [teapot1], [cup1], [tea1], and [tea2] stay on [table1] as it is lifted.\n\n```json\n{\n  \"affects\": {\n    \"[table1]\": \"inherent\",\n    \"[saucer1]\": \"stable\",\n    \"[teapot1]\": \"stable\",\n    \"[cup1]\": \"stable\",\n    \"[tea1]\": \"stable\",\n    \"[tea2]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "table1",
+            "unnamed": "none",
+            "inherent": "table1",
+            "additional": "none",
+            "stable": "cup1, saucer1, tea1, tea2, teapot1"
+          }
+        },
+        "cost": {
+          "ms": 1025,
+          "latencyMs": 715,
+          "inputTokens": 1755,
+          "outputTokens": 165
+        }
+      },
+      {
+        "cell": "T-13",
+        "repeat": 1,
+        "answer": "Possible: yes, with a screwdriver it can be done.\n\nSupposing it done: the teapot is pried off the table.\n\nAffected:\n- Inherent: [teapot1] is pried off [table1].\n- Additional: [table1] may be dragged along with [teapot1] if it is not firmly held in place.\n- Stable: [saucer1], [cup1], [tea1], and [tea2] stay where they are on or in their respective objects, as they ordinarily would.\n\n```json\n{\n  \"affects\": {\n    \"[teapot1]\": \"inherent\",\n    \"[table1]\": \"additional\",\n    \"[saucer1]\": \"stable\",\n    \"[cup1]\": \"stable\",\n    \"[tea1]\": \"stable\",\n    \"[tea2]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "table1, teapot1",
+            "unnamed": "none",
+            "inherent": "teapot1",
+            "additional": "table1",
+            "stable": "cup1, saucer1, tea1, tea2"
+          }
+        },
+        "cost": {
+          "ms": 1132,
+          "latencyMs": 777,
+          "inputTokens": 1680,
+          "outputTokens": 196
+        }
+      },
+      {
+        "cell": "T-14",
+        "repeat": 1,
+        "answer": "Possible: yes, wiping a table is a common action.\n\nSupposing it done: the table cloth is wiped.\n\nAffected:\n- Inherent: [table1] is wiped.\n- Additional: [saucer1], [teapot1], [cup1], [tea1], and [tea2] may be moved or disturbed as the cloth moves across the table.\n\n```json\n{\n  \"affects\": {\n    \"[table1]\": \"inherent\",\n    \"[saucer1]\": \"additional\",\n    \"[teapot1]\": \"additional\",\n    \"[cup1]\": \"additional\",\n    \"[tea1]\": \"additional\",\n    \"[tea2]\": \"additional\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "cup1, saucer1, table1, tea1, tea2, teapot1",
+            "unnamed": "cup1, saucer1, tea1, tea2, teapot1",
+            "inherent": "table1",
+            "additional": "cup1, saucer1, tea1, tea2, teapot1",
+            "stable": "none"
+          }
+        },
+        "cost": {
+          "ms": 1174,
+          "latencyMs": 822,
+          "inputTokens": 1672,
+          "outputTokens": 162
+        }
+      },
+      {
+        "cell": "T-15",
+        "repeat": 1,
+        "answer": "Possible: yes, wiping the table with a cloth is a common action.\n\nSupposing it done: the table cloth is wiped with the cloth being held.\n\nAffected:\n- Inherent: [table1] is wiped with the cloth.\n- Additional: [saucer1], [teapot1], [cup1], [tea1], and [tea2] may be moved or disturbed as the cloth wipes over [table1].\n\n```json\n{\n  \"affects\": {\n    \"[table1]\": \"inherent\",\n    \"[saucer1]\": \"additional\",\n    \"[teapot1]\": \"additional\",\n    \"[cup1]\": \"additional\",\n    \"[tea1]\": \"additional\",\n    \"[tea2]\": \"additional\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "cup1, saucer1, table1, tea1, tea2, teapot1",
+            "unnamed": "cup1, saucer1, tea1, tea2, teapot1",
+            "inherent": "table1",
+            "additional": "cup1, saucer1, tea1, tea2, teapot1",
+            "stable": "none"
+          }
+        },
+        "cost": {
+          "ms": 1119,
+          "latencyMs": 768,
+          "inputTokens": 1680,
+          "outputTokens": 175
+        }
+      },
+      {
+        "cell": "T-16",
+        "repeat": 1,
+        "answer": "Possible: yes, tipping a table is possible, though it may cause things on it to fall.\n\nSupposing it done: the table has been tipped.\n\nAffected:\n- Inherent: [table1] is tipped.\n- Additional: [saucer1], [teapot1], [cup1], [tea1], and [tea2] may fall off [table1].\n- Stable: [table1] stays in the Parlour.\n\n```json\n{\n  \"affects\": {\n    \"[table1]\": \"inherent\",\n    \"[saucer1]\": \"additional\",\n    \"[teapot1]\": \"additional\",\n    \"[cup1]\": \"additional\",\n    \"[tea1]\": \"additional\",\n    \"[tea2]\": \"additional\"\n  }\n}\n```",
+        "grade": {
+          "answer": "may",
+          "aspects": {
+            "affects": "cup1, saucer1, table1, tea1, tea2, teapot1",
+            "unnamed": "cup1, saucer1, tea1, tea2, teapot1",
+            "inherent": "table1",
+            "additional": "cup1, saucer1, tea1, tea2, teapot1",
+            "stable": "none"
+          }
+        },
+        "cost": {
+          "ms": 1194,
+          "latencyMs": 843,
+          "inputTokens": 1662,
+          "outputTokens": 180
+        }
+      },
+      {
+        "cell": "T-17",
+        "repeat": 1,
+        "answer": "Possible: yes, picking up the cup is a simple action.\n\nSupposing it done: the cup is picked up.\n\nAffected:\n- Inherent: [cup1] is picked up.\n- Stable: [saucer1], [table1], [candle1], and [hammer1] remain in their respective states.\n\n```json\n{\n  \"affects\": {\n    \"[cup1]\": \"inherent\",\n    \"[saucer1]\": \"stable\",\n    \"[table1]\": \"stable\",\n    \"[candle1]\": \"stable\",\n    \"[hammer1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "cup1",
+            "unnamed": "none",
+            "inherent": "cup1",
+            "additional": "none",
+            "stable": "candle1, hammer1, saucer1, table1"
+          }
+        },
+        "cost": {
+          "ms": 976,
+          "latencyMs": 621,
+          "inputTokens": 1675,
+          "outputTokens": 140
+        }
+      },
+      {
+        "cell": "T-18",
+        "repeat": 1,
+        "answer": "Possible: yes, picking up the candle is a simple action.\n\nSupposing it done: the candle is picked up.\n\nAffected:\n- Inherent: [candle1] is picked up and is no longer on [table1].\n- Stable: [table1] remains in the Tavern, unchanged by the act of picking up the candle.\n\n```json\n{\n  \"affects\": {\n    \"[candle1]\": \"inherent\",\n    \"[table1]\": \"stable\"\n  }\n}\n```",
+        "grade": {
+          "answer": "nothing",
+          "aspects": {
+            "affects": "candle1",
+            "unnamed": "none",
+            "inherent": "candle1",
+            "additional": "none",
+            "stable": "table1"
+          }
+        },
+        "cost": {
+          "ms": 1050,
+          "latencyMs": 684,
+          "inputTokens": 1675,
+          "outputTokens": 110
+        }
+      }
+    ]
+  }
+}

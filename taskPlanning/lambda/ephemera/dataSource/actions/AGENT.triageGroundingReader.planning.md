@@ -28,6 +28,7 @@ So the reply gives the braced sentence and the "or" listing, and code builds `sa
    - [`oraclePieces/triage/triage.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/triage.ts): `mergeWithMatch`, `readMatch`, `inSceneProblems`, `groundingOf`, the contract's E7 checks;
    - [`llm/splitMarkdownReasoningAndJson.ts`](../../../../../lambda/ephemera/llm/splitMarkdownReasoningAndJson.ts): its `reasoningMarkdown`, the prose the reader reads;
    - [`oraclePieces/triage/combine.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/combine.ts): it re-parses every grounding reply with the current contract (`triageGroundingContract.parse`), so saved batches must still read (GR-3).
+   - [`oraclePieces/triage/batches/`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/batches/): the saved batches (2026-12-01): the join's fixed arms (B17d, G10, R6); G11 (full and repeats), G15's benchmark; and the reader's fixtures, G11's, G13b's batch 1 (the messy forms) and G14a's repeats (clean `In full:`, the run-on). Tests may read them: Slice 1's reader tests, and GR-3's check that G10 and G11 read the same, as a Jest test
 6. Testing doc: [`lambda/ephemera/AGENT.md`](../../../../../lambda/ephemera/AGENT.md); if commands conflict, follow it. From `lambda/ephemera/`: `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null`. Baseline: both pass before the first edit.
 
 ## The design (proposed; the direction the user's, 2026-12-01)
@@ -64,13 +65,13 @@ Pending work is `[ ]`, done is `[X]`; nested lines are a slice's parts, each che
    - [ ] Tolerant of the forms replies have used: a `### ` heading, the value on the next line, `**` around a label or value, a trailing period, a line wrapped inside a value
    - [ ] What it returns: the `In full:` sentence and its braces, in order; and per brace, its quoted words and its entry (handles, "or improvised", "improvised")
    - [ ] A brace with no `Named:` entry, an entry for no brace, or a line missing: a problem, named
-   - [ ] Tests from real replies, excerpted (G11, G13b, G14a), including the run-on and the bold forms
+   - [ ] Tests from real replies (G11, G13b batch 1, G14a repeats, loaded from `batches/`), including the run-on and the bold forms
 3. [ ] **Slice 2, the builder** (pure): from the reader's result to `says`, `matched` and `improvised`, as the table
    - [ ] The handle code mints for an improvised brace, and its gloss (GR-1)
    - [ ] Tests: T-24's G11 line gives `pick up [cup1 | cup2]`; T-10's and T-25's teas join; T-22's "or improvised" gives an improvised handle and no join; a handle the scene lacks is left for the contract to refuse
 4. [ ] **Slice 3, the contract:** `triageGroundingContract` reads the reply's prose and the block (GR-2, GR-3), builds the record, and hands it to `mergeWithMatch` as today
    - [ ] Every check the contract makes today still runs on the built record (E7's refusals, a handle neither in the scene nor improvised)
-   - [ ] Saved batches still read (GR-3): G10's (the join's fixed grounding arm) and G11's give the same groundings as before, checked through `combine-triage`
+   - [ ] Saved batches still read (GR-3): G10's (the join's fixed grounding arm) and G11's give the same groundings as before, as a Jest test over `batches/`
    - [ ] `read-batch` shows the built `says` beside the reply
    - [ ] Calibration AGENT.md's "Triage's grounding alone" entry: what the reply gives and what code builds
 5. [ ] **Slice 4, draft G15:** G14a's lines with G11's "or" listing (GR-4), the block as GR-2 settles it; rubric written first; all 35 cells once and the teas, T-24 and T-11 at three repeats; joined with B17d and R6; graded on the route against G11 (28, 29)
