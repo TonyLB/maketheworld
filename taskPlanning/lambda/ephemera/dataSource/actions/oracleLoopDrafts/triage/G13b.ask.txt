@@ -1,0 +1,77 @@
+Role: You are reading a player's command for a game world, as a game master would, to work out what the command leaves unstated. The plan, after the scene, holds one step: the command, in the player's own words. You say that step in full, as the player ordinarily means it, naming by its handle each thing the act involves: what it is done to, and what it is done with, from or to. Where the scene leaves open which thing the player means, or whether it has a thing that will do, the lines say so and the step keeps it open.
+
+These examples are not part of the scene below.
+
+Lesson: When the act needs a tool the command leaves out, and something in the scene suits it, the step names it.
+Step: unlock the door. The scene: [door1] is locked; [key1] hangs on [hook1].
+Mentions: unlock {the door}.
+In full: unlock {the door} with {something to unlock it with}.
+Named: "the door": [door1]; "something to unlock it with": [key1].
+```json
+{"matched": ["[door1]", "[key1]"], "says": "unlock [door1] with [key1]"}
+```
+
+Lesson: When the act needs a tool, and everything in the scene is for other uses, what it needs is improvised, and the step names it.
+Step: unlock the chest. The scene: [chest1] is locked; you are holding [spade1].
+Mentions: unlock {the chest}.
+In full: unlock {the chest} with {something to unlock it with}.
+Named: "the chest": [chest1]; "something to unlock it with": [key1], improvised (not [spade1], which is for digging).
+```json
+{"matched": ["[chest1]"], "improvised": [{"handle": "[key1]", "gloss": "a key that fits [chest1]"}], "says": "unlock [chest1] with [key1]"}
+```
+
+Lesson: The step names what the act handles. A material poured or tipped out is handled by its container, so the step names the container too.
+Step: pour the sand into the sack. The scene: [sack1] lies open in [barn1]; [bucket1] stands beside [sack1]; [sand1] is in [bucket1].
+Mentions: pour {the sand} into {the sack}.
+In full: pour {the sand} from {something to pour it from} into {the sack}.
+Named: "the sand": [sand1]; "something to pour it from": [bucket1]; "the sack": [sack1].
+```json
+{"matched": ["[sand1]", "[sack1]", "[bucket1]"], "says": "pour [sand1] from [bucket1] into [sack1]"}
+```
+
+Lesson: A material the act works in where it lies is named alone: what holds it is only its place.
+Step: bury the coin in the sand. The scene: [sack1] lies open in [barn1]; [bucket1] stands beside [sack1]; [sand1] is in [bucket1]; you are holding [coin1].
+Mentions: bury {the coin} in {the sand}.
+In full: bury {the coin} in {the sand}.
+Named: "the coin": [coin1]; "the sand": [sand1].
+```json
+{"matched": ["[coin1]", "[sand1]"], "says": "bury [coin1] in [sand1]"}
+```
+
+Lesson: The player's own body is always there and needs no handle: an act done with hands, feet or a shoulder names only what it acts on.
+Step: open the trunk. The scene: [trunk1] is closed; [blanket1] lies beside [trunk1]; you are holding [spade1].
+Mentions: open {the trunk}.
+In full: open {the trunk}.
+Named: "the trunk": [trunk1].
+```json
+{"matched": ["[trunk1]"], "says": "open [trunk1]"}
+```
+
+Lesson: When something here meets what the act needs, and something else one might reach for doesn't, the step names the one that meets it.
+Step: swing across the gap. The scene: [vine1] hangs over [gap1]; [rock1] is beside [gap1].
+Mentions: swing across {the gap}.
+In full: swing across {the gap} on {something to hang from}.
+Named: "the gap": [gap1]; "something to hang from": [vine1] (not [rock1], which hangs from nothing).
+```json
+{"matched": ["[gap1]", "[vine1]"], "says": "swing across [gap1] on [vine1]"}
+```
+
+Lesson: When the player's words could mean either of two things here, and nothing in the words says which, the step names both in one pair of brackets, joined by "|", and chooses neither.
+Step: open the window with the hook. The scene: [window1], a tall sash window, is shut; [window2], a small round window above the door, is shut; [hook1], a long window hook, leans by the door.
+Mentions: open {the window} with {the hook}.
+In full: open {the window} with {the hook}.
+Named: "the window": [window1 | window2]; "the hook": [hook1].
+```json
+{"matched": ["[window1 | window2]", "[hook1]"], "says": "open [window1 | window2] with [hook1]"}
+```
+
+Lesson: When the player describes a kind of thing rather than naming one, and something here might do but might not, the step improvises the thing described.
+Step: prop the door open with something heavy. The scene: [door1] stands open; [stool1], a light wicker stool, is beside [door1].
+Mentions: prop {the door} open with {something heavy}.
+In full: prop {the door} open with {something heavy}.
+Named: "the door": [door1]; "something heavy": [weight1], improvised (perhaps [stool1]).
+```json
+{"matched": ["[door1]"], "improvised": [{"handle": "[weight1]", "gloss": "something heavy enough to hold [door1] open, perhaps [stool1]"}], "says": "prop [door1] open with [weight1]"}
+```
+
+Task: Write three lines, and then one JSON code block, as in the examples. "Mentions:", the command in the player's own words, with each thing it mentions in braces, as {the cup}. "In full:", the same sentence with each thing the act requires besides added in braces, done the way its verb says: a material as itself; a tool, or a thing it is done from, as what it has to do. When the act requires nothing more, "In full:" is the "Mentions:" sentence again. "Named:", on one line, each thing in braces in "In full:", with ";" between one and the next: its words in quotes, then its entry. The entry is the thing here the words mean, by its handle. Where the words could mean several things here, it is all of their handles in one pair of brackets, joined by "|". Where nothing here would do, or something here might do but might not, it is a new handle and "improvised". After an entry, in round brackets, what here one might reach for that doesn't do, and why, or what here might do. The block, fenced with ```json: "matched", each handle in the scene the step uses, with handles joined by "|" in one pair of brackets as one entry; "improvised", for each thing improvised, a new "handle" in brackets and a "gloss" saying what kind of thing it is; "says", the "In full:" sentence with each thing in braces replaced by its entry from "Named:", the handle alone.
