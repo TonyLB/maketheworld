@@ -1,5 +1,5 @@
 //
-// The join of the three (AGENT.triageJoin.planning.md): the three-way split's arms, each a readout of its own question (the branch: is the
+// The join of the three (calibration AGENT.md, "The join of the three"): the three-way split's arms, each a readout of its own question (the branch: is the
 // step done; the grounding: which things; reach: does anything beyond move), joined by code into the aggregate verdict (`TriageKind`). The
 // verdict is the first rule that applies, and every rule that applies is recorded beside it, so a wrong verdict names its arm and rule (the
 // user, 2026-11-30). The guard's conditions are reused, not the guard (`guard.ts`), which stays the single call's. The branch's endings

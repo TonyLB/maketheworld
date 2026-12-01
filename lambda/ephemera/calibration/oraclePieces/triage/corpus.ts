@@ -34,7 +34,7 @@ export type CorpusRow = {
      */
     reach?: ReachKind
     /**
-     * The aggregate verdict the split's join should give (AGENT.triageJoin.planning.md): "No" where the branch's "No" stands, "Defer" where the branch,
+     * The aggregate verdict the split's join should give (calibration AGENT.md, "The join of the three"): "No" where the branch's "No" stands, "Defer" where the branch,
      * the grounding or a securing defers, "Consequences" where reach's "may" refines a "Yes", else "Yes". Set on every settled row, absent
      * on an open one as `branch` is. Explicit, since the other fields can't give it: T-16 and T-9 hold the same branch and reach, and T-16's
      * "Defer" was reach's in the single call, so Consequences, where T-9's is the guard's (the user, 2026-11-30, the values).

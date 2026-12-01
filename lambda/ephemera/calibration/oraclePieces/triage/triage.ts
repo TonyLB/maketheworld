@@ -28,7 +28,7 @@ export type TriageInputs = {
 }
 
 /**
- * The aggregate verdict on a command, in the order the split's join takes its rules (AGENT.triageJoin.planning.md): it can't be done, it is
+ * The aggregate verdict on a command, in the order the split's join takes its rules (calibration AGENT.md, "The join of the three"): it can't be done, it is
  * for a more complicated judgment, it is done and sets off something beyond its aim, or it is done as the plan says. Each arm's own answer is
  * a readout of its own question (the branch's `BranchKind`, reach's `ReachKind`), joined into this (the user, 2026-11-30).
  */

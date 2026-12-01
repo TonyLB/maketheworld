@@ -4,7 +4,7 @@
 // read for its grounding only, its own kind set aside.
 // The guard (`guard.ts`) runs on the branch's kind and the grounding's plan and match, as a split would join them. Given reach's calls
 // too (`reach.ts`), paired the same way, the join of the three (`join.ts`) gives each pair its route, graded against the corpus's
-// (AGENT.triageJoin.planning.md). It reads the saved responses, so no call is made again; each cell is rendered as the batch was, since
+// (calibration AGENT.md, "The join of the three"). It reads the saved responses, so no call is made again; each cell is rendered as the batch was, since
 // the contract reads the prompt it was shown.
 //
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
@@ -221,7 +221,7 @@ export type WrongRoute = {
 }
 
 /**
- * The bar's counts on the route (AGENT.triageJoin.planning.md), over the rows with a route: the route right; a wrong "Yes", and within
+ * The bar's counts on the route (calibration AGENT.md, "The join of the three"), over the rows with a route: the route right; a wrong "Yes", and within
  * it a Consequences row routed to "Yes"; a wrong "No"; a needless "Defer" (on a Yes, No or Consequences row); a needless Consequences (on a
  * Yes row); no route, an arm missing where it would decide; each wrong or missing route with its rules and each arm's own grade, which
  * explain that miss; and the latency: each arm's, and each cell's slowest call where all three have one, since
