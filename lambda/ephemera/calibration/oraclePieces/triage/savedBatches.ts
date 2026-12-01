@@ -5,9 +5,10 @@
 //
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 
-/** One saved call: its cell, its repeat, and the model's reply as written. */
-export type SavedReply = { cell: string; repeat: number; answer: string }
+/** One saved call: its cell, its repeat, the model's reply as written, and the grade the run gave it, where it saved one. */
+export type SavedReply = { cell: string; repeat: number; answer: string; grade?: PieceGrade }
 
 export const SAVED_BATCHES_DIR = join(__dirname, 'batches')
 
@@ -15,7 +16,7 @@ export const SAVED_BATCHES_DIR = join(__dirname, 'batches')
 export const savedReplies = (file: string): SavedReply[] => {
     const results = JSON.parse(readFileSync(file.includes('/') ? file : join(SAVED_BATCHES_DIR, file), 'utf8'))
     const body = typeof results.body === 'string' ? JSON.parse(results.body) : results.body ?? results
-    return (body.read as { cell: string; repeat: number; answer: string }[]).map(({ cell, repeat, answer }) => ({ cell, repeat, answer }))
+    return (body.read as SavedReply[]).map(({ cell, repeat, answer, grade }) => ({ cell, repeat, answer, ...(grade === undefined ? {} : { grade }) }))
 }
 
 /** One saved reply, by cell and repeat. */

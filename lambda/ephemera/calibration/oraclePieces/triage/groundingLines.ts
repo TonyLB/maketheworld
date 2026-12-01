@@ -138,6 +138,9 @@ const unbracedSpan = (sentence: string, words: string, braces: readonly { start:
         .find(({ start, end }) => braces.every((brace) => end <= brace.start || start >= brace.end))
 }
 
+/** The problem a reply with no `In full:` line gives: the sign of a reply in the block's shape alone (G10, G11), which the contract reads as before (GR-3). */
+export const NO_IN_FULL = 'no "In full:" line'
+
 /**
  * A reply's lines, read: the first `In full:` sentence and the first `Named:` line in its prose, each brace paired with its entry by words
  * (case and a leading article aside), and each entry with no brace found in the sentence's words. Problems, each named: a line missing, an
@@ -147,7 +150,7 @@ export const readGroundingLines = (reply: string): GroundingLines | Problems => 
     const lines = proseOf(reply).split(/\r?\n/)
     const inFull = labelledValue(lines, 'In full')
     const namedValue = labelledValue(lines, 'Named')
-    const missing = [...(inFull === undefined ? ['no "In full:" line'] : []), ...(namedValue === undefined ? ['no "Named:" line'] : [])]
+    const missing = [...(inFull === undefined ? [NO_IN_FULL] : []), ...(namedValue === undefined ? ['no "Named:" line'] : [])]
     if (inFull === undefined || namedValue === undefined) {
         return { problems: missing }
     }

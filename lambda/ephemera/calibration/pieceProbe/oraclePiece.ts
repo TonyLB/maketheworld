@@ -82,11 +82,14 @@ type PieceBase = {
 
 /**
  * A piece's own reading of its batches, for a person (`npm run read-batch`; the user, 2026-11-30): a cell's title, such as its command,
- * and a reply's JSON block as markdown lines, such as a list. Each gives `undefined` to fall back on the reader's own.
+ * and a reply's JSON block as markdown lines, such as a list. Each gives `undefined` to fall back on the reader's own. `built` is what code
+ * built from a reply, where it builds its answer itself (triage's grounding from its lines), shown under the reply, block or none; `undefined`
+ * where it built nothing.
  */
 export type PieceReading = {
     title?: (cell: string) => string | undefined
     reply?: (reply: string) => string[] | undefined
+    built?: (reply: string, cell: string) => Promise<string | undefined>
 }
 
 /** An answered piece: a closed answer set, and an expected answer per cell. */

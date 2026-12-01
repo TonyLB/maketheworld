@@ -85,6 +85,14 @@ describe('the batch reader', () => {
         expect(page).toContain('An apple.')
     })
 
+    it('shows what the piece built from a reply under it, block or none, and nothing where it built nothing', async () => {
+        const building = { ...answered, reading: { built: async (reply: string, cell: string) => (reply.includes('lines') ? `built for ${cell}` : undefined) } }
+        const bare: SavedBatch = { ...batch(1, {}), read: [{ cell: 'A', repeat: 1, answer: 'the lines alone', grade: { answer: 'Yes' } }, { cell: 'B', repeat: 1, answer: fenced({ answer: 'No' }), grade: { answer: 'No' } }] }
+        const page = await readBatchMarkdown([{ label: 'r', bodies: [bare] }], { echo: building })
+        expect(page).toContain('the lines alone\n```\n\n**Built:** built for A\n')
+        expect(page.match(/\*\*Built:\*\*/g)).toHaveLength(1)
+    })
+
     it('refuses batches of more than one piece, or of a piece not registered', async () => {
         await expect(readBatchMarkdown([{ label: 'a', bodies: [batch(1, { A: 'Yes' })] }, { label: 'b', bodies: [{ piece: 'free', read: [] }] }], pieces)).rejects.toThrow('more than one piece: echo, free')
         await expect(readBatchMarkdown([{ label: 'a', bodies: [{ piece: 'gone', read: [] }] }], pieces)).rejects.toThrow('piece gone is not registered')
