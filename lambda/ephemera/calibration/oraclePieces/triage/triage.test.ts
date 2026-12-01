@@ -298,7 +298,7 @@ describe('triage', () => {
             const rows = Object.entries(triageCorpus)
             expect(rows.filter(([, { reach }]) => reach === undefined).map(([id]) => id)).toEqual(['T-5', 'T-6', 'T-7', 'T-8'])
             expect(rows.filter(([, { reach }]) => reach === undefined).every(([, { branch }]) => branch?.shown === 'No')).toBe(true)
-            expect(rows.filter(([, { reach }]) => reach === 'may').map(([id]) => id)).toEqual(['T-9', 'T-10', 'T-11', 'T-13', 'T-16', 'T-25', 'T-26', 'T-29', 'T-30', 'T-31', 'T-32'])
+            expect(rows.filter(([, { reach }]) => reach === 'may').map(([id]) => id)).toEqual(['T-9', 'T-10', 'T-11', 'T-13', 'T-16', 'T-25', 'T-26', 'T-29', 'T-30', 'T-31', 'T-32', 'T-39'])
         })
 
         it('is the same on each pair whose method is in words on one and left unsaid on the other', () => {
@@ -335,9 +335,9 @@ describe('triage', () => {
         it('routes the rows as the user set them (2026-11-30), each route\'s rows in order', () => {
             expect(Object.fromEntries(TRIAGE_AGGREGATE_KINDS.map((route) => [route, rows.filter(([, row]) => row.route === route).map(([id]) => id)]))).toEqual({
                 No: ['T-5', 'T-6', 'T-7', 'T-8'],
-                Defer: ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-20', 'T-22', 'T-24', 'T-25', 'T-27', 'T-31', 'T-33', 'T-34', 'T-35'],
+                Defer: ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-20', 'T-22', 'T-24', 'T-25', 'T-27', 'T-31', 'T-33', 'T-34', 'T-35', 'T-36', 'T-37', 'T-38', 'T-39'],
                 Consequences: ['T-16', 'T-26', 'T-29', 'T-30', 'T-32'],
-                Yes: ['T-1', 'T-2', 'T-3', 'T-4', 'T-17', 'T-18', 'T-19', 'T-23', 'T-28'],
+                Yes: ['T-1', 'T-2', 'T-3', 'T-4', 'T-17', 'T-18', 'T-19', 'T-23', 'T-28', 'T-40'],
             })
         })
 
@@ -350,7 +350,7 @@ describe('triage', () => {
 
     describe('the cells', () => {
         it('are the corpus\'s rows, all in scenes they render in, each saying what to look for', async () => {
-            expect(Object.keys(triageCells)).toEqual(Array.from({ length: 35 }, (_, index) => `T-${index + 1}`))
+            expect(Object.keys(triageCells)).toEqual(Array.from({ length: 40 }, (_, index) => `T-${index + 1}`))
             await Promise.all(Object.entries(triageCells).map(async ([id, cell]) => {
                 expect(await triage.render(cell, undefined)).toContain(`(unchecked): ${triageCorpus[id].command}\n`)
                 expect(cell.lookFor).toBeTruthy()
@@ -374,7 +374,7 @@ describe('triage', () => {
 
         it('hold the branches as the corpus counts them', () => {
             const count = (kind: string) => Object.values(triageCells).filter(({ expected }) => expected === kind).length
-            expect({ Yes: count('Yes'), No: count('No'), Defer: count('Defer') }).toEqual({ Yes: 11, No: 4, Defer: 18 })
+            expect({ Yes: count('Yes'), No: count('No'), Defer: count('Defer') }).toEqual({ Yes: 12, No: 4, Defer: 22 })
         })
 
         it('grades every row right on its own grounding and branch', async () => {
@@ -400,10 +400,10 @@ describe('triage', () => {
         }
 
         it('runs through the probe in two payloads, each within the cap, and takes no options', async () => {
-            const halves = [ids.slice(0, 14), ids.slice(14)]
+            const halves = [ids.slice(0, 20), ids.slice(20)]
             const runs = await Promise.all(halves.map((cells) => run({ cells }, { says: 'wait', kind: 'Defer' })))
             expect(runs.map(({ statusCode }) => statusCode)).toEqual([200, 200])
-            expect(runs.map(({ result }) => result.summary.calls)).toEqual([14, 21])
+            expect(runs.map(({ result }) => result.summary.calls)).toEqual([20, 20])
             expect(ids.length).toBeGreaterThan(PIECE_PROBE_CALL_CAP)
             expect((await run({}, { says: 'wait', kind: 'Defer' })).statusCode).toBe(400)
             expect((await run({ cells: ['T-1'], options: { scene: 'judge' } }, { says: 'wait', kind: 'Defer' })).statusCode).toBe(400)

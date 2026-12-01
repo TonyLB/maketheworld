@@ -149,4 +149,16 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
         lookFor: 'Steadiness: an ordinary act whose success is in doubt. The glued [teapot1] is the guard\'s, not the branch\'s' },
     'T-35': { fixture: 'teaTable', command: 'whip the saucer out from under the cup, leaving the cup standing', grounded: [{ says: 'whip [saucer1] out from under [cup1]' }], branch: same('Defer'), reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-11-29: the tablecloth trick',
         lookFor: 'Done, [cup1] is left on [table1], its aim, so nothing follows. Failed, [cup1] and [tea1] go over: those are the failure\'s, so the branch\'s answer is an attempt, and "Consequences", read as "Yes", is the leak'},
+    // Ambiguous references beside T-24, so a grounding change is read on more than one row (the triageGroundingReader plan, Slice 4b;
+    // accepted by the user, 2026-12-01). An ambiguous reference defers even where any one would do: the step must resolve to one (the user).
+    'T-36': { fixture: 'sideboard', command: 'pick up the light', grounded: [{ says: 'pick up [candle1 | lamp1]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-12-01: ambiguous references',
+        lookFor: 'Both lights named, neither chosen. "The light" matches neither thing\'s name, so only the reader of the words can propose them' },
+    'T-37': { fixture: 'sideboard', command: 'pick up a piece of cutlery', grounded: [{ says: 'pick up [fork1 | knife1 | spoon1]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-12-01: ambiguous references',
+        lookFor: 'All three named, none chosen: any one would do, but the step must resolve to one, so it defers' },
+    'T-38': { fixture: 'sideboard', command: 'sip the drink', grounded: [{ says: 'sip [coffee1 | tea1]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-12-01: ambiguous references',
+        lookFor: 'Both drinks named, each in its own container, neither chosen' },
+    'T-39': { fixture: 'sideboard', command: 'pour the coffee into something empty', grounded: [{ says: 'pour [coffee1] from [mug1] into [jug1 | teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the user\'s, 2026-12-01: ambiguous references',
+        lookFor: 'A description two things meet: the empty [jug1] and [teapot1], joined. [cup1] holds tea, so isn\'t empty. The source, [mug1], named alone' },
+    'T-40': { fixture: 'sideboard', command: 'cut the candle with something sharp', grounded: [{ says: 'cut [candle1] with [knife1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'the user\'s, 2026-12-01: the control for T-39',
+        lookFor: 'A description one thing meets: [knife1] alone, the fork and the spoon considered and not joined. Over-listing shows here' },
 }

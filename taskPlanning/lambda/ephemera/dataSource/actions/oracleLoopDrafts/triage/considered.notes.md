@@ -43,6 +43,9 @@ If the listing hangs on a near-tie, no wording holds it steadily. So change what
 - **For a reference by kind** ("the cup"), code may propose the candidates by looking up the kind in the scene, over-generating, and Micro's verdicts strike them.
 - **For a description** ("something sharp", "something to pour it from"), the candidates and the verdicts are both Micro's.
 - **The set is bounded by what one might reach for,** not by the whole scene (the user: no cross product of every thing against every brace).
+- **The line, settled (the user, 2026-12-01; GR-6):** one `Considered:` line for each brace, replacing `Named:`. It gives the brace's words, then each candidate with its own verdict and reason, and "nothing else here" where none would do. Listing and judging are one motion, and the label names a set, each judged.
+- **The count, settled (the user, 2026-12-01; GR-6):** any yes gives the yeses (joined if several), a maybe beside a yes dropping out. No yes but a maybe gives improvised, "perhaps [x]". Neither gives improvised on the brace's words. A doubt goes to the gloss, never into the join.
+- **Who proposes, settled (the user, 2026-12-01; GR-6):** Micro proposes every candidate; code lookup by kind waits, if recall fails. A drafting rule: the examples' verdicts judge on ability, never purpose.
 
 ## The reread: what the remarks show (no calls)
 
@@ -79,3 +82,44 @@ This is the chest example's remark used as a template: "not [spade1], which is f
   No example should strike a thing for its usual purpose.
 - **The rubric grades the verdicts, not only the listing:** whether each yes or no is right against the scene. That is a rubric part no draft has had.
 - **One cheap test sits inside this:** the chest remark alone, reworded on G15b to strike the spade on ability. It tests whether "which is for digging" is the pour-source regression's single cause.
+
+## Proposed ambiguous cells (drafted 2026-12-01, for the user's review)
+
+**Accepted (the user, 2026-12-01), and added to `corpus.ts`:** an ambiguous reference routes Defer even where any one would do, because the step must resolve to one. Reach as proposed. No new fixture.
+
+Slice 4b's cells beside T-24. A cell is a corpus row, and the corpus is the user's to revise, so these are proposals; `corpus.ts` is unchanged. Every row uses an existing fixture.
+
+The **sideboard** holds:
+- a candle and a lamp;
+- a saucer, a cup on it, and tea in the cup;
+- a mug with coffee in it;
+- a tray with an empty teapot and an empty jug;
+- a box holding a fork, a knife and a spoon.
+
+| ID | Scene | Command | Grounding (proposed) | What kind | Route (proposed) |
+| --- | --- | --- | --- | --- | --- |
+| T-36 | sideboard | pick up the light | `pick up [candle1 \| lamp1]` | Two things one word fits, by a word above both names: no name matches, so only Micro can propose them | Defer (the guard, ambiguous) |
+| T-37 | sideboard | pick up a piece of cutlery | `pick up [fork1 \| knife1 \| spoon1]` | Three candidates, all fitting | Defer? (below) |
+| T-38 | sideboard | sip the drink | `sip [coffee1 \| tea1]` | Two materials, in two containers | Defer |
+| T-39 | sideboard | pour the coffee into something empty | `pour [coffee1] from [mug1] into [jug1 \| teapot1]` | A description two things meet. The source is named alone, a single verdict beside a joined one. The cup is a near miss (it holds tea) | Defer? (below) |
+| T-40 | sideboard | cut the candle with something sharp | `cut [candle1] with [knife1]` | **A control:** a description one thing meets, among several considered (the fork, the spoon). Over-listing shows here | Yes |
+
+**What each tests in the Considered draft:**
+- **T-36 and T-38:** listing where the words fit two things.
+- **T-37:** whether a list of three stays three.
+- **T-39 and T-40:** verdicts on a description, one joined and one single, each checkable against the scene. The jug and teapot are empty, the cup holds tea, the knife is the only blade.
+- **T-24, T-10, T-25:** stay as they are.
+
+**For the user to decide:**
+1. **"Either would do" against "which is meant".** On T-37 ("a piece of cutlery") and T-39 ("something empty"), the player's words say any one will do. The guard defers every joined reference (`namesAmbiguous`), so the route as built is Defer. Is that right? Or does an indefinite "a …"/"something …" with several meeting it route as a plain Yes, any one being fine? That is a corpus question and maybe a guard question, and the user's. Until it's settled, these rows could be graded on their grounding only.
+2. **Reach** for each row: mine to propose, the user's to accept. Proposed:
+   - T-36, T-37, T-40: nothing;
+   - T-38: nothing;
+   - T-39: "may", as T-29's pour.
+3. **No new fixture:**
+   - **A material in two containers** is covered by the tea table's teas (T-10, T-25). Only `twoCups` and the tea table hold same-named things.
+   - **A second two-of-a-kind,** with the same name and a different scene from T-24's, needs a new fixture. Wanted only if T-36's word-above-both-names case reads differently from T-24's.
+
+**What adding them costs:**
+- The rows enter every triage piece's cells, so the user deploys before a run.
+- B17d and R6 have no calls on them, so the join leaves them out until the branch and reach are run on them. Until then they are graded on the grounding alone, which is what Slice 4b reads.
