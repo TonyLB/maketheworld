@@ -15,7 +15,8 @@ import { namedHandles } from '../../imaginationPieces/imaginationScene'
  * One `Named:` entry: the player's words, quoted, and what here they mean. `candidates` are the scene's things the words could mean, in the
  * order written (`[cup1] or [cup2]`, or `[cup1 | cup2]`); `improvised` marks a need the scene may not meet (`[hammer1] or improvised`), or
  * meets with nothing (`improvised`, `not here`). A handle the reply gives its own improvised thing (`[cloth1], improvised (…)`) is no
- * candidate: code mints that handle (GR-1).
+ * candidate: code mints that handle (GR-1). A trailing remark in round brackets (`(not [rock1], which hangs from nothing)`) is the line's outlet,
+ * never read.
  */
 export type NamedEntry = { words: string; candidates: SceneHandle[]; improvised: boolean }
 
@@ -84,7 +85,8 @@ const HANDLE_LIST = /^\[[^\]]+\](?:\s*(?:,|\bor\b)\s*\[[^\]]+\])*$/i
 
 /** One entry's value, read; undefined where it takes no form this reader knows. */
 const entryValue = (value: string): Omit<NamedEntry, 'words'> | undefined => {
-    const bare = value.replace(/[.;,\s]+$/, '').trim()
+    // A trailing remark in round brackets is the line's outlet ("(not [rock1], which hangs from nothing)"): never read, its handles included.
+    const bare = value.replace(/[.;,\s]+$/, '').replace(/\s*\([^()]*\)$/, '').replace(/[.;,\s]+$/, '').trim()
     if (/^(?:improvised|not here)$/i.test(bare) || /^\[[^\]]+\]\s*,\s*improvised\b/i.test(bare)) {
         return { candidates: [], improvised: true }
     }

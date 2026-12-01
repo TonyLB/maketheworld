@@ -1,6 +1,6 @@
 # Triage: code builds the grounding's step
 
-**Status (2026-12-01):** open decisions settled (GR-1 to GR-4); Slice 1, the reader, built (`groundingLines.ts`); Slice 2, the builder, built (`groundingStep.ts`); Slice 3, the contract, built (`triageGroundingContractOn`). Next: Slice 4, draft G15.
+**Status (2026-12-01):** open decisions settled (GR-1 to GR-4); Slice 1, the reader, built (`groundingLines.ts`); Slice 2, the builder, built (`groundingStep.ts`); Slice 3, the contract, built (`triageGroundingContractOn`); Slice 4, G15a and G15b drafted, rubric written, payloads assembled. Next: the user's deploy, then G15's run.
 
 A sub-plan of the [triage plan](AGENT.triage.planning.md)'s step 5, its box "Code builds `says` and `matched`; draft G15 for it", and the proposed row in its [departures table](AGENT.triage.planning.md#the-second-piece-on-the-platform). The grounding arm (`triageGrounding`) keeps Micro on the judgments: which things the player's words could mean, and what the act needs. Code takes the mechanical step that drafts G11 to G14 showed Micro doesn't do reliably: writing the step with each thing replaced by its handle.
 
@@ -20,6 +20,7 @@ So the reply gives the braced sentence and the "or" listing, and code builds `sa
 3. Read the drafts' notes, for the replies this reader must read:
    - [G11](oracleLoopDrafts/triage/G11.notes.md), the `Mentions:` line and the "or" listing;
    - [G13](oracleLoopDrafts/triage/G13.notes.md) and [G14](oracleLoopDrafts/triage/G14.notes.md), the `In full:` line, and the forms the lines took (`### Named:`, a value on the next line, bold around it, run-on replies).
+   - [G15](oracleLoopDrafts/triage/G15.notes.md), the first draft whose `says` code builds (Slice 4).
 
    The prompts: [G11.ask.txt](oracleLoopDrafts/triage/G11.ask.txt), [G14a.ask.txt](oracleLoopDrafts/triage/G14a.ask.txt).
 4. Read calibration [AGENT.md](../../../../../lambda/ephemera/calibration/AGENT.md): "Triage's grounding alone" (its prompt to beat, G10, and the block's one shape) and "The join of the three".
@@ -100,6 +101,12 @@ Pending work is `[ ]`, done is `[X]`; nested lines are a slice's parts, each che
    - [X] `read-batch` shows the built `says` beside the reply, and the outlet's `says` where the reply gave one (GR-2's measure): a `**Built:**` line under each reply, from a new optional `PieceReading.built` hook (`builtFromLines`), shown block or none; the block is still pretty-printed beside it
    - [X] Calibration AGENT.md's "Triage's grounding alone" entry: what the reply gives and what code builds
 5. [ ] **Slice 4, draft G15, two arms** (GR-2, GR-4), each from the same base and differing only in the block: **G15a** with the `says` outlet, **G15b** with no block; rubric written first (T-24's join, the teas, whether `Named:` settles on one candidate, the outlet's `says` against the built one, run-ons); all 35 cells once and the teas, T-24 and T-11 at three repeats; joined with B17d and R6; graded on the route against G11 (28, 29)
+   - [X] **The reader reads past a remark** (2026-12-01): a trailing remark in round brackets on a `Named:` entry (`[vine1] (not [rock1], …)`, `improvised (not [spade1], …)`) is the line's outlet, never read, a handle in it no candidate; the examples teach it, and the reader refused it. `groundingLines.test.ts`; G10 and G11 regrade and combine as before
+   - [X] **The asks** (2026-12-01): [G15a](oracleLoopDrafts/triage/G15a.ask.txt) (`b63a17fa`) and [G15b](oracleLoopDrafts/triage/G15b.ask.txt) (`f1faea5f`), G14a with G11's "or" listing; each G15a example's outlet is what code builds from its lines (checked), the minted handles shown; the window Lesson no longer names the `|` form (mine, flagged). The arms differ only in the block (checked by diff)
+   - [X] **Rubric and predictions written before the run** ([G15.notes.md](oracleLoopDrafts/triage/G15.notes.md)); payloads assembled
+   - [ ] **The user's deploy** of Slices 3 and 4's reader change, so the Lambda's own grade reads the lines
+   - [ ] **The run:** each arm's 35 cells and five rows at three repeats; `combine-triage` with B17d and R6; `read-batch` with G11
+   - [ ] **The results** in the notes, the batches saved, iterations row, GR-2's note
 6. [ ] **Slice 5, docs and close:** the triage plan's box and departure row settled; calibration AGENT.md's grounding entry (the prompt to beat, if G15 holds); memory; this file deleted after a sweep for links into it
 
 ## Open decisions (implementation --- plan only)
@@ -129,7 +136,7 @@ From `lambda/ephemera/`:
 | 1. The reader | Done (2026-12-01): `groundingLines.ts`, with `savedBatches.ts`; lenient matching (the user) |
 | 2. The builder | Done (2026-12-01): `groundingStep.ts` |
 | 3. The contract | Done (2026-12-01): `triageGroundingContractOn`, `groundingSaved.test.ts`, the `read-batch` `**Built:**` line |
-| 4. Draft G15 | Not started |
+| 4. Draft G15 | In progress (2026-12-01): drafted, rubric written, payloads assembled; waiting on the deploy |
 | 5. Docs and close | Not started |
 
 ## When it finishes

@@ -110,6 +110,19 @@ describe('the grounding reply\'s lines', () => {
             expect(readNamedLine('"something sharp": improvised')).toEqual([{ words: 'something sharp', candidates: [], improvised: true }])
         })
 
+        it('reads past a trailing remark in round brackets, the line\'s outlet, a handle in it never a candidate (G15\'s examples)', () => {
+            expect(readNamedLine('"the gap": [gap1]; "something to hang from": [vine1] (not [rock1], which hangs from nothing).')).toEqual([
+                { words: 'the gap', candidates: ['gap1'], improvised: false },
+                { words: 'something to hang from', candidates: ['vine1'], improvised: false },
+            ])
+            expect(readNamedLine('"something to unlock it with": improvised (not [spade1], which is for digging).'))
+                .toEqual([{ words: 'something to unlock it with', candidates: [], improvised: true }])
+            expect(readNamedLine('"something heavy": [stool1] or improvised (perhaps too light).'))
+                .toEqual([{ words: 'something heavy', candidates: ['stool1'], improvised: true }])
+            expect(readNamedLine('"a cloth": [cloth1], improvised (a cloth to hold [cup1] with).'))
+                .toEqual([{ words: 'a cloth', candidates: [], improvised: true }])
+        })
+
         it('names a pair it can\'t read, and a line with none', () => {
             expect(readNamedLine('"the cup": the red one; "the table": [table1]')).toEqual({ problems: ['"Named:" entry not read: "the cup": the red one'] })
             expect(readNamedLine('[cup1]')).toEqual({ problems: ['"Named:" entry not read: [cup1]'] })
