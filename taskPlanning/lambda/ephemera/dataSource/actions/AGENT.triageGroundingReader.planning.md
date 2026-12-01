@@ -1,6 +1,6 @@
 # Triage: code builds the grounding's step
 
-**Status (2026-12-01):** opened; nothing built. Next: the open decisions below with the user, then Slice 1.
+**Status (2026-12-01):** open decisions settled (GR-1 to GR-4); Slice 1, the reader, built (`groundingLines.ts`). Next: Slice 2, the builder.
 
 A sub-plan of the [triage plan](AGENT.triage.planning.md)'s step 5, its box "Code builds `says` and `matched`; draft G15 for it", and the proposed row in its [departures table](AGENT.triage.planning.md#the-second-piece-on-the-platform). The grounding arm (`triageGrounding`) keeps Micro on the judgments: which things the player's words could mean, and what the act needs. Code takes the mechanical step that drafts G11 to G14 showed Micro doesn't do reliably: writing the step with each thing replaced by its handle.
 
@@ -28,6 +28,8 @@ So the reply gives the braced sentence and the "or" listing, and code builds `sa
    - [`oraclePieces/triage/triage.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/triage.ts): `mergeWithMatch`, `readMatch`, `inSceneProblems`, `groundingOf`, the contract's E7 checks;
    - [`llm/splitMarkdownReasoningAndJson.ts`](../../../../../lambda/ephemera/llm/splitMarkdownReasoningAndJson.ts): its `reasoningMarkdown`, the prose the reader reads;
    - [`oraclePieces/triage/combine.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/combine.ts): it re-parses every grounding reply with the current contract (`triageGroundingContract.parse`), so saved batches must still read (GR-3).
+   - [`oraclePieces/triage/groundingLines.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/groundingLines.ts): the reader (Slice 1), `readGroundingLines` and `readNamedLine`, and the `Slot`s the builder takes;
+   - [`oraclePieces/triage/savedBatches.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/savedBatches.ts): `savedReplies` and `savedReply`, a saved batch's replies for tests;
    - [`oraclePieces/triage/batches/`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/batches/): the saved batches (2026-12-01): the join's fixed arms (B17d, G10, R6); G11 (full and repeats), G15's benchmark; and the reader's fixtures, G11's, G13b's batch 1 (the messy forms) and G14a's repeats (clean `In full:`, the run-on). Tests may read them: Slice 1's reader tests, and GR-3's check that G10 and G11 read the same, as a Jest test
 6. Testing doc: [`lambda/ephemera/AGENT.md`](../../../../../lambda/ephemera/AGENT.md); if commands conflict, follow it. From `lambda/ephemera/`: `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null`. Baseline: both pass before the first edit.
 
@@ -45,13 +47,18 @@ Named: "tea": [tea1] or [tea2]; "something to pour it from": [teapot1]; "the cup
 - a handle and "or improvised";
 - or "improvised".
 
+**Matching is lenient (the user, 2026-12-01):**
+- An entry pairs with a brace whose words are the same, ignoring case and a leading "the", "a" or "an". So `{tea}` pairs with "the tea", and `the {saucer}` with "the saucer".
+- An entry with no brace, whose words the sentence still holds outside every brace, names its thing there. It's tallied as unbraced, not refused. G14a's T-10 and T-31, its best teas, wrote `pour tea from {…}` and listed "tea".
+- Only an entry the sentence doesn't hold, or a brace with no entry, is a problem.
+
 **What code builds:**
 
 | From `Named:` | `says` (in `In full:`, at the brace) | `matched` | `improvised` |
 | --- | --- | --- | --- |
 | `[cup1]` | `[cup1]` | `[cup1]` | |
 | `[cup1] or [cup2]` | `[cup1 \| cup2]` | `[cup1 \| cup2]` | |
-| `[hammer1] or improvised` | the improvised handle | | a handle minted by code; gloss the brace's words, with "perhaps [hammer1]" (GR-1) |
+| `[hammer1] or improvised` | the improvised handle | | a handle minted by code from the brace's words (`[something-sharp1]`); gloss the brace's words, with "perhaps [hammer1]" (GR-1) |
 | `improvised` | the improvised handle | | as above, without "perhaps" |
 
 **Unchanged:** the step record the parse produces, so the merge, the guard, the join, the grade (`groundingOf`) and the contract's checks all run on it as today. E7 holds: a joined reference never has an improvised side, since code never builds one.
@@ -60,21 +67,34 @@ Named: "tea": [tea1] or [tea2]; "something to pour it from": [teapot1]; "the cup
 
 Pending work is `[ ]`, done is `[X]`; nested lines are a slice's parts, each checked as it lands.
 
-1. [ ] **Open decisions with the user** (below): GR-1 to GR-4, before any code
-2. [ ] **Slice 1, the reader** (pure, no LLM call): reads `In full:` and `Named:` out of a reply's prose
-   - [ ] Tolerant of the forms replies have used: a `### ` heading, the value on the next line, `**` around a label or value, a trailing period, a line wrapped inside a value
-   - [ ] What it returns: the `In full:` sentence and its braces, in order; and per brace, its quoted words and its entry (handles, "or improvised", "improvised")
-   - [ ] A brace with no `Named:` entry, an entry for no brace, or a line missing: a problem, named
-   - [ ] Tests from real replies (G11, G13b batch 1, G14a repeats, loaded from `batches/`), including the run-on and the bold forms
-3. [ ] **Slice 2, the builder** (pure): from the reader's result to `says`, `matched` and `improvised`, as the table
-   - [ ] The handle code mints for an improvised brace, and its gloss (GR-1)
-   - [ ] Tests: T-24's G11 line gives `pick up [cup1 | cup2]`; T-10's and T-25's teas join; T-22's "or improvised" gives an improvised handle and no join; a handle the scene lacks is left for the contract to refuse
-4. [ ] **Slice 3, the contract:** `triageGroundingContract` reads the reply's prose and the block (GR-2, GR-3), builds the record, and hands it to `mergeWithMatch` as today
+1. [X] **Open decisions with the user** (below): GR-1 to GR-4, before any code (settled 2026-12-01)
+2. [X] **Slice 1, the reader** (pure, no LLM call): reads `In full:` and `Named:` out of a reply's prose. Built 2026-12-01: `readGroundingLines` in `groundingLines.ts`.
+   - [X] Takes the **first** `In full:` and `Named:` lines and ignores everything after them, a block included (GR-2): a run-on's invented example and block never replace the reply's answer.
+     - Fenced blocks are dropped before the lines are looked for, so lines inside a block are never read. Lines written after the block are read (G13b's T-1).
+     - Only `In full:` is the sentence, with no `Mentions:` fallback. A G10 or G11 reply has no lines and is left to its block (GR-3).
+   - [X] Tolerant of the forms replies have used:
+     - a `### ` heading;
+     - the value on the next line;
+     - `**` around a label or value;
+     - a `- ` list item with a quoted value;
+     - a trailing period;
+     - a line wrapped inside a value.
+
+     `Named:` values may be `[a] or [b]`, `[a | b]` or `["a"]`, with a trailing `; ` dropped. "Or improvised", "improvised" and "not here" read as improvised. A reply's own improvised handle (`[cloth1], improvised (…)`) reads as improvised with no candidate, since code mints the handle (GR-1).
+   - [X] What it returns: the `In full:` sentence and its `Slot`s, in order. Each slot is a brace, or an entry's words written without one, with its span and its entry (words, candidates, improvised). It also returns the count of unbraced slots. Pairing is lenient (the design, above).
+   - [X] A line missing, an entry not read, a brace with no entry, an entry whose words the sentence doesn't hold, or two entries giving one set of words differently: a problem, named
+   - [X] Tests from real replies (G11, G13b batch 1, G14a repeats, loaded from `batches/` by `savedBatches.ts`), including the run-on and the bold forms: `groundingLines.test.ts`
+3. [ ] **Slice 2, the builder** (pure): from the reader's result to `says`, `matched` and `improvised`, as the table. Each slot's span is what gets replaced:
+   - for an unbraced slot, the words in place (`pour tea from …` gives `pour [tea1 | tea2] from …`);
+   - for an article-led slot, the article too (`the {saucer}` gives `[saucer1]`).
+   - [ ] The handle code mints for an improvised brace, and its gloss (GR-1): free against the full scene and the plan's improvised handles; improvised judged against the shown handles
+   - [ ] Tests: T-24's G11 line gives `pick up [cup1 | cup2]`; T-10's and T-25's teas join; T-22's "or improvised" gives `[something-sharp1]` and no join; a handle the scene lacks is left for the contract to refuse; **a hidden thing:** a fixture holding an unshown `[something-sharp1]` mints `[something-sharp2]` (triage shows the whole scene today, so no current cell tells the two sets apart)
+4. [ ] **Slice 3, the contract:** `triageGroundingContract` builds the record from the reply's lines where they are there, and otherwise reads the block as today (GR-3); a block beside the lines is the outlet, never read for the plan (GR-2); it and hands it to `mergeWithMatch` as today
    - [ ] Every check the contract makes today still runs on the built record (E7's refusals, a handle neither in the scene nor improvised)
    - [ ] Saved batches still read (GR-3): G10's (the join's fixed grounding arm) and G11's give the same groundings as before, as a Jest test over `batches/`
-   - [ ] `read-batch` shows the built `says` beside the reply
+   - [ ] `read-batch` shows the built `says` beside the reply, and the outlet's `says` where the reply gave one (GR-2's measure)
    - [ ] Calibration AGENT.md's "Triage's grounding alone" entry: what the reply gives and what code builds
-5. [ ] **Slice 4, draft G15:** G14a's lines with G11's "or" listing (GR-4), the block as GR-2 settles it; rubric written first; all 35 cells once and the teas, T-24 and T-11 at three repeats; joined with B17d and R6; graded on the route against G11 (28, 29)
+5. [ ] **Slice 4, draft G15, two arms** (GR-2, GR-4), each from the same base and differing only in the block: **G15a** with the `says` outlet, **G15b** with no block; rubric written first (T-24's join, the teas, whether `Named:` settles on one candidate, the outlet's `says` against the built one, run-ons); all 35 cells once and the teas, T-24 and T-11 at three repeats; joined with B17d and R6; graded on the route against G11 (28, 29)
 6. [ ] **Slice 5, docs and close:** the triage plan's box and departure row settled; calibration AGENT.md's grounding entry (the prompt to beat, if G15 holds); memory; this file deleted after a sweep for links into it
 
 ## Open decisions (implementation --- plan only)
@@ -83,10 +103,10 @@ Plan-only: decisions made in order to implement the next slices. When one ships,
 
 | ID | Decision | Blocks | Status |
 | --- | --- | --- | --- |
-| GR-1 | **The improvised handle and gloss.** Code mints the handle (from the brace's words, e.g. `[something-sharp1]`, or a plain `[improvised1]`), and the gloss is the brace's words, with "perhaps [x]" for a thing `Named:` doubted. Or `Named:` names a handle (`or improvised [sharp1]`). Mine: code mints, so the line keeps G11's shape | Slice 2 | Open |
-| GR-2 | **What the JSON block holds.** With `says` and `matched` built, the block may hold only `improvised` (made redundant by GR-1 if code mints), `intent` or `steps` if ever given, or nothing. Mine: keep a short block, since it ends the reply, and run-ons came after the four-line examples; its content decided with GR-1 | Slices 3, 4 | Open |
-| GR-3 | **One reply shape or two.** Saved batches (G10, G11) carry `says` in the block and no `In full:`. The contract can read both: build from the lines where they are there, else read the block as today. Or read one shape and retire the others' re-reading, as `block: 'flat'` was retired (the user, 2026-11-27: one shape). Mine: both, because G10's batch is the join's fixed arm, until G15 replaces it | Slice 3 | Open |
-| GR-4 | **G15's base.** G14a (its teas 4 of 4) with `Named:` back to G11's "or" listing, and `says`/`matched` dropped from the examples' blocks. Mine: as stated, with the run-ons watched | Slice 4 | Open |
+| GR-1 | **The improvised handle and gloss.** **Settled (the user, 2026-12-01):** code mints the handle, so `Named:` keeps G11's shape and triage's grounding no longer takes the action plan's one exception (a model naming an improvised handle). The rules:<br>- **The handle** is the brace's words slugged, lowercase and hyphenated, with the first number free: `{something sharp}` gives `[something-sharp1]`, and a long need keeps its full words (`[something-to-pour-it-from1]`).<br>- **Free** means free in the **full scene** (`fixtureScene(input.fixture)`, shown or not) and among the plan's improvised handles. A clash with a thing the model wasn't shown would silently make the improvised thing that real one.<br>- **Whether an entry is improvised** is judged against the handles the prompt **was shown** (`shownThings(rendered)`), as `mergeRecord` and `inSceneProblems` already do: a thing the model never saw is one it couldn't match.<br>- **The gloss** is the brace's words, plus "perhaps [x]" for a thing `Named:` doubted.<br>- **No marker of improvisation in the handle.** That a thing is improvised is its absence from the scene, which the contract ties to the plan's `improvised` list (a handle in neither is refused). Absence updates itself if a later piece makes the thing real, where a name would go stale, and a word in a handle is read in its plain sense | Slice 2 | Settled |
+| GR-2 | **What the JSON block holds.** **Settled (the user, 2026-12-01):** if there is a block, it holds `says` only, as an **outlet**, which code never reads for the plan. What it protects: the examples' habit of ending on the finished step, which without a slot may push `Named:` to settle on one candidate so the step can be written (G13b and G14's failure). G11's replies had `says` in the block and still listed T-24's cups 4 of 4, so a `says` outlet after `Named:` is not known to contaminate it. A bare or `assumes` block is no outlet: an empty slot gets filled. **Whether to keep the block at all is G15's experiment** (Slice 4's two arms). Either way the reader takes the first lines and ignores what follows: G14a's T-24 run-on (repeat 1) answered `pick up [cup1]`, then invented "pick up the cup with a cloth" with a second block, and `splitMarkdownReasoningAndJson` took the last fence, grading it `cup1, improvised`. `assumes` lapses for this piece (no draft since G3 asks for it; none in G11); a prose line if it's wanted again | Slices 1, 3, 4 | Settled |
+| GR-3 | **One reply shape or two.** Saved batches (G10, G11) carry `says` in the block and no `In full:`. The contract can read both: build from the lines where they are there, else read the block as today. Or read one shape and retire the others' re-reading, as `block: 'flat'` was retired (the user, 2026-11-27: one shape). **Settled (the user, 2026-12-01): both,** because G10's batch is the join's fixed arm, until G15 replaces it | Slice 3 | Settled |
+| GR-4 | **G15's base.** **Settled (the user, 2026-12-01):** G14a (its teas 4 of 4) with `Named:` back to G11's "or" listing, and `matched` dropped from the examples' blocks; `says` stays in G15a's blocks as the outlet and goes with the block in G15b (GR-2). Run-ons watched | Slice 4 | Settled |
 
 ## Verification
 
@@ -99,8 +119,8 @@ From `lambda/ephemera/`:
 
 | Slice | Status |
 | --- | --- |
-| Open decisions | Not started |
-| 1. The reader | Not started |
+| Open decisions | Done: GR-1 to GR-4 settled (2026-12-01) |
+| 1. The reader | Done (2026-12-01): `groundingLines.ts`, with `savedBatches.ts`; lenient matching (the user) |
 | 2. The builder | Not started |
 | 3. The contract | Not started |
 | 4. Draft G15 | Not started |
