@@ -10,7 +10,7 @@ const answered = registerPiece<{ word: string }, { loud: boolean }>({
     view,
     answers: ['Yes', 'No'],
     cells: { A: { inputs: { word: 'apple' }, source: 'hand-written', expected: 'Yes', lookFor: 'a fruit' }, B: { inputs: { word: 'brick' }, source: 'hand-written', expected: 'No' } },
-    parseOptions: (value) => (value === undefined ? { loud: false } : value as { loud: boolean }),
+    parseOptions: (value) => (value === undefined ? { loud: false } : 'retired' in (value as object) ? 'echo takes { loud }' : value as { loud: boolean }),
     render: async ({ inputs: { word } }, { loud }) => (loud ? word.toUpperCase() : word),
     reading: { title: (cell) => (cell === 'A' ? 'the apple' : undefined) },
 })
@@ -68,6 +68,12 @@ describe('the batch reader', () => {
         const page = await readBatchMarkdown([{ label: 'quiet', bodies: [batch(1, { A: 'Yes' })] }, { label: 'loud', bodies: [batch(1, { A: 'Yes' }, { loud: true })] }], pieces)
         expect(page).toContain('<details><summary>The question, for quiet</summary>')
         expect(page).toContain(`<details><summary>The question, for loud (rendered now as \`${textHash('APPLE')}\`; the batch recorded \`${textHash('apple')}\`, so this may not be the question asked)</summary>`)
+    })
+
+    it('renders a batch run on an option since retired on the defaults, and says so', async () => {
+        const page = await readBatchMarkdown([{ label: 'old', bodies: [batch(1, { A: 'Yes' }, { retired: true })] }], pieces)
+        expect(page).toContain('- **old:** instructions `abcd1234` (10 characters), options `{"retired":true}` no longer taken (echo takes { loud }); rendered on the defaults')
+        expect(page).not.toContain('may not be the question')
     })
 
     it('splits a batch\'s repeats into columns, and reads a read piece\'s grouped replies by their form', async () => {

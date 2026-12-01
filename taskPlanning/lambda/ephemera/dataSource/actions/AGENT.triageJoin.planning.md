@@ -1,6 +1,6 @@
 # Triage: the join of the three
 
-**Status (2026-11-30):** Slices 1 to 4 done: the corpus's `route`, the join's rules (`triage/join.ts`), `combine-triage --reach`, and the data's gaps (G5 and R6 run on the rows they lacked). Next: Slice 5, the first joined reading.
+**Status (2026-11-30):** Slices 1 to 5 done: the corpus's `route`, the join's rules (`triage/join.ts`), `combine-triage --reach`, the data's gaps, and the first joined reading ([J1](oracleLoopDrafts/triage/J1.notes.md): route right 26 and 27 of 33; both wrong Yeses the grounding's). Next: Slice 6, docs.
 
 A sub-plan of the [triage plan](AGENT.triage.planning.md)'s step 5, its box "The join of the three". [The three-way split](AGENT.triage.planning.md#the-three-way-split-2026-11-26) fans a command out to three calls, the branch, the grounding and reach, and code joins them into a route: **No**, **Defer**, **Consequences** or **Yes**. Today `combine-triage` joins two of them (branch and grounding, through the guard). This plan joins all three, grades the route against the corpus, and reads the bar on the route.
 
@@ -78,7 +78,7 @@ Pending work is `[ ]`, done is `[X]`; nested lines are a slice's parts, each che
    - [X] G5 on T-3 and T-30 to T-35 (never run on T-30 to T-35; T-3's and T-35's commands changed 2026-11-30), from its saved payloads, the cells narrowed: run 2026-11-30, 3 of 7 right, none malformed; `{"block": "flat"}` left out, the deployed grounding taking no options (flat its one shape since 2026-11-27) ([G5's notes](oracleLoopDrafts/triage/G5.notes.md#gap-run-2026-11-30-the-triagejoin-plans-slice-4))
    - [X] R6 on T-3 and T-33 to T-35, the same way: run 2026-11-30, 4 of 4 right ([R6's notes](oracleLoopDrafts/triage/R6.notes.md#gap-run-2026-11-30-the-triagejoin-plans-slice-4))
    - [X] `combine-triage`: among one arm's batches, a later batch's call of a cell and repeat supersedes an earlier one's, named on stderr (`latestCalls`), so T-3's stale calls give way to the gap runs. On B17d r1, every settled row has a route but T-28 (G5's own refusal)
-5. [ ] **Slice 5, the first joined reading:** B17d (both repeats) with G5 and R6, every settled row, graded against the bar on the route; a `read-batch` page per arm; recorded here and on the triage plan, with where the route's misses fall by arm and rule
+5. [X] **Slice 5, the first joined reading:** B17d (both repeats) with G5 and R6, every settled row, graded against the bar on the route; a `read-batch` page per arm; recorded here and on the triage plan, with where the route's misses fall by arm and rule. Read 2026-11-30 ([J1](oracleLoopDrafts/triage/J1.notes.md)): route right 26 and 27 of 33; misses the bar on wrong Yes (T-22, T-24, both the grounding's), on grounding right (19 of 29) and on a No's true reason (4 of 8 stated); holds on wrong No, needless Defer, needless Consequences and an own Defer; slowest call 0.79 s at the median against 0.88. No miss is the join's own. `read-batch` now renders a batch run on a retired option on the defaults, and says so (G5's `block`)
 6. [ ] **Slice 6, docs:** calibration AGENT.md's "The split, graded" (`--reach`, the rule table, the counts); the triage plan's join box and TI-2 restated as the order of two rules; memory
 
 ## Open decisions (implementation --- plan only)
@@ -103,7 +103,7 @@ From `lambda/ephemera/`:
 | 2. The join's rules | Done (2026-11-30) |
 | 3. `combine-triage --reach` | Done (2026-11-30) |
 | 4. The data's gaps | Done (2026-11-30) |
-| 5. The first joined reading | Not started |
+| 5. The first joined reading | Done (2026-11-30) |
 | 6. Docs | Not started |
 
 ## When it finishes
