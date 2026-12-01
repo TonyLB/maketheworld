@@ -7,16 +7,16 @@
 // grounding doesn't name, or, on a classed reply, an additional one. Its inputs are triage's, and its scene is on the `consequencesCaused` wording, each securing as
 // what moving its secured end drags along, and nothing it spares, or on `withoutCarry`, the same with no carry sentence.
 //
-import { jsonObject, type StageContract } from '../../llm/stageContract'
-import { effectsFamily } from '../../dataSource/actions/sceneProse/composition/constraintsAsEffects'
-import { renderComposedScene } from '../../dataSource/actions/sceneProse/composition/sceneRenderer'
-import { dragSentence } from '../../dataSource/actions/sceneProse/composition/securingWording'
-import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
-import type { PieceGrade } from '../pieceProbe/pieceAnswer'
-import { isArmOf, sceneOptionShape, type SceneRenderer, type SceneWording } from '../pieceProbe/sceneRenders'
+import { jsonObject, type StageContract } from '../../../llm/stageContract'
+import { effectsFamily } from '../../../dataSource/actions/sceneProse/composition/constraintsAsEffects'
+import { renderComposedScene } from '../../../dataSource/actions/sceneProse/composition/sceneRenderer'
+import { dragSentence } from '../../../dataSource/actions/sceneProse/composition/securingWording'
+import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
+import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
+import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
+import { isArmOf, sceneOptionShape, type SceneRenderer, type SceneWording } from '../../pieceProbe/sceneRenders'
 import { commandOf, shownThings, TRIAGE_VIEW, triageCells, triageRenderOn, type TriageInputs } from './triage'
-import { triageCorpus, type CorpusRow, type ReachKind } from './triageCorpus'
+import { triageCorpus, type CorpusRow, type ReachKind } from './corpus'
 
 export const REACH_KINDS: readonly ReachKind[] = ['nothing', 'may']
 

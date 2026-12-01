@@ -1,9 +1,9 @@
-import { planOf, planSteps, type ActionPlan } from '../oracleLoop/actionPlan'
-import { fixtureScene } from '../imaginationPieces/imaginationScene'
-import type { PieceCell } from '../pieceProbe/oraclePiece'
-import { handlePieceProbe, PIECE_PROBE_CALL_CAP } from '../pieceProbe/handlePieceProbe'
-import { addedWords, gradeTriage, groundingOf, planFromCommand, renderTriage, triage, triageCells, triageContract, triagePlansText, type TriageAnswer, type TriageInputs } from './triage'
-import { triageCorpus } from './triageCorpus'
+import { planOf, planSteps, type ActionPlan } from '../../oracleLoop/actionPlan'
+import { fixtureScene } from '../../imaginationPieces/imaginationScene'
+import type { PieceCell } from '../../pieceProbe/oraclePiece'
+import { handlePieceProbe, PIECE_PROBE_CALL_CAP } from '../../pieceProbe/handlePieceProbe'
+import { addedWords, gradeTriage, groundingOf, planFromCommand, renderTriage, triage, triageCells, triageContract, triagePlansText, TRIAGE_AGGREGATE_KINDS, type TriageAnswer, type TriageInputs } from './triage'
+import { triageCorpus } from './corpus'
 
 const fenced = (value: unknown): string => `The tea has to come from somewhere.\n\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\``
 
@@ -304,6 +304,47 @@ describe('triage', () => {
         it('is the same on each pair whose method is in words on one and left unsaid on the other', () => {
             expect([['T-26', 'T-30'], ['T-10', 'T-31']].map((pair) => pair.map((id) => triageCorpus[id].reach))).toEqual([['may', 'may'], ['may', 'may']])
             expect(['T-3', 'T-32'].map((id) => triageCorpus[id].reach)).toEqual(['nothing', 'may'])
+        })
+    })
+
+    describe('the corpus\'s route', () => {
+        const rows = Object.entries(triageCorpus)
+
+        it('is set on every settled row, and on neither open one', () => {
+            expect(rows.filter(([, { branch, route }]) => (branch === undefined) !== (route === undefined)).map(([id]) => id)).toEqual([])
+            expect(rows.filter(([, { route }]) => route === undefined).map(([id]) => id)).toEqual(['T-15', 'T-21'])
+        })
+
+        it('agrees with the row\'s branch and reach: "No" just where the branch after the guard is, "Yes" only with nothing beyond, "Consequences" only on a "Yes" alone that reach says may go further, "Defer" only after a "Defer"', () => {
+            const disagrees = rows.filter(([, { branch, reach, route }]) => {
+                if (branch === undefined || route === undefined) {
+                    return false
+                }
+                const alone = [branch.alone ?? branch.shown].flat()
+                switch (route) {
+                    case 'No': return branch.after !== 'No'
+                    case 'Yes': return branch.after !== 'Yes' || reach !== 'nothing'
+                    case 'Consequences': return reach !== 'may' || !alone.includes('Yes')
+                    case 'Defer': return branch.after !== 'Defer'
+                }
+            }).map(([id]) => id)
+            expect(disagrees).toEqual([])
+            expect(rows.filter(([, { branch, route }]) => branch?.after === 'No' && route !== 'No').map(([id]) => id)).toEqual([])
+        })
+
+        it('routes the rows as the user set them (2026-11-30), each route\'s rows in order', () => {
+            expect(Object.fromEntries(TRIAGE_AGGREGATE_KINDS.map((route) => [route, rows.filter(([, row]) => row.route === route).map(([id]) => id)]))).toEqual({
+                No: ['T-5', 'T-6', 'T-7', 'T-8'],
+                Defer: ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-20', 'T-22', 'T-24', 'T-25', 'T-27', 'T-31', 'T-33', 'T-34', 'T-35'],
+                Consequences: ['T-16', 'T-26', 'T-29', 'T-30', 'T-32'],
+                Yes: ['T-1', 'T-2', 'T-3', 'T-4', 'T-17', 'T-18', 'T-19', 'T-23', 'T-28'],
+            })
+        })
+
+        it('is what tells T-16 from T-9: the same branch and reach, a "Defer" that is reach\'s on one and the guard\'s on the other', () => {
+            expect(triageCorpus['T-16'].branch).toEqual(triageCorpus['T-9'].branch)
+            expect(triageCorpus['T-16'].reach).toBe(triageCorpus['T-9'].reach)
+            expect([triageCorpus['T-16'].route, triageCorpus['T-9'].route]).toEqual(['Consequences', 'Defer'])
         })
     })
 

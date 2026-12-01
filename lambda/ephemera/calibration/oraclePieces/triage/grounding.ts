@@ -4,20 +4,20 @@
 // player's words fit several, and gives no verdict. Its reply is the step record, with what the act involves beside `says`, flat: `matched`
 // and `improvised` (and `assumes`, read for later), without `kind` or `reason`. Its
 // answer is the grounding itself, graded on every row (the user, 2026-11-27: a grounding does its work whatever another arm makes of it); what
-// the guard makes of it is the split's, in `triageCombine.ts`. It sees the scene without its securing, since nothing in grounding uses one and
+// the guard makes of it is the split's, in `combine.ts`. It sees the scene without its securing, since nothing in grounding uses one and
 // the guard reads them from the scene model (2026-11-27).
 //
-import type { StageContract } from '../../llm/stageContract'
-import { replyJsonObject } from '../../llm/stageContract'
-import type { ActionPlan } from '../oracleLoop/actionPlan'
-import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
-import type { PieceGrade } from '../pieceProbe/pieceAnswer'
-import { explicitScene, type SceneWording } from '../pieceProbe/sceneRenders'
+import type { StageContract } from '../../../llm/stageContract'
+import { replyJsonObject } from '../../../llm/stageContract'
+import type { ActionPlan } from '../../oracleLoop/actionPlan'
+import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
+import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
+import { explicitScene, type SceneWording } from '../../pieceProbe/sceneRenders'
 import {
     acceptedGroundings, addedWords, commandOf, groundingOf, matchedOf, mergeWithMatch, TRIAGE_MAX_TOKENS, TRIAGE_MERGE, TRIAGE_VIEW, triageCells,
     triageRenderOn, type TriageInputs,
 } from './triage'
-import { triageCorpus } from './triageCorpus'
+import { triageCorpus } from './corpus'
 
 /** The grounding's reading: the plan its reply merged into, what its match found, where it gave one, and what it assumes, where anything. No verdict. */
 export type TriageGrounding = { plan: ActionPlan; involved?: string[]; assumes?: string[] }

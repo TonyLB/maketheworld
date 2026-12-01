@@ -104,10 +104,16 @@ export const readBatchMarkdown = async (batches: readonly LabelledBatch[], piece
             throw new Error(resolved)
         }
         const options = resolved.piece.parseOptions(resolved.options)
-        if (typeof options === 'string') {
+        if (typeof options !== 'string') {
+            return { piece: resolved.piece, options }
+        }
+        // A batch run on an option since retired (G5's `block`): its cells are rendered on the defaults, and the header says so; the
+        // inputs hash still flags a render that no longer matches.
+        const defaults = resolved.piece.parseOptions(body.stage === undefined ? undefined : { stage: body.stage })
+        if (typeof defaults === 'string') {
             throw new Error(options)
         }
-        return { piece: resolved.piece, options }
+        return { piece: resolved.piece, options: defaults, refused: options }
     }
     const { piece } = resolveFor(first)
     const render = async (body: SavedBatch, cell: string): Promise<string> => {
@@ -133,7 +139,9 @@ export const readBatchMarkdown = async (batches: readonly LabelledBatch[], piece
         '',
         ...batches.map(({ label, bodies }) => {
             const { instructions, model, options } = bodies[0]
-            return `- **${label}:** instructions \`${instructions?.hash ?? '?'}\` (${instructions?.chars ?? '?'} characters)${model === undefined ? '' : `, ${model}`}${options === undefined ? '' : `, options \`${JSON.stringify(options)}\``}`
+            const { refused } = resolveFor(bodies[0])
+            const optionsText = options === undefined ? '' : `, options \`${JSON.stringify(options)}\`${refused === undefined ? '' : ` no longer taken (${refused}); rendered on the defaults`}`
+            return `- **${label}:** instructions \`${instructions?.hash ?? '?'}\` (${instructions?.chars ?? '?'} characters)${model === undefined ? '' : `, ${model}`}${optionsText}`
         }),
         '',
     ]

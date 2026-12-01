@@ -31,7 +31,7 @@ export type CostSummary = {
     outputTokens?: CostMeasure & { total: number }
 }
 
-const measure = (values: readonly number[]): CostMeasure | undefined => {
+export const measure = (values: readonly number[]): CostMeasure | undefined => {
     if (values.length === 0) {
         return undefined
     }

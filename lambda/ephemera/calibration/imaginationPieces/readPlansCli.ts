@@ -8,7 +8,7 @@ import { readFileSync } from 'fs'
 import { consequencesPlansText } from './consequences'
 import { playByPlayPlansText } from './playByPlay'
 import type { PlansRead } from './plansText'
-import { triagePlansText } from '../oraclePieces/triage'
+import { triagePlansText } from '../oraclePieces/triage/triage'
 
 const PLANS_TEXT: Record<string, (read: PlansRead, options?: unknown) => Promise<string>> = {
     playByPlay: playByPlayPlansText, consequences: consequencesPlansText, triage: triagePlansText,

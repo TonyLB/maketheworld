@@ -2,22 +2,22 @@
 // Triage (AGENT.triage.planning.md): the first screen on a command. Given the player's raw command, as a plan's one unchecked step, and the
 // whole scene, it says the step in full, and answers it: "No", with its reason, "Yes", or "Defer" to a more complicated judgment. The reply is
 // the step record (calibration AGENT.md, "The action plan"), its improvised things with it, all of it merged, and beside it the verdict. An
-// answered piece, its cells the corpus's rows (`triageCorpus.ts`). What code makes of its answer is `triageGuard.ts`'s, and the grade keeps
+// answered piece, its cells the corpus's rows (`corpus.ts`). What code makes of its answer is `guard.ts`'s, and the grade keeps
 // the branch, the branch after the guard and the grounding apart.
 //
-import { ruleTagHandles } from '../../dataSource/actions/sceneProse/composition/securingWording'
-import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import { replyJsonObject, type StageContract, type StageShown } from '../../llm/stageContract'
-import { ambiguityProblems, bracketedReferences, fixtureScene, namedHandles, planHandles, planTexts } from '../imaginationPieces/imaginationScene'
-import { plansText } from '../imaginationPieces/plansText'
-import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions } from '../oracleLoop/actionPlan'
-import { mergeStepRecord } from '../oracleLoop/stepRecord'
-import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
-import type { PieceGrade } from '../pieceProbe/pieceAnswer'
-import { sceneRendererOf, taggedExplicitScene, type SceneWording } from '../pieceProbe/sceneRenders'
-import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
-import { triageCorpus, type CorpusRow } from './triageCorpus'
-import { guarded } from './triageGuard'
+import { ruleTagHandles } from '../../../dataSource/actions/sceneProse/composition/securingWording'
+import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
+import { replyJsonObject, type StageContract, type StageShown } from '../../../llm/stageContract'
+import { ambiguityProblems, bracketedReferences, fixtureScene, namedHandles, planHandles, planTexts } from '../../imaginationPieces/imaginationScene'
+import { plansText } from '../../imaginationPieces/plansText'
+import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions } from '../../oracleLoop/actionPlan'
+import { mergeStepRecord } from '../../oracleLoop/stepRecord'
+import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
+import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
+import { sceneRendererOf, taggedExplicitScene, type SceneWording } from '../../pieceProbe/sceneRenders'
+import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
+import { triageCorpus, type CorpusRow } from './corpus'
+import { guarded } from './guard'
 
 export type TriageInputs = {
     fixture: string
@@ -27,9 +27,19 @@ export type TriageInputs = {
     target: string
 }
 
-/** The kinds of answer: it can't be done, it is done as the plan says, or it is for a more complicated judgment. */
-export const TRIAGE_KINDS = ['No', 'Yes', 'Defer'] as const
-export type TriageKind = typeof TRIAGE_KINDS[number]
+/**
+ * The aggregate verdict on a command, in the order the split's join takes its rules (calibration AGENT.md, "The join of the three"): it can't be done, it is
+ * for a more complicated judgment, it is done and sets off something beyond its aim, or it is done as the plan says. Each arm's own answer is
+ * a readout of its own question (the branch's `BranchKind`, reach's `ReachKind`), joined into this (the user, 2026-11-30).
+ */
+export const TRIAGE_AGGREGATE_KINDS = ['No', 'Defer', 'Consequences', 'Yes'] as const
+export type TriageKind = typeof TRIAGE_AGGREGATE_KINDS[number]
+
+/** The verdict from what can't see reach: the single call's answer, and the guard's on it. */
+export type TriageKindWithoutReach = Exclude<TriageKind, 'Consequences'>
+
+/** The single call's kinds of answer: it can't be done, it is done as the plan says, or it is for a more complicated judgment. */
+export const TRIAGE_KINDS = ['No', 'Yes', 'Defer'] as const satisfies readonly TriageKindWithoutReach[]
 
 /**
  * The things the reply's `match` says the act involves, each as a bracketed reference (`[cup1]`, `[cup1 | cup2]`): what it found in the scene,
@@ -85,7 +95,7 @@ const prepareTriage = ({ inputs: { plan, target } }: Pick<PieceCell<TriageInputs
 
 /**
  * Triage's render on a wording: the scene its view shows, in the arm its options name (or the wording's default), then `The plan:`. Triage's
- * branch alone (`triageBranch.ts`) takes it on a wording of its own, and its grounding alone (`triageGrounding.ts`) on a view of its own.
+ * branch alone (`branch.ts`) takes it on a wording of its own, and its grounding alone (`grounding.ts`) on a view of its own.
  */
 export const triageRenderOn = <Arm extends string>(wording: SceneWording<Arm>, view: Pick<PieceView, 'scene' | 'plan'> = TRIAGE_VIEW) => withViewedScene(view.scene, (
     { inputs: { plan } }: Pick<PieceCell<TriageInputs>, 'inputs'>, options: { scene?: Arm } | undefined, viewed,
