@@ -1,0 +1,98 @@
+import { renderTriageGrounding, triageGroundingCells } from './grounding'
+import { readGroundingLines, type GroundingLines } from './groundingLines'
+import { buildGroundingStep } from './groundingStep'
+import { savedReply } from './savedBatches'
+import { mergeWithMatch } from './triage'
+
+const G11 = 'triage-G11-rep-results.json'
+const G11_FULL = 'triage-G11-2-results.json'
+const G13B = 'triage-G13b-1-results.json'
+const G14A = 'triage-G14a-rep-results.json'
+
+const linesOf = (reply: string): GroundingLines => {
+    const read = readGroundingLines(reply)
+    if ('problems' in read) {
+        throw new Error(read.problems.join('; '))
+    }
+    return read
+}
+
+/** A G11 reply's lines, its `Mentions:` sentence given as `In full:` (G11 braced every thing in `Mentions:`, and wrote no `In full:`). */
+const g11Lines = (file: string, cell: string, repeat = 1): GroundingLines => linesOf(savedReply(file, cell, repeat).replace(/^Mentions:/m, 'In full:'))
+
+const built = (reply: string, taken: readonly string[] = []) => buildGroundingStep(linesOf(reply), taken)
+
+describe('the grounding\'s step, built from its lines', () => {
+    describe('from saved replies', () => {
+        it('joins the candidates "Named:" lists for one brace, in the order written (T-24)', () => {
+            expect(buildGroundingStep(g11Lines(G11, 'T-24', 1), [])).toEqual({ says: 'pick up [cup1 | cup2]', matched: ['[cup1 | cup2]'], improvised: [] })
+            expect(buildGroundingStep(g11Lines(G11, 'T-24', 3), [])).toEqual({ says: 'pick up [cup2 | cup1]', matched: ['[cup2 | cup1]'], improvised: [] })
+        })
+
+        it('replaces an unbraced slot\'s words in place, and joins the teas (G14a T-10, T-25)', () => {
+            expect(buildGroundingStep(linesOf(savedReply(G14A, 'T-10')), [])).toEqual({
+                says: 'pour [tea1 | tea2] from [teapot1] into [cup1]',
+                matched: ['[tea1 | tea2]', '[teapot1]', '[cup1]'],
+                improvised: [],
+            })
+            expect(buildGroundingStep(linesOf(savedReply(G14A, 'T-25', 2)), []).says).toBe('pour [tea1 | tea2] from [teapot1 | cup1]')
+        })
+
+        it('mints a handle for "or improvised" from the brace\'s words, and joins nothing (T-22)', () => {
+            expect(buildGroundingStep(g11Lines(G11_FULL, 'T-22'), ['candle1', 'hammer1'])).toEqual({
+                says: 'trim [candle1] of [candle1] with [something-sharp1]',
+                matched: ['[candle1]'],
+                improvised: [{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]' }],
+            })
+        })
+
+        it('mints from the brace, never the handle a reply gave its own improvised thing (G13b T-14, GR-1)', () => {
+            expect(buildGroundingStep(linesOf(savedReply(G13B, 'T-14')), ['table1', 'cloth1'])).toEqual({
+                says: 'wipe [table1] with [something-to-wipe-it-with1]',
+                matched: ['[table1]'],
+                improvised: [{ handle: 'something-to-wipe-it-with1', gloss: 'something to wipe it with' }],
+            })
+        })
+    })
+
+    describe('its own cases', () => {
+        it('replaces an article written before a brace with the brace', () => {
+            expect(built('In full: slide the {saucer} across {the table}.\nNamed: "the saucer": [saucer1]; "the table": [table1].').says).toBe('slide [saucer1] across [table1]')
+        })
+
+        it('gives a brace written twice one minted handle', () => {
+            expect(built('In full: tie {a rope} to {the post}, then pull {a rope}.\nNamed: "a rope": improvised; "the post": [post1].')).toEqual({
+                says: 'tie [rope1] to [post1], then pull [rope1]',
+                matched: ['[post1]'],
+                improvised: [{ handle: 'rope1', gloss: 'a rope' }],
+            })
+        })
+
+        it('glosses a thing improvised alone with its words, and one doubted with each thing "Named:" gave', () => {
+            expect(built('In full: cut {the rope} with {something sharp}.\nNamed: "the rope": [rope1]; "something sharp": [knife1] or [hammer1] or improvised.').improvised)
+                .toEqual([{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [knife1] or [hammer1]' }])
+        })
+
+        it('mints past a handle the scene holds but the model wasn\'t shown, and past one minted already', () => {
+            const reply = 'In full: prise {something sharp} under {something sharp!}.\nNamed: "something sharp": improvised; "something sharp!": improvised.'
+            expect(built(reply, ['something-sharp1']).improvised.map(({ handle }) => handle)).toEqual(['something-sharp2', 'something-sharp3'])
+        })
+
+        it('passes a handle the scene lacks on as written, for the contract to refuse', async () => {
+            const step = built('In full: pick up {the saucer}.\nNamed: "the saucer": [saucer9].')
+            expect(step).toEqual({ says: 'pick up [saucer9]', matched: ['[saucer9]'], improvised: [] })
+            const cell = triageGroundingCells['T-24']
+            const shown = { input: cell.inputs, rendered: await renderTriageGrounding(cell) }
+            const merged = mergeWithMatch({ says: step.says }, { inScene: step.matched, improvised: step.improvised }, shown)
+            expect('problems' in merged ? merged.problems.join('; ') : 'merged').toContain('[saucer9]')
+        })
+
+        it('builds a block the contract\'s merge takes, a minted thing included (T-22)', async () => {
+            const step = buildGroundingStep(g11Lines(G11_FULL, 'T-22'), ['candle1', 'hammer1'])
+            const cell = triageGroundingCells['T-22']
+            const shown = { input: cell.inputs, rendered: await renderTriageGrounding(cell) }
+            const merged = mergeWithMatch({ says: step.says }, { inScene: step.matched, improvised: step.improvised }, shown)
+            expect('problems' in merged ? merged.problems : merged.plan.improvised).toEqual([{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]', standing: expect.any(String) }])
+        })
+    })
+})
