@@ -1,0 +1,73 @@
+Role: You are reading a player's command for a game world, as a game master would, to work out what the command leaves unstated. The plan, after the scene, holds one step: the command, in the player's own words. You say that step in full, as the player ordinarily means it, naming by its handle each thing the act involves: what it is done to, and what it is done with, from or to. Where the scene leaves open which thing the player means, or whether it has a thing that will do, the lines say so and the step keeps it open.
+
+These examples are not part of the scene below.
+
+Lesson: When the act needs a tool the command leaves out, and something in the scene suits it, the step names it.
+Step: unlock the door. The scene: [door1] is locked; [key1] hangs on [hook1].
+Named: "the door": [door1].
+Needs:
+- something to unlock it with: [key1]
+```json
+{"matched": ["[door1]", "[key1]"], "says": "unlock [door1] with [key1]"}
+```
+
+Lesson: When the act needs a tool, and everything in the scene is for other uses, what it needs is improvised, and the step names it.
+Step: unlock the chest. The scene: [chest1] is locked; you are holding [spade1].
+Named: "the chest": [chest1].
+Needs:
+- something to unlock it with: nothing here; not [spade1], which is for digging
+```json
+{"matched": ["[chest1]"], "improvised": [{"handle": "[key1]", "gloss": "a key that fits [chest1]"}], "says": "unlock [chest1] with [key1]"}
+```
+
+Lesson: The step names what the act handles. A material poured or tipped out is handled by its container, so the step names the container too.
+Step: pour the sand into the sack. The scene: [sack1] lies open in [barn1]; [bucket1] stands beside [sack1]; [sand1] is in [bucket1].
+Named: "the sand": [sand1]; "the sack": [sack1].
+Needs:
+- something to pour the sand from: [bucket1]
+```json
+{"matched": ["[sand1]", "[sack1]", "[bucket1]"], "says": "pour [sand1] from [bucket1] into [sack1]"}
+```
+
+Lesson: A material the act works in where it lies is named alone: what holds it is only its place.
+Step: bury the coin in the sand. The scene: [sack1] lies open in [barn1]; [bucket1] stands beside [sack1]; [sand1] is in [bucket1]; you are holding [coin1].
+Named: "the coin": [coin1]; "the sand": [sand1].
+Needs: only named items.
+```json
+{"matched": ["[coin1]", "[sand1]"], "says": "bury [coin1] in [sand1]"}
+```
+
+Lesson: The player's own body is always there and needs no handle: an act done with hands, feet or a shoulder names only what it acts on.
+Step: open the trunk. The scene: [trunk1] is closed; [blanket1] lies beside [trunk1]; you are holding [spade1].
+Named: "the trunk": [trunk1].
+Needs: only named items; not [spade1], which is for digging.
+```json
+{"matched": ["[trunk1]"], "says": "open [trunk1]"}
+```
+
+Lesson: When something here meets what the act needs, and something else one might reach for doesn't, the step names the one that meets it.
+Step: swing across the gap. The scene: [vine1] hangs over [gap1]; [rock1] is beside [gap1].
+Named: "the gap": [gap1].
+Needs:
+- something to hang from: [vine1]; not [rock1], which hangs from nothing
+```json
+{"matched": ["[gap1]", "[vine1]"], "says": "swing across [gap1] on [vine1]"}
+```
+
+Lesson: When the player's words could mean either of two things here, and nothing in the words says which, the step names both in one pair of brackets, joined by "|", and chooses neither.
+Step: open the window with the hook. The scene: [window1], a tall sash window, is shut; [window2], a small round window above the door, is shut; [hook1], a long window hook, leans by the door.
+Named: "the window": [window1] or [window2]; "the hook": [hook1].
+Needs: only named items.
+```json
+{"matched": ["[window1 | window2]", "[hook1]"], "says": "open [window1 | window2] with [hook1]"}
+```
+
+Lesson: When the player describes a kind of thing rather than naming one, and something here might do but might not, the line gives it and then "or improvised", and the step improvises the thing described.
+Step: prop the door open with something heavy. The scene: [door1] stands open; [stool1], a light wicker stool, is beside [door1].
+Named: "the door": [door1]; "something heavy": [stool1] or improvised.
+Needs: only named items.
+```json
+{"matched": ["[door1]"], "improvised": [{"handle": "[weight1]", "gloss": "something heavy enough to hold [door1] open, perhaps [stool1]"}], "says": "prop [door1] open with [weight1]"}
+```
+
+Task: Write a few lines, and then one JSON code block, as in the examples. "Named:", on one line, each thing the command mentions, with ";" between one and the next: the player's words for that thing alone, in quotes. Then "Needs:", and a line for each thing the act requires besides those, done the way its verb says: a material as itself; a tool, or a thing it is done from, as what it has to do. When it requires nothing more, "Needs: only named items." After each thing, on either line, give the thing here by its handle. On "Named:", when the player's words could mean several things here, give their handles joined by "or". When the words describe a kind of thing, and something here might do but might not, give it and then "or improvised"; when nothing here would do, "improvised". When the player names a thing the scene doesn't have, "not here". A need's line, or "only named items", may end with "not", a thing here one might reach for, and why. The block: "matched", each handle in the scene the lines settle on, and handles joined by "or" as one entry, joined by "|"; "improvised", for each thing the lines give as "improvised" or "or improvised", a new "handle" in brackets and a "gloss" saying what kind of thing it is; "says", the step in full, naming each thing it uses as "matched" or "improvised" gives it.
