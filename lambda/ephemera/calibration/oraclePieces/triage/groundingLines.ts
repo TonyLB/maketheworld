@@ -7,9 +7,16 @@
 // runs on into an invented example of its own never replaces its answer (G14a's T-24, repeat 1). Only `In full:` is the sentence: a reply
 // with `Mentions:` alone (G10, G11) has no lines here, and is read from its block (GR-3).
 //
+// The entries come in one of two shapes (GR-6): a `Named:` line, each brace's words with its handles joined by "or" (G11 to G17), or a
+// `Considered:` line for each brace, each thing one might reach for with its own verdict, yes, maybe or no, which code counts into the entry.
+// The count is the reader's, so the builder takes one kind of entry either way.
+//
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { findAllFenceBlocks } from '../../../llm/markdownCodeFences'
 import { namedHandles } from '../../imaginationPieces/imaginationScene'
+
+/** One thing a `Considered:` line judges: its handle, the verdict, and the reason written after it (kept for grading, never counted). */
+export type Verdict = { handle: SceneHandle; verdict: 'yes' | 'maybe' | 'no'; reason: string }
 
 /**
  * One `Named:` entry: the player's words, quoted, and what here they mean. `candidates` are the scene's things the words could mean, in the
@@ -17,8 +24,12 @@ import { namedHandles } from '../../imaginationPieces/imaginationScene'
  * meets with nothing (`improvised`, `not here`). A handle the reply gives its own improvised thing (`[cloth1], improvised (…)`) is no
  * candidate: code mints that handle (GR-1). A trailing remark in round brackets (`(not [rock1], which hangs from nothing)`) is the line's outlet,
  * never read.
+ *
+ * An entry read from a `Considered:` line holds its verdicts in `considered`, and its candidates and `improvised` are their count (GR-6): any
+ * yes gives the yeses, a maybe beside one dropping out; no yes but a maybe gives the maybes, improvised (built as "perhaps [x]"); neither
+ * gives improvised with no candidate.
  */
-export type NamedEntry = { words: string; candidates: SceneHandle[]; improvised: boolean }
+export type NamedEntry = { words: string; candidates: SceneHandle[]; improvised: boolean; considered?: Verdict[] }
 
 /**
  * A place in the `In full:` sentence that names a thing, with its entry: a brace, `{the cup}`, or the entry's words written without one
@@ -53,21 +64,25 @@ const cleanValue = (value: string): string => {
     return /^"[^"]*"$/.test(bare) ? bare.slice(1, -1).trim() : bare
 }
 
+const labelOf = (line: string): string | undefined => LABEL_LINE.exec(line)?.[1].toLowerCase()
+
 /**
- * The first line labelled `label`, its value: the rest of the line, or, where that is empty (a heading), the lines after it; either way
- * running on over wrapped lines until a blank line or the next label.
+ * The value of the labelled line at `at`: the rest of the line, or, where that is empty (a heading), the lines after it; either way running
+ * on over wrapped lines until a blank line or the next label.
  */
-const labelledValue = (lines: readonly string[], label: string): string | undefined => {
-    const at = lines.findIndex((line) => LABEL_LINE.exec(line)?.[1].toLowerCase() === label.toLowerCase())
-    if (at === -1) {
-        return undefined
-    }
+const valueAt = (lines: readonly string[], at: number): string | undefined => {
     const first = (LABEL_LINE.exec(lines[at])?.[2] ?? '').trim()
     const after = lines.slice(at + 1)
     const following = first === '' ? after.slice(Math.max(after.findIndex((line) => line.trim() !== ''), 0)) : after
     const stop = following.findIndex((line) => line.trim() === '' || LABEL_LINE.test(line))
     const value = cleanValue([first, ...following.slice(0, stop === -1 ? undefined : stop)].join(' '))
     return value === '' ? undefined : value
+}
+
+/** The first line labelled `label`, its value. */
+const labelledValue = (lines: readonly string[], label: string): string | undefined => {
+    const at = lines.findIndex((line) => labelOf(line) === label.toLowerCase())
+    return at === -1 ? undefined : valueAt(lines, at)
 }
 
 /** The `Named:` line's pairs, split at each `;` outside quotes; an empty pair (a trailing `; `) is dropped. */
@@ -110,6 +125,72 @@ export const readNamedLine = (value: string): NamedEntry[] | Problems => {
     return read.length === 0 ? { problems: ['"Named:" has no entries'] } : (read as NamedEntry[])
 }
 
+/** One judged thing: `[cup1] yes, …`, `[cup1]: **Yes** — …`; the verdict in any case, bold or not, the reason whatever follows it. */
+const VERDICT = /^\[([^\]]+)\]\s*(?:[:,\u2014\u2013-]\s*)?\**\s*(yes|maybe|no)\b\s*\**\s*(?:[:,.\u2014\u2013-]\s*)?(.*)$/is
+
+const NOTHING = /^nothing(?: else)? here\b/i
+
+/**
+ * One `Considered:` line's value, read into its entry: the brace's words, quoted, then each thing with its verdict, split at a `;` that
+ * opens the next thing or "nothing else here", so a `;` inside a reason stays in it. The verdicts are counted into the entry (GR-6, at
+ * `NamedEntry`). Problems, each named: a thing not read, one thing given two verdicts, several handles under one verdict (each candidate
+ * gets its own, GR-6), or a line judging nothing.
+ */
+export const readConsideredLine = (value: string): NamedEntry | Problems => {
+    const keyed = /^(?:"([^"]+)"|\{([^}]+)\})\s*:\s*(.*)$/s.exec(value.trim())
+    const words = (keyed?.[1] ?? keyed?.[2] ?? '').trim()
+    if (keyed === null || words === '') {
+        return { problems: [`"Considered:" line not read: ${value}`] }
+    }
+    const pieces = keyed[3].split(/;\s*(?=\[|nothing(?: else)? here\b)/i).map((piece) => piece.trim().replace(/[.;,\s]+$/, '')).filter((piece) => piece !== '')
+    const read = pieces.filter((piece) => !NOTHING.test(piece)).map((piece): Verdict | string => {
+        const found = VERDICT.exec(piece)
+        if (found === null) {
+            return `"Considered:" thing not read: ${piece}`
+        }
+        const handle = found[1].replace(/"/g, '').trim()
+        return /[|,]/.test(handle)
+            ? `"Considered:" gives [${handle}] one verdict; each thing takes its own`
+            : { handle, verdict: found[2].toLowerCase() as Verdict['verdict'], reason: found[3].trim() }
+    })
+    const verdicts = read.filter((each): each is Verdict => typeof each !== 'string')
+        .filter((each, index, all) => all.findIndex(({ handle, verdict }) => handle === each.handle && verdict === each.verdict) === index)
+    const twice = [...new Set(verdicts.map(({ handle }) => handle))].filter((handle) => verdicts.filter((each) => each.handle === handle).length > 1)
+        .map((handle) => `"Considered:" gives [${handle}] two verdicts`)
+    const empty = pieces.length === 0 ? [`"Considered:" judges nothing for "${words}"`] : []
+    const problems = [...read.filter((each): each is string => typeof each === 'string'), ...twice, ...empty]
+    if (problems.length > 0) {
+        return { problems }
+    }
+    const handlesOf = (verdict: Verdict['verdict']): SceneHandle[] => verdicts.filter((each) => each.verdict === verdict).map(({ handle }) => handle)
+    const yeses = handlesOf('yes')
+    return yeses.length > 0
+        ? { words, candidates: yeses, improvised: false, considered: verdicts }
+        : { words, candidates: handlesOf('maybe'), improvised: true, considered: verdicts }
+}
+
+/** Every `Considered:` line's entry, in order; the problems of all of them together where any has one. */
+const readConsideredLines = (values: readonly string[]): NamedEntry[] | Problems => {
+    const read = values.map(readConsideredLine)
+    const problems = read.flatMap((each) => ('problems' in each ? each.problems : []))
+    return problems.length > 0 ? { problems } : (read as NamedEntry[])
+}
+
+/**
+ * The `Considered:` lines' values: each line so labelled after the first `In full:`, up to the next `In full:` or `Mentions:`, so a run-on's
+ * invented example never adds entries (GR-2's rule, for lines that come several to a reply).
+ */
+const consideredValues = (lines: readonly string[]): string[] => {
+    const inFullAt = lines.findIndex((line) => labelOf(line) === 'in full')
+    if (inFullAt === -1) {
+        return []
+    }
+    const next = lines.findIndex((line, index) => index > inFullAt && ['in full', 'mentions'].includes(labelOf(line) ?? ''))
+    return lines.slice(inFullAt + 1, next === -1 ? undefined : next)
+        .flatMap((line, index) => (labelOf(line) === 'considered' ? [valueAt(lines, inFullAt + 1 + index)] : []))
+        .filter((value): value is string => value !== undefined)
+}
+
 const ARTICLE = /^(the|a|an) /
 
 /** Words as matched: lowercase, spaces collapsed, a leading article taken off (the user, 2026-12-01: matching is lenient). */
@@ -144,35 +225,42 @@ const unbracedSpan = (sentence: string, words: string, braces: readonly { start:
 export const NO_IN_FULL = 'no "In full:" line'
 
 /**
- * A reply's lines, read: the first `In full:` sentence and the first `Named:` line in its prose, each brace paired with its entry by words
- * (case and a leading article aside), and each entry with no brace found in the sentence's words. Problems, each named: a line missing, an
- * entry not read, two entries for one set of words, a brace with no entry, or an entry whose words the sentence doesn't hold.
+ * A reply's lines, read: the first `In full:` sentence and its entries, from its `Considered:` lines where it has them, else from the first
+ * `Named:` line; each brace paired with its entry by words (case and a leading article aside), and each entry with no brace found in the
+ * sentence's words. Problems, each named: a line missing, `Named:` and `Considered:` both given (two shapes for one thing), an entry not
+ * read, two entries for one set of words, a brace with no entry, or an entry whose words the sentence doesn't hold.
  */
 export const readGroundingLines = (reply: string): GroundingLines | Problems => {
     const lines = proseOf(reply).split(/\r?\n/)
     const inFull = labelledValue(lines, 'In full')
     const namedValue = labelledValue(lines, 'Named')
-    const missing = [...(inFull === undefined ? [NO_IN_FULL] : []), ...(namedValue === undefined ? ['no "Named:" line'] : [])]
-    if (inFull === undefined || namedValue === undefined) {
+    const considered = consideredValues(lines)
+    const noEntries = namedValue === undefined && considered.length === 0
+    const missing = [...(inFull === undefined ? [NO_IN_FULL] : []), ...(noEntries ? ['no "Named:" or "Considered:" line'] : [])]
+    if (inFull === undefined || noEntries) {
         return { problems: missing }
     }
-    const named = readNamedLine(namedValue)
+    if (namedValue !== undefined && considered.length > 0) {
+        return { problems: ['"Named:" and "Considered:" both given'] }
+    }
+    const label = namedValue === undefined ? 'Considered' : 'Named'
+    const named = namedValue === undefined ? readConsideredLines(considered) : readNamedLine(namedValue)
     if ('problems' in named) {
         return named
     }
     const byWords = named.reduce<Map<string, NamedEntry[]>>((map, entry) => map.set(normalized(entry.words), [...(map.get(normalized(entry.words)) ?? []), entry]), new Map())
     const doubled = [...byWords.values()].filter((entries) => entries.some((entry) => !sameEntry(entry, entries[0])))
-        .map((entries) => `"Named:" gives "${entries[0].words}" twice, differently`)
+        .map((entries) => `"${label}:" gives "${entries[0].words}" twice, differently`)
     const entries = [...byWords.values()].map((each) => each[0])
     const braces = [...inFull.matchAll(/\{([^}]*)\}/g)].map((found) => ({ words: found[1].trim(), start: found.index ?? 0, end: (found.index ?? 0) + found[0].length }))
     const braced = braces.map((brace) => {
         const entry = entries.find((each) => normalized(each.words) === normalized(brace.words))
-        return entry === undefined ? `{${brace.words}} has no entry in "Named:"` : { ...braceSpan(inFull, brace.start, brace.end, brace.words, entry.words), words: brace.words, braced: true, entry }
+        return entry === undefined ? `{${brace.words}} has no entry in "${label}:"` : { ...braceSpan(inFull, brace.start, brace.end, brace.words, entry.words), words: brace.words, braced: true, entry }
     })
     const unmatched = entries.filter((entry) => !braces.some((brace) => normalized(brace.words) === normalized(entry.words)))
     const unbraced = unmatched.map((entry) => {
         const span = unbracedSpan(inFull, entry.words, braces)
-        return span === undefined ? `"Named:" gives "${entry.words}", which "In full:" doesn't say` : { ...span, braced: false, entry }
+        return span === undefined ? `"${label}:" gives "${entry.words}", which "In full:" doesn't say` : { ...span, braced: false, entry }
     })
     const read = [...braced, ...unbraced]
     const problems = [...doubled, ...read.filter((each): each is string => typeof each === 'string')]

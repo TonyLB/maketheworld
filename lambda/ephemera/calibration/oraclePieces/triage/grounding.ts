@@ -6,7 +6,8 @@
 // securing, since nothing in grounding uses one and the guard reads them from the scene model (2026-11-27).
 //
 // A reply comes in one of two shapes, both read (AGENT.triageGroundingReader.planning.md, GR-3):
-// - **The lines** (G15's): an `In full:` sentence, each thing braced, and a `Named:` line giving each brace its handles. Code builds the step
+// - **The lines** (G15's): an `In full:` sentence, each thing braced, and a `Named:` line giving each brace its handles, or a `Considered:` line
+//   for each brace judging each thing yes, maybe or no, counted into its handles by the reader (GR-6). Code builds the step
 //   record from them (`groundingLines.ts`, `groundingStep.ts`), minting a handle for each improvised thing free in the full scene. A JSON
 //   block beside them is an outlet, never read for the plan (GR-2).
 // - **The block alone** (G10's, G11's): the step record, with what the act involves beside `says`, flat: `matched` and `improvised` (and

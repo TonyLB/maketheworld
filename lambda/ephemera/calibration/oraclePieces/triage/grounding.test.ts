@@ -105,8 +105,15 @@ describe('triage\'s grounding alone', () => {
 
         it('gives read-batch the step it built, with what it improvised, or why it refused; nothing for a reply in the block\'s shape', async () => {
             expect(await builtFromLines(savedReply(G13B, 'T-14'), 'T-14')).toBe('`wipe [table1] with [something-to-wipe-it-with1]`, improvised [something-to-wipe-it-with1]: something to wipe it with')
-            expect(await builtFromLines('In full: pick up {the cup}.\nNo names.', 'T-24')).toBe('refused: no "Named:" line')
+            expect(await builtFromLines('In full: pick up {the cup}.\nNo names.', 'T-24')).toBe('refused: no "Named:" or "Considered:" line')
             expect(await builtFromLines(fenced({ says: 'pick up [table1]' }), 'T-2')).toBeUndefined()
+        })
+
+        it('builds the step from "Considered:" lines, the verdicts counted, and grades it (GR-6; T-24, synthetic)', async () => {
+            const reply = 'In full: pick up {the cup}.\nConsidered: "the cup": [cup1] yes, the player\'s words fit it; [cup2] yes, they fit it too; [saucer1] no, it is not a cup.'
+            expect(await parseOn('T-24', reply)).toMatchObject({ value: { plan: { steps: [{ says: 'pick up [cup1 | cup2]' }] }, involved: ['[cup1 | cup2]'] } })
+            expect(await gradeOf('T-24', reply)).toBe('cup1|cup2')
+            expect(triageGroundingCells['T-24'].expected).toContain('cup1|cup2')
         })
 
         it('runs the contract\'s checks on the built step: a handle the scene lacks is refused', async () => {
