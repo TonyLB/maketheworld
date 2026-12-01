@@ -194,6 +194,13 @@ describe('the grounding reply\'s lines', () => {
             })
         })
 
+        it('reads "nothing else here", a reason after it or none, but never a piece that goes on to judge a thing (G19a T-28, T-15)', () => {
+            expect(readConsideredLine('"something to stir it with": nothing here is explicitly a stirrer, but [spoon1] maybe, it may be used to stir; nothing else here.'))
+                .toEqual({ problems: ['"Considered:" thing not read: nothing here is explicitly a stirrer, but [spoon1] maybe, it may be used to stir'] })
+            expect(counted('"something sharp": [cup1] no, it has no edge; Nothing else here.')).toEqual({ candidates: [], improvised: true })
+            expect(counted('"the cloth": nothing else here, as the scene does not mention a cloth.')).toEqual({ candidates: [], improvised: true })
+        })
+
         it('names a thing not read, one thing judged twice, several handles under one verdict, and a line judging nothing', () => {
             expect(readConsideredLine('"the cup": [cup1] probably.')).toEqual({ problems: ['"Considered:" thing not read: [cup1] probably'] })
             expect(readConsideredLine('"the cup": [cup1] yes; [cup1] no.')).toEqual({ problems: ['"Considered:" gives [cup1] two verdicts'] })

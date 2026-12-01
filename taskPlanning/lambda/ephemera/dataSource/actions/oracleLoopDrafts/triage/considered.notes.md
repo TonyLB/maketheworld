@@ -123,3 +123,13 @@ The **sideboard** holds:
 **What adding them costs:**
 - The rows enter every triage piece's cells, so the user deploys before a run.
 - B17d and R6 have no calls on them, so the join leaves them out until the branch and reach are run on them. Until then they are graded on the grounding alone, which is what Slice 4b reads.
+
+## What G18 showed (2026-12-01)
+
+[G18](G18.notes.md#the-diagnosis-three-tiers-with-the-user-2026-12-01), the Considered shape, sorts references into three tiers:
+- **A name** ("the cup"): settled, and code could propose these.
+- **A category by kind** ("the drink"): settled, and only Micro can do it.
+- **A property or ability** ("something sharp", "something empty", "the light"): fails or flips.
+
+The "or" near-tie is gone for the first two. The third is where Micro's judgment has to be reached.
+

@@ -128,7 +128,8 @@ export const readNamedLine = (value: string): NamedEntry[] | Problems => {
 /** One judged thing: `[cup1] yes, …`, `[cup1]: **Yes** — …`; the verdict in any case, bold or not, the reason whatever follows it. */
 const VERDICT = /^\[([^\]]+)\]\s*(?:[:,\u2014\u2013-]\s*)?\**\s*(yes|maybe|no)\b\s*\**\s*(?:[:,.\u2014\u2013-]\s*)?(.*)$/is
 
-const NOTHING = /^nothing(?: else)? here\b/i
+/** "Nothing else here", with any reason after it, but no handle: a piece that goes on to judge a thing ("nothing here is a stirrer, but [spoon1] maybe") is no "nothing". */
+const NOTHING = /^nothing(?: else)? here\b[^[]*$/i
 
 /**
  * One `Considered:` line's value, read into its entry: the brace's words, quoted, then each thing with its verdict, split at a `;` that
