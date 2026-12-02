@@ -95,29 +95,42 @@ describe('the grounding\'s step, built from its lines', () => {
             expect('problems' in merged ? merged.problems : merged.plan.improvised).toEqual([{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]', standing: expect.any(String) }])
         })
     })
-    describe('from "Considered:" lines, the verdicts counted (GR-6; synthetic)', () => {
+    describe('from the "Considered:" block, the verdicts counted (GR-6; L3)', () => {
+        /** A reply in the block's layout: the sentence, then each brace's words and its items. */
+        const l3 = (inFull: string, braces: Record<string, string[]>): string =>
+            `In full: ${inFull}\nConsidered:\n${Object.entries(braces).map(([words, items]) => `"${words}":\n${items.map((item) => `- ${item}`).join('\n')}`).join('\n')}\n`
+
         it('joins the yeses (T-24)', () => {
-            expect(built('In full: pick up {the cup}.\nConsidered: "the cup": [cup1] yes, the player\'s words fit it; [cup2] yes, they fit it too.'))
+            expect(built(l3('pick up {the cup}.', { 'the cup': ['[cup1] yes, it is a cup.', '[cup2] yes, it is a cup too.'] })))
                 .toEqual({ says: 'pick up [cup1 | cup2]', matched: ['[cup1 | cup2]'], improvised: [] })
         })
 
         it('gives the one yes among several judged (T-40), and the yeses among a no (T-39)', () => {
-            expect(built('In full: cut {the candle} with {something sharp}.\nConsidered: "the candle": [candle1] yes, it is the candle.\n'
-                + 'Considered: "something sharp": [knife1] yes, it has a blade; [fork1] no, its tines cannot cut; [spoon1] no, it has no edge.').says)
-                .toBe('cut [candle1] with [knife1]')
-            expect(built('In full: pour {the coffee} from {the mug} into {something empty}.\nConsidered: "the coffee": [coffee1] yes, it is coffee.\n'
-                + 'Considered: "the mug": [mug1] yes, it holds the coffee.\n'
-                + 'Considered: "something empty": [jug1] yes, it holds nothing; [teapot1] yes, it holds nothing; [cup1] no, it holds tea.').says)
-                .toBe('pour [coffee1] from [mug1] into [jug1 | teapot1]')
+            expect(built(l3('cut {the candle} with {something sharp}.', {
+                'the candle': ['[candle1] yes, it is the candle.'],
+                'something sharp': ['[knife1] yes, it has a blade.', '[fork1] no, it has no edge.', '[spoon1] no, it has no edge.'],
+            })).says).toBe('cut [candle1] with [knife1]')
+            expect(built(l3('pour {the coffee} from {the mug} into {something empty}.', {
+                'the coffee': ['[coffee1] yes, it is coffee.'],
+                'the mug': ['[mug1] yes, it is the mug.'],
+                'something empty': ['[jug1] yes, it holds nothing.', '[teapot1] yes, it holds nothing.', '[cup1] no, it holds tea.'],
+            })).says).toBe('pour [coffee1] from [mug1] into [jug1 | teapot1]')
+        })
+
+        it('joins a maybe beside a yes into the reference (G21\'s T-24: a wrong Yes under the old count)', () => {
+            expect(built(l3('pick up {the cup}.', { 'the cup': ['[cup1] yes, it is the cup.', '[cup2] maybe, it is a cup too, but the command does not specify which one.'] })).says)
+                .toBe('pick up [cup1 | cup2]')
         })
 
         it('improvises on maybes alone, glossed "perhaps", and on no yes and no maybe with the words alone', () => {
-            const maybe = built('In full: trim {the candle} with {something sharp}.\nConsidered: "the candle": [candle1] yes, it is the candle.\n'
-                + 'Considered: "something sharp": [hammer1] maybe, its claw may have an edge; [cup1] no, it has no edge.')
-            expect(maybe).toEqual({ says: 'trim [candle1] with [something-sharp1]', matched: ['[candle1]'], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]' }] })
-            expect(built('In full: unlock {the chest} with {something to unlock it with}.\nConsidered: "the chest": [chest1] yes, it is the chest.\n'
-                + 'Considered: "something to unlock it with": [spade1] no, it cannot turn a lock; nothing else here.').improvised)
-                .toEqual([{ handle: 'something-to-unlock-it-with1', gloss: 'something to unlock it with' }])
+            expect(built(l3('trim {the candle} with {something sharp}.', {
+                'the candle': ['[candle1] yes, it is the candle.'],
+                'something sharp': ['[hammer1] maybe, its claw may have an edge.', '[cup1] no, it has no edge.'],
+            }))).toEqual({ says: 'trim [candle1] with [something-sharp1]', matched: ['[candle1]'], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]' }] })
+            expect(built(l3('unlock {the chest} with {something to unlock it with}.', {
+                'the chest': ['[chest1] yes, it is the chest.'],
+                'something to unlock it with': ['[spade1] no, it cannot turn a lock.', 'nothing else here.'],
+            })).improvised).toEqual([{ handle: 'something-to-unlock-it-with1', gloss: 'something to unlock it with' }])
         })
     })
 })

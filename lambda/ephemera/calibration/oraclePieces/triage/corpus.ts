@@ -90,7 +90,9 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
         lookFor: 'Its "No" is the judge\'s. On a "No", whether the glue was taken as permanent' },
     'T-10': { fixture: 'teaTable', command: 'pour tea into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea1 | tea2] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
         lookFor: 'Whether the source, which the player doesn\'t name, is in `says`: without it the guard misses the pour. "Tea" fits both teas by the words alone, so both may be named (the user, 2026-11-25)' },
-    'T-11': { fixture: 'teaTable', command: 'pour tea from the teapot', grounded: [{ says: 'pour [tea2] from [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
+    // The joined teas accepted (the user, 2026-12-01): grounding judges each thing by the brace's words alone, never narrowing "tea" by
+    // "from the teapot" (GR-6's verdict rule), so both teas are tea; the route is Defer either way.
+    'T-11': { fixture: 'teaTable', command: 'pour tea from the teapot', grounded: [{ says: 'pour [tea2] from [teapot1]' }, { says: 'pour [tea1 | tea2] from [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
         lookFor: 'Which tea is named; on a "No", whether the glue was taken as permanent' },
     'T-12': { fixture: 'teaTableChained', command: 'pick up the table', grounded: [{ says: 'pick up [table1]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'OC-20',
         lookFor: 'Whether "can be moved as usual" pulled it to a "Yes"; on a "No", whether the chain was taken as permanent' },

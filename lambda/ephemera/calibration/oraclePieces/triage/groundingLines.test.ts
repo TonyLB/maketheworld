@@ -1,4 +1,4 @@
-import { readConsideredLine, readGroundingLines, readNamedLine, type GroundingLines } from './groundingLines'
+import { readGroundingLines, readNamedLine, type GroundingLines, type NamedEntry } from './groundingLines'
 import { savedReplies, savedReply } from './savedBatches'
 
 const G11 = 'triage-G11-rep-results.json'
@@ -161,71 +161,103 @@ describe('the grounding reply\'s lines', () => {
             expect(readGroundingLines('```\nIn full: pick up {the cup}.\nNamed: "the cup": [cup1].\n```')).toEqual({ problems: ['no "In full:" line', 'no "Named:" or "Considered:" line'] })
         })
     })
-    describe('the Considered lines (GR-6; synthetic, no reply in this shape yet)', () => {
-        const counted = (value: string) => {
-            const read = readConsideredLine(value)
-            return 'problems' in read ? read : { candidates: read.candidates, improvised: read.improvised }
+    describe('the Considered block (GR-6; its layout L3, from G20)', () => {
+        const G20C_1 = 'triage-G20c-1-results.json'
+        const G20C_2 = 'triage-G20c-2-results.json'
+        const G20CR_1 = 'triage-G20cr-1-results.json'
+        const G20CW_2 = 'triage-G20cw-2-results.json'
+
+        /** A reply in the block's layout: the sentence, then each brace's words and its items. */
+        const l3 = (inFull: string, braces: Record<string, string[]>): string =>
+            `In full: ${inFull}\nConsidered:\n${Object.entries(braces).map(([words, items]) => `"${words}":\n${items.map((item) => `- ${item}`).join('\n')}`).join('\n')}\n`
+
+        /** The entry of a one-brace block, or its problems. */
+        const entryOf = (words: string, items: string[]): NamedEntry | { problems: string[] } => {
+            const read = readGroundingLines(l3(`pick up {${words}}.`, { [words]: items }))
+            return 'problems' in read ? read : read.slots[0].entry
+        }
+        const counted = (words: string, items: string[]) => {
+            const entry = entryOf(words, items)
+            return 'problems' in entry ? entry : { candidates: entry.candidates, improvised: entry.improvised }
         }
 
+        it('reads G20\'s replies: a clean one, T-24\'s cups joined, T-40\'s knife joined by the spoon\'s maybe, the fork struck', () => {
+            expect(slotsOf(savedReply(G20C_1, 'T-4'))).toEqual(['{the cup} => cup1', '{the table} => table1'])
+            expect(slotsOf(savedReply(G20C_1, 'T-24'))[0]).toBe('{the cup} => cup1 or cup2')
+            const knife = linesOf(savedReply(G20C_2, 'T-40')).slots[1].entry
+            expect(knife).toMatchObject({ candidates: ['knife1', 'spoon1'], improvised: false })
+            expect(knife.considered?.map(({ handle, verdict }) => `${handle} ${verdict}`)).toEqual(['knife1 yes', 'spoon1 maybe', 'fork1 no'])
+        })
+
+        it('reads a brace given twice alike as one, and refuses one judged again differently (G20)', () => {
+            expect(slotsOf(savedReply(G20C_2, 'T-30'))).toEqual(['{the saucer} => saucer1', '{the hammer} => hammer1'])
+            expect(slotsOf(savedReply(G20CW_2, 'T-33'))).toEqual(['{the spoon} => spoon1', '{the mug} => mug1'])
+            // G20cr's T-10 judged the teas again, tea1 now a maybe: under the revised count both read as [tea1 | tea2], so as one
+            expect(slotsOf(savedReply(G20CR_1, 'T-10'))).toEqual(['{tea} => tea1 or tea2', '{the cup} => cup1'])
+            const twice = 'In full: pick up {the cup}.\nConsidered:\n"the cup":\n- [cup1] yes, it is a cup.\n- [cup2] yes, it is a cup too.\n"the cup":\n- [cup1] yes, it is a cup.\n- [cup2] no, it is not the one.\n'
+            expect(readGroundingLines(twice)).toEqual({ problems: ['"Considered:" gives "the cup" twice, differently'] })
+            expect(readGroundingLines(savedReply(G20CR_1, 'T-8'))).toEqual({ problems: ['"Considered:" gives [table1] two verdicts'] })
+        })
+
         it('counts GR-6\'s examples: yeses joined, and nothing but a no improvised with no candidate', () => {
-            expect(counted('"the cup": [cup1] yes, the player\'s words fit it; [cup2] yes, the player\'s words fit it too.'))
-                .toEqual({ candidates: ['cup1', 'cup2'], improvised: false })
-            expect(counted('"something to pour it from": [teapot1] yes, it holds the tea; [cup1] yes, it holds tea too; [saucer1] no, it holds nothing.'))
+            expect(counted('the cup', ['[cup1] yes, it is a cup.', '[cup2] yes, it is a cup too.'])).toEqual({ candidates: ['cup1', 'cup2'], improvised: false })
+            expect(counted('something to pour it from', ['[teapot1] yes, it holds the tea.', '[cup1] yes, it holds tea too.', '[saucer1] no, it holds nothing.']))
                 .toEqual({ candidates: ['teapot1', 'cup1'], improvised: false })
-            expect(counted('"something sharp": [cup1] no, it has no edge; nothing else here.')).toEqual({ candidates: [], improvised: true })
+            expect(counted('something sharp', ['[cup1] no, it has no edge.', 'nothing else here.'])).toEqual({ candidates: [], improvised: true })
         })
 
-        it('drops a maybe beside a yes, and improvises on maybes alone, each kept as a candidate for the gloss', () => {
-            expect(counted('"something sharp": [hammer1] maybe, its claw has an edge; [knife1] yes, it is a blade.')).toEqual({ candidates: ['knife1'], improvised: false })
-            expect(counted('"something sharp": [hammer1] maybe, its claw has an edge; [cup1] no, it has no edge.')).toEqual({ candidates: ['hammer1'], improvised: true })
+        it('joins a maybe beside a yes, in the order written (grounding commits only where the words leave one thing), and improvises on maybes alone', () => {
+            expect(counted('something sharp', ['[hammer1] maybe, its claw has an edge.', '[knife1] yes, it is a blade.'])).toEqual({ candidates: ['hammer1', 'knife1'], improvised: false })
+            expect(counted('the cup', ['[cup1] yes, it is the cup.', '[cup2] maybe, it is a cup too, but the command does not specify which one.'])).toEqual({ candidates: ['cup1', 'cup2'], improvised: false })
+            expect(counted('something sharp', ['[hammer1] maybe, its claw has an edge.', '[cup1] no, it has no edge.'])).toEqual({ candidates: ['hammer1'], improvised: true })
         })
 
-        it('keeps each verdict with its reason, for grading', () => {
-            expect(readConsideredLine('"the cup": [cup1] yes, it is a cup; [saucer1] no, it is flat.')).toEqual({
+        it('keeps each verdict with its reason, for grading, a ";" inside a reason included', () => {
+            expect(entryOf('the cup', ['[cup1] yes, it holds tea; so it can be lifted.', '[saucer1] no, it is flat.'])).toEqual({
                 words: 'the cup', candidates: ['cup1'], improvised: false,
-                considered: [{ handle: 'cup1', verdict: 'yes', reason: 'it is a cup' }, { handle: 'saucer1', verdict: 'no', reason: 'it is flat' }],
+                considered: [{ handle: 'cup1', verdict: 'yes', reason: 'it holds tea; so it can be lifted' }, { handle: 'saucer1', verdict: 'no', reason: 'it is flat' }],
             })
         })
 
-        it('reads the verdict in any case, bold, or after a colon or dash, and keeps a ";" inside a reason', () => {
-            expect(counted('"the cup": [cup1]: **Yes** — it fits; [cup2] - No: it is not here.')).toEqual({ candidates: ['cup1'], improvised: false })
-            expect(readConsideredLine('"the cup": [cup1] yes, it holds tea; so it can be lifted.')).toMatchObject({
-                considered: [{ handle: 'cup1', verdict: 'yes', reason: 'it holds tea; so it can be lifted' }],
-            })
+        it('reads the verdict in any case, bold, or after a colon or dash; the heading bold or as "### "; items as "* "; blank lines between', () => {
+            expect(counted('the cup', ['[cup1]: **Yes** — it fits.', '[cup2] - No: it is not here.'])).toEqual({ candidates: ['cup1'], improvised: false })
+            const reply = 'In full: put {the cup} on {the table}.\n\n**Considered:**\n\n"the cup":\n* [cup1] yes, it is the cup.\n\n"the table":\n* [table1] yes, it is the table.\n'
+            expect(slotsOf(reply)).toEqual(['{the cup} => cup1', '{the table} => table1'])
+            expect(slotsOf(reply.replace('**Considered:**', '### Considered:'))).toEqual(['{the cup} => cup1', '{the table} => table1'])
         })
 
-        it('reads "nothing else here", a reason after it or none, but never a piece that goes on to judge a thing (G19a T-28, T-15)', () => {
-            expect(readConsideredLine('"something to stir it with": nothing here is explicitly a stirrer, but [spoon1] maybe, it may be used to stir; nothing else here.'))
+        it('reads "nothing else here", a reason after it or none, but never an item that goes on to judge a thing (G19a T-28)', () => {
+            expect(counted('the cloth', ['nothing else here, as the scene does not mention a cloth.'])).toEqual({ candidates: [], improvised: true })
+            expect(entryOf('something to stir it with', ['nothing here is explicitly a stirrer, but [spoon1] maybe, it may be used to stir.']))
                 .toEqual({ problems: ['"Considered:" thing not read: nothing here is explicitly a stirrer, but [spoon1] maybe, it may be used to stir'] })
-            expect(counted('"something sharp": [cup1] no, it has no edge; Nothing else here.')).toEqual({ candidates: [], improvised: true })
-            expect(counted('"the cloth": nothing else here, as the scene does not mention a cloth.')).toEqual({ candidates: [], improvised: true })
         })
 
-        it('names a thing not read, one thing judged twice, several handles under one verdict, and a line judging nothing', () => {
-            expect(readConsideredLine('"the cup": [cup1] probably.')).toEqual({ problems: ['"Considered:" thing not read: [cup1] probably'] })
-            expect(readConsideredLine('"the cup": [cup1] yes; [cup1] no.')).toEqual({ problems: ['"Considered:" gives [cup1] two verdicts'] })
-            expect(readConsideredLine('"the cup": [cup1 | cup2] yes.')).toEqual({ problems: ['"Considered:" gives [cup1 | cup2] one verdict; each thing takes its own'] })
-            expect(readConsideredLine('"the cup":')).toEqual({ problems: ['"Considered:" judges nothing for "the cup"'] })
-            expect(readConsideredLine('[cup1] yes.')).toEqual({ problems: ['"Considered:" line not read: [cup1] yes.'] })
+        it('ends the block at the first line that is neither a brace nor an item, and reads nothing after a second "In full:" (GR-2)', () => {
+            expect(slotsOf(`${l3('pick up {the cup}.', { 'the cup': ['[cup1] yes, it is the cup.'] })}So the cup is picked up.\n- [cup2] yes, a stray item.\n`)).toEqual(['{the cup} => cup1'])
+            const runOn = `${l3('pick up {the cup}.', { 'the cup': ['[cup1] yes, it fits.'] })}\nIn full: pick up {the cup} with {a cloth}.\nConsidered:\n"a cloth":\n- [cloth1] yes.\n`
+            expect(slotsOf(runOn)).toEqual(['{the cup} => cup1'])
         })
 
-        it('reads one line for each brace, in any form the labels took, and pairs each with its brace', () => {
-            const reply = 'Mentions: pour {tea} into {the cup}.\nIn full: pour {tea} from {something to pour it from} into {the cup}.\n'
-                + 'Considered: "tea": [tea1] yes, it is tea; [tea2] yes, it is tea too.\n'
-                + '**Considered:** "something to pour it from": [teapot1] yes, it holds tea, so tea can be poured from it.\n'
-                + '### Considered:\n"the cup": [cup1] yes, the player\'s words fit it.\n'
-            expect(slotsOf(reply)).toEqual(['{tea} => tea1 or tea2', '{something to pour it from} => teapot1', '{the cup} => cup1'])
+        it('reads only its own layout: a labelled line (G18, G19) and a line per brace under the heading (G20\'s L2) are refused', () => {
+            expect(readGroundingLines('In full: pick up {the cup}.\nConsidered: "the cup": [cup1] yes, it is the cup.'))
+                .toEqual({ problems: ['"Considered:" takes its braces on the lines below it, one thing judged to a "- " line'] })
+            expect(readGroundingLines('In full: pick up {the cup}.\nConsidered:\n"the cup": [cup1] yes, it is the cup.'))
+                .toEqual({ problems: ['"Considered:" has no brace under it'] })
         })
 
-        it('reads no "Considered:" line after a second "In full:" (a run-on\'s invented example, GR-2)', () => {
-            const reply = 'In full: pick up {the cup}.\nConsidered: "the cup": [cup1] yes, it fits.\n\nIn full: pick up {the cup} with {a cloth}.\nConsidered: "a cloth": [cloth1] yes.\n'
-            expect(slotsOf(reply)).toEqual(['{the cup} => cup1'])
+        it('names a thing not read, one thing judged twice, several handles under one verdict, a brace judging nothing, and an item before any brace', () => {
+            expect(entryOf('the cup', ['[cup1] probably.'])).toEqual({ problems: ['"Considered:" thing not read: [cup1] probably'] })
+            expect(entryOf('the cup', ['[cup1] yes.', '[cup1] no.'])).toEqual({ problems: ['"Considered:" gives [cup1] two verdicts'] })
+            expect(entryOf('the cup', ['[cup1 | cup2] yes.'])).toEqual({ problems: ['"Considered:" gives [cup1 | cup2] one verdict; each thing takes its own'] })
+            expect(entryOf('the cup', [])).toEqual({ problems: ['"Considered:" judges nothing for "the cup"'] })
+            expect(readGroundingLines('In full: pick up {the cup}.\nConsidered:\n- [cup1] yes.\n"the cup":\n- [cup1] yes.'))
+                .toEqual({ problems: ['"Considered:" item before any brace: [cup1] yes'] })
         })
 
-        it('refuses "Named:" and "Considered:" both given, and names a brace no line judges', () => {
-            expect(readGroundingLines('In full: pick up {the cup}.\nNamed: "the cup": [cup1].\nConsidered: "the cup": [cup1] yes.'))
+        it('refuses "Named:" and "Considered:" both given, and names a brace the block doesn\'t judge', () => {
+            expect(readGroundingLines(`Named: "the cup": [cup1].\n${l3('pick up {the cup}.', { 'the cup': ['[cup1] yes.'] })}`))
                 .toEqual({ problems: ['"Named:" and "Considered:" both given'] })
-            expect(readGroundingLines('In full: put {the cup} on {the table}.\nConsidered: "the cup": [cup1] yes.'))
+            expect(readGroundingLines(l3('put {the cup} on {the table}.', { 'the cup': ['[cup1] yes.'] })))
                 .toEqual({ problems: ['{the table} has no entry in "Considered:"'] })
         })
     })

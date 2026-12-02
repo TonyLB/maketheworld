@@ -8,14 +8,15 @@
 // with `Mentions:` alone (G10, G11) has no lines here, and is read from its block (GR-3).
 //
 // The entries come in one of two shapes (GR-6): a `Named:` line, each brace's words with its handles joined by "or" (G11 to G17), or a
-// `Considered:` line for each brace, each thing one might reach for with its own verdict, yes, maybe or no, which code counts into the entry.
-// The count is the reader's, so the builder takes one kind of entry either way.
+// `Considered:` block, each brace's words on a line and under it a `- ` item for each thing one might reach for, with its own verdict, yes,
+// maybe or no, which code counts into the entry (the block's layout, L3, from G20). The count is the reader's, so the builder takes one kind
+// of entry either way.
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { findAllFenceBlocks } from '../../../llm/markdownCodeFences'
 import { namedHandles } from '../../imaginationPieces/imaginationScene'
 
-/** One thing a `Considered:` line judges: its handle, the verdict, and the reason written after it (kept for grading, never counted). */
+/** One thing the `Considered:` block judges: its handle, the verdict, and the reason written after it (kept for grading, never counted). */
 export type Verdict = { handle: SceneHandle; verdict: 'yes' | 'maybe' | 'no'; reason: string }
 
 /**
@@ -25,9 +26,10 @@ export type Verdict = { handle: SceneHandle; verdict: 'yes' | 'maybe' | 'no'; re
  * candidate: code mints that handle (GR-1). A trailing remark in round brackets (`(not [rock1], which hangs from nothing)`) is the line's outlet,
  * never read.
  *
- * An entry read from a `Considered:` line holds its verdicts in `considered`, and its candidates and `improvised` are their count (GR-6): any
- * yes gives the yeses, a maybe beside one dropping out; no yes but a maybe gives the maybes, improvised (built as "perhaps [x]"); neither
- * gives improvised with no candidate.
+ * An entry read from the `Considered:` block holds its verdicts in `considered`, and its candidates and `improvised` are their count (GR-6):
+ * any yes gives every thing the words might reach, the yeses and the maybes beside them, joined in the order written; no yes but a maybe
+ * gives the maybes, improvised (built as "perhaps [x]"); neither gives improvised with no candidate. Grounding commits only where the
+ * words leave one thing (the user, 2026-12-01): choosing among things they might reach is the work of whatever answers a Defer.
  */
 export type NamedEntry = { words: string; candidates: SceneHandle[]; improvised: boolean; considered?: Verdict[] }
 
@@ -132,18 +134,11 @@ const VERDICT = /^\[([^\]]+)\]\s*(?:[:,\u2014\u2013-]\s*)?\**\s*(yes|maybe|no)\b
 const NOTHING = /^nothing(?: else)? here\b[^[]*$/i
 
 /**
- * One `Considered:` line's value, read into its entry: the brace's words, quoted, then each thing with its verdict, split at a `;` that
- * opens the next thing or "nothing else here", so a `;` inside a reason stays in it. The verdicts are counted into the entry (GR-6, at
- * `NamedEntry`). Problems, each named: a thing not read, one thing given two verdicts, several handles under one verdict (each candidate
- * gets its own, GR-6), or a line judging nothing.
+ * One brace's verdicts, read into its entry: each piece one thing judged, `[cup1] yes, …`, or "nothing else here". The verdicts are counted
+ * into the entry (GR-6, at `NamedEntry`). Problems, each named: a thing not read, one thing given two verdicts, several handles under one
+ * verdict (each candidate gets its own, GR-6), or a brace judging nothing.
  */
-export const readConsideredLine = (value: string): NamedEntry | Problems => {
-    const keyed = /^(?:"([^"]+)"|\{([^}]+)\})\s*:\s*(.*)$/s.exec(value.trim())
-    const words = (keyed?.[1] ?? keyed?.[2] ?? '').trim()
-    if (keyed === null || words === '') {
-        return { problems: [`"Considered:" line not read: ${value}`] }
-    }
-    const pieces = keyed[3].split(/;\s*(?=\[|nothing(?: else)? here\b)/i).map((piece) => piece.trim().replace(/[.;,\s]+$/, '')).filter((piece) => piece !== '')
+const readVerdicts = (words: string, pieces: readonly string[]): NamedEntry | Problems => {
     const read = pieces.filter((piece) => !NOTHING.test(piece)).map((piece): Verdict | string => {
         const found = VERDICT.exec(piece)
         if (found === null) {
@@ -164,32 +159,74 @@ export const readConsideredLine = (value: string): NamedEntry | Problems => {
         return { problems }
     }
     const handlesOf = (verdict: Verdict['verdict']): SceneHandle[] => verdicts.filter((each) => each.verdict === verdict).map(({ handle }) => handle)
-    const yeses = handlesOf('yes')
-    return yeses.length > 0
-        ? { words, candidates: yeses, improvised: false, considered: verdicts }
+    const reached = verdicts.filter(({ verdict }) => verdict !== 'no').map(({ handle }) => handle)
+    return handlesOf('yes').length > 0
+        ? { words, candidates: reached, improvised: false, considered: verdicts }
         : { words, candidates: handlesOf('maybe'), improvised: true, considered: verdicts }
 }
 
-/** Every `Considered:` line's entry, in order; the problems of all of them together where any has one. */
-const readConsideredLines = (values: readonly string[]): NamedEntry[] | Problems => {
-    const read = values.map(readConsideredLine)
-    const problems = read.flatMap((each) => ('problems' in each ? each.problems : []))
-    return problems.length > 0 ? { problems } : (read as NamedEntry[])
-}
+/** A brace's line in the `Considered:` block: its words, quoted (or braced), alone on the line, bold or not. */
+const BRACE_LINE = /^\s*(?:\*\*)?(?:"([^"]+)"|\{([^}]+)\})(?:\*\*)?\s*:\s*(?:\*\*)?\s*$/
+
+/** One thing judged under a brace, as a list item. */
+const ITEM_LINE = /^\s*[-*]\s+(.*)$/
+
+type BlockState = { braces: { words: string; items: string[] }[]; problems: string[]; done: boolean }
 
 /**
- * The `Considered:` lines' values: each line so labelled after the first `In full:`, up to the next `In full:` or `Mentions:`, so a run-on's
- * invented example never adds entries (GR-2's rule, for lines that come several to a reply).
+ * The `Considered:` block, read into its entries (GR-6's layout, L3; the user, 2026-12-01, after G20): a `Considered:` heading after the
+ * first `In full:`, up to the next `In full:` or `Mentions:` (GR-2's rule: a run-on's invented example adds nothing), then each brace's
+ * words on a line of their own and one `- ` item under it for each thing judged:
+ *
+ *     Considered:
+ *     "the window":
+ *     - [window1] yes, it is a window.
+ *     - [window2] yes, it is a window too.
+ *
+ * Blank lines aside, the block ends at the first line that is neither a brace nor an item. It is the one layout read: a `Considered:` label
+ * with its value on the same line (G18's and G19's labelled lines) is refused, never read another way (the user: a stable layout is found
+ * by experiment, not met by a permissive reader). Undefined where there's no `Considered:` heading in the range. Problems, each named: a
+ * value on the heading's line, a heading with no brace under it, an item before any brace, and each brace's own (`readVerdicts`).
  */
-const consideredValues = (lines: readonly string[]): string[] => {
+const consideredBlock = (lines: readonly string[]): NamedEntry[] | Problems | undefined => {
     const inFullAt = lines.findIndex((line) => labelOf(line) === 'in full')
     if (inFullAt === -1) {
-        return []
+        return undefined
     }
     const next = lines.findIndex((line, index) => index > inFullAt && ['in full', 'mentions'].includes(labelOf(line) ?? ''))
-    return lines.slice(inFullAt + 1, next === -1 ? undefined : next)
-        .flatMap((line, index) => (labelOf(line) === 'considered' ? [valueAt(lines, inFullAt + 1 + index)] : []))
-        .filter((value): value is string => value !== undefined)
+    const range = lines.slice(inFullAt + 1, next === -1 ? undefined : next)
+    const headingAt = range.findIndex((line) => labelOf(line) === 'considered')
+    if (headingAt === -1) {
+        return undefined
+    }
+    if ((LABEL_LINE.exec(range[headingAt])?.[2] ?? '').replace(/\*\*/g, '').trim() !== '') {
+        return { problems: ['"Considered:" takes its braces on the lines below it, one thing judged to a "- " line'] }
+    }
+    const { braces, problems } = range.slice(headingAt + 1).reduce<BlockState>((state, line) => {
+        if (state.done || line.trim() === '') {
+            return state
+        }
+        const brace = BRACE_LINE.exec(line)
+        if (brace !== null) {
+            return { ...state, braces: [...state.braces, { words: (brace[1] ?? brace[2]).trim(), items: [] }] }
+        }
+        const item = ITEM_LINE.exec(line)
+        if (item === null) {
+            return { ...state, done: true }
+        }
+        const text = item[1].trim().replace(/[.;,\s]+$/, '')
+        if (state.braces.length === 0) {
+            return { ...state, problems: [...state.problems, `"Considered:" item before any brace: ${text}`] }
+        }
+        const last = state.braces[state.braces.length - 1]
+        return { ...state, braces: [...state.braces.slice(0, -1), { ...last, items: [...last.items, text] }] }
+    }, { braces: [], problems: [], done: false })
+    if (braces.length === 0 && problems.length === 0) {
+        return { problems: ['"Considered:" has no brace under it'] }
+    }
+    const read = braces.map(({ words, items }) => readVerdicts(words, items))
+    const all = [...problems, ...read.flatMap((each) => ('problems' in each ? each.problems : []))]
+    return all.length > 0 ? { problems: all } : (read as NamedEntry[])
 }
 
 const ARTICLE = /^(the|a|an) /
@@ -226,7 +263,7 @@ const unbracedSpan = (sentence: string, words: string, braces: readonly { start:
 export const NO_IN_FULL = 'no "In full:" line'
 
 /**
- * A reply's lines, read: the first `In full:` sentence and its entries, from its `Considered:` lines where it has them, else from the first
+ * A reply's lines, read: the first `In full:` sentence and its entries, from its `Considered:` block where it has one, else from the first
  * `Named:` line; each brace paired with its entry by words (case and a leading article aside), and each entry with no brace found in the
  * sentence's words. Problems, each named: a line missing, `Named:` and `Considered:` both given (two shapes for one thing), an entry not
  * read, two entries for one set of words, a brace with no entry, or an entry whose words the sentence doesn't hold.
@@ -235,17 +272,17 @@ export const readGroundingLines = (reply: string): GroundingLines | Problems => 
     const lines = proseOf(reply).split(/\r?\n/)
     const inFull = labelledValue(lines, 'In full')
     const namedValue = labelledValue(lines, 'Named')
-    const considered = consideredValues(lines)
-    const noEntries = namedValue === undefined && considered.length === 0
+    const considered = consideredBlock(lines)
+    const noEntries = namedValue === undefined && considered === undefined
     const missing = [...(inFull === undefined ? [NO_IN_FULL] : []), ...(noEntries ? ['no "Named:" or "Considered:" line'] : [])]
     if (inFull === undefined || noEntries) {
         return { problems: missing }
     }
-    if (namedValue !== undefined && considered.length > 0) {
+    if (namedValue !== undefined && considered !== undefined) {
         return { problems: ['"Named:" and "Considered:" both given'] }
     }
     const label = namedValue === undefined ? 'Considered' : 'Named'
-    const named = namedValue === undefined ? readConsideredLines(considered) : readNamedLine(namedValue)
+    const named = namedValue !== undefined ? readNamedLine(namedValue) : considered ?? { problems: ['no "Named:" or "Considered:" line'] }
     if ('problems' in named) {
         return named
     }

@@ -133,3 +133,22 @@ The **sideboard** holds:
 
 The "or" near-tie is gone for the first two. The third is where Micro's judgment has to be reached.
 
+## The verdict's criterion (the user, 2026-12-01, after G20)
+
+**Each thing is judged against the brace's own words, never the act** (GR-6). G20's repeats showed the act leaking in:
+- **feasibility striking a named thing:** "the cup is too small to hold the table";
+- **settling:** "not the cup to pick up";
+- **narrowing by the other braces:** right twice, but not grounding's job.
+
+The user's trade: some avoidable Defers, in exchange for no false certainties.
+
+## Grounding's line, and the count revised (the user, 2026-12-01, after G21)
+
+**Triage-grounding commits only where the words themselves leave one thing.** Choosing among things the words could reach belongs to the layer that answers a Defer (the user: "some layer of judgment probably disambiguates … triage-grounding doesn't have to make every such decision").
+
+- **A maybe beside a yes now joins.** It no longer drops out.
+- **A maybe alone still improvises.**
+- **Only a single yes with nothing beside it commits.**
+
+In G21, "maybe" had come to carry "which one?", and dropping it settled T-24. Under the revised count, either meaning joins and defers.
+

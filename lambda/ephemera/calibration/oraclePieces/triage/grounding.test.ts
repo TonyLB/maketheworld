@@ -109,8 +109,8 @@ describe('triage\'s grounding alone', () => {
             expect(await builtFromLines(fenced({ says: 'pick up [table1]' }), 'T-2')).toBeUndefined()
         })
 
-        it('builds the step from "Considered:" lines, the verdicts counted, and grades it (GR-6; T-24, synthetic)', async () => {
-            const reply = 'In full: pick up {the cup}.\nConsidered: "the cup": [cup1] yes, the player\'s words fit it; [cup2] yes, they fit it too; [saucer1] no, it is not a cup.'
+        it('builds the step from the "Considered:" block, the verdicts counted, and grades it (GR-6, L3; T-24)', async () => {
+            const reply = 'In full: pick up {the cup}.\nConsidered:\n"the cup":\n- [cup1] yes, it is a cup.\n- [cup2] yes, it is a cup too.\n- [saucer1] no, it is not a cup.\n'
             expect(await parseOn('T-24', reply)).toMatchObject({ value: { plan: { steps: [{ says: 'pick up [cup1 | cup2]' }] }, involved: ['[cup1 | cup2]'] } })
             expect(await gradeOf('T-24', reply)).toBe('cup1|cup2')
             expect(triageGroundingCells['T-24'].expected).toContain('cup1|cup2')

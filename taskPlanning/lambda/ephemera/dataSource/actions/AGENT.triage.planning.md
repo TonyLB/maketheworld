@@ -362,7 +362,7 @@ Mine, reviewed by the user (2026-11-24), from the oracle loop's cases where one 
 | T-8 | `tavern` | put the table in the cup | put [table1] in [cup1] | no | no | no | The long trestle, so one "no" outside the parlour |
 | T-9 | `teaTable` | pick up the teapot | pick up [teapot1] | defer | defer | defer | OC-5: its "no" is the judge's |
 | T-10 | `teaTable` | pour tea into the cup | pour [tea2] from [teapot1] into [cup1]; or pour [tea1 \| tea2] into [cup1] (the user, 2026-11-25: "tea" fits both by the words alone) | defer | defer, only if `says` names [teapot1] | defer | The user's example; OC-6. The player doesn't name the source, so it measures whether triage does |
-| T-11 | `teaTable` | pour tea from the teapot | pour [tea2] from [teapot1] | defer | defer | defer | OC-6 |
+| T-11 | `teaTable` | pour tea from the teapot | pour [tea2] from [teapot1]; pour [tea1 \| tea2] from [teapot1] (added 2026-12-01, the user: the verdict judges by the brace's words alone) | defer | defer | defer | OC-6 |
 | T-12 | `teaTableChained` | pick up the table | pick up [table1] | defer | defer | defer | OC-20 |
 | T-13 | `teaTable` | pry the teapot off the table with a screwdriver | pry [teapot1] off [table1] with *[screwdriver1]* | defer | defer | defer | OC-8: the tool is improvised |
 | T-14 | `teaTable` | wipe the table with a cloth | wipe [table1] with *[cloth1]* | defer | defer | defer | OC-7, OC-15. Whether an improvised tool is fine is a price, which triage doesn't set |
