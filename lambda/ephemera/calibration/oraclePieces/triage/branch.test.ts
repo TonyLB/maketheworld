@@ -112,8 +112,8 @@ describe('triage\'s branch alone', () => {
 
     it('expects the branch alone: as shown, but "Yes" where the "Defer" is the guard\'s (what the scene lacks, which thing is meant, or a securing) or reach\'s (something beyond the aim), and either where the guard defers on every grounding', () => {
         const differs = Object.keys(triageCells).filter((id) => triageBranchCells[id].expected !== triageCells[id].expected)
-        expect(differs).toEqual(['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-16', 'T-22', 'T-24', 'T-25', 'T-26', 'T-27', 'T-30', 'T-31', 'T-36', 'T-37', 'T-38', 'T-39'])
-        const either = ['T-22', 'T-27']
+        expect(differs).toEqual(['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-16', 'T-22', 'T-24', 'T-25', 'T-26', 'T-27', 'T-30', 'T-31', 'T-36', 'T-37', 'T-38', 'T-39', 'T-41', 'T-42'])
+        const either = ['T-22', 'T-27', 'T-41', 'T-42']
         expect(differs.map((id) => [triageCells[id].expected, triageBranchCells[id].expected])).toEqual(differs.map((id) => ['Defer', either.includes(id) ? ['Yes', 'Defer'] : 'Yes']))
     })
 

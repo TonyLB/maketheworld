@@ -12,6 +12,15 @@ Contents of the Tavern:
 You are holding:
 - [hammer1] Hammer (a claw hammer with a taped handle), held by you
 Exits: north to the Street.`,
+    tavernMallet: `The Tavern: A low-beamed common room, smoky from the hearth.
+Contents of the Tavern:
+- [table1] Table (a long oak trestle, ring-stained), in the Tavern
+  - [saucer1] Saucer (chipped white china), on [table1]
+    - [cup1] Cup (a red tin cup, fist-sized, light), on [saucer1]
+  - [candle1] Candle (a stub of tallow in a pewter dish), on [table1]
+You are holding:
+- [mallet1] Mallet (a round-headed wooden mallet), held by you
+Exits: north to the Street.`,
     siblingFan: `The Dining Room
 Contents of the Dining Room:
 - [table1] Table, in the Dining Room
@@ -219,6 +228,16 @@ Contents of the Tavern:
 You are holding:
 - [hammer1] Hammer (a claw hammer with a taped handle), held by you
 Exits: north to the Street.`,
+    tavernRopeMallet: `The Tavern: A low-beamed common room, smoky from the hearth.
+Contents of the Tavern:
+- [table1] Table (a long oak trestle, ring-stained), in the Tavern
+  - [saucer1] Saucer (chipped white china), on [table1]
+    - [cup1] Cup (a red tin cup, fist-sized, light), on [saucer1]
+  - [candle1] Candle (a stub of tallow in a pewter dish), on [table1]
+  - [rope1] Rope (a coil of thick hemp rope), on [table1]
+You are holding:
+- [mallet1] Mallet (a round-headed wooden mallet), held by you
+Exits: north to the Street.`,
 }
 
 /**
@@ -241,6 +260,21 @@ Contents of the Tavern:
   - [candle1] Candle (a stub of tallow in a pewter dish), on [table1]
 You are holding:
 - [hammer1] Hammer (a claw hammer with a taped handle), held by you`,
+    tavernMallet: `The Tavern: A low-beamed common room, smoky from the hearth.
+The place:
+In the Tavern there is [table1] Table (a long oak trestle, ring-stained).
+On [table1] there are [saucer1] Saucer (chipped white china) and [candle1] Candle (a stub of tallow in a pewter dish).
+On [saucer1] there is [cup1] Cup (a red tin cup, fist-sized, light).
+You are holding [mallet1] Mallet (a round-headed wooden mallet).
+Exits: north to the Street.
+Records:
+Contents of the Tavern:
+- [table1] Table (a long oak trestle, ring-stained), in the Tavern
+  - [saucer1] Saucer (chipped white china), on [table1]
+    - [cup1] Cup (a red tin cup, fist-sized, light), on [saucer1]
+  - [candle1] Candle (a stub of tallow in a pewter dish), on [table1]
+You are holding:
+- [mallet1] Mallet (a round-headed wooden mallet), held by you`,
     siblingFan: `The Dining Room
 The place:
 In the Dining Room there is [table1] Table.
@@ -619,6 +653,22 @@ Contents of the Tavern:
   - [rope1] Rope (a coil of thick hemp rope), on [table1]
 You are holding:
 - [hammer1] Hammer (a claw hammer with a taped handle), held by you`,
+    tavernRopeMallet: `The Tavern: A low-beamed common room, smoky from the hearth.
+The place:
+In the Tavern there is [table1] Table (a long oak trestle, ring-stained).
+On [table1] there are [saucer1] Saucer (chipped white china), [candle1] Candle (a stub of tallow in a pewter dish) and [rope1] Rope (a coil of thick hemp rope).
+On [saucer1] there is [cup1] Cup (a red tin cup, fist-sized, light).
+You are holding [mallet1] Mallet (a round-headed wooden mallet).
+Exits: north to the Street.
+Records:
+Contents of the Tavern:
+- [table1] Table (a long oak trestle, ring-stained), in the Tavern
+  - [saucer1] Saucer (chipped white china), on [table1]
+    - [cup1] Cup (a red tin cup, fist-sized, light), on [saucer1]
+  - [candle1] Candle (a stub of tallow in a pewter dish), on [table1]
+  - [rope1] Rope (a coil of thick hemp rope), on [table1]
+You are holding:
+- [mallet1] Mallet (a round-headed wooden mallet), held by you`,
 }
 
 /**
@@ -627,6 +677,9 @@ You are holding:
  */
 export const sceneAffordanceGoldens: Record<string, string> = {
     tavern: `Rules that apply here:
+- Moving [table1] also moves [saucer1], [cup1] and [candle1].
+- Moving [saucer1] also moves [cup1].`,
+    tavernMallet: `Rules that apply here:
 - Moving [table1] also moves [saucer1], [cup1] and [candle1].
 - Moving [saucer1] also moves [cup1].`,
     siblingFan: `Rules that apply here:
@@ -694,6 +747,9 @@ export const sceneAffordanceGoldens: Record<string, string> = {
     tavernRope: `Rules that apply here:
 - Moving [table1] also moves [saucer1], [cup1], [candle1] and [rope1].
 - Moving [saucer1] also moves [cup1].`,
+    tavernRopeMallet: `Rules that apply here:
+- Moving [table1] also moves [saucer1], [cup1], [candle1] and [rope1].
+- Moving [saucer1] also moves [cup1].`,
 }
 
 /**
@@ -702,6 +758,10 @@ export const sceneAffordanceGoldens: Record<string, string> = {
  */
 export const sceneExamplesGoldens: Record<string, string> = {
     tavern: `Worked examples, about this scene:
+Example: if someone picks up [table1], what happens?
+- In the world: [saucer1], [cup1] and [candle1] come with it, and nothing else does.
+- In the records: (move [table1] to held). What is under it stays under it, so nothing else changes.`,
+    tavernMallet: `Worked examples, about this scene:
 Example: if someone picks up [table1], what happens?
 - In the world: [saucer1], [cup1] and [candle1] come with it, and nothing else does.
 - In the records: (move [table1] to held). What is under it stays under it, so nothing else changes.`,
@@ -800,6 +860,10 @@ Example: can [table1] be moved to the floor?
 - In the world: not yet, because it is chained to [wall1]; it has to be freed first, and then it can be moved.
 - In the records: (untie [table1] from [wall1]), then (move [table1] to the room).`,
     tavernRope: `Worked examples, about this scene:
+Example: if someone picks up [table1], what happens?
+- In the world: [saucer1], [cup1], [candle1] and [rope1] come with it, and nothing else does.
+- In the records: (move [table1] to held). What is under it stays under it, so nothing else changes.`,
+    tavernRopeMallet: `Worked examples, about this scene:
 Example: if someone picks up [table1], what happens?
 - In the world: [saucer1], [cup1], [candle1] and [rope1] come with it, and nothing else does.
 - In the records: (move [table1] to held). What is under it stays under it, so nothing else changes.`,

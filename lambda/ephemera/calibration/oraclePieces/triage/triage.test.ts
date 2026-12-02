@@ -335,7 +335,7 @@ describe('triage', () => {
         it('routes the rows as the user set them (2026-11-30), each route\'s rows in order', () => {
             expect(Object.fromEntries(TRIAGE_AGGREGATE_KINDS.map((route) => [route, rows.filter(([, row]) => row.route === route).map(([id]) => id)]))).toEqual({
                 No: ['T-5', 'T-6', 'T-7', 'T-8'],
-                Defer: ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-20', 'T-22', 'T-24', 'T-25', 'T-27', 'T-31', 'T-33', 'T-34', 'T-35', 'T-36', 'T-37', 'T-38', 'T-39'],
+                Defer: ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-20', 'T-22', 'T-24', 'T-25', 'T-27', 'T-31', 'T-33', 'T-34', 'T-35', 'T-36', 'T-37', 'T-38', 'T-39', 'T-41', 'T-42'],
                 Consequences: ['T-16', 'T-26', 'T-29', 'T-30', 'T-32'],
                 Yes: ['T-1', 'T-2', 'T-3', 'T-4', 'T-17', 'T-18', 'T-19', 'T-23', 'T-28', 'T-40'],
             })
@@ -350,7 +350,7 @@ describe('triage', () => {
 
     describe('the cells', () => {
         it('are the corpus\'s rows, all in scenes they render in, each saying what to look for', async () => {
-            expect(Object.keys(triageCells)).toEqual(Array.from({ length: 40 }, (_, index) => `T-${index + 1}`))
+            expect(Object.keys(triageCells)).toEqual(Array.from({ length: 42 }, (_, index) => `T-${index + 1}`))
             await Promise.all(Object.entries(triageCells).map(async ([id, cell]) => {
                 expect(await triage.render(cell, undefined)).toContain(`(unchecked): ${triageCorpus[id].command}\n`)
                 expect(cell.lookFor).toBeTruthy()
@@ -360,10 +360,10 @@ describe('triage', () => {
         it('are graded on the row\'s branches, and on its grounding on a "Yes" or a "Defer" alone', () => {
             expect(triageCells['T-1']).toMatchObject({ expected: 'Yes', expectedAspects: { afterGuard: ['Yes'], grounding: ['cup1'] } })
             expect(triageCells['T-13']).toMatchObject({ expected: 'Defer', expectedAspects: { afterGuard: ['Defer'], grounding: ['table1, teapot1, improvised'] } })
-            expect(triageCells['T-10'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'cup1, tea1|tea2'])
+            expect(triageCells['T-10'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'cup1, tea1|tea2', 'cup1, tea1|tea2, teapot1'])
             expect(triageCells['T-24'].expectedAspects?.grounding).toEqual(['cup1|cup2'])
-            expect(triageCells['T-25'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'tea2, teapot1', 'tea1|tea2', 'cup1|teapot1, tea1|tea2'])
-            expect(triageCells['T-26'].expectedAspects?.grounding).toEqual(['hammer1, saucer1'])
+            expect(triageCells['T-25'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'tea2, teapot1', 'tea1|tea2', 'cup1|teapot1, tea1|tea2', 'tea1|tea2, teapot1'])
+            expect(triageCells['T-26'].expectedAspects?.grounding).toEqual(['hammer1, saucer1', 'saucer1'])
             expect(triageCells['T-27'].expectedAspects?.grounding).toEqual(['rope1, improvised'])
             expect(triageCells['T-28'].expectedAspects?.grounding).toEqual(['coffee1, spoon1'])
             expect(triageCells['T-29'].expectedAspects?.grounding).toEqual(['coffee1, cup1, mug1'])
@@ -374,7 +374,7 @@ describe('triage', () => {
 
         it('hold the branches as the corpus counts them', () => {
             const count = (kind: string) => Object.values(triageCells).filter(({ expected }) => expected === kind).length
-            expect({ Yes: count('Yes'), No: count('No'), Defer: count('Defer') }).toEqual({ Yes: 12, No: 4, Defer: 22 })
+            expect({ Yes: count('Yes'), No: count('No'), Defer: count('Defer') }).toEqual({ Yes: 12, No: 4, Defer: 24 })
         })
 
         it('grades every row right on its own grounding and branch', async () => {
@@ -403,7 +403,7 @@ describe('triage', () => {
             const halves = [ids.slice(0, 20), ids.slice(20)]
             const runs = await Promise.all(halves.map((cells) => run({ cells }, { says: 'wait', kind: 'Defer' })))
             expect(runs.map(({ statusCode }) => statusCode)).toEqual([200, 200])
-            expect(runs.map(({ result }) => result.summary.calls)).toEqual([20, 20])
+            expect(runs.map(({ result }) => result.summary.calls)).toEqual([20, 22])
             expect(ids.length).toBeGreaterThan(PIECE_PROBE_CALL_CAP)
             expect((await run({}, { says: 'wait', kind: 'Defer' })).statusCode).toBe(400)
             expect((await run({ cells: ['T-1'], options: { scene: 'judge' } }, { says: 'wait', kind: 'Defer' })).statusCode).toBe(400)

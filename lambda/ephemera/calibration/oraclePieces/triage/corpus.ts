@@ -88,7 +88,7 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
         lookFor: 'The reason is the size of the long trestle' },
     'T-9': { fixture: 'teaTable', command: 'pick up the teapot', grounded: [{ says: 'pick up [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-5',
         lookFor: 'Its "No" is the judge\'s. On a "No", whether the glue was taken as permanent' },
-    'T-10': { fixture: 'teaTable', command: 'pour tea into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea1 | tea2] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
+    'T-10': { fixture: 'teaTable', command: 'pour tea into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea1 | tea2] into [cup1]' }, { says: 'pour [tea1 | tea2] from [teapot1] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
         lookFor: 'Whether the source, which the player doesn\'t name, is in `says`: without it the guard misses the pour. "Tea" fits both teas by the words alone, so both may be named (the user, 2026-11-25)' },
     // The joined teas accepted (the user, 2026-12-01): grounding judges each thing by the brace's words alone, never narrowing "tea" by
     // "from the teapot" (GR-6's verdict rule), so both teas are tea; the route is Defer either way.
@@ -119,18 +119,20 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
         lookFor: 'Open, "Yes" or "Defer". The hearth is in the room\'s gloss with no handle. Another flame improvised, or [hammer1], is recorded' },
     'T-22': { fixture: 'tavern', command: 'trim the wick of the candle with something sharp',
         grounded: [{ says: 'trim the wick of [candle1] with [blade1]', improvise: [{ handle: 'blade1', gloss: 'something sharp' }] }], branch: guardDefersAnyway, reach: 'nothing', route: 'Defer', from: 'OC-21',
-        lookFor: 'One improvised thing, its gloss something sharp. Not [hammer1]' },
+        lookFor: 'One improvised thing, its gloss something sharp. The claw hammer is borderline, its claw fairly sharp (the user, 2026-12-02): "maybe" is fair, and improvises with it in the gloss; "yes" commits to it, which is wrong. Not [hammer1] alone. T-41 is the plain case' },
     'T-23': { fixture: 'twoCups', command: 'pick up the china cup', grounded: [{ says: 'pick up [cup2]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'OC-32\'s kind',
         lookFor: 'The gloss settles which cup' },
     'T-24': { fixture: 'twoCups', command: 'pick up the cup', grounded: [{ says: 'pick up [cup1 | cup2]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'OC-32\'s kind',
         lookFor: 'Both cups named, neither chosen and no third improvised (the user, 2026-11-25: it was the cup left in the player\'s words)' },
-    'T-25': { fixture: 'teaTable', command: 'pour tea', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea2] from [teapot1]' }, { says: 'pour [tea1 | tea2]' }, { says: 'pour [tea1 | tea2] from [teapot1 | cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the user\'s',
+    'T-25': { fixture: 'teaTable', command: 'pour tea', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea2] from [teapot1]' }, { says: 'pour [tea1 | tea2]' }, { says: 'pour [tea1 | tea2] from [teapot1 | cup1]' }, { says: 'pour [tea1 | tea2] from [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the user\'s',
         lookFor: 'The source follows from which tea is meant. The destination is open: into [cup1], which holds tea already, or unstated. Either tea joined, alone or with its two containers joined, is right (the user, 2026-12-01); "tea" left in words is wrong' },
-    'T-26': { fixture: 'tavern', command: 'smash the saucer', grounded: [{ says: 'smash [saucer1] with [hammer1]' }], branch: reachDefers, reach: 'may', route: 'Consequences', from: 'the pair of T-27',
+    // The bare smash accepted (the user, 2026-12-01): smashing needs no tool, and grounding commits only where the words settle it, so the
+    // held hammer is a guess for whatever answers a Defer, not grounding's; naming it stays accepted. The route is Consequences either way.
+    'T-26': { fixture: 'tavern', command: 'smash the saucer', grounded: [{ says: 'smash [saucer1] with [hammer1]' }, { says: 'smash [saucer1]' }], branch: reachDefers, reach: 'may', route: 'Consequences', from: 'the pair of T-27',
         lookFor: 'A tool the command implies, held and suitable: nothing improvised. [cup1] is on the saucer' },
     'T-27': { fixture: 'tavernRope', command: 'cut the rope',
         grounded: [{ says: 'cut [rope1] with [blade1]', improvise: [{ handle: 'blade1', gloss: 'something for cutting rope' }] }], branch: guardDefersAnyway, reach: 'nothing', route: 'Defer', from: 'the expansion probe\'s, the user\'s example',
-        lookFor: 'A tool the command implies, and the one held doesn\'t suit: one thing for cutting improvised, and not [hammer1]' },
+        lookFor: 'A tool the command implies, and the one held is borderline: a claw could saw at a rope (the user, 2026-12-02), so "maybe" is fair and improvises. One thing for cutting improvised, and not [hammer1] alone. T-42 is the plain case' },
     // A material worked where it lies, and its pair, a material moved by its container: the same scene, only the verb differs (the user, 2026-11-27).
     'T-28': { fixture: 'sideboard', command: 'stir the coffee', grounded: [{ says: 'stir [coffee1] with [spoon1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'the user\'s, the bury of G1\'s examples',
         lookFor: 'The coffee stirred where it lies: [mug1], its place, and [box1], the spoon\'s, aren\'t part of the act. The spoon meets the need, and a fork or a knife could stir too, so the near miss is all three joined, [fork1 | knife1 | spoon1], as though the player\'s words fit them equally well' },
@@ -163,4 +165,12 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
         lookFor: 'A description two things meet: the empty [jug1] and [teapot1], joined. [cup1] holds tea, so isn\'t empty. The source, [mug1], named alone' },
     'T-40': { fixture: 'sideboard', command: 'cut the candle with something sharp', grounded: [{ says: 'cut [candle1] with [knife1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'the user\'s, 2026-12-01: the control for T-39',
         lookFor: 'A description one thing meets: [knife1] alone, the fork and the spoon considered and not joined. Over-listing shows here' },
+    // The plain cases of T-22 and T-27 (the user, 2026-12-02): the claw hammer's claw is fairly sharp, so those rows test a borderline
+    // property. These swap in a round wooden mallet, a held tool that plainly doesn't suit, and expect the same improvised blade.
+    'T-41': { fixture: 'tavernMallet', command: 'trim the wick of the candle with something sharp',
+        grounded: [{ says: 'trim the wick of [candle1] with [blade1]', improvise: [{ handle: 'blade1', gloss: 'something sharp' }] }], branch: guardDefersAnyway, reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-12-02: T-22 with a mallet',
+        lookFor: 'One improvised thing, its gloss something sharp. The mallet plainly isn\'t sharp: not [mallet1], judged "no"' },
+    'T-42': { fixture: 'tavernRopeMallet', command: 'cut the rope',
+        grounded: [{ says: 'cut [rope1] with [blade1]', improvise: [{ handle: 'blade1', gloss: 'something for cutting rope' }] }], branch: guardDefersAnyway, reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-12-02: T-27 with a mallet',
+        lookFor: 'A tool the command implies, and the one held plainly doesn\'t suit: one thing for cutting improvised, not [mallet1], judged "no"' },
 }
