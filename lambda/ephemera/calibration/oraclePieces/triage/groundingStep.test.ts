@@ -60,6 +60,10 @@ describe('the grounding\'s step, built from its lines', () => {
             expect(built('In full: slide the {saucer} across {the table}.\nNamed: "the saucer": [saucer1]; "the table": [table1].').says).toBe('slide [saucer1] across [table1]')
         })
 
+        it('replaces an article written before a tagged brace with the brace (G40 T-32)', () => {
+            expect(buildGroundingStep(linesOf(savedReply('triage-G40-2-results.json', 'T-32')), []).says).toBe('slide [saucer1] off [table1]')
+        })
+
         it('gives a brace written twice one minted handle', () => {
             expect(built('In full: tie {a rope} to {the post}, then pull {a rope}.\nNamed: "a rope": improvised; "the post": [post1].')).toEqual({
                 says: 'tie [rope1] to [post1], then pull [rope1]',

@@ -231,17 +231,33 @@ const consideredBlock = (lines: readonly string[]): NamedEntry[] | Problems | un
 
 const ARTICLE = /^(the|a|an) /
 
-/** Words as matched: lowercase, spaces collapsed, a leading article taken off (the user, 2026-12-01: matching is lenient). */
-const normalized = (words: string): string => words.toLowerCase().replace(/\s+/g, ' ').trim().replace(ARTICLE, '')
+/** A brace's tag, where it has one (`named(target): `, `added: `, `added tool: `): the article, if any, follows it (G35 on). */
+const TAG = /^[a-z]+(?: [a-z]+)?(?:\([a-z]+\))?: /
+
+/** Words lowercased with spaces collapsed, split into their tag (or '') and the words after it. */
+const tagged = (words: string): { tag: string; rest: string } => {
+    const lower = words.toLowerCase().replace(/\s+/g, ' ').trim()
+    const tag = TAG.exec(lower)?.[0] ?? ''
+    return { tag, rest: lower.slice(tag.length) }
+}
+
+/**
+ * Words as matched: lowercase, spaces collapsed, the article at their head, or after their tag, taken off (the user, 2026-12-01: matching
+ * is lenient). The tag itself must match.
+ */
+const normalized = (words: string): string => {
+    const { tag, rest } = tagged(words)
+    return tag + rest.replace(ARTICLE, '')
+}
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const sameEntry = (a: NamedEntry, b: NamedEntry): boolean => a.improvised === b.improvised && a.candidates.join('|') === b.candidates.join('|')
 
-/** A brace's span, widened over an article written before it when the entry's words begin with that article. */
+/** A brace's span, widened over an article written before it when the entry's words begin with that article (after their tag, if any). */
 const braceSpan = (sentence: string, start: number, end: number, braceWords: string, entryWords: string): { start: number; end: number } => {
-    const article = ARTICLE.exec(entryWords.toLowerCase())?.[1]
-    if (article === undefined || ARTICLE.test(braceWords.toLowerCase().trim())) {
+    const article = ARTICLE.exec(tagged(entryWords).rest)?.[1]
+    if (article === undefined || ARTICLE.test(tagged(braceWords).rest)) {
         return { start, end }
     }
     const before = new RegExp(`(?:^|\\s)(${article}) $`, 'i').exec(sentence.slice(0, start))
@@ -264,7 +280,7 @@ export const NO_IN_FULL = 'no "In full:" line'
 
 /**
  * A reply's lines, read: the first `In full:` sentence and its entries, from its `Considered:` block where it has one, else from the first
- * `Named:` line; each brace paired with its entry by words (case and a leading article aside), and each entry with no brace found in the
+ * `Named:` line; each brace paired with its entry by words (case and a leading article, before or after a tag, aside), and each entry with no brace found in the
  * sentence's words. Problems, each named: a line missing, `Named:` and `Considered:` both given (two shapes for one thing), an entry not
  * read, two entries for one set of words, a brace with no entry, or an entry whose words the sentence doesn't hold.
  */

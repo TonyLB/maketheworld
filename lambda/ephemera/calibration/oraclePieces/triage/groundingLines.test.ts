@@ -146,6 +146,26 @@ describe('the grounding reply\'s lines', () => {
             expect(read.slots.map(({ start, end, words }) => [read.inFull.slice(start, end), words])).toEqual([['the {saucer}', 'saucer'], ['{the table}', 'the table']])
         })
 
+        it('pairs a tagged brace with its entry whatever article follows the tag, and spans an article written before it (G35 on)', () => {
+            const reply = 'In full: slide the {named(target): saucer} off {named(place): a table} with {added: the pole}.\nConsidered:\n"named(target): the saucer":\n- [saucer1] yes, it is the saucer.\n"named(place): the table":\n- [table1] yes, it is the table.\n"added: a pole":\n- [pole1] yes, it is a pole.\n'
+            expect(slotsOf(reply)).toEqual(['the {named(target): saucer} => saucer1', '{named(place): a table} => table1', '{added: the pole} => pole1'])
+        })
+
+        it('still requires the tag to match', () => {
+            expect(readGroundingLines('In full: pick up {named(target): the cup}.\nConsidered:\n"class(target): the cup":\n- [cup1] yes, it is the cup.\n')).toEqual({
+                problems: ['{named(target): the cup} has no entry in "Considered:"', '"Considered:" gives "class(target): the cup", which "In full:" doesn\'t say'],
+            })
+        })
+
+        it('reads G40\'s article slips: outside the brace (T-32), and "a" in the brace for "the" in the heading (T-13)', () => {
+            expect(slotsOf(savedReply('triage-G40-2-results.json', 'T-32'))).toEqual(['the {named(target): saucer} => saucer1', 'the {named(place): table} => table1'])
+            expect(slotsOf(savedReply('triage-G40w-sweep-results.json', 'T-13', 1))).toEqual([
+                '{named(target): the teapot} => teapot1',
+                '{named(place): the table} => table1',
+                '{named(tool): a screwdriver} => improvised',
+            ])
+        })
+
         it('names a brace with no entry, an entry the sentence doesn\'t say, and words given two ways', () => {
             expect(readGroundingLines('In full: put {the cup} on {the table}.\nNamed: "the cup": [cup1].')).toEqual({ problems: ['{the table} has no entry in "Named:"'] })
             expect(readGroundingLines('In full: pick up {the cup}.\nNamed: "the cup": [cup1]; "the saucer": [saucer1].')).toEqual({ problems: ['"Named:" gives "the saucer", which "In full:" doesn\'t say'] })
