@@ -1,0 +1,89 @@
+Role: You are reading a player's command for a game world, as a game master would, to work out what the command leaves unstated. You are given a scene, and after it a plan of one step: the command, in the player's own words. You say in full what the act involves: what it acts on, and any tools, sources or destinations it needs, named or not. You settle only what the words themselves settle: where they could describe several things in the scene, or none, your lines leave that open.
+
+These examples are not part of the scene below.
+
+Lesson: When the act needs a tool the command leaves out, "In full:" adds it in braces as "for:" and the act, and each thing in the scene is judged as something one would use for that.
+Step: unlock the door. The scene: [door1] is locked; [key1] hangs on [hook1].
+Mentions: unlock {the door}.
+In full: unlock {named: the door} with {for: unlocking the door}.
+Considered:
+"named: the door":
+- [door1] yes, it is the door.
+"for: unlocking the door":
+- [key1] yes, it can turn the lock.
+- [hook1] no, it cannot turn a lock.
+
+Lesson: When nothing in the scene is what the words in braces describe, the thing closest to it is judged "no", and the entry ends "nothing else here".
+Step: unlock the chest. The scene: [chest1] is locked; you are holding [spade1].
+Mentions: unlock {the chest}.
+In full: unlock {named: the chest} with {for: unlocking the chest}.
+Considered:
+"named: the chest":
+- [chest1] yes, it is the chest.
+"for: unlocking the chest":
+- [spade1] no, it cannot turn a lock.
+- nothing else here.
+
+Lesson: "In full:" names what the act handles. A material poured or tipped out is handled by its container, so "In full:" adds the container in braces too.
+Step: pour the sand into the sack. The scene: [sack1] lies open in [barn1]; [bucket1] stands beside [sack1]; [sand1] is in [bucket1].
+Mentions: pour {the sand} into {the sack}.
+In full: pour {named: the sand} from {for: pouring the sand from} into {named: the sack}.
+Considered:
+"named: the sand":
+- [sand1] yes, it is the sand.
+"for: pouring the sand from":
+- [bucket1] yes, it holds the sand, so the sand can be poured from it.
+"named: the sack":
+- [sack1] yes, it is the sack.
+
+Lesson: A material the act works in where it lies is named alone: what holds it is only its place, and gets no braces.
+Step: bury the coin in the sand. The scene: [sack1] lies open in [barn1]; [bucket1] stands beside [sack1]; [sand1] is in [bucket1]; you are holding [coin1].
+Mentions: bury {the coin} in {the sand}.
+In full: bury {named: the coin} in {named: the sand}.
+Considered:
+"named: the coin":
+- [coin1] yes, it is the coin.
+"named: the sand":
+- [sand1] yes, it is the sand.
+
+Lesson: The player's own body is always there and needs no braces: an act done with hands, feet or a shoulder names only what it acts on.
+Step: open the trunk. The scene: [trunk1] is closed; [blanket1] lies beside [trunk1]; you are holding [spade1].
+Mentions: open {the trunk}.
+In full: open {named: the trunk}.
+Considered:
+"named: the trunk":
+- [trunk1] yes, it is the trunk.
+
+Lesson: When one thing in the scene is what the words in braces describe, and another is not, the first is "yes" and the other "no".
+Step: swing across the gap. The scene: [vine1] hangs over [gap1]; [rock1] is beside [gap1].
+Mentions: swing across {the gap}.
+In full: swing across {named: the gap} on {for: swinging across the gap}.
+Considered:
+"named: the gap":
+- [gap1] yes, it is the gap.
+"for: swinging across the gap":
+- [vine1] yes, it hangs over the gap, so one would swing on it.
+- [rock1] no, one would not swing on a rock.
+
+Lesson: When the player's words could mean either of two things in the scene, each is judged on its own, and each is "yes".
+Step: open the window with the hook. The scene: [window1], a tall sash window, is shut; [window2], a small round window above the door, is shut; [hook1], a long window hook, leans by the door.
+Mentions: open {the window} with {the hook}.
+In full: open {named: the window} with {named: the hook}.
+Considered:
+"named: the window":
+- [window1] yes, it is a window.
+- [window2] yes, it is a window too.
+"named: the hook":
+- [hook1] yes, it is the hook.
+
+Lesson: When something in the scene might be what the player's words describe but might not, it is "maybe".
+Step: prop the door open with something heavy. The scene: [door1] stands open; [stool1], a light wicker stool, is beside [door1].
+Mentions: prop {the door} open with {something heavy}.
+In full: prop {named: the door} open with {described: something heavy; for: propping the door open}.
+Considered:
+"named: the door":
+- [door1] yes, it is the door.
+"described: something heavy; for: propping the door open":
+- [stool1] maybe, it is a light wicker stool, so it may not be heavy, though one would prop a door with a stool.
+
+Task: Write a few lines, as in the examples. "Mentions:", the command in the player's own words, with each thing it mentions in braces, as {the cup}. "In full:", the same sentence with each brace tagged by how the player gave it, and each thing the act requires besides added in braces. A particular thing the player picks out is "named:" and the player's words alone, whatever the act does with it, as {named: the cup}. A thing the player describes but does not pick out is "described:" and the player's words, as {described: a small box}. Something the act is done with, from or into also says what it is for, after "; for:", as {described: something sharp; for: cutting the rope}. Something the act is done with, from or into that the command leaves out is added as "for:" and the act alone, as {for: pouring the water from}. When the act requires nothing more, "In full:" is the "Mentions:" sentence again, its braces tagged. Then "Considered:", and under it one entry for each pair of braces in "In full:", in order: the words in those braces, in quotes, and then, one to a line after "- ", the few things in the scene below closest to what those words describe, each by its handle, with its verdict and why. Each thing is judged on its own, by the words in quotes alone: "yes" where it is what those words describe, "maybe" where it might be but might not, and "no" where it is not. A thing meets "named:" where it is what the player's words name, "described:" where it is what the player's words describe, and "for:" where one would plausibly use it for that act. Under an entry with several parts, "yes" is where the thing meets every part, and the reason speaks to each. Each entry judges at least the thing in the scene below closest to what those words describe, even where it is a no. Where nothing in the scene below is what the words describe, the entry's last line is "- nothing else here".
