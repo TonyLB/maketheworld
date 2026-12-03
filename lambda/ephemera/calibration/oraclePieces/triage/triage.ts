@@ -10,7 +10,7 @@ import type { SceneHandle } from '../../../dataSource/positions/ludicCache/scene
 import { replyJsonObject, type StageContract, type StageShown } from '../../../llm/stageContract'
 import { ambiguityProblems, bracketedReferences, fixtureScene, namedHandles, planHandles, planTexts } from '../../imaginationPieces/imaginationScene'
 import { plansText } from '../../imaginationPieces/plansText'
-import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions } from '../../oracleLoop/actionPlan'
+import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions, type PlanRenderOptions } from '../../oracleLoop/actionPlan'
 import { mergeStepRecord } from '../../oracleLoop/stepRecord'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
@@ -95,12 +95,15 @@ const prepareTriage = ({ inputs: { plan, target } }: Pick<PieceCell<TriageInputs
 
 /**
  * Triage's render on a wording: the scene its view shows, in the arm its options name (or the wording's default), then `The plan:`. Triage's
- * branch alone (`branch.ts`) takes it on a wording of its own, and its grounding alone (`grounding.ts`) on a view of its own.
+ * branch alone (`branch.ts`) takes it on a wording of its own, and its grounding alone (`grounding.ts`) on a view of its own, its plan laid out
+ * by `planRender` (`renderPlanForGenerator`'s options).
  */
-export const triageRenderOn = <Arm extends string>(wording: SceneWording<Arm>, view: Pick<PieceView, 'scene' | 'plan'> = TRIAGE_VIEW) => withViewedScene(view.scene, (
+export const triageRenderOn = <Arm extends string>(
+    wording: SceneWording<Arm>, view: Pick<PieceView, 'scene' | 'plan'> = TRIAGE_VIEW, planRender: PlanRenderOptions = {},
+) => withViewedScene(view.scene, (
     { inputs: { plan } }: Pick<PieceCell<TriageInputs>, 'inputs'>, options: { scene?: Arm } | undefined, viewed,
 ): string => (
-    [sceneRendererOf(wording, options?.scene)(shownScene(viewed)), `The plan:\n${renderPlanForGenerator(viewPlan(plan, view.plan))}`].join('\n\n')
+    [sceneRendererOf(wording, options?.scene)(shownScene(viewed)), `The plan:\n${renderPlanForGenerator(viewPlan(plan, view.plan), planRender)}`].join('\n\n')
 ), prepareTriage)
 
 const renderViewedTriage = triageRenderOn(TRIAGE_WORDING)

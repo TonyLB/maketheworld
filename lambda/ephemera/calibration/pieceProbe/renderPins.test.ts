@@ -12,18 +12,18 @@ type Pin = { options: unknown; hashes: Record<string, string> }
 
 // Not from 2026-11-22: pinned when triage's cells became its corpus, 2026-11-25. Nine rows are commands of its expansion probe's, whose pins
 // they keep. Its branch-only arm renders the same inputs on its default wording, so it keeps the same pins.
-// triageGrounding's own view, from 2026-11-27: the scene without its securing, in the explicit render. The cells with no securing keep triage's pins.
+// triageGrounding's own view, from 2026-11-27: the scene without its securing, in the explicit render. The cells with no securing kept triage's pins until the re-pin below.
 // T-36 to T-40 (the ambiguous references, 2026-12-01) pinned as added, in every triage table: new cells, every earlier pin unchanged.
 // T-41 and T-42 (the mallet twins of T-22 and T-27, 2026-12-02) pinned as added, in every triage table: new cells, every earlier pin unchanged.
+// Re-pinned 2026-12-03, every cell: the grounding render leaves out the intent's line, which repeated the step word for word (`restatedIntents`).
 const TRIAGE_GROUNDING_PINS: Record<string, string> = {
-    'T-1': 'c63ac521', 'T-2': '5c909626', 'T-3': '5bdf9e63', 'T-4': '15ddbc30', 'T-5': 'd441b61e', 'T-6': '574998a1',
-    'T-7': 'ddda992e', 'T-8': 'f959ddba', 'T-9': '5d8ea1bf', 'T-10': '03cad431', 'T-11': 'c00c1031', 'T-12': '8c2c7619',
-    'T-13': 'f4983ae8', 'T-14': '82782ad0', 'T-15': 'ed0bf3c7', 'T-16': '8b946f9d', 'T-17': 'a94543b0', 'T-18': '68d87700',
-    'T-19': 'c36f93ab', 'T-20': '19f08999', 'T-21': '53715ec5', 'T-22': 'f4a99eee', 'T-23': '38bf6e4d', 'T-24': 'dbdc39e0',
-    'T-25': '9235c877', 'T-26': 'b01739a0', 'T-27': '5a293f1c', 'T-28': '6c24e6b8', 'T-29': 'af0836bb',
-    'T-30': 'ea30f583', 'T-31': '23c4c92c', 'T-32': 'cfa3a7ee',
-    'T-33': '95179aff', 'T-34': 'dc3e5c2d', 'T-35': 'ec7639b8', 'T-36': '0584fdaf', 'T-37': 'c763fb4f', 'T-38': 'ffc2d197', 'T-39': 'ac8d9021', 'T-40': '03fbbf23',
-    'T-41': '059cfd57', 'T-42': '74c7efbe',
+    'T-1': '6fa3b216', 'T-2': 'c6ca46dd', 'T-3': 'a2530c87', 'T-4': '0c1ab95f', 'T-5': '2ebd48c6', 'T-6': '707d6e0b',
+    'T-7': '04d4f04a', 'T-8': '762d1f46', 'T-9': '4cda6dd4', 'T-10': '779b9c06', 'T-11': 'd0db60da', 'T-12': 'a36ba059',
+    'T-13': '1e4512b1', 'T-14': 'fdec229c', 'T-15': '70f53748', 'T-16': 'f489b105', 'T-17': '111c245a', 'T-18': '1716ca91',
+    'T-19': 'a2a85b51', 'T-20': 'dfbd002a', 'T-21': '4b8ac018', 'T-22': '10dd58aa', 'T-23': '312d1105', 'T-24': '2d58f5e3',
+    'T-25': '7e7cb6d4', 'T-26': '2383f5a7', 'T-27': '69d09297', 'T-28': '72650254', 'T-29': '13ebb487', 'T-30': '01b9ebdf',
+    'T-31': '827aecbf', 'T-32': '090189e9', 'T-33': 'a15dd398', 'T-34': '84ffe6d2', 'T-35': '1b996372', 'T-36': '1c21565e',
+    'T-37': 'be770db7', 'T-38': '0a0d6ffd', 'T-39': 'af8baa4d', 'T-40': 'd3d9902c', 'T-41': 'c761d206', 'T-42': '94c90a45',
 }
 
 const TRIAGE_PINS: Pin[] = [

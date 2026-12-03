@@ -175,6 +175,38 @@ describe('the action plan', () => {
             .toBe('  - consequence tip-table1.saucer1-cup1-slide: [saucer1] and [cup1] slide off [table1] onto the floor')
     })
 
+    describe('restated intents', () => {
+        const restating: ActionPlan = {
+            steps: [{
+                path: 'pour-tea', says: 'pour tea', suppliedBy: 'player', standing: 'unchecked',
+                items: [
+                    { kind: 'intent', path: 'pour-tea.intent', standing: 'unchecked', says: 'pour tea' },
+                    {
+                        kind: 'step', path: 'pour-tea.tip-teapot1', standing: 'confirmed', says: 'tip [teapot1]', suppliedBy: 'system',
+                        items: [{ kind: 'intent', path: 'pour-tea.tip-teapot1.intent', standing: 'confirmed', says: 'tip [teapot1]' }],
+                    },
+                    {
+                        kind: 'step', path: 'pour-tea.lift-teapot1', standing: 'confirmed', says: 'lift [teapot1]', suppliedBy: 'system',
+                        items: [{ kind: 'intent', path: 'pour-tea.lift-teapot1.intent', standing: 'confirmed', says: '[teapot1] is over [cup1]' }],
+                    },
+                ],
+            }],
+        }
+
+        it('are shown by default', () => {
+            expect(renderPlanForGenerator(restating).split('\n')).toContain('  - intent pour-tea.intent (unchecked): pour tea')
+        })
+
+        it('are left out under `omitted`, at every depth, and an intent in other words is still shown', () => {
+            expect(renderPlanForGenerator(restating, { restatedIntents: 'omitted' })).toBe([
+                'Step pour-tea (unchecked): pour tea',
+                '  - step pour-tea.tip-teapot1: tip [teapot1]',
+                '  - step pour-tea.lift-teapot1: lift [teapot1]',
+                '    - intent pour-tea.lift-teapot1.intent: [teapot1] is over [cup1]',
+            ].join('\n'))
+        })
+    })
+
     describe('changes merged in', () => {
         let handles: string[] = []
         beforeAll(async () => {

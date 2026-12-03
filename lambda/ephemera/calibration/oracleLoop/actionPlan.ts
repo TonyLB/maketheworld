@@ -326,14 +326,29 @@ const ruleLine = ({ path, standing, rule, stance }: RuleItem, indent: string): s
 /** A step's answered details, first under it: `- already answers: <detail>`, one per entry (mine, for tuning). */
 const answerLines = (answers: readonly string[] | undefined, indent: string): string[] => (answers ?? []).map((detail) => `${indent}- already answers: ${detail}`)
 
+/**
+ * How the generator's render lays a plan out, beyond what the view reads. `restatedIntents: 'omitted'` leaves out an intent whose words are
+ * its step's, word for word: the step's line already says it (the user, 2026-12-03: triage's intent is the command's own text, and grounding's
+ * replies copied the repeat). The view still reads the intent; only its line is left out, and an intent that differs is shown.
+ */
+export type PlanRenderOptions = { restatedIntents?: 'shown' | 'omitted' }
+
+/** Whether an item is an intent the render leaves out: one restating its step's words, under `restatedIntents: 'omitted'`. */
+const omittedIntent = (item: StepItem, stepSays: string, options: PlanRenderOptions): boolean => (
+    options.restatedIntents === 'omitted' && item.kind === 'intent' && item.says === stepSays
+)
+
 /** An item's lines in the generator's render: one indent per level, so a possibility's branches, a sub-step's items and a consequence's rules sit under it. */
-const itemLines = (item: StepItem, depth = 1): string[] => {
+const itemLines = (item: StepItem, stepSays: string, options: PlanRenderOptions, depth = 1): string[] => {
     const indent = '  '.repeat(depth)
+    if (omittedIntent(item, stepSays, options)) {
+        return []
+    }
     if (item.kind === 'step') {
         return [
             `${indent}- step ${item.path}${uncheckedTag(item.standing)}: ${item.says}`,
             ...answerLines(item.alreadyAnswers, `${indent}  `),
-            ...item.items.flatMap((inner) => itemLines(inner, depth + 1)),
+            ...item.items.flatMap((inner) => itemLines(inner, item.says, options, depth + 1)),
         ]
     }
     if (item.kind === 'consequence') {
@@ -355,12 +370,12 @@ const itemLines = (item: StepItem, depth = 1): string[] => {
  * A plan for a generator to read: a line per improvised thing, before the steps that name it (mine, for tuning: no prompt shows one yet);
  * then a line per step, its items indented under it, each with its kind and path, sub-steps nested.
  */
-export const renderPlanForGenerator = ({ steps, improvised = [] }: ActionPlan): string => [
+export const renderPlanForGenerator = ({ steps, improvised = [] }: ActionPlan, options: PlanRenderOptions = {}): string => [
     ...improvised.map(({ handle, gloss, standing }) => `Improvise [${handle}]${uncheckedTag(standing)}: ${gloss}`),
     ...steps.flatMap(({ path, says, standing, alreadyAnswers, items }) => [
         `Step ${path}${uncheckedTag(standing)}: ${says}`,
         ...answerLines(alreadyAnswers, '  '),
-        ...items.flatMap((item) => itemLines(item)),
+        ...items.flatMap((item) => itemLines(item, says, options)),
     ]),
 ].join('\n')
 

@@ -132,7 +132,11 @@ export const TRIAGE_GROUNDING_WORDING = { default: 'explicit', arms: { explicit:
 /** Triage's view, its scene without the securing. */
 export const TRIAGE_GROUNDING_VIEW: PieceView = { ...TRIAGE_VIEW, scene: { ...TRIAGE_VIEW.scene, securing: 'omitted' }, wording: TRIAGE_GROUNDING_WORDING }
 
-const renderViewedGrounding = triageRenderOn(TRIAGE_GROUNDING_WORDING, TRIAGE_GROUNDING_VIEW)
+/**
+ * Grounding's plan without the intent's repeat: triage's intent is the command's own text (`planFromCommand`), and replies copied its line
+ * in place of "Mentions:" (the user, 2026-12-03). The view still reads intents, as the merge's restating needs ("Piece views").
+ */
+const renderViewedGrounding = triageRenderOn(TRIAGE_GROUNDING_WORDING, TRIAGE_GROUNDING_VIEW, { restatedIntents: 'omitted' })
 
 export const renderTriageGrounding = (cell: Pick<PieceCell<TriageInputs>, 'inputs'>): Promise<string> => renderViewedGrounding(cell, undefined)
 

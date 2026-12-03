@@ -174,11 +174,20 @@ describe('triage\'s grounding alone', () => {
     })
 
     describe('its view', () => {
-        it('shows the scene without its securing, and is triage\'s render where the scene has none', async () => {
+        it('shows the scene without its securing, and is triage\'s render where the scene has none, but for the restated intent', async () => {
             const chained = await renderTriageGrounding(triageGroundingCells['T-12'])
             expect(chained).not.toMatch(/glued|chained|rule|cannot/)
             expect(chained).toContain('[teapot1] Teapot is on [table1].')
-            expect(await renderTriageGrounding(triageGroundingCells['T-28'])).toBe(await renderTriage(triageCells['T-28']))
+            const triage = await renderTriage(triageCells['T-28'])
+            const intentLine = /\n {2}- intent [^\n]*/
+            expect(triage).toMatch(intentLine)
+            expect(await renderTriageGrounding(triageGroundingCells['T-28'])).toBe(triage.replace(intentLine, ''))
+        })
+
+        it('shows the command once: its intent, the same words, has no line', async () => {
+            const rendered = await renderTriageGrounding(triageGroundingCells['T-41'])
+            expect(rendered).toMatch(/The plan:\nStep [^\n]*: trim the wick of the candle with something sharp$/)
+            expect(rendered).not.toMatch(/- intent/)
         })
 
         it('takes no options', () => {
