@@ -102,7 +102,7 @@ export const fixtureHandles = async (fixture: string): Promise<SceneHandle[]> =>
 /**
  * The grade: the grounding, in the form the corpus's accepted groundings take (`groundingOf`); beside it, tallied, what the match found, the
  * words added, and what it assumes, joined, or `none` (G3, the minimal build: counted to see where the outlet is used; no row expects it);
- * and, for a reply read by its lines, how many things its sentence held without a brace. Async, for the fixture's full scene.
+ * the improvised things' glosses, joined, or `none` (tallied, for the gloss question); and, for a reply read by its lines, how many things its sentence held without a brace. Async, for the fixture's full scene.
  */
 export const gradeTriageGrounding = async (reply: string, { inputs }: PieceCell<TriageInputs, GroundingsAccepted>, rendered: string): Promise<PieceGrade> => {
     const parsed = triageGroundingContractOn(await fixtureHandles(inputs.fixture)).parse(reply, { input: inputs, rendered })
@@ -113,7 +113,13 @@ export const gradeTriageGrounding = async (reply: string, { inputs }: PieceCell<
     const assumes = parsed.value.assumes === undefined ? 'none' : parsed.value.assumes.join('; ')
     return {
         answer: groundingOf(plan),
-        aspects: { matched: matchedOf(parsed.value), added: addedWords(plan, commandOf(inputs)), assumes, ...(unbraced === undefined ? {} : { unbraced: String(unbraced) }) },
+        aspects: {
+            matched: matchedOf(parsed.value),
+            added: addedWords(plan, commandOf(inputs)),
+            assumes,
+            glosses: (plan.improvised ?? []).map(({ gloss }) => gloss).join('; ') || 'none',
+            ...(unbraced === undefined ? {} : { unbraced: String(unbraced) }),
+        },
         plan,
     }
 }

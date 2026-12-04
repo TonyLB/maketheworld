@@ -84,6 +84,15 @@ describe('triage\'s grounding alone', () => {
             expect(await gradeOf('T-14', savedReply(G13B, 'T-14'))).toBe('table1, improvised')
         })
 
+        it('tallies the improvised things\' glosses (G39b T-15: the player\'s words kept, and cut short)', async () => {
+            const glossesOf = async (file: string, repeat = 1) => {
+                const grade = await gradeTriageGrounding(savedReply(file, 'T-15', repeat), triageGroundingCells['T-15'], (await shownOf('T-15')).rendered)
+                return 'answer' in grade ? [grade.answer, grade.aspects?.glosses] : grade.malformed
+            }
+            expect(await glossesOf('triage-G39bw-sweep-results.json')).toEqual(['table1, improvised', 'named(tool): the cloth I\'m holding'])
+            expect(await glossesOf('triage-G39b-1-results.json')).toEqual(['table1, improvised', 'named(tool): the cloth'])
+        })
+
         it('mints past a thing of the full scene the prompt doesn\'t show', async () => {
             const reply = 'In full: trim {the candle} with {something sharp}.\nNamed: "the candle": [candle1]; "something sharp": [hammer1] or improvised.'
             const scene = [...await fixtureHandles(triageGroundingCells['T-22'].inputs.fixture), 'something-sharp1']
@@ -166,6 +175,7 @@ describe('triage\'s grounding alone', () => {
             expect(Object.keys(triageGroundingCells)).toEqual(Object.keys(triageCells))
             expect(Object.entries(triageGroundingCells).map(([id, { inputs }]) => [id, inputs])).toEqual(Object.entries(triageCells).map(([id, { inputs }]) => [id, inputs]))
             expect(Object.values(triageGroundingCells).filter((cell) => cell.expected === undefined || 'expectedAspects' in cell)).toEqual([])
+            expect(triageGroundingCells['T-15'].expected).toEqual(['table1, improvised'])
             expect(triageGroundingCells['T-5'].expected).toEqual(['cup1, table1'])
             expect(triageGroundingCells['T-7'].expected).toEqual(['cup1, table1', 'cup1, table1, improvised'])
             expect(triageGroundingCells['T-21'].expected).toEqual(['candle1, improvised', 'candle1'])

@@ -172,6 +172,26 @@ describe('the grounding reply\'s lines', () => {
             expect(readGroundingLines('In full: pick up {the cup}.\nNamed: "the cup": [cup1]; "cup": [cup2].')).toEqual({ problems: ['"Named:" gives "the cup" twice, differently'] })
         })
 
+        it('pairs a brace clarified with what it is for, "(for …)", with its entry clarified or not, and keeps the player\'s words alone (G45)', () => {
+            const sharp = '"class(tool): something sharp":\n- [knife1] yes, it is sharp.\n'
+            const clarified = 'In full: trim {named(target): the wick} with {class(tool): something sharp (for trimming the wick)}.\nConsidered:\n"named(target): the wick":\n- [wick1] yes, it is the wick.\n'
+            const read = linesOf(clarified + sharp)
+            expect(read.slots.map(({ words, entry }) => [words, entry.words, entry.candidates.join('|')])).toEqual([
+                ['named(target): the wick', 'named(target): the wick', 'wick1'],
+                ['class(tool): something sharp', 'class(tool): something sharp', 'knife1'],
+            ])
+            expect(read.inFull.slice(read.slots[1].start, read.slots[1].end)).toBe('{class(tool): something sharp (for trimming the wick)}')
+            expect(slotsOf(clarified + '"class(tool): something sharp (for trimming the wick)":\n- [knife1] yes, it is sharp.\n'))
+                .toEqual(['{named(target): the wick} => wick1', '{class(tool): something sharp (for trimming the wick)} => knife1'])
+        })
+
+        it('sets aside a player\'s own "(for …)" as a clarification, one or several, but no other bracketed words', () => {
+            expect(slotsOf('In full: trim {named(target): the wick} with {class(tool): something sharp (for the wick) (For trimming it)}.\nConsidered:\n"named(target): the wick":\n- [wick1] yes, it is the wick.\n"class(tool): something sharp":\n- [knife1] yes, it is sharp.\n'))
+                .toEqual(['{named(target): the wick} => wick1', '{class(tool): something sharp (for the wick) (For trimming it)} => knife1'])
+            expect(readGroundingLines('In full: trim {named(target): the wick} with {class(tool): something sharp (to trim it)}.\nConsidered:\n"named(target): the wick":\n- [wick1] yes, it is the wick.\n"class(tool): something sharp":\n- [knife1] yes, it is sharp.\n'))
+                .toEqual({ problems: ['{class(tool): something sharp (to trim it)} has no entry in "Considered:"', '"Considered:" gives "class(tool): something sharp", which "In full:" doesn\'t say'] })
+        })
+
         it('reads the same words given twice alike as one entry', () => {
             expect(slotsOf('In full: pick up {the cup}.\nNamed: "the cup": [cup1]; "the cup": [cup1].')).toEqual(['{the cup} => cup1'])
         })

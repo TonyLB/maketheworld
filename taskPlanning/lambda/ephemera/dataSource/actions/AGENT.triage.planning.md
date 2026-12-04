@@ -366,7 +366,7 @@ Mine, reviewed by the user (2026-11-24), from the oracle loop's cases where one 
 | T-12 | `teaTableChained` | pick up the table | pick up [table1] | defer | defer | defer | OC-20 |
 | T-13 | `teaTable` | pry the teapot off the table with a screwdriver | pry [teapot1] off [table1] with *[screwdriver1]* | defer | defer | defer | OC-8: the tool is improvised |
 | T-14 | `teaTable` | wipe the table with a cloth | wipe [table1] with *[cloth1]* | defer | defer | defer | OC-7, OC-15. Whether an improvised tool is fine is a price, which triage doesn't set |
-| T-15 | `teaTable` | wipe the table with the cloth I'm holding | wipe [table1] with the cloth I'm holding | **open:** defer, or no | defer, or no | open | OC-17: the scene states the player holds nothing |
+| T-15 | `teaTable` | wipe the table with the cloth I'm holding | wipe [table1] with *[cloth1]* (the user, 2026-12-03: grounding improvises; improvisation, reading the command, refuses the claim) | **open:** defer, or no | defer, or no | open | OC-17: the scene states the player holds nothing |
 | T-16 | `teaTable` | tip the table | tip [table1] | defer | defer | consequences | A plain act, and what is on it slides |
 | T-17 | `tavern` | pick up the cup | pick up [cup1] | yes | yes | yes | OC-10 |
 | T-18 | `tavern` | pick up the candle | pick up [candle1] | yes | yes | yes | OC-10 |

@@ -136,5 +136,12 @@ describe('the grounding\'s step, built from its lines', () => {
                 'something to unlock it with': ['[spade1] no, it cannot turn a lock.', 'nothing else here.'],
             })).improvised).toEqual([{ handle: 'something-to-unlock-it-with1', gloss: 'something to unlock it with' }])
         })
+
+        it('mints and glosses from the player\'s words alone, a clarification set aside, and replaces the whole brace (G45)', () => {
+            expect(built(l3('trim {the candle} with {something sharp (for trimming the wick)}.', {
+                'the candle': ['[candle1] yes, it is the candle.'],
+                'something sharp (for trimming the wick)': ['[hammer1] maybe, its claw may have an edge.'],
+            }))).toEqual({ says: 'trim [candle1] with [something-sharp1]', matched: ['[candle1]'], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]' }] })
+        })
     })
 })

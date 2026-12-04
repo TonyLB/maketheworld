@@ -242,11 +242,24 @@ const tagged = (words: string): { tag: string; rest: string } => {
 }
 
 /**
- * Words as matched: lowercase, spaces collapsed, the article at their head, or after their tag, taken off (the user, 2026-12-01: matching
- * is lenient). The tag itself must match.
+ * A brace's clarification: what the thing is for, in round brackets after the player's words (`{class(tool): something sharp (for trimming
+ * the wick)}`, G45 on). One or more, at the words' end.
+ */
+const PURPOSE = /(?:\s*\(for\b[^()]*\))+\s*$/i
+
+/**
+ * Words without their clarification, the player's words alone: what a brace and its entry are matched by, and what the step's gloss and
+ * minted handle are made from. A player's own "(for …)" goes too (the user, 2026-12-04: nothing major is lost if theirs and Micro's are
+ * read the same).
+ */
+export const unclarified = (words: string): string => words.replace(PURPOSE, '').trim()
+
+/**
+ * Words as matched: lowercase, spaces collapsed, a clarification taken off, and the article at their head, or after their tag, taken off
+ * (the user, 2026-12-01: matching is lenient). The tag itself must match.
  */
 const normalized = (words: string): string => {
-    const { tag, rest } = tagged(words)
+    const { tag, rest } = tagged(unclarified(words))
     return tag + rest.replace(ARTICLE, '')
 }
 
@@ -280,7 +293,8 @@ export const NO_IN_FULL = 'no "In full:" line'
 
 /**
  * A reply's lines, read: the first `In full:` sentence and its entries, from its `Considered:` block where it has one, else from the first
- * `Named:` line; each brace paired with its entry by words (case and a leading article, before or after a tag, aside), and each entry with no brace found in the
+ * `Named:` line; each brace paired with its entry by words (case, a clarification, and a leading article, before or after a tag, aside),
+ * each slot's and entry's words kept without their clarification, and each entry with no brace found in the
  * sentence's words. Problems, each named: a line missing, `Named:` and `Considered:` both given (two shapes for one thing), an entry not
  * read, two entries for one set of words, a brace with no entry, or an entry whose words the sentence doesn't hold.
  */
@@ -305,11 +319,11 @@ export const readGroundingLines = (reply: string): GroundingLines | Problems => 
     const byWords = named.reduce<Map<string, NamedEntry[]>>((map, entry) => map.set(normalized(entry.words), [...(map.get(normalized(entry.words)) ?? []), entry]), new Map())
     const doubled = [...byWords.values()].filter((entries) => entries.some((entry) => !sameEntry(entry, entries[0])))
         .map((entries) => `"${label}:" gives "${entries[0].words}" twice, differently`)
-    const entries = [...byWords.values()].map((each) => each[0])
+    const entries = [...byWords.values()].map(([first]) => ({ ...first, words: unclarified(first.words) }))
     const braces = [...inFull.matchAll(/\{([^}]*)\}/g)].map((found) => ({ words: found[1].trim(), start: found.index ?? 0, end: (found.index ?? 0) + found[0].length }))
     const braced = braces.map((brace) => {
         const entry = entries.find((each) => normalized(each.words) === normalized(brace.words))
-        return entry === undefined ? `{${brace.words}} has no entry in "${label}:"` : { ...braceSpan(inFull, brace.start, brace.end, brace.words, entry.words), words: brace.words, braced: true, entry }
+        return entry === undefined ? `{${brace.words}} has no entry in "${label}:"` : { ...braceSpan(inFull, brace.start, brace.end, brace.words, entry.words), words: unclarified(brace.words), braced: true, entry }
     })
     const unmatched = entries.filter((entry) => !braces.some((brace) => normalized(brace.words) === normalized(entry.words)))
     const unbraced = unmatched.map((entry) => {
