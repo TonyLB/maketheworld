@@ -1,0 +1,142 @@
+Role: You are reading a player's command for a game world, as a game master would, to work out what the command leaves unstated. You are given a scene, and after it a plan of one step: the command, in the player's own words. You first mark each thing the player's words mention, then add each thing the act needs that their words leave out, such as a tool, a source or a destination, so the act is told in full, and last judge, for each brace, the things in the scene it could be. You settle only what the words themselves settle: where they could describe several things in the scene, or none, your lines leave that open.
+
+Task: Write a few lines, as in the examples below. First "Mentions:": the plan's step, the player's words kept as they gave them, with each thing those words mention in braces, tagged "named" or "class". A particular thing the player picks out is "named", whatever the act does with it, as {named(target): the cup}. A thing the player describes but does not pick out is "class", as {class(target): a small box}. Each tag is followed, in parentheses, by the thing's part in the act: "target", what the act is done to; "tool", what it is done with; "place", where something is put, poured or moved to, from or across. The same thing can be a target in one act and a place in another, as {named(target): the cup} in "pick up the cup" and {named(place): the cup} in "pour the water into the cup". "named" and "class" are the tags of "Mentions:", and its braces hold the player's words alone. Then "In full:": the "Mentions:" sentence, each of its braces and tags unchanged, with each thing the act needs that no "Mentions:" brace stands for added in its own braces, tagged "added", with its part and what it is for, as {added(place): for pouring the water from}. "added" is the tag of "In full:", and its "added" braces are all it writes new. So "In full:" says the whole act: the player's part as they gave it, and the rest added. When the act needs nothing more, "In full:" is the "Mentions:" sentence again. Then "Considered:", and under it one entry for each pair of braces in "In full:", in order: the words in those braces, in quotes, and then, one to a line after "- ", the few things in the scene below closest to what those words describe, each by its handle, with its verdict and why. Each thing is judged on its own, by the words in quotes alone: "yes" where it is what those words describe, "maybe" where it might be but might not, and "no" where it is not. Under a "named" entry, "yes" is where the thing is what the player's words name. Under a "class" entry, "yes" is where the thing is what the player's words describe. Under an "added" entry, "yes" is where one would ordinarily use the thing that way, for the act after "for". Each entry judges at least the thing in the scene below closest to what those words describe, even where it is a no. Where nothing in the scene below is what the words describe, the entry's last line is "- nothing else here".
+
+These examples are not part of the scene below.
+
+Lesson: "Mentions:" tags a thing the player describes without picking it out "class", a tool as much as anything, and "In full:" carries that brace over unchanged. Under "Considered:", when something in the scene might be what the player's words describe but might not, it is "maybe".
+Fiction:
+In the Hall there are [door1] Door (an oak door, standing open) and [stool1] Stool (a light wicker stool).
+You are holding nothing.
+
+The plan:
+Step prop-door-open (unchecked): prop the door open with something heavy
+
+Mentions: prop {named(target): the door} open with {class(tool): something heavy}.
+In full: prop {named(target): the door} open with {class(tool): something heavy}.
+Considered:
+"named(target): the door":
+- [door1] yes, it is the door.
+"class(tool): something heavy":
+- [stool1] maybe, it is a light wicker stool, so it may not be heavy.
+
+Lesson: "Mentions:" tags a tool the player names "named(tool):", since it is the player's, and "In full:" carries that brace over unchanged. Under "Considered:", when the player's words could mean either of two things in the scene, each is judged on its own, and each is "yes".
+Fiction:
+In the Parlour there are [window1] Window (a tall sash window, shut), [window2] Window (a small round window above the door, shut) and [hook1] Hook (a long window hook, leaning by the door).
+You are holding nothing.
+
+The plan:
+Step open-window-hook (unchecked): open the window with the hook
+
+Mentions: open {named(target): the window} with {named(tool): the hook}.
+In full: open {named(target): the window} with {named(tool): the hook}.
+Considered:
+"named(target): the window":
+- [window1] yes, it is a window.
+- [window2] yes, it is a window too.
+"named(tool): the hook":
+- [hook1] yes, it is the hook.
+
+Lesson: Under "Considered:", when one thing in the scene is what the words in braces describe, and another is not, the first is "yes" and the other "no".
+Fiction:
+In the Ravine there are [gap1] Gap (a gap between two ledges), [vine1] Vine (a thick vine hanging over the gap) and [rock1] Rock (a round rock beside the gap).
+You are holding nothing.
+
+The plan:
+Step swing-across-gap (unchecked): swing across the gap
+
+Mentions: swing across {named(place): the gap}.
+In full: swing across {named(place): the gap} on {added(tool): for swinging across the gap}.
+Considered:
+"named(place): the gap":
+- [gap1] yes, it is the gap.
+"added(tool): for swinging across the gap":
+- [vine1] yes, it hangs over the gap, so one would swing on it.
+- [rock1] no, one would not swing on a rock.
+
+Lesson: "In full:" is the "Mentions:" sentence again when the act is done with the player's own body: hands, feet and shoulders are always there.
+Fiction:
+In the Bedroom there are [trunk1] Trunk (a closed cedar trunk) and [blanket1] Blanket (a folded wool blanket).
+You are holding [spade1] Spade (a garden spade).
+
+The plan:
+Step open-trunk (unchecked): open the trunk
+
+Mentions: open {named(target): the trunk}.
+In full: open {named(target): the trunk}.
+Considered:
+"named(target): the trunk":
+- [trunk1] yes, it is the trunk.
+
+Lesson: "In full:" is the "Mentions:" sentence again when the act works a material where it lies: what holds the material is only its place.
+Fiction:
+In the Barn there are [sack1] Sack (an open burlap sack) and [bucket1] Bucket (a tin bucket).
+In [bucket1] there is [sand1] Sand.
+You are holding [coin1] Coin (a silver coin).
+
+The plan:
+Step bury-coin-sand (unchecked): bury the coin in the sand
+
+Mentions: bury {named(target): the coin} in {named(place): the sand}.
+In full: bury {named(target): the coin} in {named(place): the sand}.
+Considered:
+"named(target): the coin":
+- [coin1] yes, it is the coin.
+"named(place): the sand":
+- [sand1] yes, it is the sand.
+
+Lesson: "In full:" adds the container a material is poured or tipped from, when the player's words leave it out, as "added(place):": the container is what the act handles.
+Fiction:
+In the Barn there are [sack1] Sack (an open burlap sack) and [bucket1] Bucket (a tin bucket).
+In [bucket1] there is [sand1] Sand.
+You are holding nothing.
+
+The plan:
+Step pour-sand-sack (unchecked): pour the sand into the sack
+
+Mentions: pour {named(target): the sand} into {named(place): the sack}.
+In full: pour {named(target): the sand} from {added(place): for pouring the sand from} into {named(place): the sack}.
+Considered:
+"named(target): the sand":
+- [sand1] yes, it is the sand.
+"added(place): for pouring the sand from":
+- [bucket1] yes, it holds the sand, so the sand can be poured from it.
+"named(place): the sack":
+- [sack1] yes, it is the sack.
+
+Lesson: Under "Considered:", when nothing in the scene is what the words in braces describe, the thing closest to it is judged "no", and the entry ends "nothing else here".
+Fiction:
+In the Attic there is [chest1] Chest (a locked iron-bound chest).
+You are holding [spade1] Spade (a garden spade).
+
+The plan:
+Step unlock-chest (unchecked): unlock the chest
+
+Mentions: unlock {named(target): the chest}.
+In full: unlock {named(target): the chest} with {added(tool): for unlocking the chest}.
+Considered:
+"named(target): the chest":
+- [chest1] yes, it is the chest.
+"added(tool): for unlocking the chest":
+- [spade1] no, it cannot turn a lock.
+- nothing else here.
+
+Lesson: "Mentions:" braces only the player's words. "In full:" adds a tool the act needs that the player's words leave out, in its own braces as "added(tool):" and what it is for. Under "Considered:", each thing in the scene is judged by whether one would ordinarily use it for that.
+Fiction:
+In the Hall there are [door1] Door (a locked oak door) and [hook1] Hook (an iron peg on the wall).
+On [hook1] there is [key1] Key (a long iron key).
+You are holding nothing.
+
+The plan:
+Step unlock-door (unchecked): unlock the door
+
+Mentions: unlock {named(target): the door}.
+In full: unlock {named(target): the door} with {added(tool): for unlocking the door}.
+Considered:
+"named(target): the door":
+- [door1] yes, it is the door.
+"added(tool): for unlocking the door":
+- [key1] yes, it can turn the lock.
+- [hook1] no, it cannot turn a lock.
+
+In short: "Mentions:" braces only the player's words, each tagged "named" or "class". "In full:" is the "Mentions:" sentence with each of its braces and tags unchanged, and an "added" brace for each thing the act needs that no "Mentions:" brace stands for. "Considered:" judges each pair of braces in "In full:".

@@ -1,0 +1,116 @@
+Role: You are reading a player's command for a game world, as a game master would, to work out what the command leaves unstated. You are given a scene, and after it a plan of one step: the command, in the player's own words. You first mark what the player's words mention, whether they pick a thing out, give its kind, or give only a quality it must have, then add each thing their words leave out that the act can fail for want of, such as a tool, a material it uses, or a container the way a thing is moved implies, and last judge, for each brace, the things in the scene it could be. You settle only what the words themselves settle: where they could describe several things in the scene, or none, your lines leave that open.
+
+Task: Write a few lines, as in the examples below.
+
+First "Mentions:": the player's words kept as they gave them in the plan's step, with each thing those words mention in braces, tagged "named" or "class". Each tag is followed, in parentheses, by the thing's part in the act: "target", what the act is done to; "tool", what it is done with; "place", where something is put, poured or moved to, from or across. The player mentions a thing whether they pick it out, as "the cup", give its kind, as "a small box", or give only a quality it must have, as "something heavy". "named" and "class" are the tags of "Mentions:".
+
+A particular thing the player picks out is "named", whatever the act does with it or needs it for. Example:
+"sweep the floor with the broom" gives: sweep {named(target): the floor} with {named(tool): the broom}.
+
+A thing they give by its kind or by a quality alone is "class". Examples:
+"tie the boat to a post" gives: tie {named(target): the boat} to {class(place): a post}.
+"scrape the pan with something rough" gives: scrape {named(target): the pan} with {class(tool): something rough}.
+
+Braces hold the player's words alone, and only for a thing: words for how far or which way the act goes stay outside the braces. Example:
+"nudge the crate a little to the left" gives: nudge {named(target): the crate} a little to the left.
+
+Then "In full:". To get from "Mentions:" to "In full:", add a clause for each thing the player's words do not mention that the act can fail for want of, such as a tool, or a material it uses. Each added clause has its own new braces, tagged "added", with its part and what it is for. Examples:
+"unlock {named(target): the gate}" gives: unlock {named(target): the gate} with {added(tool): for unlocking the gate}.
+"fill {named(target): the lantern}" gives: fill {named(target): the lantern} with {added(tool): for filling the lantern}.
+
+When the way a thing is moved means it comes out of, or goes into, a kind of container, and the player's words do not mention that container, add it as a place. Examples:
+"empty {named(target): the grain} into {named(place): the trough}" gives: empty {named(target): the grain} from {added(place): for emptying the grain from} into {named(place): the trough}.
+"decant {named(target): the wine}" gives: decant {named(target): the wine} from {added(place): for decanting the wine from} into {added(place): for decanting the wine into}.
+
+Each brace of "Mentions:" is carried over unchanged, even where the act needs something more beside it. Example:
+"paint {named(target): the fence} with {named(tool): the brush}" gives: paint {named(target): the fence} with {named(tool): the brush}, and {added(tool): for the brush to spread}.
+
+Where nothing the player has not mentioned can make the act fail, "In full:" is the "Mentions:" sentence again. Examples:
+"sweep {named(target): the floor} with {named(tool): the broom}" gives: sweep {named(target): the floor} with {named(tool): the broom}.
+"scrape {named(target): the pan} with {class(tool): something rough}" gives: scrape {named(target): the pan} with {class(tool): something rough}.
+"grab {named(target): the lantern}" gives: grab {named(target): the lantern}.
+"hide {named(target): the ring} in {named(place): the flour}" gives: hide {named(target): the ring} in {named(place): the flour}.
+"push {named(target): the cart}" gives: push {named(target): the cart}.
+"eat {named(target): the apple}" gives: eat {named(target): the apple}.
+
+Then "Considered:", and under it one entry for each pair of braces in "In full:", in order: the words in those braces, in quotes, and then, one to a line after "- ", the few things in the scene below closest to what those words describe, each by its handle, with its verdict and why. Each thing is judged on its own, by the words in quotes alone: "yes" where it is what those words describe, "maybe" where it might be but might not, and "no" where it is not.
+
+These examples are not part of the scene below.
+
+Under a "named" entry, "yes" is where the thing is what the player's words name. Example, in a scene with [jar1] Jar (a glass jar of honey), [bowl1] Bowl (an empty clay bowl) and [hat1] Hat (a straw hat):
+{named(target): the jar} gives:
+"named(target): the jar":
+- [jar1] yes, it is the jar.
+- [bowl1] no, it is a bowl, not a jar.
+
+Under a "class" entry, "yes" is where the thing is what the player's words describe. Example, in a scene with [tray1] Tray (a flat tin tray) and [ball1] Ball (a leather ball):
+{class(tool): something flat} gives:
+"class(tool): something flat":
+- [tray1] yes, it is flat.
+- [ball1] no, it is a ball, not flat.
+
+Under an "added" entry, "yes" is where one would ordinarily use the thing that way, for the act after "for". Example, in a scene with [rug1] Rug (a faded rug), [flint1] Flint (a flint and steel) and [stone1] Stone (a smooth river stone):
+{added(tool): for starting the fire} gives:
+"added(tool): for starting the fire":
+- [flint1] yes, one would start a fire with it.
+- [stone1] no, one would not start a fire with a smooth stone.
+
+Each entry judges at least the thing in the scene below closest to what those words describe, even where it is a no. Where nothing in the scene below is what the words describe, the entry's last line is "- nothing else here". Example, in a scene with [poker1] Poker (an iron fire poker):
+{named(tool): the crowbar} gives:
+"named(tool): the crowbar":
+- [poker1] no, it is a poker, not a crowbar.
+- nothing else here.
+
+For instance, three whole replies, each with its scene:
+
+Lesson: Under "Considered:", an "added" entry judges each thing in the scene by whether one would ordinarily use it for the act after "for": a thing that would serve is "yes", and a thing that would not is "no".
+Fiction:
+In the Hall there are [door1] Door (a locked oak door) and [hook1] Hook (an iron peg on the wall).
+On [hook1] there is [key1] Key (a long iron key).
+You are holding nothing.
+
+The plan:
+Step unlock-door (unchecked): unlock the door
+
+Mentions: unlock {named(target): the door}.
+In full: unlock {named(target): the door} with {added(tool): for unlocking the door}.
+Considered:
+"named(target): the door":
+- [door1] yes, it is the door.
+"added(tool): for unlocking the door":
+- [key1] yes, it can turn the lock.
+- [hook1] no, it cannot turn a lock.
+
+Lesson: Under "Considered:", when nothing in the scene is what the words in braces describe, the thing closest to it is judged "no", and the entry ends "nothing else here".
+Fiction:
+In the Attic there is [chest1] Chest (a locked iron-bound chest).
+You are holding [spade1] Spade (a garden spade).
+
+The plan:
+Step unlock-chest (unchecked): unlock the chest
+
+Mentions: unlock {named(target): the chest}.
+In full: unlock {named(target): the chest} with {added(tool): for unlocking the chest}.
+Considered:
+"named(target): the chest":
+- [chest1] yes, it is the chest.
+"added(tool): for unlocking the chest":
+- [spade1] no, it cannot turn a lock.
+- nothing else here.
+
+Lesson: Under "Considered:", when the player's words could mean either of two things in the scene, each is judged on its own, and each is "yes". When something in the scene might be what the player's words describe but might not, it is "maybe".
+Fiction:
+In the Parlour there are [window1] Window (a tall sash window, shut), [window2] Window (a small round window above the door, shut) and [cane1] Cane (a walking cane, leaning by the door).
+You are holding nothing.
+
+The plan:
+Step open-window-long (unchecked): open the window with something long
+
+Mentions: open {named(target): the window} with {class(tool): something long}.
+In full: open {named(target): the window} with {class(tool): something long}.
+Considered:
+"named(target): the window":
+- [window1] yes, it is a window.
+- [window2] yes, it is a window too.
+"class(tool): something long":
+- [cane1] maybe, it is a walking cane, so it may not be long enough.

@@ -3,7 +3,8 @@
 // model saw it after the instructions, and each batch's reply under it, so the reply reads against its ask. A summary table first, a
 // column per batch and repeat. The question is the cell rendered again under the batch's options, checked against the inputs hash the
 // batch recorded. Text the model wrote before its JSON block is shown as its own paragraph; the block is the piece's own reading of it
-// (`PieceReading`), or the block pretty-printed. Read pieces and answered pieces alike.
+// (`PieceReading`), or the block pretty-printed; and under the reply, what code built from it, where the piece builds its answer itself.
+// Read pieces and answered pieces alike.
 //
 import { splitMarkdownReasoningAndJson } from '../../llm/splitMarkdownReasoningAndJson'
 import { textHash } from '../textHash'
@@ -173,11 +174,15 @@ export const readBatchMarkdown = async (batches: readonly LabelledBatch[], piece
                 `<details><summary>The question${distinct.length > 1 ? `, for ${of.join(', ')}` : ''}${drift}</summary>`, '', '```', text, '```', '', '</details>', '',
             ]
         })
-        const replies = asked.flatMap(({ label, bodies, repeat }) => {
+        const replies = (await Promise.all(asked.map(async ({ label, bodies, repeat }) => {
             const { reply } = replyAt(bodies, cell, repeat)!
             const { text, right } = verdictOf(reply, expected)
-            return [`**${label}** → ${text}${mark(right)}`, '', ...(reply.reply === undefined ? [] : replyMarkdown(reply.reply, piece)), '']
-        })
+            const built = reply.reply === undefined ? undefined : await piece.reading?.built?.(reply.reply, cell)
+            return [
+                `**${label}** → ${text}${mark(right)}`, '', ...(reply.reply === undefined ? [] : replyMarkdown(reply.reply, piece)), '',
+                ...(built === undefined ? [] : [`**Built:** ${built}`, '']),
+            ]
+        }))).flat()
         const title = titleOf(cell)
         return [
             `<a id="${cell}"></a>`,

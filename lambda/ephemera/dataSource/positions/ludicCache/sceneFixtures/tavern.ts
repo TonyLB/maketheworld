@@ -5,6 +5,10 @@
  * `tavernDescription` is the tavern as fixture-builder choices, with the hammer as its dial: held, as in `tavern`, or on
  * the floor, registered as `tavernHammerOnFloor`, where putting the hammer on the table leaves out picking it up (JF-11). `tavernRope`
  * adds a rope on the table, with nothing there to cut it.
+ *
+ * The claw hammer is fairly sharp at its claw, so "something sharp" and "something to cut it with" are borderline for it (the user,
+ * 2026-12-02). `tavernMallet` and `tavernRopeMallet` are the tavern and `tavernRope` with a round wooden mallet held in its place: a
+ * held tool that plainly doesn't suit.
  */
 import { buildScene, type SceneDescription } from './buildScene'
 import { binding, characterId, hostGraph, member, objectId, roomId, type SceneFixture } from './worldBuilders'
@@ -20,6 +24,7 @@ const tray = objectId('Tray')
 const teapot = objectId('Teapot')
 const jug = objectId('Jug')
 const rope = objectId('Rope')
+const mallet = objectId('Mallet')
 
 const names: SceneFixture['names'] = {
     [tavern]: { shortName: 'Tavern', gloss: 'A low-beamed common room, smoky from the hearth.' },
@@ -131,9 +136,39 @@ export const tavernHammerOnFloorScene: SceneFixture = buildScene({
 export const tavernRopeScene: SceneFixture = buildScene({
     ...tavernScene,
     name: 'tavernRope',
-    description: 'The tavern with a rope on the table, and nothing to cut it: the hammer held is no blade.',
+    description: 'The tavern with a rope on the table, and no blade to cut it: the claw hammer held is borderline (its claw could saw at it).',
     placements: [...tavernDescription({ hammer: 'held' }).placements, { thing: rope, host: table, hostingKind: 'On' }],
     names: { ...names, [rope]: { shortName: 'Rope', gloss: 'a coil of thick hemp rope' } },
+    questions: [{ type: 'directContents', subject: 'table1' }, { type: 'held' }],
+    judgeSets: undefined,
+})
+
+/** The tavern's placements and names with the round wooden mallet held where the claw hammer was. */
+const withMallet = ({ placements, names: given }: Pick<SceneDescription, 'placements' | 'names'>): Pick<SceneDescription, 'placements' | 'names'> => ({
+    placements: placements.map((placement) => (placement.thing === hammer ? { ...placement, thing: mallet } : placement)),
+    names: {
+        ...Object.fromEntries(Object.entries(given).filter(([id]) => id !== hammer)),
+        [mallet]: { shortName: 'Mallet', gloss: 'a round-headed wooden mallet' },
+    },
+})
+
+export const tavernMalletScene: SceneFixture = buildScene({
+    ...tavernScene,
+    name: 'tavernMallet',
+    description: 'The tavern with a round wooden mallet held in place of the claw hammer: a held tool that plainly isn\'t sharp.',
+    ...withMallet({ placements: tavernDescription({ hammer: 'held' }).placements, names }),
+    questions: [{ type: 'directContents', subject: 'table1' }, { type: 'held' }],
+    judgeSets: undefined,
+})
+
+export const tavernRopeMalletScene: SceneFixture = buildScene({
+    ...tavernScene,
+    name: 'tavernRopeMallet',
+    description: 'The tavern with a rope on the table and a round wooden mallet held in place of the claw hammer: nothing there cuts rope.',
+    ...withMallet({
+        placements: [...tavernDescription({ hammer: 'held' }).placements, { thing: rope, host: table, hostingKind: 'On' }],
+        names: { ...names, [rope]: { shortName: 'Rope', gloss: 'a coil of thick hemp rope' } },
+    }),
     questions: [{ type: 'directContents', subject: 'table1' }, { type: 'held' }],
     judgeSets: undefined,
 })

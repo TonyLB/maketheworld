@@ -10,7 +10,7 @@ import type { SceneHandle } from '../../../dataSource/positions/ludicCache/scene
 import { replyJsonObject, type StageContract, type StageShown } from '../../../llm/stageContract'
 import { ambiguityProblems, bracketedReferences, fixtureScene, namedHandles, planHandles, planTexts } from '../../imaginationPieces/imaginationScene'
 import { plansText } from '../../imaginationPieces/plansText'
-import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions } from '../../oracleLoop/actionPlan'
+import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions, type PlanRenderOptions } from '../../oracleLoop/actionPlan'
 import { mergeStepRecord } from '../../oracleLoop/stepRecord'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
@@ -18,6 +18,7 @@ import { sceneRendererOf, taggedExplicitScene, type SceneWording } from '../../p
 import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
 import { triageCorpus, type CorpusRow } from './corpus'
 import { guarded } from './guard'
+import { JOINING_WORDS, wordsOf } from './joiningWords'
 
 export type TriageInputs = {
     fixture: string
@@ -95,12 +96,15 @@ const prepareTriage = ({ inputs: { plan, target } }: Pick<PieceCell<TriageInputs
 
 /**
  * Triage's render on a wording: the scene its view shows, in the arm its options name (or the wording's default), then `The plan:`. Triage's
- * branch alone (`branch.ts`) takes it on a wording of its own, and its grounding alone (`grounding.ts`) on a view of its own.
+ * branch alone (`branch.ts`) takes it on a wording of its own, and its grounding alone (`grounding.ts`) on a view of its own, its plan laid out
+ * by `planRender` (`renderPlanForGenerator`'s options).
  */
-export const triageRenderOn = <Arm extends string>(wording: SceneWording<Arm>, view: Pick<PieceView, 'scene' | 'plan'> = TRIAGE_VIEW) => withViewedScene(view.scene, (
+export const triageRenderOn = <Arm extends string>(
+    wording: SceneWording<Arm>, view: Pick<PieceView, 'scene' | 'plan'> = TRIAGE_VIEW, planRender: PlanRenderOptions = {},
+) => withViewedScene(view.scene, (
     { inputs: { plan } }: Pick<PieceCell<TriageInputs>, 'inputs'>, options: { scene?: Arm } | undefined, viewed,
 ): string => (
-    [sceneRendererOf(wording, options?.scene)(shownScene(viewed)), `The plan:\n${renderPlanForGenerator(viewPlan(plan, view.plan))}`].join('\n\n')
+    [sceneRendererOf(wording, options?.scene)(shownScene(viewed)), `The plan:\n${renderPlanForGenerator(viewPlan(plan, view.plan), planRender)}`].join('\n\n')
 ), prepareTriage)
 
 const renderViewedTriage = triageRenderOn(TRIAGE_WORDING)
@@ -266,13 +270,6 @@ export const groundingOf = (plan: ActionPlan): string => groundingText(plan.step
 
 /** What the match found, in the grounding's form, so the two can be read side by side; or `absent`, where the reply gave no match. */
 export const matchedOf = ({ plan, involved }: { plan: ActionPlan; involved?: readonly string[] }): string => (involved === undefined ? 'absent' : groundingText(involved, (plan.improvised ?? []).map(({ handle }) => handle)))
-
-/** The words that join a thing to a step, or lead into one: what a step may hold beside its handles and the player's own words. */
-const JOINING_WORDS: ReadonlySet<string> = new Set([
-    'a', 'an', 'the', 'and', 'at', 'by', 'from', 'in', 'into', 'of', 'off', 'on', 'onto', 'out', 'over', 'across', 'to', 'using', 'with',
-])
-
-const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? []
 
 /**
  * The words the plan's step adds to the player's, each once, in order: none of its handles, none of the command's words, and no joining word;

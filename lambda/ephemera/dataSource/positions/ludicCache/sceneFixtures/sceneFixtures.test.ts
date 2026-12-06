@@ -136,6 +136,14 @@ const expected: Record<string, (SceneAnswer | undefined)[]> = {
         handles('saucer1', 'candle1', 'rope1'),
         handles('hammer1'),
     ],
+    tavernMallet: [
+        handles('saucer1', 'candle1'),
+        handles('mallet1'),
+    ],
+    tavernRopeMallet: [
+        handles('saucer1', 'candle1', 'rope1'),
+        handles('mallet1'),
+    ],
 }
 // The oracle harness's variants change names, a held hammer or a chain to a wall, none of which `teaTable`'s questions ask about.
 expected.teaTableDungeon = expected.teaTable

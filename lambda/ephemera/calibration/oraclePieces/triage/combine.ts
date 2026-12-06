@@ -12,7 +12,7 @@ import type { PieceCall } from '../../pieceProbe/runPieceProbe'
 import { measure, type CostMeasure } from '../../callCost'
 import { acceptedGroundings, groundingOf, renderTriage, triageCells, triageContract, type TriageAnswer, type TriageKind, type TriageKindWithoutReach, type TriageVerdict } from './triage'
 import { triageBranchContract, type BranchKind, type TriageBranchVerdict } from './branch'
-import { renderTriageGrounding, triageGroundingContract, type TriageGrounding } from './grounding'
+import { renderTriageGrounding, triageGroundingContractOn, type TriageGrounding } from './grounding'
 import { triageCorpus, type ReachKind } from './corpus'
 import { guarded } from './guard'
 import { gradeTriageReach, renderTriageReach, type TriageReachOptions } from './reach'
@@ -65,12 +65,15 @@ const verdictOf = (reply: string | undefined, error: string | undefined, read: (
     return 'value' in parsed ? parsed.value : parsed
 }
 
-type GroundingRead = { render: typeof renderTriage; parse: (reply: string, shown: Parameters<typeof triageContract.parse>[1]) => { value: TriageAnswer | TriageGrounding } | { problems: string[] } }
+type GroundingRead = {
+    render: typeof renderTriage
+    parse: (reply: string, shown: Parameters<typeof triageContract.parse>[1], sceneHandles: readonly string[]) => { value: TriageAnswer | TriageGrounding } | { problems: string[] }
+}
 
-/** How a grounding call of each piece is read: as its own batch rendered it, by its own contract. */
+/** How a grounding call of each piece is read: as its own batch rendered it, by its own contract, the grounding's given the full scene's handles. */
 const GROUNDING_READ: Record<GroundingPiece, GroundingRead> = {
     triage: { render: renderTriage, parse: (reply, shown) => triageContract.parse(reply, shown) },
-    triageGrounding: { render: renderTriageGrounding, parse: (reply, shown) => triageGroundingContract.parse(reply, shown) },
+    triageGrounding: { render: renderTriageGrounding, parse: (reply, shown, sceneHandles) => triageGroundingContractOn(sceneHandles).parse(reply, shown) },
 }
 
 /** Reach's call, read by its contract and graded on its own render: the grade's answer, "may" or "nothing". */
@@ -93,17 +96,18 @@ const guardedPair = async ({ cell, repeat, answer, error }: PieceCall, known: (t
     const partner = partnerOf(groundingCalls, cell, repeat)
     const read = GROUNDING_READ[groundingPiece]
     const groundingShown = { input: known.inputs, rendered: groundingPiece === 'triage' ? rendered : await read.render(known) }
+    const scene = await fixtureScene(known.inputs.fixture)
     const grounding = partner === undefined
         ? { problems: ['no grounding call of this cell and repeat'] }
         : partner.answer === undefined
             ? { problems: [`error: ${partner.error ?? 'no reply'}`] }
-            : ((parsed) => ('value' in parsed ? parsed.value : parsed))(read.parse(partner.answer, groundingShown))
+            : ((parsed) => ('value' in parsed ? parsed.value : parsed))(read.parse(partner.answer, groundingShown, Object.keys(scene.things)))
     if ('problems' in branch || 'problems' in grounding) {
         return { cell, repeat, branch, grounding }
     }
     const { outlet: _, outcome: __, outcomes: ___, endings: ____, ...verdict } = branch
     const joined = { ...verdict, plan: grounding.plan, ...(grounding.involved === undefined ? {} : { involved: grounding.involved }) } as TriageAnswer
-    return { cell, repeat, branch, grounding, after: guarded(joined, await fixtureScene(known.inputs.fixture)).kind }
+    return { cell, repeat, branch, grounding, after: guarded(joined, scene).kind }
 }
 
 /**

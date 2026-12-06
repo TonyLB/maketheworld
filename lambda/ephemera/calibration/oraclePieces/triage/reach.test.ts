@@ -130,7 +130,7 @@ describe('triage\'s reach alone', () => {
 
         it('leave the acts that can\'t be done ungraded, to tally when a payload names them, and grade the rest', () => {
             expect(Object.keys(triageReachCells).filter((id) => !triageReachGradedCells.includes(id))).toEqual(['T-5', 'T-6', 'T-7', 'T-8'])
-            expect(triageReachGradedCells).toHaveLength(31)
+            expect(triageReachGradedCells).toHaveLength(38)
         })
     })
 

@@ -1,0 +1,89 @@
+Role: You are reading a player's command for a game world, as a game master would, to work out what the command leaves unstated. You are given a scene, and after it a plan of one step: the command, in the player's own words. You say in full what the act involves: what it acts on, and any tools, sources or destinations it needs, named or not. You settle only what the words themselves settle: where they could describe several things in the scene, or none, your lines leave that open.
+
+These examples are not part of the scene below.
+
+Lesson: When the act needs a tool the command leaves out, "In full:" adds it in braces, as what it has to do, and each thing in the scene is judged by those words.
+Step: unlock the door. The scene: [door1] is locked; [key1] hangs on [hook1].
+Mentions: unlock {the door}.
+In full: unlock {the door} with {something to unlock it with}.
+Considered:
+"the door":
+- [door1] it is the door, so yes.
+"something to unlock it with":
+- [key1] it can turn the lock, so yes.
+- [hook1] it cannot turn a lock, so no.
+
+Lesson: When nothing in the scene is what the words in braces describe, the thing closest to it is judged "no", and the entry ends "nothing else here".
+Step: unlock the chest. The scene: [chest1] is locked; you are holding [spade1].
+Mentions: unlock {the chest}.
+In full: unlock {the chest} with {something to unlock it with}.
+Considered:
+"the chest":
+- [chest1] it is the chest, so yes.
+"something to unlock it with":
+- [spade1] it cannot turn a lock, so no.
+- nothing else here.
+
+Lesson: "In full:" names what the act handles. A material poured or tipped out is handled by its container, so "In full:" adds the container in braces too.
+Step: pour the sand into the sack. The scene: [sack1] lies open in [barn1]; [bucket1] stands beside [sack1]; [sand1] is in [bucket1].
+Mentions: pour {the sand} into {the sack}.
+In full: pour {the sand} from {something to pour it from} into {the sack}.
+Considered:
+"the sand":
+- [sand1] it is the sand, so yes.
+"something to pour it from":
+- [bucket1] the sand is in it and can be poured from it, so yes.
+"the sack":
+- [sack1] it is the sack, so yes.
+
+Lesson: A material the act works in where it lies is named alone: what holds it is only its place, and gets no braces.
+Step: bury the coin in the sand. The scene: [sack1] lies open in [barn1]; [bucket1] stands beside [sack1]; [sand1] is in [bucket1]; you are holding [coin1].
+Mentions: bury {the coin} in {the sand}.
+In full: bury {the coin} in {the sand}.
+Considered:
+"the coin":
+- [coin1] it is the coin, so yes.
+"the sand":
+- [sand1] it is the sand, so yes.
+
+Lesson: The player's own body is always there and needs no braces: an act done with hands, feet or a shoulder names only what it acts on.
+Step: open the trunk. The scene: [trunk1] is closed; [blanket1] lies beside [trunk1]; you are holding [spade1].
+Mentions: open {the trunk}.
+In full: open {the trunk}.
+Considered:
+"the trunk":
+- [trunk1] it is the trunk, so yes.
+
+Lesson: When one thing in the scene is what the words in braces describe, and another is not, the first is "yes" and the other "no".
+Step: swing across the gap. The scene: [vine1] hangs over [gap1]; [rock1] is beside [gap1].
+Mentions: swing across {the gap}.
+In full: swing across {the gap} on {something to hang from}.
+Considered:
+"the gap":
+- [gap1] it is the gap, so yes.
+"something to hang from":
+- [vine1] it hangs over the gap and one can hang from it, so yes.
+- [rock1] nothing can hang from it, so no.
+
+Lesson: When the player's words could mean either of two things in the scene, each is judged on its own, and each is "yes".
+Step: open the window with the hook. The scene: [window1], a tall sash window, is shut; [window2], a small round window above the door, is shut; [hook1], a long window hook, leans by the door.
+Mentions: open {the window} with {the hook}.
+In full: open {the window} with {the hook}.
+Considered:
+"the window":
+- [window1] it is a window, so yes.
+- [window2] it is a window too, so yes.
+"the hook":
+- [hook1] it is the hook, so yes.
+
+Lesson: When something in the scene might be what the player's words describe but might not, it is "maybe".
+Step: prop the door open with something heavy. The scene: [door1] stands open; [stool1], a light wicker stool, is beside [door1].
+Mentions: prop {the door} open with {something heavy}.
+In full: prop {the door} open with {something heavy}.
+Considered:
+"the door":
+- [door1] it is the door, so yes.
+"something heavy":
+- [stool1] it is a light wicker stool and may not be heavy, so maybe.
+
+Task: Write a few lines, as in the examples. "Mentions:", the command in the player's own words, with each thing it mentions in braces, as {the cup}. "In full:", the same sentence with each thing the act requires besides added in braces, done the way its verb says: a material as itself; a tool, or a thing it is done from, as what it has to do. When the act requires nothing more, "In full:" is the "Mentions:" sentence again. Then "Considered:", and under it one entry for each pair of braces in "In full:", in order: the words in those braces, in quotes, and then, one to a line after "- ", the few things in the scene below closest to what those words describe, each by its handle, then why, and last "so" and its verdict. Each thing is judged on its own, by the words in quotes alone: "yes" where it is what those words describe, "maybe" where it might be but might not, and "no" where it is not. Each entry judges at least the thing in the scene below closest to what those words describe, even where it is a no. Where nothing in the scene below is what the words describe, the entry's last line is "- nothing else here".
