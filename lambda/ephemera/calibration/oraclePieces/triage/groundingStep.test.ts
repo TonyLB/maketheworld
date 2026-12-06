@@ -23,6 +23,17 @@ const g11Lines = (file: string, cell: string, repeat = 1): GroundingLines => lin
 const built = (reply: string, taken: readonly string[] = []) => buildGroundingStep(linesOf(reply), taken)
 
 describe('the grounding\'s step, built from its lines', () => {
+    describe('with an implicit brace (G61 on)', () => {
+        it('builds the step without the clause, its leading words gone with it, nothing improvised', () => {
+            const reply = 'In full: pick up {named(target): the cup} from {implicit(place): where it sits}.\nConsidered:\n"named(target): the cup":\n- [cup1] yes, it is the cup.\n'
+            const read = readGroundingLines(reply, 'pick up the cup')
+            if ('problems' in read) {
+                throw new Error(read.problems.join('; '))
+            }
+            expect(buildGroundingStep(read, [])).toEqual({ says: 'pick up [cup1]', matched: ['[cup1]'], improvised: [] })
+        })
+    })
+
     describe('from saved replies', () => {
         it('joins the candidates "Named:" lists for one brace, in the order written (T-24)', () => {
             expect(buildGroundingStep(g11Lines(G11, 'T-24', 1), [])).toEqual({ says: 'pick up [cup1 | cup2]', matched: ['[cup1 | cup2]'], improvised: [] })

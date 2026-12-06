@@ -18,6 +18,7 @@ import { sceneRendererOf, taggedExplicitScene, type SceneWording } from '../../p
 import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
 import { triageCorpus, type CorpusRow } from './corpus'
 import { guarded } from './guard'
+import { JOINING_WORDS, wordsOf } from './joiningWords'
 
 export type TriageInputs = {
     fixture: string
@@ -269,13 +270,6 @@ export const groundingOf = (plan: ActionPlan): string => groundingText(plan.step
 
 /** What the match found, in the grounding's form, so the two can be read side by side; or `absent`, where the reply gave no match. */
 export const matchedOf = ({ plan, involved }: { plan: ActionPlan; involved?: readonly string[] }): string => (involved === undefined ? 'absent' : groundingText(involved, (plan.improvised ?? []).map(({ handle }) => handle)))
-
-/** The words that join a thing to a step, or lead into one: what a step may hold beside its handles and the player's own words. */
-const JOINING_WORDS: ReadonlySet<string> = new Set([
-    'a', 'an', 'the', 'and', 'at', 'by', 'from', 'in', 'into', 'of', 'off', 'on', 'onto', 'out', 'over', 'across', 'to', 'using', 'with',
-])
-
-const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? []
 
 /**
  * The words the plan's step adds to the player's, each once, in order: none of its handles, none of the command's words, and no joining word;
