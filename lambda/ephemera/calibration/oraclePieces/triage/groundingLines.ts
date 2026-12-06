@@ -18,6 +18,7 @@
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { findAllFenceBlocks } from '../../../llm/markdownCodeFences'
 import { namedHandles } from '../../imaginationPieces/imaginationScene'
+import { IMPLICIT_TAG, tidied } from './clauses'
 import { commandContentWords, wordsOf } from './joiningWords'
 
 /** One thing the `Considered:` block judges: its handle, the verdict, and the reason written after it (kept for grading, never counted). */
@@ -294,12 +295,6 @@ const unbracedSpan = (sentence: string, words: string, braces: readonly { start:
         .map((found) => ({ start: found.index ?? 0, end: (found.index ?? 0) + found[0].length, words: found[0] })))
         .find(({ start, end }) => braces.every((brace) => end <= brace.start || start >= brace.end))
 }
-
-/** A brace tagged `implicit`, with or without its part (`implicit: `, `implicit(place): `). */
-const IMPLICIT_TAG = /^\s*implicit\s*(?:\([a-z]+\))?\s*:/i
-
-/** Text with doubled spaces collapsed, no space before punctuation, and its ends trimmed. */
-const tidied = (text: string): string => text.replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim()
 
 /**
  * The sentence with its implicit braces taken out, and their words. Given the command, the words leading into each brace taken out, back to
