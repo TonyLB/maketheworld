@@ -179,7 +179,7 @@ describe('triage\'s grounding alone', () => {
             expect(triageGroundingCells['T-5'].expected).toEqual(['cup1, table1'])
             expect(triageGroundingCells['T-7'].expected).toEqual(['cup1, table1', 'cup1, table1, improvised'])
             expect(triageGroundingCells['T-21'].expected).toEqual(['candle1, improvised', 'candle1'])
-            expect(triageGroundingCells['T-25'].expected).toEqual(['cup1, tea2, teapot1', 'tea2, teapot1', 'tea1|tea2', 'cup1|teapot1, tea1|tea2', 'tea1|tea2, teapot1'])
+            expect(triageGroundingCells['T-25'].expected).toEqual(['cup1, tea2, teapot1', 'tea2, teapot1', 'cup1|teapot1, tea1|tea2', 'tea1|tea2, teapot1'])
         })
     })
 

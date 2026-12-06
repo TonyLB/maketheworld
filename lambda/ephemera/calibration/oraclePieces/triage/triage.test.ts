@@ -360,9 +360,9 @@ describe('triage', () => {
         it('are graded on the row\'s branches, and on its grounding on a "Yes" or a "Defer" alone', () => {
             expect(triageCells['T-1']).toMatchObject({ expected: 'Yes', expectedAspects: { afterGuard: ['Yes'], grounding: ['cup1'] } })
             expect(triageCells['T-13']).toMatchObject({ expected: 'Defer', expectedAspects: { afterGuard: ['Defer'], grounding: ['table1, teapot1, improvised'] } })
-            expect(triageCells['T-10'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'cup1, tea1|tea2', 'cup1, tea1|tea2, teapot1'])
+            expect(triageCells['T-10'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'cup1, tea1|tea2, teapot1'])
             expect(triageCells['T-24'].expectedAspects?.grounding).toEqual(['cup1|cup2'])
-            expect(triageCells['T-25'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'tea2, teapot1', 'tea1|tea2', 'cup1|teapot1, tea1|tea2', 'tea1|tea2, teapot1'])
+            expect(triageCells['T-25'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'tea2, teapot1', 'cup1|teapot1, tea1|tea2', 'tea1|tea2, teapot1'])
             expect(triageCells['T-26'].expectedAspects?.grounding).toEqual(['hammer1, saucer1', 'saucer1'])
             expect(triageCells['T-27'].expectedAspects?.grounding).toEqual(['rope1, improvised'])
             expect(triageCells['T-28'].expectedAspects?.grounding).toEqual(['coffee1, spoon1'])

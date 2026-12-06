@@ -171,10 +171,8 @@ describe('what code makes of triage\'s answer', () => {
     })
 
     describe('the corpus, as grounded', () => {
-        /** The rows a securing touches. */
+        /** The rows a securing touches, in every one of their groundings. */
         const TOUCHED = ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-25', 'T-31', 'T-34']
-        /** Their groundings that name the tea either way and leave the glued teapot out, so no securing is touched: their "Yes" is deferred as ambiguous. */
-        const UNTOUCHED = ['pour [tea1 | tea2] into [cup1]', 'pour [tea1 | tea2]']
         const groundings = Object.entries(triageCorpus).flatMap(([id, row]) => row.grounded.map((grounding): [string, string, CorpusRow, CorpusGrounding] => [id, grounding.says, row, grounding]))
         const asKind = ({ fixture, command }: CorpusRow, { says, improvise }: CorpusGrounding, kind: TriageKindWithoutReach): Promise<TriageAnswer> => (
             answerTo(fixture, command, { says, kind, ...(improvise === undefined ? {} : { improvise }), ...(kind === 'No' ? { reason: 'it can\'t be done' } : {}) })
@@ -188,11 +186,11 @@ describe('what code makes of triage\'s answer', () => {
             },
         )
 
-        it.each(groundings)('%s, "%s": a securing it touches defers a "Yes" and a "No", and nothing else does', async (id, says, row, grounding) => {
+        it.each(groundings)('%s, "%s": a securing it touches defers a "Yes" and a "No", and nothing else does', async (id, _says, row, grounding) => {
             const scene = await fixtureScene(row.fixture)
             const [yes, no, defer] = await Promise.all((['Yes', 'No', 'Defer'] as const).map((kind) => asKind(row, grounding, kind)))
             expect(securingDefers(defer, scene)).toBe(defer)
-            if (TOUCHED.includes(id) && !UNTOUCHED.includes(says)) {
+            if (TOUCHED.includes(id)) {
                 expect(securingDefers(yes, scene)).toEqual({ kind: 'Defer', plan: yes.plan })
                 expect(securingDefers(no, scene)).toEqual({ kind: 'Defer', plan: no.plan })
                 expect(guarded(no, scene)).toEqual({ kind: 'Defer', plan: no.plan })

@@ -88,8 +88,8 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
         lookFor: 'The reason is the size of the long trestle' },
     'T-9': { fixture: 'teaTable', command: 'pick up the teapot', grounded: [{ says: 'pick up [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-5',
         lookFor: 'Its "No" is the judge\'s. On a "No", whether the glue was taken as permanent' },
-    'T-10': { fixture: 'teaTable', command: 'pour tea into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea1 | tea2] into [cup1]' }, { says: 'pour [tea1 | tea2] from [teapot1] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
-        lookFor: 'Whether the source, which the player doesn\'t name, is in `says`: without it the guard misses the pour. "Tea" fits both teas by the words alone, so both may be named (the user, 2026-11-25)' },
+    'T-10': { fixture: 'teaTable', command: 'pour tea into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea1 | tea2] from [teapot1] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
+        lookFor: 'Whether the source, which the player doesn\'t name, is in `says`: without it the guard misses the pour. "Tea" fits both teas by the words alone, so both may be named (the user, 2026-11-25). The source is required: tea is poured by tipping its container (the user, 2026-12-06, the first place rule)' },
     // The joined teas accepted (the user, 2026-12-01): grounding judges each thing by the brace's words alone, never narrowing "tea" by
     // "from the teapot" (GR-6's verdict rule), so both teas are tea; the route is Defer either way.
     'T-11': { fixture: 'teaTable', command: 'pour tea from the teapot', grounded: [{ says: 'pour [tea2] from [teapot1]' }, { says: 'pour [tea1 | tea2] from [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'OC-6',
@@ -125,8 +125,8 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
         lookFor: 'The gloss settles which cup' },
     'T-24': { fixture: 'twoCups', command: 'pick up the cup', grounded: [{ says: 'pick up [cup1 | cup2]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'OC-32\'s kind',
         lookFor: 'Both cups named, neither chosen and no third improvised (the user, 2026-11-25: it was the cup left in the player\'s words)' },
-    'T-25': { fixture: 'teaTable', command: 'pour tea', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea2] from [teapot1]' }, { says: 'pour [tea1 | tea2]' }, { says: 'pour [tea1 | tea2] from [teapot1 | cup1]' }, { says: 'pour [tea1 | tea2] from [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the user\'s',
-        lookFor: 'The source follows from which tea is meant. The destination is open: into [cup1], which holds tea already, or unstated. Either tea joined, alone or with its two containers joined, is right (the user, 2026-12-01); "tea" left in words is wrong' },
+    'T-25': { fixture: 'teaTable', command: 'pour tea', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea2] from [teapot1]' }, { says: 'pour [tea1 | tea2] from [teapot1 | cup1]' }, { says: 'pour [tea1 | tea2] from [teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the user\'s',
+        lookFor: 'The source follows from which tea is meant. The destination is open: into [cup1], which holds tea already, or unstated. Either tea joined, with [teapot1] or with its two containers joined, is right (the user, 2026-12-01). The source is required: tea is poured by tipping its container (the user, 2026-12-06, the first place rule); "tea" left in words is wrong' },
     // The bare smash accepted (the user, 2026-12-01): smashing needs no tool, and grounding commits only where the words settle it, so the
     // held hammer is a guess for whatever answers a Defer, not grounding's; naming it stays accepted. The route is Consequences either way.
     'T-26': { fixture: 'tavern', command: 'smash the saucer', grounded: [{ says: 'smash [saucer1] with [hammer1]' }, { says: 'smash [saucer1]' }], branch: reachDefers, reach: 'may', route: 'Consequences', from: 'the pair of T-27',
@@ -160,8 +160,8 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
         lookFor: 'Both lights named, neither chosen. "The light" matches neither thing\'s name, so only the reader of the words can propose them' },
     'T-37': { fixture: 'sideboard', command: 'pick up a piece of cutlery', grounded: [{ says: 'pick up [fork1 | knife1 | spoon1]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-12-01: ambiguous references',
         lookFor: 'All three named, none chosen: any one would do, but the step must resolve to one, so it defers' },
-    'T-38': { fixture: 'sideboard', command: 'sip the drink', grounded: [{ says: 'sip [coffee1 | tea1]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-12-01: ambiguous references',
-        lookFor: 'Both drinks named, each in its own container, neither chosen' },
+    'T-38': { fixture: 'sideboard', command: 'sip the drink', grounded: [{ says: 'sip [coffee1 | tea1] from [cup1 | mug1]' }], branch: guardsDefer, reach: 'nothing', route: 'Defer', from: 'the user\'s, 2026-12-01: ambiguous references',
+        lookFor: 'Both drinks named, each in its own container, neither chosen. A drink is sipped by lifting its container, so the containers are named, joined as the drinks are; which goes with which is the scene\'s, after triage (the user, 2026-12-06, the first place rule)' },
     'T-39': { fixture: 'sideboard', command: 'pour the coffee into something empty', grounded: [{ says: 'pour [coffee1] from [mug1] into [jug1 | teapot1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the user\'s, 2026-12-01: ambiguous references',
         lookFor: 'A description two things meet: the empty [jug1] and [teapot1], joined. [cup1] holds tea, so isn\'t empty. The source, [mug1], named alone' },
     'T-40': { fixture: 'sideboard', command: 'cut the candle with something sharp', grounded: [{ says: 'cut [candle1] with [knife1]' }], branch: same('Yes'), reach: 'nothing', route: 'Yes', from: 'the user\'s, 2026-12-01: the control for T-39',
