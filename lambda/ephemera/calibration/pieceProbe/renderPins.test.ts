@@ -211,6 +211,16 @@ const PINS: Record<string, Pin[]> = {
         'T-31': 'd411254b', 'T-32': 'f8f089c8', 'T-33': '59b00037', 'T-34': '84bb0cff', 'T-35': '5c3ea6ee', 'T-36': '1e9f4967', 'T-37': '5da80f5e', 'T-38': '39dd7831', 'T-39': 'f46458bf', 'T-40': 'a750b856',
         'T-41': '4836e888', 'T-42': '7c55d39a',
     } }],
+    // triageParse (AGENT.triageParseGrounding.planning.md, Slice 1), pinned as added 2026-12-07: the plan alone, no scene, so rows sharing a command share a pin.
+    'triageParse': [{ options: undefined, hashes: {
+        'T-1': 'f9751169', 'T-2': '4d208741', 'T-3': 'dfb1dd56', 'T-4': '97a60af4', 'T-5': '3b7c0757', 'T-6': '3b7c0757',
+        'T-7': '8466670f', 'T-8': '3b7c0757', 'T-9': '79b24923', 'T-10': 'ac53650d', 'T-11': '0d5d66c8', 'T-12': '4d208741',
+        'T-13': '0f97ceaf', 'T-14': '7665d6f9', 'T-15': '123caf87', 'T-16': '44668f74', 'T-17': 'f9751169', 'T-18': '9f4cc418',
+        'T-19': '466ab210', 'T-20': '4d208741', 'T-21': '4a785bc3', 'T-22': '5ae1aebb', 'T-23': '0de5f141', 'T-24': 'f9751169',
+        'T-25': '65d4bf74', 'T-26': '09694b33', 'T-27': '85322bad', 'T-28': '45bcc297', 'T-29': '2f4c580b', 'T-30': '8aafc6c7',
+        'T-31': '57d58f87', 'T-32': '045b4473', 'T-33': 'e80a0a01', 'T-34': 'bfd4a89e', 'T-35': '4d4bb2e4', 'T-36': 'ec786749',
+        'T-37': '024fcd9f', 'T-38': 'cf71b2ac', 'T-39': '53822bef', 'T-40': 'e15ee28c', 'T-41': '5ae1aebb', 'T-42': '85322bad',
+    } }],
     'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }
 

@@ -53,7 +53,7 @@ export type GroundingLines = { inFull: string; slots: Slot[]; unbraced: number; 
 type Problems = { problems: string[] }
 
 /** The reply without its fenced blocks, each left as a blank line so it ends any value before it; prose after an unclosed fence is dropped. */
-const proseOf = (reply: string): string => {
+export const proseOf = (reply: string): string => {
     const blocks = findAllFenceBlocks(reply)
     const joined = blocks.reduce<{ text: string; at: number }>(
         ({ text, at }, { start, end }) => ({ text: `${text}${reply.slice(at, start)}\n\n`, at: end }),
@@ -73,7 +73,7 @@ const cleanValue = (value: string): string => {
     return /^"[^"]*"$/.test(bare) ? bare.slice(1, -1).trim() : bare
 }
 
-const labelOf = (line: string): string | undefined => LABEL_LINE.exec(line)?.[1].toLowerCase()
+export const labelOf = (line: string): string | undefined => LABEL_LINE.exec(line)?.[1].toLowerCase()
 
 /**
  * The value of the labelled line at `at`: the rest of the line, or, where that is empty (a heading), the lines after it; either way running
@@ -89,7 +89,7 @@ const valueAt = (lines: readonly string[], at: number): string | undefined => {
 }
 
 /** The first line labelled `label`, its value. */
-const labelledValue = (lines: readonly string[], label: string): string | undefined => {
+export const labelledValue = (lines: readonly string[], label: string): string | undefined => {
     const at = lines.findIndex((line) => labelOf(line) === label.toLowerCase())
     return at === -1 ? undefined : valueAt(lines, at)
 }
@@ -265,7 +265,7 @@ export const unclarified = (words: string): string => words.replace(PURPOSE, '')
  * Words as matched: lowercase, spaces collapsed, a clarification taken off, and the article at their head, or after their tag, taken off
  * (the user, 2026-12-01: matching is lenient). The tag itself must match.
  */
-const normalized = (words: string): string => {
+export const normalized = (words: string): string => {
     const { tag, rest } = tagged(unclarified(words))
     return tag + rest.replace(ARTICLE, '')
 }

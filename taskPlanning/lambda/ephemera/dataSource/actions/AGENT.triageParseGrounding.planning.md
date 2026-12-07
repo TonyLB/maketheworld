@@ -1,6 +1,6 @@
 # Triage: parse, then grounding
 
-**Status (2026-12-07):** opened. All open decisions settled (TP-1 to TP-8, 2026-12-07). The corpus questions closed (2026-12-07: T-31 answered; T-38 and T-11 withdrawn, the rows already right). Next: Slice 1, the parse piece. Nothing built.
+**Status (2026-12-07):** opened. All open decisions settled (TP-1 to TP-8, 2026-12-07). The corpus questions closed (2026-12-07: T-31 answered; T-38 and T-11 withdrawn, the rows already right). Slice 1 built (2026-12-07): `triageParse`. Next: the user deploys, then Slice 2 (`Pa1`), its rubric first to the user.
 
 A sub-plan of the [grounding reader plan](AGENT.triageGroundingReader.planning.md), which is blocked on this prototype and its results (the user, 2026-12-07: its gate "The parse and grounding split"). That plan's grounding call (`triageGrounding`) does two jobs in one prompt:
 - **Bracketing:** `Mentions:` and `In full:`, the player's command with each thing braced and what the act needs added.
@@ -76,12 +76,13 @@ Code then builds the step from them, as today.
 Pending work is `[ ]`, done is `[X]`; nested lines are a slice's parts, each checked as it lands.
 
 1. [X] **Open decisions with the user** (below): TP-1 to TP-8, before any code. Settled 2026-12-07.
-2. [ ] **Slice 1, the parse piece** (code, no calls):
-   - [ ] Registered under TP-1's name, with its view `shows: 'none'`: a render of the plan alone, with no scene section.
-   - [ ] Its contract reads `Mentions:` and `In full:` with the reader's line reading (`labelledValue`, the first line wins, GR-2) and needs no `Considered:` block.
-   - [ ] Its grade: the bracketing aspects (TP-3), tallied; no reference list.
-   - [ ] Tests: the render holds no scene; G60's saved replies, cut to their first two lines, read and grade as their bracketing does by hand (T-17's added place, T-10's source, T-29's dropped cup).
-   - [ ] Calibration AGENT.md: the piece's entry. The user deploys.
+2. [ ] **Slice 1, the parse piece** (code, no calls; built 2026-12-07, awaiting the deploy):
+   - [X] Registered under TP-1's name, with its view `shows: 'none'`: a render of the plan alone, with no scene section. On the platform's holdouts as `change language` (it merges nothing); rows sharing a command share a pin.
+   - [X] Its contract reads `Mentions:` and `In full:` with the reader's line reading (`labelledValue`, the first line wins, GR-2) and needs no `Considered:` block. Its result, `TriageParse`, keeps `In full:`'s braces with tag, part, words and span, for Slice 3's edge. Refused: a line missing (requiring `Mentions:` is my reading), and a brace with no tag or one other than named, class or added.
+   - [X] Its grade: the bracketing aspects (TP-3), tallied; no reference list. The sentence is the answer; `added`, `notCarried`, `dropped`, and where any `parts` and `runOns`. A re-tag of the player's words (T-35) shows under `added`, not `notCarried`.
+   - [X] Tests: the render holds no scene; G60's saved replies, cut before `Considered:`, read and grade as their bracketing does by hand (T-17's added place, T-10's source, T-29's dropped cup). Every G60 base reply reads, with the grounding reader's `In full:` (`parse.test.ts`).
+   - [X] Calibration AGENT.md: the piece's entry ("Triage's parse alone").
+   - [ ] The user deploys.
 3. [ ] **Slice 2, the parse draft** (`Pa1`; the series name is mine): from G60's `Mentions:` and `In full:` instructions, lessons and examples. Scene-specific wording goes, and `Considered:` with it. Rubric first, to the user; stage runs as G60's.
    - [ ] Drafted, with its notes and rubric.
    - [ ] **Run. Target:** no place added to a take (T-17, T-18, T-37, T-33).
@@ -135,7 +136,7 @@ From `lambda/ephemera/`:
 | Slice | Status |
 | --- | --- |
 | Open decisions | Done (2026-12-07): TP-1 to TP-8 settled |
-| 1. The parse piece | Not started |
+| 1. The parse piece | Built (2026-12-07); awaiting the deploy |
 | 2. The parse draft | Not started |
 | 3. The grounding piece | Not started |
 | 4. The grounding draft | Not started |

@@ -30,6 +30,8 @@ export const PLATFORM_HOLDOUTS: Readonly<Record<string, readonly PlatformPart[]>
     triageBranch: ['change language'],
     // Triage's reach-only arm, as the branch's: its reply is the reach alone, and merges nothing.
     triageReach: ['change language'],
+    // Triage's parse alone, the first of the grounding's two calls: its reply is the bracketing, read for grounding's inputs, and merges nothing.
+    triageParse: ['change language'],
 }
 
 /** The pieces the list doesn't cover: `sceneReading`, a probe of the render itself, which names its render in every payload and has nothing to plan. */
