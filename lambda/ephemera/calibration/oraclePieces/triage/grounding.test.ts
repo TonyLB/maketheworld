@@ -73,15 +73,14 @@ describe('triage\'s grounding alone', () => {
             expect(grade).toMatchObject({ aspects: { unbraced: '1' } })
         })
 
-        it('takes an implicit brace out of the step, grades the take right, and counts it (G61 on; T-17)', async () => {
-            const reply = 'Mentions: pick up {named(target): the cup}.\n\nIn full: pick up {named(target): the cup} {implicit: from where it sits}.\n\nConsidered:\n"named(target): the cup":\n- [cup1] yes, it is the cup.\n'
+        it('builds the step without the "Implicit:" line, grades the take right, and counts its brace (G61 on; T-17)', async () => {
+            const reply = 'Mentions: pick up {named(target): the cup}.\n\nIn full: pick up {named(target): the cup}.\n\nImplicit: from {implicit(place): where it sits}\n\nConsidered:\n"named(target): the cup":\n- [cup1] yes, it is the cup.\n'
             expect(await parseOn('T-17', reply)).toMatchObject({ value: { plan: { steps: [{ says: 'pick up [cup1]' }] }, implicit: 1 } })
             const grade = await gradeTriageGrounding(reply, triageGroundingCells['T-17'], (await shownOf('T-17')).rendered)
             expect(grade).toMatchObject({ answer: 'cup1', aspects: { added: 'none', implicit: '1' } })
-            expect(await gradeOf('T-17', reply.replace('{implicit: from where it sits}', 'from {implicit: where it sits}'))).toBe('cup1')
         })
 
-        it('leaves the count out where no brace was taken out', async () => {
+        it('leaves the count out where there is no implicit brace', async () => {
             const grade = await gradeTriageGrounding(savedReply(G14A, 'T-10'), triageGroundingCells['T-10'], (await shownOf('T-10')).rendered)
             expect('aspects' in grade && grade.aspects !== undefined && 'implicit' in grade.aspects).toBe(false)
         })
