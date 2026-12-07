@@ -34,7 +34,7 @@ import { buildGroundingStep } from './groundingStep'
 /**
  * The grounding's reading: the plan its reply merged into, what its match found, where it gave one, and what it assumes, where anything. No
  * verdict. A reply read by its lines also says how many of `Named:`'s things its sentence held without a brace (`unbraced`), and how many
- * implicit braces it took out (`implicit`), each tallied.
+ * braces on its `Implicit:` line (`implicit`), each tallied.
  */
 export type TriageGrounding = { plan: ActionPlan; involved?: string[]; assumes?: string[]; unbraced?: number; implicit?: number }
 
@@ -87,7 +87,7 @@ const takenHandles = (sceneHandles: readonly SceneHandle[], { input: { plan }, r
 export const triageGroundingContractOn = (sceneHandles: readonly SceneHandle[]): StageContract<TriageInputs, TriageGrounding> => ({
     name: 'triageGrounding',
     parse: (reply, shown) => {
-        const lines = readGroundingLines(reply, commandOf(shown.input))
+        const lines = readGroundingLines(reply)
         if ('problems' in lines) {
             return lines.problems.includes(NO_IN_FULL) ? parseBlock(reply, shown) : lines
         }
@@ -103,7 +103,7 @@ export const fixtureHandles = async (fixture: string): Promise<SceneHandle[]> =>
 /**
  * The grade: the grounding, in the form the corpus's accepted groundings take (`groundingOf`); beside it, tallied, what the match found, the
  * words added, and what it assumes, joined, or `none` (G3, the minimal build: counted to see where the outlet is used; no row expects it);
- * the improvised things' glosses, joined, or `none` (tallied, for the gloss question); and, for a reply read by its lines, how many things its sentence held without a brace, and how many implicit braces it took out, where any were. Async, for the fixture's full scene.
+ * the improvised things' glosses, joined, or `none` (tallied, for the gloss question); and, for a reply read by its lines, how many things its sentence held without a brace, and how many braces its `Implicit:` line held, where any were. Async, for the fixture's full scene.
  */
 export const gradeTriageGrounding = async (reply: string, { inputs }: PieceCell<TriageInputs, GroundingsAccepted>, rendered: string): Promise<PieceGrade> => {
     const parsed = triageGroundingContractOn(await fixtureHandles(inputs.fixture)).parse(reply, { input: inputs, rendered })

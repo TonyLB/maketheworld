@@ -12,14 +12,13 @@
 // maybe or no, which code counts into the entry (the block's layout, L3, from G20). The count is the reader's, so the builder takes one kind
 // of entry either way.
 //
-// A brace tagged `implicit` (G61 on) is an outlet: a clause the act involves and needs nothing from, written whole inside its braces
-// (`{implicit: from where it sits}`). It is taken out of the sentence before pairing, takes no entry, and is counted.
+// The `Implicit:` line (G61 on) is an outlet: a clause the act involves and needs nothing from, written on its own line apart from the
+// sentence (`Implicit: from {implicit(place): where the teapot is}`; the user, 2026-12-06), so `In full:` is read as written and nothing is
+// taken out of it. Its braces are counted and take no entry. An implicit brace written in `In full:` is refused while the outlet is developed.
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { findAllFenceBlocks } from '../../../llm/markdownCodeFences'
 import { namedHandles } from '../../imaginationPieces/imaginationScene'
-import { IMPLICIT_TAG, tidied } from './clauses'
-import { commandContentWords, wordsOf } from './joiningWords'
 
 /** One thing the `Considered:` block judges: its handle, the verdict, and the reason written after it (kept for grading, never counted). */
 export type Verdict = { handle: SceneHandle; verdict: 'yes' | 'maybe' | 'no'; reason: string }
@@ -46,8 +45,8 @@ export type NamedEntry = { words: string; candidates: SceneHandle[]; improvised:
 export type Slot = { words: string; start: number; end: number; braced: boolean; entry: NamedEntry }
 
 /**
- * The lines, read: the sentence, its implicit braces taken out; its slots in order; how many slots had no brace (tallied, not refused; the
- * user, 2026-12-01); and the words of each implicit brace taken out, for tallying.
+ * The lines, read: the sentence; its slots in order; how many slots had no brace (tallied, not refused; the user, 2026-12-01); and the
+ * words of each brace on the `Implicit:` line, for tallying.
  */
 export type GroundingLines = { inFull: string; slots: Slot[]; unbraced: number; implicit: string[] }
 
@@ -296,34 +295,17 @@ const unbracedSpan = (sentence: string, words: string, braces: readonly { start:
         .find(({ start, end }) => braces.every((brace) => end <= brace.start || start >= brace.end))
 }
 
+/** A brace tagged `implicit`, with or without its part (`implicit: `, `implicit(place): `). */
+const IMPLICIT_TAG = /^\s*implicit\s*(?:\([a-z]+\))?\s*:/i
+
 /**
- * The sentence with its implicit braces taken out, and their words. Given the command, the words leading into each brace taken out, back to
- * the brace before it, go too, and so do the words after the last brace where it was taken out, unless they hold one of the command's own
- * words other than a joining word (the user, 2026-12-06): so `pick up {the cup} from {implicit: where it sits}` reads as
- * `pick up {the cup}`, and `nudge {the crate} a little to the left {implicit: …}` keeps "a little to the left". Words between a brace taken
- * out and a brace after it are kept: they lead into that brace. Without the command, only the braces go.
+ * The first `Implicit:` line's braces, each brace's words without its tag: what the act involves and needs nothing from, written apart from
+ * the sentence (the user, 2026-12-06), so `In full:` is read as written. Only the braces are read; the prose around them never is. No line,
+ * or none braced, gives none.
  */
-const withoutImplicit = (inFull: string, command: string | undefined): { inFull: string; implicit: string[] } => {
-    const braces = [...inFull.matchAll(/\{([^}]*)\}/g)].map((found) => ({ words: found[1].trim(), start: found.index ?? 0, end: (found.index ?? 0) + found[0].length }))
-    const implicit = braces.filter(({ words }) => IMPLICIT_TAG.test(words))
-    if (implicit.length === 0) {
-        return { inFull, implicit: [] }
-    }
-    const players = command === undefined ? undefined : commandContentWords(command)
-    const droppable = (text: string): boolean => players !== undefined && !wordsOf(text).some((word) => players.has(word))
-    const pieces = braces.reduce<{ text: string; at: number }>(({ text, at }, brace, index) => {
-        const before = inFull.slice(at, brace.start)
-        if (!implicit.includes(brace)) {
-            return { text: `${text}${before}${inFull.slice(brace.start, brace.end)}`, at: brace.end }
-        }
-        return { text: `${text}${droppable(before) ? ' ' : before} `, at: brace.end }
-    }, { text: '', at: 0 })
-    const tail = inFull.slice(pieces.at)
-    const lastTakenOut = implicit.includes(braces[braces.length - 1])
-    return {
-        inFull: tidied(`${pieces.text}${lastTakenOut && droppable(tail) ? '' : tail}`),
-        implicit: implicit.map(({ words }) => words.replace(IMPLICIT_TAG, '').trim()),
-    }
+const implicitLine = (lines: readonly string[]): string[] => {
+    const value = labelledValue(lines, 'Implicit') ?? ''
+    return [...value.matchAll(/\{([^}]*)\}/g)].map((found) => found[1].replace(IMPLICIT_TAG, '').trim())
 }
 
 /** The problem a reply with no `In full:` line gives: the sign of a reply in the block's shape alone (G10, G11), which the contract reads as before (GR-3). */
@@ -334,14 +316,14 @@ export const NO_IN_FULL = 'no "In full:" line'
  * `Named:` line; each brace paired with its entry by words (case, a clarification, and a leading article, before or after a tag, aside),
  * each slot's and entry's words kept without their clarification, and each entry with no brace found in the
  * sentence's words. Problems, each named: a line missing, `Named:` and `Considered:` both given (two shapes for one thing), an entry not
- * read, two entries for one set of words, a brace with no entry, an entry whose words the sentence doesn't hold, or an entry for an implicit
- * brace (refused while the outlet is developed, so a slip is seen; the user, 2026-12-06: in production it can be ignored). Implicit braces are
- * taken out first (`withoutImplicit`), with their leading words where `command` shows they aren't the player's.
+ * read, two entries for one set of words, a brace with no entry, an entry whose words the sentence doesn't hold, and an implicit brace in
+ * the sentence or judged by an entry (each refused while the outlet is developed, so a slip is seen; the user, 2026-12-06: in production
+ * they can be ignored). The `Implicit:` line, wherever it stands, is read for its braces alone (`implicitLine`).
  */
-export const readGroundingLines = (reply: string, command?: string): GroundingLines | Problems => {
+export const readGroundingLines = (reply: string): GroundingLines | Problems => {
     const lines = proseOf(reply).split(/\r?\n/)
-    const written = labelledValue(lines, 'In full')
-    const { inFull, implicit } = written === undefined ? { inFull: undefined, implicit: [] } : withoutImplicit(written, command)
+    const inFull = labelledValue(lines, 'In full')
+    const implicit = implicitLine(lines)
     const namedValue = labelledValue(lines, 'Named')
     const considered = consideredBlock(lines)
     const noEntries = namedValue === undefined && considered === undefined
@@ -357,9 +339,11 @@ export const readGroundingLines = (reply: string, command?: string): GroundingLi
     if ('problems' in named) {
         return named
     }
+    const inSentence = [...inFull.matchAll(/\{([^}]*)\}/g)].filter((found) => IMPLICIT_TAG.test(found[1]))
+        .map((found) => `"In full:" holds an implicit brace, ${found[0]}, which goes on its own "Implicit:" line`)
     const judgedImplicit = named.filter(({ words }) => IMPLICIT_TAG.test(words)).map(({ words }) => `"${label}:" judges "${words}", an implicit brace, which takes no entry`)
-    if (judgedImplicit.length > 0) {
-        return { problems: judgedImplicit }
+    if (inSentence.length > 0 || judgedImplicit.length > 0) {
+        return { problems: [...inSentence, ...judgedImplicit] }
     }
     const byWords = named.reduce<Map<string, NamedEntry[]>>((map, entry) => map.set(normalized(entry.words), [...(map.get(normalized(entry.words)) ?? []), entry]), new Map())
     const doubled = [...byWords.values()].filter((entries) => entries.some((entry) => !sameEntry(entry, entries[0])))

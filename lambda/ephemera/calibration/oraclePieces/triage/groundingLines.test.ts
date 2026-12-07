@@ -302,52 +302,43 @@ describe('the grounding reply\'s lines', () => {
         })
     })
 
-    describe('implicit braces (G61 on: the outlet for a clause the act needs nothing from)', () => {
+    describe('the "Implicit:" line (G61 on: the outlet for a clause the act needs nothing from, apart from the sentence)', () => {
         const cup = '"named(target): the cup":\n- [cup1] yes, it is the cup.\n'
-        const reply = (inFull: string, extra = ''): string => `Mentions: pick up {named(target): the cup}.\nIn full: ${inFull}\nConsidered:\n${cup}${extra}`
+        const after = (implicit: string, extra = ''): string => `Mentions: pick up {named(target): the cup}.\nIn full: pick up {named(target): the cup}.\nImplicit: ${implicit}\nConsidered:\n${cup}${extra}`
+        const before = (implicit: string): string => `Mentions: pick up {named(target): the cup}.\nImplicit: ${implicit}\nIn full: pick up {named(target): the cup}.\nConsidered:\n${cup}`
 
-        it('takes the brace out before pairing, whole clause and all, and counts its words', () => {
-            const read = readGroundingLines(reply('pick up {named(target): the cup} {implicit: from where it sits}.'), 'pick up the cup')
-            expect(read).toMatchObject({ inFull: 'pick up {named(target): the cup}', implicit: ['from where it sits'], unbraced: 0 })
-            expect(slotsOf(reply('pick up {named(target): the cup} {implicit: from where it sits}.'))).toEqual(['{named(target): the cup} => cup1'])
+        it('reads the line after "In full:" or before it, the sentence as written, its braces counted', () => {
+            expect(readGroundingLines(after('from {implicit(place): where it sits}'))).toMatchObject({ inFull: 'pick up {named(target): the cup}', implicit: ['where it sits'], unbraced: 0 })
+            expect(readGroundingLines(before('from {implicit(place): where it sits}'))).toMatchObject({ inFull: 'pick up {named(target): the cup}', implicit: ['where it sits'] })
+            expect(slotsOf(after('from {implicit(place): where it sits}'))).toEqual(['{named(target): the cup} => cup1'])
         })
 
-        it('reads a part after the tag', () => {
-            expect(linesOf(reply('pick up {named(target): the cup} {implicit(place): from where it sits}.')).implicit).toEqual(['from where it sits'])
+        it('reads each brace on the line, with or without a part, and only the braces', () => {
+            expect(linesOf(after('from {implicit: where it sits}, with {implicit(tool): the hands}')).implicit).toEqual(['where it sits', 'the hands'])
         })
 
-        it('drops the words leading into it, and those after it at the end, where none is the player\'s (the user, 2026-12-06)', () => {
-            expect(readGroundingLines(reply('pick up {named(target): the cup} from {implicit(place): where it sits}.'), 'pick up the cup'))
-                .toMatchObject({ inFull: 'pick up {named(target): the cup}' })
-            expect(readGroundingLines(reply('pick up {named(target): the cup} {implicit: from} where it sits.'), 'pick up the cup'))
-                .toMatchObject({ inFull: 'pick up {named(target): the cup}' })
+        it('counts none where there is no line, or no brace on it', () => {
+            expect(linesOf(`In full: pick up {named(target): the cup}.\nConsidered:\n${cup}`).implicit).toEqual([])
+            expect(linesOf(after('none')).implicit).toEqual([])
         })
 
-        it('keeps those words where the player gave one of them, and keeps all of them without the command', () => {
-            const crate = 'Mentions: nudge {named(target): the crate} a little to the left.\nIn full: nudge {named(target): the crate} a little to the left {implicit: from where it sits}.\nConsidered:\n"named(target): the crate":\n- [crate1] yes, it is the crate.\n'
-            expect(readGroundingLines(crate, 'nudge the crate a little to the left')).toMatchObject({ inFull: 'nudge {named(target): the crate} a little to the left' })
-            expect(readGroundingLines(reply('pick up {named(target): the cup} from {implicit: where it sits}.'))).toMatchObject({ inFull: 'pick up {named(target): the cup} from' })
+        it('reads the first line where a reply runs on', () => {
+            expect(linesOf(`${after('from {implicit(place): where it sits}')}\nImplicit: from {implicit(place): somewhere else}\n`).implicit).toEqual(['where it sits'])
         })
 
-        it('keeps the words between it and a brace after it, which lead into that brace', () => {
-            const tool = '"added(tool): for lifting":\n- [tongs1] yes, one would lift with them.\n'
-            expect(readGroundingLines(reply('pick up {named(target): the cup} {implicit: from where it sits} with {added(tool): for lifting}.', tool), 'pick up the cup'))
-                .toMatchObject({ inFull: 'pick up {named(target): the cup} with {added(tool): for lifting}', implicit: ['from where it sits'] })
-        })
-
-        it('takes out two in one sentence', () => {
-            expect(readGroundingLines(reply('pick up {named(target): the cup} {implicit: from where it sits} {implicit(tool): with the hands}.'), 'pick up the cup'))
-                .toMatchObject({ inFull: 'pick up {named(target): the cup}', implicit: ['from where it sits', 'with the hands'] })
+        it('refuses an implicit brace written in "In full:", while the outlet is developed (the user, 2026-12-06)', () => {
+            expect(readGroundingLines(`In full: pick up {named(target): the cup} from {implicit(place): where it sits}.\nConsidered:\n${cup}`))
+                .toEqual({ problems: ['"In full:" holds an implicit brace, {implicit(place): where it sits}, which goes on its own "Implicit:" line'] })
         })
 
         it('refuses an entry that judges an implicit brace, while the outlet is developed (the user, 2026-12-06)', () => {
-            expect(readGroundingLines(reply('pick up {named(target): the cup} {implicit: from where it sits}.', '"implicit: from where it sits":\n- [table1] yes, the cup is on it.\n'), 'pick up the cup'))
-                .toEqual({ problems: ['"Considered:" judges "implicit: from where it sits", an implicit brace, which takes no entry'] })
+            expect(readGroundingLines(after('from {implicit: where it sits}', '"implicit: where it sits":\n- [table1] yes, the cup is on it.\n')))
+                .toEqual({ problems: ['"Considered:" judges "implicit: where it sits", an implicit brace, which takes no entry'] })
         })
 
-        it('leaves the word "implicit" alone outside a tag, and a sentence with no implicit brace as written', () => {
+        it('leaves the word "implicit" alone outside a tag', () => {
             const rule = 'Mentions: read {named(target): the implicit rule}.\nIn full: read {named(target): the implicit rule}.\nConsidered:\n"named(target): the implicit rule":\n- [rule1] yes, it is the rule.\n'
-            expect(readGroundingLines(rule, 'read the implicit rule')).toMatchObject({ inFull: 'read {named(target): the implicit rule}', implicit: [] })
+            expect(readGroundingLines(rule)).toMatchObject({ inFull: 'read {named(target): the implicit rule}', implicit: [] })
         })
     })
 })

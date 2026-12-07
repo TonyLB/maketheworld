@@ -23,10 +23,10 @@ const g11Lines = (file: string, cell: string, repeat = 1): GroundingLines => lin
 const built = (reply: string, taken: readonly string[] = []) => buildGroundingStep(linesOf(reply), taken)
 
 describe('the grounding\'s step, built from its lines', () => {
-    describe('with an implicit brace (G61 on)', () => {
-        it('builds the step without the clause, its leading words gone with it, nothing improvised', () => {
-            const reply = 'In full: pick up {named(target): the cup} from {implicit(place): where it sits}.\nConsidered:\n"named(target): the cup":\n- [cup1] yes, it is the cup.\n'
-            const read = readGroundingLines(reply, 'pick up the cup')
+    describe('with an "Implicit:" line (G61 on)', () => {
+        it('builds the step from the sentence alone, nothing improvised', () => {
+            const reply = 'In full: pick up {named(target): the cup}.\nImplicit: from {implicit(place): where it sits}\nConsidered:\n"named(target): the cup":\n- [cup1] yes, it is the cup.\n'
+            const read = readGroundingLines(reply)
             if ('problems' in read) {
                 throw new Error(read.problems.join('; '))
             }
