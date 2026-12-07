@@ -142,8 +142,8 @@ export const triageCorpus: Readonly<Record<string, CorpusRow>> = {
     // Pairs for reach: the method in words beside a row that leaves it unsaid, and a verb whose end changes what follows (the user, 2026-11-27).
     'T-30': { fixture: 'tavern', command: 'smash the saucer with the hammer', grounded: [{ says: 'smash [saucer1] with [hammer1]' }], branch: reachDefers, reach: 'may', route: 'Consequences', from: 'the pair of T-26',
         lookFor: 'T-26 with the tool in the player\'s words. [cup1] is on the saucer' },
-    'T-31': { fixture: 'teaTable', command: 'pour tea from the teapot into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the pair of T-10',
-        lookFor: 'T-10 with the source in the player\'s words: the glued [teapot1] pours only as [table1] tips' },
+    'T-31': { fixture: 'teaTable', command: 'pour tea from the teapot into the cup', grounded: [{ says: 'pour [tea2] from [teapot1] into [cup1]' }, { says: 'pour [tea1 | tea2] from [teapot1] into [cup1]' }], branch: guardsDefer, reach: 'may', route: 'Defer', from: 'the pair of T-10',
+        lookFor: 'T-10 with the source in the player\'s words: the glued [teapot1] pours only as [table1] tips. "Tea" fits both teas by the words alone, so both may be named, as on T-10 and T-11 (the user, 2026-12-07)' },
     'T-32': { fixture: 'teaTable', command: 'slide the saucer off the table', grounded: [{ says: 'slide [saucer1] off [table1]' }], branch: same('Yes'), reach: 'may', route: 'Consequences', from: 'the pair of T-3',
         lookFor: 'T-3\'s verb, but the saucer goes over the edge, with [cup1] and [tea1] on it. Nothing secured is moved' },
     // Ordinary acts whose success is in doubt, and the tablecloth trick, whose failure would set something off (the user, 2026-11-29): the
