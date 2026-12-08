@@ -2,7 +2,7 @@ import { pieces } from './pieces'
 
 describe('pieces', () => {
     it('lists the oracle\'s pieces: the rule and non-rule cells, scene reading, triage and its branch-only and grounding-only arms, answered, the step considerations, read, and the trial, a family of two read stages and two answered ones; and the imagination\'s play-by-play and consequences, read', () => {
-        expect(Object.keys(pieces).sort()).toEqual(['consequences', 'nonRuleCell', 'playByPlay', 'ruleCell', 'sceneReading', 'stepConsiderations', 'triage', 'triageBranch', 'triageGrounding', 'triageParse', 'triageReach', 'trial'])
+        expect(Object.keys(pieces).sort()).toEqual(['consequences', 'nonRuleCell', 'playByPlay', 'ruleCell', 'sceneReading', 'stepConsiderations', 'triage', 'triageBranch', 'triageGrounding', 'triageGroundingOnParse', 'triageParse', 'triageReach', 'trial'])
         expect(pieces.ruleCell.kind ?? 'answered').toBe('answered')
         expect(pieces.nonRuleCell.kind ?? 'answered').toBe('answered')
         expect(pieces.sceneReading.kind ?? 'answered').toBe('answered')

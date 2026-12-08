@@ -4,11 +4,14 @@
 // keeps these green keeps every prompt byte for byte. The trial's batch-reported pins (`oraclePieces/trial/renderPins.test.ts`) and
 // `playByPlay`'s and `consequences`' stay where they are. The verdict has no golden rebuttals, so it is pinned on the lifted pairs only.
 //
+import { g60Upstream } from '../oraclePieces/triage/groundingOnParseFixture'
 import { textHash } from '../textHash'
+import { cellRenders } from './fannedPiece'
 import type { RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
 
-type Pin = { options: unknown; hashes: Record<string, string> }
+/** A pin: the options it renders under, a label for them where their JSON is too long to name a test by, and each cell's hash. */
+type Pin = { options: unknown; label?: string; hashes: Record<string, string> }
 
 // Not from 2026-11-22: pinned when triage's cells became its corpus, 2026-11-25. Nine rows are commands of its expansion probe's, whose pins
 // they keep. Its branch-only arm renders the same inputs on its default wording, so it keeps the same pins.
@@ -24,6 +27,24 @@ const TRIAGE_GROUNDING_PINS: Record<string, string> = {
     'T-25': '7e7cb6d4', 'T-26': '2383f5a7', 'T-27': '69d09297', 'T-28': '72650254', 'T-29': '13ebb487', 'T-30': '01b9ebdf',
     'T-31': '827aecbf', 'T-32': '090189e9', 'T-33': 'a15dd398', 'T-34': '84ffe6d2', 'T-35': '1b996372', 'T-36': '1c21565e',
     'T-37': 'be770db7', 'T-38': '0a0d6ffd', 'T-39': 'af8baa4d', 'T-40': 'd3d9902c', 'T-41': 'c761d206', 'T-42': '94c90a45',
+}
+
+const TRIAGE_GROUNDING_ON_PARSE_PINS: Record<string, string> = {
+    'T-1#1': '9ac18fa2', 'T-2#1': 'ec34ed82', 'T-3#1': 'ee4e78b8', 'T-3#2': 'cfe6392a', 'T-4#1': '8bedcbef', 'T-4#2': '9556974a',
+    'T-5#1': '3756a293', 'T-5#2': '896175f4', 'T-6#1': '76d6a566', 'T-6#2': '0b775e0c', 'T-7#1': '95dd3d78', 'T-7#2': '359b3198',
+    'T-8#1': '262d3758', 'T-8#2': 'd9ec4e66', 'T-9#1': 'b4aa3b21', 'T-10#1': '166f6873', 'T-10#2': 'd364488d', 'T-10#3': '7a17b7c9',
+    'T-11#1': 'e327966e', 'T-11#2': 'acb78395', 'T-11#3': 'a27a52a1', 'T-12#1': '1d57b73d', 'T-13#1': '868a5a4b', 'T-13#2': '4e8018fd',
+    'T-13#3': '19d3b1ea', 'T-14#1': '7eb9b01c', 'T-14#2': 'c72dbde4', 'T-15#1': '960f851f', 'T-15#2': '2ea63244', 'T-16#1': 'f62ec818',
+    'T-17#1': '61d02e93', 'T-17#2': 'b6cd9e1c', 'T-18#1': '30db8537', 'T-18#2': '74292d23', 'T-19#1': 'c889f82c', 'T-19#2': '209ff409',
+    'T-20#1': '9344cc7d', 'T-21#1': '9479c675', 'T-21#2': '47d691c6', 'T-22#1': '492c4786', 'T-22#2': '6dc43b58', 'T-23#1': '65e57f20',
+    'T-24#1': '3b7b32cf', 'T-25#1': 'a9531cd4', 'T-25#2': '3849f697', 'T-25#3': 'fe36a84c', 'T-26#1': 'ea8d1ce8', 'T-26#2': '7da20620',
+    'T-27#1': '4d131a18', 'T-27#2': 'd90d77a0', 'T-28#1': 'c16b2e75', 'T-28#2': 'a29483a7', 'T-29#1': '298f5369', 'T-29#2': '454d818a',
+    'T-29#3': 'd06ae8cc', 'T-30#1': 'd5b3210a', 'T-30#2': '29c16f50', 'T-31#1': '6ccb112a', 'T-31#2': '5a44753f', 'T-31#3': 'fe88a580',
+    'T-32#1': '5d45cd97', 'T-32#2': '4ab60ae0', 'T-33#1': 'e698565d', 'T-33#2': 'be086d0b', 'T-33#3': 'dd65f589', 'T-34#1': 'd8ab4f7d',
+    'T-34#2': '5cc62d56', 'T-35#1': '1f36afea', 'T-35#2': '280d41d0', 'T-35#3': 'd5640d46', 'T-36#1': 'f56cc9f0', 'T-36#2': '1c25f37a',
+    'T-37#1': '0edfc62c', 'T-37#2': '82e0857f', 'T-38#1': '4c23b75b', 'T-38#2': '4848cf88', 'T-39#1': 'c2480fea', 'T-39#2': '7353fdee',
+    'T-40#1': '078fe747', 'T-40#2': 'a2033a95', 'T-41#1': '09ef0a2a', 'T-41#2': '264841d4', 'T-41#3': '36b5bbed', 'T-42#1': '90057026',
+    'T-42#2': '6ebf6628',
 }
 
 const TRIAGE_PINS: Pin[] = [
@@ -211,16 +232,20 @@ const PINS: Record<string, Pin[]> = {
         'T-31': 'd411254b', 'T-32': 'f8f089c8', 'T-33': '59b00037', 'T-34': '84bb0cff', 'T-35': '5c3ea6ee', 'T-36': '1e9f4967', 'T-37': '5da80f5e', 'T-38': '39dd7831', 'T-39': 'f46458bf', 'T-40': 'a750b856',
         'T-41': '4836e888', 'T-42': '7c55d39a',
     } }],
-    // triageParse (AGENT.triageParseGrounding.planning.md, Slice 1), pinned as added 2026-12-07: the plan alone, no scene, so rows sharing a command share a pin.
+    // triageParse (AGENT.triageParseGrounding.planning.md, Slice 1), pinned as added 2026-12-07 and re-pinned the same day for the command
+    // alone (`The command:`, no plan wrapper; the user's): no scene, so rows sharing a command share a pin.
     'triageParse': [{ options: undefined, hashes: {
-        'T-1': 'f9751169', 'T-2': '4d208741', 'T-3': 'dfb1dd56', 'T-4': '97a60af4', 'T-5': '3b7c0757', 'T-6': '3b7c0757',
-        'T-7': '8466670f', 'T-8': '3b7c0757', 'T-9': '79b24923', 'T-10': 'ac53650d', 'T-11': '0d5d66c8', 'T-12': '4d208741',
-        'T-13': '0f97ceaf', 'T-14': '7665d6f9', 'T-15': '123caf87', 'T-16': '44668f74', 'T-17': 'f9751169', 'T-18': '9f4cc418',
-        'T-19': '466ab210', 'T-20': '4d208741', 'T-21': '4a785bc3', 'T-22': '5ae1aebb', 'T-23': '0de5f141', 'T-24': 'f9751169',
-        'T-25': '65d4bf74', 'T-26': '09694b33', 'T-27': '85322bad', 'T-28': '45bcc297', 'T-29': '2f4c580b', 'T-30': '8aafc6c7',
-        'T-31': '57d58f87', 'T-32': '045b4473', 'T-33': 'e80a0a01', 'T-34': 'bfd4a89e', 'T-35': '4d4bb2e4', 'T-36': 'ec786749',
-        'T-37': '024fcd9f', 'T-38': 'cf71b2ac', 'T-39': '53822bef', 'T-40': 'e15ee28c', 'T-41': '5ae1aebb', 'T-42': '85322bad',
+        'T-1': '2cafae49', 'T-2': 'c81f3a1f', 'T-3': '3c1a91d0', 'T-4': 'fce94a98', 'T-5': 'd53ca05f', 'T-6': 'd53ca05f',
+        'T-7': 'e6b0bed4', 'T-8': 'd53ca05f', 'T-9': 'b3d095cf', 'T-10': '43e32d5b', 'T-11': '50d87bb2', 'T-12': 'c81f3a1f',
+        'T-13': 'd7f84e69', 'T-14': 'a5d1c94f', 'T-15': '7bbfdbc7', 'T-16': '83fa5667', 'T-17': '2cafae49', 'T-18': 'c8d92c3b',
+        'T-19': '76bd8d84', 'T-20': 'c81f3a1f', 'T-21': '3d948cb0', 'T-22': 'cbc11859', 'T-23': '34a2f86f', 'T-24': '2cafae49',
+        'T-25': '9b9c4b63', 'T-26': '8d40d937', 'T-27': '7228197d', 'T-28': '3ad715e9', 'T-29': 'dd4465d6', 'T-30': 'd6a8327b',
+        'T-31': 'fbf384f1', 'T-32': '85da95cf', 'T-33': '20132662', 'T-34': '4377c750', 'T-35': '0afe09f3', 'T-36': 'b4222518',
+        'T-37': 'f4bbb7c9', 'T-38': '0c0819e3', 'T-39': '3b7714bb', 'T-40': '89554bde', 'T-41': 'cbc11859', 'T-42': '7228197d',
     } }],
+    // triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 3), pinned as added 2026-12-08: a fanned piece, each call pinned
+    // under its row and key (the brace's place, from 1), on G60's base replies as parse's.
+    'triageGroundingOnParse': [{ options: g60Upstream(), label: 'G60 base replies as parse\'s', hashes: TRIAGE_GROUNDING_ON_PARSE_PINS }],
     'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }
 
@@ -233,8 +258,8 @@ const hashes = async (piece: RegisteredPiece, named: unknown): Promise<Record<st
     if (typeof options === 'string') {
         throw new Error(options)
     }
-    const render = piece.render as (cell: unknown, options: unknown) => Promise<string>
-    return Object.fromEntries(await Promise.all(Object.entries(piece.cells).map(async ([id, cell]) => [id, textHash(await render(cell, options))])))
+    const rendered = await Promise.all(Object.keys(piece.cells).map(async (id) => (await cellRenders(piece, id, options)).map(({ key, rendered: text }): [string, string] => [key === undefined ? id : `${id}#${key}`, textHash(text)])))
+    return Object.fromEntries(rendered.flat())
 }
 
 describe("every piece's render, pinned before the scene side joined the views", () => {
@@ -248,7 +273,7 @@ describe("every piece's render, pinned before the scene side joined the views", 
         expect(Object.keys(PINS).sort()).toEqual(registered.map(([id]) => id).sort())
     })
 
-    it.each(registered.flatMap(([id, piece]) => (PINS[id] ?? []).map(({ options, hashes: pinned }): [string, string, RegisteredPiece, unknown, Record<string, string>] => [id, JSON.stringify(options ?? null), piece, options, pinned])))(
+    it.each(registered.flatMap(([id, piece]) => (PINS[id] ?? []).map(({ options, label, hashes: pinned }): [string, string, RegisteredPiece, unknown, Record<string, string>] => [id, label ?? JSON.stringify(options ?? null), piece, options, pinned])))(
         '%s under %s renders as pinned',
         async (_id, _label, piece, options, pinned) => {
             expect(await hashes(piece, options)).toEqual(pinned)

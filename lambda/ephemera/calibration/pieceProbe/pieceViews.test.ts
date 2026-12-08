@@ -17,6 +17,8 @@ import { securingWords } from '../../dataSource/actions/sceneProse/sceneRules'
 import { viewedSceneModel, type ViewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'
 import type { SceneHandle, SceneModel } from '../../dataSource/positions/ludicCache/sceneModel'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
+import { g60Upstream } from '../oraclePieces/triage/groundingOnParseFixture'
+import { cellRenders } from './fannedPiece'
 import { registerPiece, type PieceView, type RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
 import {
@@ -255,6 +257,7 @@ type RenderedScene = { cell: string; block?: string; securings: string[] }
 /** Options for the pieces whose payloads must name some: a source every cell has, and the render `sceneReading` compares. */
 const NAMED_OPTIONS: Record<string, unknown> = {
     'trial/rebuttal': { upstream: 'lifted' }, 'trial/verdict': { upstream: 'lifted' }, 'trial/ruling': { upstream: 'lifted' }, sceneReading: { scene: 'explicit' },
+    triageGroundingOnParse: g60Upstream(),
 }
 
 /** Each cell of a piece rendered under its default options (or the minimum a payload names), or under the options named. */
@@ -263,15 +266,15 @@ const renderedScenes = async (id: string, piece: RegisteredPiece, named: unknown
     if (typeof options === 'string') {
         throw new Error(options)
     }
-    const render = piece.render as (cell: unknown, options: unknown) => Promise<string>
-    return Promise.all(Object.entries(piece.cells).map(async ([cell, value]) => {
-        const text = await render(value, options)
+    return (await Promise.all(Object.entries(piece.cells).map(async ([cell, value]) => {
         const { fixture } = value.inputs as { fixture: string }
         const scene = await fixtureScene(fixture)
         const securings = [...new Set(Object.values(scene.things).flatMap(({ relations }) => relations.flatMap((relation) => securingWords(relation) ?? [])))]
-        const end = text.indexOf('End of scene.')
-        return { cell, ...(end === -1 ? {} : { block: text.slice(0, end) }), securings }
-    }))
+        return (await cellRenders(piece, cell, options)).map(({ key, rendered: text }) => {
+            const end = text.indexOf('End of scene.')
+            return { cell: key === undefined ? cell : `${cell}#${key}`, ...(end === -1 ? {} : { block: text.slice(0, end) }), securings }
+        })
+    }))).flat()
 }
 
 /**
@@ -375,16 +378,27 @@ const structuralProblems = async (id: string, piece: RegisteredPiece): Promise<s
     if (typeof options === 'string') {
         throw new Error(options)
     }
-    const render = piece.render as (cell: unknown, options: unknown) => Promise<string>
+    // A fanned piece's calls are each one render: each is checked alone, rendered again through the harness by its key.
+    const rendersOf = async (cell: string): Promise<{ id: string; render: () => Promise<string> }[]> => {
+        if (piece.kind !== 'fanned') {
+            const value = piece.cells[cell]
+            return [{ id: cell, render: () => (piece.kind === 'read' ? piece.render(piece.cells[cell], options) : piece.render(value, options)) }]
+        }
+        const planned = piece.fanOut(cell, piece.cells[cell], options, 1)
+        return 'problems' in planned ? [] : planned.calls.map(({ key, inputs }) => ({ id: `${cell}#${key}`, render: () => piece.render(inputs, options) }))
+    }
     return Object.entries(piece.cells).reduce<Promise<string[]>>(async (sofar, [cell, value]) => {
         const problems = await sofar
-        mockHanded.length = 0
-        ownFixtureReads.mockClear()
-        const text = await render(value, options)
-        const handed = [...mockHanded]
-        const ownReads = ownFixtureReads.mock.calls.length
         const full = await fixtureScene((value.inputs as { fixture: string }).fixture)
-        return [...problems, ...renderProblems(cell, text, handed, ownReads, full, piece.view, options)]
+        return (await rendersOf(cell)).reduce<Promise<string[]>>(async (more, { id, render }) => {
+            const found = await more
+            mockHanded.length = 0
+            ownFixtureReads.mockClear()
+            const text = await render()
+            const handed = [...mockHanded]
+            const ownReads = ownFixtureReads.mock.calls.length
+            return [...found, ...renderProblems(id, text, handed, ownReads, full, piece.view, options)]
+        }, Promise.resolve(problems))
     }, Promise.resolve([]))
 }
 

@@ -1,10 +1,13 @@
 import type { MergeOptions, PlanView } from '../oracleLoop/actionPlan'
+import { g60Upstream } from '../oraclePieces/triage/groundingOnParseFixture'
+import { cellRenders } from './fannedPiece'
 import { registerPiece, type RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
 import { PLATFORM_EXEMPT, PLATFORM_HOLDOUTS, type PlatformPart } from './platform'
 
 /** Options for the pieces that take none by default, the minimum a payload must name. */
 const NAMED_OPTIONS: Record<string, unknown> = {
+    triageGroundingOnParse: g60Upstream(),
     'trial/rebuttal': { upstream: 'lifted' },
     'trial/verdict': { upstream: 'lifted' },
     'trial/ruling': { upstream: 'golden' },
@@ -21,7 +24,7 @@ const defaultRender = async (piece: RegisteredPiece, named: unknown): Promise<'j
         throw new Error(options)
     }
     const [cell] = Object.keys(piece.cells)
-    const text: string = await (piece.render as (cell: unknown, options: unknown) => Promise<string>)(piece.cells[cell], options)
+    const [{ rendered: text }] = await cellRenders(piece, cell, options)
     return text.includes('\nGraph:\n') ? 'judge' : text.includes('\nThe things:\n- ') ? 'explicit' : 'none'
 }
 
@@ -53,7 +56,7 @@ describe('the platform\'s holdouts (AGENT.md, "The platform\'s holdouts")', () =
     })
 
     it('has pieces wholly on it, so the list can empty', () => {
-        expect(registered.map(([id]) => id).filter((id) => !(id in PLATFORM_HOLDOUTS) && !PLATFORM_EXEMPT.includes(id))).toEqual(['playByPlay', 'triage', 'triageGrounding'])
+        expect(registered.map(([id]) => id).filter((id) => !(id in PLATFORM_HOLDOUTS) && !PLATFORM_EXEMPT.includes(id))).toEqual(['playByPlay', 'triage', 'triageGrounding', 'triageGroundingOnParse'])
     })
 
     it.each<[string, string, PlanView['reads'], MergeOptions | undefined, PlatformPart[]]>([

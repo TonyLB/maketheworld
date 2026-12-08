@@ -44,6 +44,20 @@ describe('the split, graded from two batches', () => {
         expect(combinedText(pairs).split('\n')[0]).toBe('T-9, repeat 1 [Defer, alone Yes]: branch Yes; grounding teapot1 (its own kind Yes); after the guard Defer')
     })
 
+    it('reads a fanned grounding-on-parse row again from its saved replies and its batch\'s options, never from what its run built', async () => {
+        const options = { upstream: { triageParse: { 'T-28': ['Mentions: stir {named(target): the coffee}.\nIn full: stir {named(target): the coffee} with {added(tool): something for stirring the coffee}.'] } } }
+        const row = {
+            cell: 'T-28', repeat: 1, options,
+            calls: [{ key: '1', answer: '- [coffee1] yes, it is the coffee.\n  Suits: yes.' }, { key: '2', answer: '- [spoon1] yes, a spoon stirs.\n  Suits: yes.' }],
+        }
+        const pairs = await combineTriage([call('T-28', { kind: 'Yes' })], [row], 'triageGroundingOnParse')
+        expect(pairs[0].after).toBe('Yes')
+        expect(combinedSummary(pairs)).toMatchObject({ groundingRight: { n: 1, of: 1, cells: ['T-28'] } })
+        expect('plan' in pairs[0].grounding && pairs[0].grounding.plan.steps[0].says).toBe('stir [coffee1] with [spoon1]')
+        const lost = await combineTriage([call('T-28', { kind: 'Yes' })], [{ ...row, calls: row.calls.slice(0, 1) }], 'triageGroundingOnParse')
+        expect(lost[0].grounding).toEqual({ problems: ['2: no reply saved for this call'] })
+    })
+
     it('reads a grounding-alone batch by its own contract and render: no kind of its own, so no disagreement, and the guard on its plan', async () => {
         const pairs = await combineTriage(
             [call('T-9', { kind: 'Yes' }), call('T-28', { kind: 'Yes' })],

@@ -2,6 +2,7 @@ import { replyJsonObject } from '../../llm/stageContract'
 import { planOf, planSteps, type MergeOptions } from '../oracleLoop/actionPlan'
 import { mergeStepRecord } from '../oracleLoop/stepRecord'
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
+import { gradeFannedRow, type AnyFannedPiece } from './fannedPiece'
 import { handlePieceProbe } from './handlePieceProbe'
 import { joinParts, registerFamily, registerPiece, type PieceView, type RegistryEntry } from './oraclePiece'
 
@@ -559,5 +560,100 @@ describe('handlePieceProbe', () => {
             expect(body(response).error).toMatch(error)
             expect(invoke).not.toHaveBeenCalled()
         })
+    })
+})
+
+/**
+ * A toy fanned piece: a cell's word fans out to a call per letter (keyed from 1), each reply read as the letter upper-cased, and fanned
+ * back in as the word; graded against the cell's expected word. A word of `refuse` is refused by the fan-out, and `throw` throws in it. The
+ * options give a suffix per repeat, so the fan-out sees which repeat it plans.
+ */
+const TOY_FANNED = registerPiece<{ word: string }, { suffix: string[] }, { letter: string }, string, string>({
+    kind: 'fanned',
+    name: 'toyFanned',
+    view: TEST_VIEW,
+    cells: {
+        A: { inputs: { word: 'ab' }, expected: 'AB', source: 'hand-written' },
+        R: { inputs: { word: 'refuse' }, expected: 'REFUSE', source: 'hand-written' },
+        T: { inputs: { word: 'throw' }, expected: 'THROW', source: 'hand-written' },
+        L: { inputs: { word: 'abcdefghijklmnopqrstuvwxy' }, expected: 'ABCDEFGHIJKLMNOPQRSTUVWXY', source: 'hand-written' },
+    },
+    parseOptions: (value) => {
+        const suffix = (value as { suffix?: unknown } | undefined)?.suffix
+        return Array.isArray(suffix) && suffix.every((each) => typeof each === 'string') ? { suffix } : 'options must be { suffix: string[] }'
+    },
+    fanOut: (id, { inputs: { word } }, { suffix }, repeat) => {
+        if (word === 'throw') {
+            throw new Error(`no fan-out for ${id}`)
+        }
+        return word === 'refuse' ? { problems: ['upstream refused'] } : { calls: [...word].map((letter, index) => ({ key: String(index + 1), inputs: { letter: `${letter}${suffix[repeat - 1] ?? ''}` } })) }
+    },
+    render: async ({ letter }) => `Letter: ${letter}`,
+    contract: { name: 'toyFanned', parse: (reply, { input: { letter } }) => (reply.trim() === letter[0].toUpperCase() ? { value: reply.trim() } : { problems: [`not ${letter[0].toUpperCase()}`] }) },
+    fanIn: async (_, results) => ({ value: results.map(({ value }) => value).join('') }),
+    grade: (word) => ({ answer: word, aspects: { letters: String(word.length) } }),
+})
+
+describe('handlePieceProbe, a fanned piece', () => {
+    const fanned = { toyFanned: TOY_FANNED }
+    const upper = (prompt: string) => (prompt.match(/Letter: (\w)/)?.[1] ?? '').toUpperCase()
+
+    it('makes a call per key of each row, and grades the row on its fan-in', async () => {
+        const invoke = invokeReplying(upper)
+        const result = body(await handlePieceProbe({ type: 'PieceProbe', piece: 'toyFanned', cells: ['A'], instructions: INSTRUCTIONS, repeats: 2, options: { suffix: ['1', '2'] } }, { invoke, pieces: fanned }))
+        expect(invoke).toHaveBeenCalledTimes(4)
+        expect([0, 1, 2, 3].map((call) => promptOf(invoke, call)).sort()).toEqual([`${INSTRUCTIONS}\n\nLetter: a1`, `${INSTRUCTIONS}\n\nLetter: a2`, `${INSTRUCTIONS}\n\nLetter: b1`, `${INSTRUCTIONS}\n\nLetter: b2`])
+        expect(result.cells[0]).toMatchObject({ cell: 'A', expected: 'AB', n: 2, right: 2, wrong: 0, aspects: { letters: { given: { 2: 2 } } } })
+        expect(result.summary).toMatchObject({ calls: 2, right: 2, fannedCalls: 4 })
+        const withoutCost = (rows: { calls: { cost?: unknown }[] }[]) => rows.map((row) => ({ ...row, calls: row.calls.map(({ cost: _, ...call }) => call) }))
+        expect(result.read[0].calls[0].cost).toEqual({ ms: 0 })
+        expect(withoutCost(result.read)).toEqual([1, 2].map((repeat) => ({
+            cell: 'A', repeat, grade: { answer: 'AB', aspects: { letters: '2' } },
+            calls: [{ key: '1', answer: 'A', problems: [] }, { key: '2', answer: 'B', problems: [] }],
+        })))
+    })
+
+    it('refuses a row whose call reads wrong, naming the call, and records each call\'s reading beside it', async () => {
+        const invoke = invokeReplying((prompt) => (prompt.endsWith('b') ? 'X' : upper(prompt)))
+        const result = body(await handlePieceProbe({ type: 'PieceProbe', piece: 'toyFanned', cells: ['A'], instructions: INSTRUCTIONS, options: { suffix: [''] } }, { invoke, pieces: fanned }))
+        expect(result.read[0]).toMatchObject({ cell: 'A', repeat: 1, grade: { malformed: '2: not B' }, calls: [{ key: '1', answer: 'A', problems: [] }, { key: '2', answer: 'X', problems: ['not B'] }] })
+        expect(result.cells[0]).toMatchObject({ malformed: 1, right: 0 })
+    })
+
+    it('makes no call for a row its fan-out refuses, and grades it malformed', async () => {
+        const invoke = invokeReplying(upper)
+        const result = body(await handlePieceProbe({ type: 'PieceProbe', piece: 'toyFanned', cells: ['R'], instructions: INSTRUCTIONS, options: { suffix: [''] } }, { invoke, pieces: fanned }))
+        expect(invoke).not.toHaveBeenCalled()
+        expect(result.read).toEqual([{ cell: 'R', repeat: 1, grade: { malformed: 'fan-out: upstream refused' }, calls: [] }])
+    })
+
+    it('refuses the payload, before any call, where a fan-out throws', async () => {
+        const invoke = invokeReplying(upper)
+        const response = await handlePieceProbe({ type: 'PieceProbe', piece: 'toyFanned', cells: ['A', 'T'], instructions: INSTRUCTIONS, options: { suffix: [''] } }, { invoke, pieces: fanned })
+        expect(response.statusCode).toBe(400)
+        expect(body(response).error).toBe('cell T, repeat 1: the fan-out or a render failed (no fan-out for T), a cell-data error')
+        expect(invoke).not.toHaveBeenCalled()
+    })
+
+    it('counts the cap on calls, not rows', async () => {
+        const invoke = invokeReplying(upper)
+        const response = await handlePieceProbe({ type: 'PieceProbe', piece: 'toyFanned', cells: ['L'], instructions: INSTRUCTIONS, options: { suffix: [''] } }, { invoke, pieces: fanned })
+        expect(response.statusCode).toBe(400)
+        expect(body(response).error).toBe('25 calls (1 rows fanned out), over the cap of 24; trim cells or repeats')
+        expect(invoke).not.toHaveBeenCalled()
+    })
+
+    it('refuses system delivery', async () => {
+        const response = await handlePieceProbe({ type: 'PieceProbe', piece: 'toyFanned', cells: ['A'], instructions: INSTRUCTIONS, delivery: 'system', options: { suffix: [''] } }, { invoke: invokeReplying(upper), pieces: fanned })
+        expect(response.statusCode).toBe(400)
+        expect(body(response).error).toContain('delivery system isn\'t built for a fanned piece')
+    })
+
+    it('grades a saved row again from its replies alone, so a later fix to the fan-in reaches it', async () => {
+        const replies = [{ key: '1', answer: 'A' }, { key: '2', answer: 'B' }]
+        expect(await gradeFannedRow(TOY_FANNED as AnyFannedPiece, 'A', { suffix: [''] }, 1, replies)).toEqual({ answer: 'AB', aspects: { letters: '2' } })
+        const fixed = { ...TOY_FANNED, fanIn: async (_: unknown, results: readonly { value: unknown }[]) => ({ value: results.map(({ value }) => value).reverse().join('') }) } as AnyFannedPiece
+        expect(await gradeFannedRow(fixed, 'A', { suffix: [''] }, 1, replies)).toEqual({ answer: 'BA', aspects: { letters: '2' } })
+        expect(await gradeFannedRow(TOY_FANNED as AnyFannedPiece, 'A', { suffix: [''] }, 1, replies.slice(0, 1))).toEqual({ malformed: '2: no reply saved for this call' })
     })
 })

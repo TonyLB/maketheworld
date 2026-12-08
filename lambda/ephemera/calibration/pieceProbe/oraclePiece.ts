@@ -4,6 +4,7 @@
 // either answered (a closed answer set, tallied by code against each cell's expected answer) or read (no answer set: code checks
 // each reply's form, and a reader reads the replies against each cell's `lookFor`).
 //
+import type { StageContract } from '../../llm/stageContract'
 import type { MergeOptions, PlanView } from '../oracleLoop/actionPlan'
 import type { PieceGrade } from './pieceAnswer'
 import type { PiecePart } from './piecePart'
@@ -90,6 +91,8 @@ export type PieceReading = {
     title?: (cell: string) => string | undefined
     reply?: (reply: string) => string[] | undefined
     built?: (reply: string, cell: string) => Promise<string | undefined>
+    /** For a fanned piece: what code built for a row from its replies, its fan-in's result, in a few words. */
+    builtResult?: (result: unknown) => string
 }
 
 /** An answered piece: a closed answer set, and an expected answer per cell. */
@@ -131,8 +134,40 @@ export type ReadPiece<Inputs = unknown, Options = unknown> = PieceBase & {
     renderParts?: (cell: ReadPieceCell<Inputs>, options: Options) => Promise<RenderedParts>
 }
 
-/** A registered piece, answered or read. */
-export type RegisteredPiece = OraclePiece<unknown, unknown, CellExpected> | ReadPiece
+/** One call a fanned piece's fan-out asks for: its key within its row (a cell and a repeat), and the prompt node's inputs for it. */
+export type FannedCall<Sub> = { key: string; inputs: Sub }
+
+/** One call of a row, after its reply was read: its key, its inputs, the text it was shown after the instructions, and its contract's value. */
+export type FannedResult<Sub, SubResult> = { key: string; inputs: Sub; rendered: string; value: SubResult }
+
+/**
+ * A fanned piece (AGENT.triageParseGrounding.planning.md, TP-9 and TP-10; the first step of the graph harness booked on the oracleLoop plan):
+ * a prompt node with a code node on either side, each named as the graph names it. Per cell and repeat (a row), `fanOut` gives the prompt
+ * node's inputs, one per call, each under a key; each call is rendered (`render`) and its reply read by the prompt node's `contract`; then
+ * `fanIn` takes the calls' values back to one result, which `grade` grades as an answered piece's grade does. The probe knows sub-calls of a
+ * row, never the piece's own terms. Only the replies are saved; everything after them reruns from them (`fannedPiece.ts`).
+ */
+export type FannedPiece<Inputs = unknown, Options = unknown, Sub = unknown, SubResult = unknown, Result = unknown, Expected extends CellExpected = string> = PieceBase & {
+    kind: 'fanned'
+    cells: Record<string, PieceCell<Inputs, Expected>>
+    parseOptions: (value: unknown) => Options | string
+    /**
+     * The code node before the prompt node: the row's calls, or the problems that refuse the row before any call (such as an upstream reply
+     * its contract refused). It throws on inputs no redraft could fix (a missing upstream reply), which refuses the payload.
+     */
+    fanOut: (id: string, cell: PieceCell<Inputs, Expected>, options: Options, repeat: number) => { calls: FannedCall<Sub>[] } | { problems: string[] }
+    /** One call's prompt text after the instructions. */
+    render: (sub: Sub, options: Options) => Promise<string>
+    /** The prompt node's output contract: one reply, read. */
+    contract: StageContract<Sub, SubResult>
+    /** The code node after the prompt node: the row's calls, each read, back to one result, or the problems that refuse it. */
+    fanIn: (cell: PieceCell<Inputs, Expected>, results: readonly FannedResult<Sub, SubResult>[]) => Promise<{ value: Result } | { problems: string[] }>
+    /** The row's grade, on the result of its fan-in. */
+    grade: (result: Result, cell: PieceCell<Inputs, Expected>) => PieceGrade | Promise<PieceGrade>
+}
+
+/** A registered piece: answered, read or fanned. */
+export type RegisteredPiece = OraclePiece<unknown, unknown, CellExpected> | ReadPiece | FannedPiece<unknown, unknown, unknown, unknown, unknown, CellExpected>
 
 /**
  * A family of pieces under one name (the trial, AGENT.nonRuleCell.planning.md, Slice A; the user's idea, 2026-11-16): stages that share
@@ -150,6 +185,7 @@ export const registerFamily = (name: string, stages: Record<string, RegisteredPi
 /** Erases a piece's own types for the registry, which only passes a piece's cells and options back to that same piece. */
 export function registerPiece<Inputs, Options, Expected extends CellExpected = string>(piece: OraclePiece<Inputs, Options, Expected>): OraclePiece<unknown, unknown, CellExpected>
 export function registerPiece<Inputs, Options>(piece: ReadPiece<Inputs, Options>): ReadPiece
-export function registerPiece(piece: OraclePiece<any, any, any> | ReadPiece<any, any>): RegisteredPiece {
+export function registerPiece<Inputs, Options, Sub, SubResult, Result, Expected extends CellExpected = string>(piece: FannedPiece<Inputs, Options, Sub, SubResult, Result, Expected>): FannedPiece<unknown, unknown, unknown, unknown, unknown, CellExpected>
+export function registerPiece(piece: OraclePiece<any, any, any> | ReadPiece<any, any> | FannedPiece<any, any, any, any, any, any>): RegisteredPiece {
     return piece as unknown as RegisteredPiece
 }

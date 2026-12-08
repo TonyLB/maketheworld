@@ -1,7 +1,7 @@
 import { readGroundingLines } from './groundingLines'
 import { gradeTriageParse, renderTriageParse, triageParseCells, triageParseContract } from './parse'
 import { savedReplies, savedReply } from './savedBatches'
-import { planFromCommand } from './triage'
+import { commandOf, planFromCommand } from './triage'
 
 const cell = (id: string) => triageParseCells[id]
 
@@ -40,13 +40,13 @@ describe('triage\'s parse alone (AGENT.triageParseGrounding.planning.md, Slice 1
     afterEach(() => jest.restoreAllMocks())
 
     describe('the render', () => {
-        it('shows the plan alone on every cell: no scene, no handle', async () => {
-            const rendered = await Promise.all(Object.values(triageParseCells).map((each) => renderTriageParse(each, undefined)))
-            expect(rendered.filter((text) => !text.startsWith('The plan:\n') || text.includes('The things:') || /\[[a-z]+\d+\]/.test(text))).toEqual([])
+        it('shows the command alone on every cell, one line: no plan, no scene, no handle', async () => {
+            const rendered = await Promise.all(Object.values(triageParseCells).map(async (each) => [await renderTriageParse(each, undefined), commandOf(each.inputs)]))
+            expect(rendered.filter(([text, command]) => text !== `The command: ${command}`)).toEqual([])
         })
 
-        it('gives the step without its restated intent', async () => {
-            expect(await renderTriageParse(cell('T-17'), undefined)).toBe('The plan:\nStep pick-up-cup (unchecked): pick up the cup')
+        it('gives the step\'s words, without its id, standing or intent', async () => {
+            expect(await renderTriageParse(cell('T-17'), undefined)).toBe('The command: pick up the cup')
         })
 
         it('throws on a target that names no step', async () => {
@@ -103,6 +103,11 @@ describe('triage\'s parse alone (AGENT.triageParseGrounding.planning.md, Slice 1
         it('tallies invented parts and run-ons, where there are any', async () => {
             const reply = 'Mentions: pick up {named(target): the cup}.\nIn full: pick up {named(target): the cup} from {added(source): where it is}.\nIn full: pick up {named(target): the cup}.'
             expect(await aspectsOf(reply, 'T-17')).toEqual({ added: 'added(source): where it is', notCarried: 'none', dropped: 'none', parts: 'source', runOns: '1' })
+        })
+
+        it('tallies no part for a vessel, one of the taught parts', async () => {
+            const reply = 'Mentions: pour {named(target): tea}.\nIn full: pour {named(target): tea} from {added(vessel): something for pouring the tea}.'
+            expect(await aspectsOf(reply, 'T-25')).toEqual({ added: 'added(vessel): something for pouring the tea', notCarried: 'none', dropped: 'none' })
         })
 
         it('carries a brace whatever its case or article, and names one changed', async () => {

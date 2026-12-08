@@ -1,7 +1,7 @@
 //
 // Triage's parse alone (AGENT.triageParseGrounding.planning.md, Slice 1): the first of the two calls the grounding is split into. From the
-// player's words and the plan alone, with no scene, it writes `Mentions:`, the command with each thing the player mentions braced and
-// tagged, and `In full:`, the same with a clause added for each thing the act needs that the player left out. It judges nothing: the
+// player's words alone, the plan's one step as the player wrote it, with no scene, it writes `Mentions:`, the command with each thing the
+// player mentions braced and tagged, and `In full:`, the same with a clause added for each thing the act needs that the player left out. It judges nothing: the
 // verdicts are grounding's, given this piece's sentence (Slice 3).
 //
 // Its contract's result is the edge grounding's inputs are built from (TP-2): the sentence and its braces, each with its tag, part and
@@ -9,11 +9,10 @@
 // prose around them. It is graded by aspect tallies, with no reference list (TP-3).
 //
 import type { StageContract } from '../../../llm/stageContract'
-import { renderPlanForGenerator, viewPlan } from '../../oracleLoop/actionPlan'
+import { planSteps, viewPlan } from '../../oracleLoop/actionPlan'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { withViewedScene } from '../../pieceProbe/viewedRender'
-import { TRIAGE_GROUNDING_VIEW } from './grounding'
 import { labelledValue, labelOf, normalized, proseOf } from './groundingLines'
 import { JOINING_WORDS, wordsOf } from './joiningWords'
 import { commandOf, prepareTriage, TRIAGE_MAX_TOKENS, triageCells, type TriageInputs } from './triage'
@@ -22,8 +21,12 @@ import { commandOf, prepareTriage, TRIAGE_MAX_TOKENS, triageCells, type TriageIn
 export const PARSE_TAGS = ['named', 'class', 'added'] as const
 export type ParseTag = typeof PARSE_TAGS[number]
 
-/** The parts the prompts teach; any other is tallied (rubric 11's invented part tags), never refused. */
-const TAUGHT_PARTS = ['target', 'tool', 'place']
+/**
+ * The parts the prompts teach; any other is tallied (rubric 11's invented part tags), never refused. `vessel` (the user, 2026-12-07, from
+ * Pa7): a thing whose holding the target is what makes it a tool for the act, the pot a pour is made from; a `tool` works on the target
+ * from outside it, a `place` is where.
+ */
+const TAUGHT_PARTS = ['target', 'tool', 'vessel', 'place']
 
 /**
  * One brace of `In full:`: its tag, its part where it gives one, its words after the tag (a "(for …)" clarification kept), and its span in
@@ -93,7 +96,7 @@ const listed = (items: readonly string[]): string => (items.length === 0 ? 'none
  * - `notCarried`: each brace of `Mentions:` that `In full:` doesn't hold with the same tag, part and words (case, spaces and a leading
  *   article aside), a tagged brace or not;
  * - `dropped`: the command's words `In full:` doesn't hold, tags aside, joining words aside;
- * - `parts`, where any: parts other than the taught three;
+ * - `parts`, where any: parts other than the taught four;
  * - `runOns`, where any: the `In full:` lines after the first.
  */
 export const gradeTriageParse = (reply: string, { inputs }: PieceCell<TriageInputs, never>, rendered: string): PieceGrade => {
@@ -120,13 +123,16 @@ export const gradeTriageParse = (reply: string, { inputs }: PieceCell<TriageInpu
     }
 }
 
-/** The plan alone: the step, its intent where it says more than the step, and what is improvised. No scene. */
-export const TRIAGE_PARSE_VIEW: PieceView = { plan: TRIAGE_GROUNDING_VIEW.plan, scene: { shows: 'none', securing: 'omitted' } }
+/**
+ * The plan's steps alone, nothing else of it, and no scene. Parse is only ever given a step the player wrote: a step the planner writes is
+ * structured as a step already, and needs no parse (the user, 2026-12-07).
+ */
+export const TRIAGE_PARSE_VIEW: PieceView = { plan: { reads: { step: 'all' } }, scene: { shows: 'none', securing: 'omitted' } }
 
-/** `The plan:` alone, laid out as grounding's is (`restatedIntents: 'omitted'`), after triage's own check of the target. */
+/** `The command:`, the target step's words as the player gave them, after triage's own check of the target: no step id, no standing. */
 export const renderTriageParse = withViewedScene(TRIAGE_PARSE_VIEW.scene, (
-    { inputs: { plan } }: Pick<PieceCell<TriageInputs>, 'inputs'>, _options: undefined,
-): string => `The plan:\n${renderPlanForGenerator(viewPlan(plan, TRIAGE_PARSE_VIEW.plan), { restatedIntents: 'omitted' })}`, prepareTriage)
+    { inputs: { plan, target } }: Pick<PieceCell<TriageInputs>, 'inputs'>, _options: undefined,
+): string => `The command: ${planSteps(viewPlan(plan, TRIAGE_PARSE_VIEW.plan)).find(({ path }) => path === target)?.says ?? ''}`, prepareTriage)
 
 /** Triage's cells without an expected answer: the parse is tallied, never graded against a list (TP-3). */
 export const triageParseCells: Record<string, PieceCell<TriageInputs, never>> = Object.fromEntries(
