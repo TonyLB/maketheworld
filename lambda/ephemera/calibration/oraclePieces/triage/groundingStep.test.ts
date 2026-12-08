@@ -49,11 +49,11 @@ describe('the grounding\'s step, built from its lines', () => {
             expect(buildGroundingStep(linesOf(savedReply(G14A, 'T-25', 2)), []).says).toBe('pour [tea1 | tea2] from [teapot1 | cup1]')
         })
 
-        it('mints a handle for "or improvised" from the brace\'s words, and joins nothing (T-22)', () => {
+        it('mints a handle for "or improvised" from the brace\'s words, beside the thing doubted: a mixed reference (T-22)', () => {
             expect(buildGroundingStep(g11Lines(G11_FULL, 'T-22'), ['candle1', 'hammer1'])).toEqual({
-                says: 'trim [candle1] of [candle1] with [something-sharp1]',
-                matched: ['[candle1]'],
-                improvised: [{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]' }],
+                says: 'trim [candle1] of [candle1] with [hammer1 | something-sharp1]',
+                matched: ['[candle1]', '[hammer1]'],
+                improvised: [{ handle: 'something-sharp1', gloss: 'something sharp' }],
             })
         })
 
@@ -83,9 +83,9 @@ describe('the grounding\'s step, built from its lines', () => {
             })
         })
 
-        it('glosses a thing improvised alone with its words, and one doubted with each thing "Named:" gave', () => {
-            expect(built('In full: cut {the rope} with {something sharp}.\nNamed: "the rope": [rope1]; "something sharp": [knife1] or [hammer1] or improvised.').improvised)
-                .toEqual([{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [knife1] or [hammer1]' }])
+        it('glosses a thing improvised with its words alone, each thing "Named:" doubted kept in the reference beside it', () => {
+            expect(built('In full: cut {the rope} with {something sharp}.\nNamed: "the rope": [rope1]; "something sharp": [knife1] or [hammer1] or improvised.'))
+                .toEqual({ says: 'cut [rope1] with [knife1 | hammer1 | something-sharp1]', matched: ['[rope1]', '[knife1 | hammer1]'], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp' }] })
         })
 
         it('mints past a handle the scene holds but the model wasn\'t shown, and past one minted already', () => {
@@ -107,7 +107,7 @@ describe('the grounding\'s step, built from its lines', () => {
             const cell = triageGroundingCells['T-22']
             const shown = { input: cell.inputs, rendered: await renderTriageGrounding(cell) }
             const merged = mergeWithMatch({ says: step.says }, { inScene: step.matched, improvised: step.improvised }, shown)
-            expect('problems' in merged ? merged.problems : merged.plan.improvised).toEqual([{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]', standing: expect.any(String) }])
+            expect('problems' in merged ? merged.problems : merged.plan).toMatchObject({ steps: [{ says: 'trim [candle1] of [candle1] with [hammer1 | something-sharp1]' }], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp', standing: expect.any(String) }] })
         })
     })
     describe('from the "Considered:" block, the verdicts counted (GR-6; L3)', () => {
@@ -137,11 +137,11 @@ describe('the grounding\'s step, built from its lines', () => {
                 .toBe('pick up [cup1 | cup2]')
         })
 
-        it('improvises on maybes alone, glossed "perhaps", and on no yes and no maybe with the words alone', () => {
+        it('improvises on maybes alone, the maybes beside the minted thing (a mixed reference), and on no yes and no maybe with the words alone', () => {
             expect(built(l3('trim {the candle} with {something sharp}.', {
                 'the candle': ['[candle1] yes, it is the candle.'],
                 'something sharp': ['[hammer1] maybe, its claw may have an edge.', '[cup1] no, it has no edge.'],
-            }))).toEqual({ says: 'trim [candle1] with [something-sharp1]', matched: ['[candle1]'], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]' }] })
+            }))).toEqual({ says: 'trim [candle1] with [hammer1 | something-sharp1]', matched: ['[candle1]', '[hammer1]'], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp' }] })
             expect(built(l3('unlock {the chest} with {something to unlock it with}.', {
                 'the chest': ['[chest1] yes, it is the chest.'],
                 'something to unlock it with': ['[spade1] no, it cannot turn a lock.', 'nothing else here.'],
@@ -152,7 +152,7 @@ describe('the grounding\'s step, built from its lines', () => {
             expect(built(l3('trim {the candle} with {something sharp (for trimming the wick)}.', {
                 'the candle': ['[candle1] yes, it is the candle.'],
                 'something sharp (for trimming the wick)': ['[hammer1] maybe, its claw may have an edge.'],
-            }))).toEqual({ says: 'trim [candle1] with [something-sharp1]', matched: ['[candle1]'], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp, perhaps [hammer1]' }] })
+            }))).toEqual({ says: 'trim [candle1] with [hammer1 | something-sharp1]', matched: ['[candle1]', '[hammer1]'], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp' }] })
         })
     })
 })

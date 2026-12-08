@@ -26,7 +26,7 @@ export type ParseTag = typeof PARSE_TAGS[number]
  * Pa7): a thing whose holding the target is what makes it a tool for the act, the pot a pour is made from; a `tool` works on the target
  * from outside it, a `place` is where.
  */
-const TAUGHT_PARTS = ['target', 'tool', 'vessel', 'place']
+export const TAUGHT_PARTS = ['target', 'tool', 'vessel', 'place'] as const
 
 /**
  * One brace of `In full:`: its tag, its part where it gives one, its words after the tag (a "(for …)" clarification kept), and its span in
@@ -109,7 +109,7 @@ export const gradeTriageParse = (reply: string, { inputs }: PieceCell<TriageInpu
     const notCarried = bracesOf(mentions).map(({ text }) => text.trim()).filter((text) => !held.has(normalized(text)))
     const given = new Set(wordsOf(untagged(inFull)))
     const dropped = wordsOf(commandOf(inputs)).filter((word) => !given.has(word) && !JOINING_WORDS.has(word))
-    const parts = braces.flatMap(({ part }) => (part === undefined || TAUGHT_PARTS.includes(part) ? [] : [part]))
+    const parts = braces.flatMap(({ part }) => (part === undefined || (TAUGHT_PARTS as readonly string[]).includes(part) ? [] : [part]))
     const runOns = inFullLines(reply) - 1
     return {
         answer: inFull,

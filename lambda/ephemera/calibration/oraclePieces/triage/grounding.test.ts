@@ -108,7 +108,7 @@ describe('triage\'s grounding alone', () => {
         it('mints past a thing of the full scene the prompt doesn\'t show', async () => {
             const reply = 'In full: trim {the candle} with {something sharp}.\nNamed: "the candle": [candle1]; "something sharp": [hammer1] or improvised.'
             const scene = [...await fixtureHandles(triageGroundingCells['T-22'].inputs.fixture), 'something-sharp1']
-            expect(await parseOn('T-22', reply, scene)).toMatchObject({ value: { plan: { steps: [{ says: 'trim [candle1] with [something-sharp2]' }], improvised: [{ handle: 'something-sharp2', gloss: 'something sharp, perhaps [hammer1]' }] } } })
+            expect(await parseOn('T-22', reply, scene)).toMatchObject({ value: { plan: { steps: [{ says: 'trim [candle1] with [hammer1 | something-sharp2]' }], improvised: [{ handle: 'something-sharp2', gloss: 'something sharp' }] } } })
         })
 
         it('never reads a block beside the lines, whatever it says or holds, and reads lines with no block', async () => {
@@ -191,7 +191,7 @@ describe('triage\'s grounding alone', () => {
             expect(triageGroundingCells['T-5'].expected).toEqual(['cup1, table1'])
             expect(triageGroundingCells['T-7'].expected).toEqual(['cup1, table1', 'cup1, table1, improvised'])
             expect(triageGroundingCells['T-21'].expected).toEqual(['candle1, improvised', 'candle1'])
-            expect(triageGroundingCells['T-25'].expected).toEqual(['cup1, tea2, teapot1', 'cup1, tea1|tea2, teapot1'])
+            expect(triageGroundingCells['T-25'].expected).toEqual(['cup1|teapot1, tea1|tea2', 'cup1|saucer1|teapot1, cup1|teapot1, tea1|tea2'])
         })
     })
 

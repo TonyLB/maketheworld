@@ -10,26 +10,58 @@
 // is read here by parse's own contract, so the edge from it reruns on every call. Code builds the row's step from the replies with today's
 // builder, each brace its own entry, never one shared by matching words. The result is `triageGrounding`'s, so the join reads it.
 //
+// Its scene is the things alone by default (TP-11, 2026-12-08): each thing and its gloss, and what the player holds, with nothing of what is
+// in or on what, since grounding judges each thing against its own brace's phrase and never a relation between braces. The explicit render
+// is kept as an arm (`scene: 'explicit'`), the control.
+//
+// Each call can be given the instructions for its own brace (`braceTexts`, 2026-12-08, after Gs1's arm B, where calls judged the wrong
+// phrase of their sentence): after the sentence, the phrase again on its own line, then the text for its tag and the text for its part,
+// each chosen by code from the brace parse wrote. The texts come in the payload's options, so they are a draft's, reworded without a deploy.
+//
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import type { StageContract } from '../../../llm/stageContract'
 import { namedHandles } from '../../imaginationPieces/imaginationScene'
 import type { FannedResult, PieceCell } from '../../pieceProbe/oraclePiece'
 import { registerPiece, type FannedPiece } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
-import { sceneRendererOf } from '../../pieceProbe/sceneRenders'
+import { thingsAlone } from '../../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
+import { renderComposedScene } from '../../../dataSource/actions/sceneProse/composition/sceneRenderer'
+import type { PieceView } from '../../pieceProbe/oraclePiece'
+import { explicitScene, isArmOf, sceneOptionShape, sceneRendererOf, type SceneRenderer, type SceneWording } from '../../pieceProbe/sceneRenders'
 import { readUpstreamReplies, upstreamReply, type UpstreamReplies } from '../../pieceProbe/upstream'
 import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
-import { fixtureHandles, TRIAGE_GROUNDING_VIEW, TRIAGE_GROUNDING_WORDING, triageGroundingCells, type TriageGrounding } from './grounding'
+import { fixtureHandles, TRIAGE_GROUNDING_VIEW, triageGroundingCells, type TriageGrounding } from './grounding'
 import { readBraceItems, unclarified, type GroundingLines, type NamedEntry, type Verdict } from './groundingLines'
 import { buildGroundingStep } from './groundingStep'
-import { triageParseContract, type ParsedBrace, type TriageParse } from './parse'
+import { TAUGHT_PARTS, triageParseContract, type ParsedBrace, type TriageParse } from './parse'
 import { addedWords, commandOf, groundingOf, matchedOf, mergeWithMatch, prepareTriage, TRIAGE_MAX_TOKENS, TRIAGE_MERGE, type TriageInputs } from './triage'
 
 /** The piece whose replies this one takes. */
 export const PARSE_PIECE = 'triageParse'
 
-/** Its options: parse's saved replies, by cell, a reply per repeat. */
-export type GroundingOnParseOptions = { upstream: UpstreamReplies }
+/** The things alone: each thing's line with no place, contents or carry sentence, and no Fiction; a held thing says so (`thingsAlone`). */
+export const thingsScene: SceneRenderer = (viewed) => renderComposedScene(thingsAlone, viewed)
+
+/** Its wording: the things alone by default (TP-11), and the explicit render, triage's grounding's, as the control. */
+export const GROUNDING_ON_PARSE_WORDING = { default: 'things', arms: { things: thingsScene, explicit: explicitScene } } as const satisfies SceneWording<'things' | 'explicit'>
+export type GroundingOnParseScene = keyof typeof GROUNDING_ON_PARSE_WORDING.arms
+
+/** Triage's grounding view (its scene without the securing; the plan read for the merge), on its own wording. */
+export const GROUNDING_ON_PARSE_VIEW: PieceView = { ...TRIAGE_GROUNDING_VIEW, wording: GROUNDING_ON_PARSE_WORDING }
+
+/** The tags a call shows (`added` is shown as `class`, TP-4), and the parts parse is taught. */
+export const SHOWN_TAGS = ['named', 'class'] as const
+export type ShownTag = typeof SHOWN_TAGS[number]
+export type TaughtPart = typeof TAUGHT_PARTS[number]
+
+/** A draft's text for each tag and each part, one of each shown to a call, after its sentence: the instructions for its own brace. */
+export type BraceTexts = { tags: Record<ShownTag, string>; parts: Record<TaughtPart, string> }
+
+/**
+ * Its options: parse's saved replies, by cell, a reply per repeat; the scene's arm where it isn't the default; and, where a draft gives
+ * them, the texts for each brace's tag and part.
+ */
+export type GroundingOnParseOptions = { upstream: UpstreamReplies; scene?: GroundingOnParseScene; braceTexts?: BraceTexts }
 
 /** One call's inputs: the row's, parse's reading of its reply, which brace is judged, and the sentence as the call shows it. */
 export type BraceInputs = { inputs: TriageInputs; parse: TriageParse; brace: number; sentence: string }
@@ -38,7 +70,7 @@ export type BraceInputs = { inputs: TriageInputs; parse: TriageParse; brace: num
 export type TriageGroundingOnParse = TriageGrounding & { verdicts: Verdict[] }
 
 /** A brace's tag as grounding sees it: `added` shown as `class`, since they differ only in provenance, which code keeps (TP-4, the user). */
-const shownTag = (tag: ParsedBrace['tag']): string => (tag === 'added' ? 'class' : tag)
+const shownTag = (tag: ParsedBrace['tag']): ShownTag => (tag === 'added' ? 'class' : tag)
 
 /**
  * The sentence one call is shown: parse's `In full:`, with the judged brace kept as a brace, its tag shown and its part, and every other
@@ -54,16 +86,46 @@ export const judgedSentence = ({ inFull, braces }: TriageParse, judged: number):
 const keyOf = (brace: number): string => String(brace + 1)
 
 /**
- * The options: parse's replies and nothing else. There is no default, since every payload names its upstream: arm A's reference
+ * The options: parse's replies, and the scene's arm. The replies have no default, since every payload names its upstream: arm A's reference
  * bracketings, or a draft's saved replies.
  */
 export const parseGroundingOnParseOptions = (value: unknown): GroundingOnParseOptions | string => {
-    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } } }`
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => key !== 'upstream')) {
+    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')} }, parts: { ${TAUGHT_PARTS.join(', ')} } } }, each text a non-empty string`
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => !['upstream', 'scene', 'braceTexts'].includes(key))) {
+        return shape
+    }
+    const { scene, braceTexts } = value as { scene?: unknown; braceTexts?: unknown }
+    if (scene !== undefined && !isArmOf(GROUNDING_ON_PARSE_WORDING, scene)) {
+        return shape
+    }
+    if (braceTexts !== undefined && !isBraceTexts(braceTexts)) {
         return shape
     }
     const upstream = readUpstreamReplies((value as { upstream?: unknown }).upstream, [PARSE_PIECE])
-    return typeof upstream === 'string' ? upstream : { upstream }
+    return typeof upstream === 'string' ? upstream : { upstream, ...(scene === undefined ? {} : { scene }), ...(braceTexts === undefined ? {} : { braceTexts }) }
+}
+
+/** A record holding a non-empty string under each key given, and no other key. */
+const isTextsFor = (value: unknown, keys: readonly string[]): boolean => (
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+    && Object.keys(value).length === keys.length
+    && keys.every((key) => typeof (value as Record<string, unknown>)[key] === 'string' && ((value as Record<string, string>)[key]).trim() !== '')
+)
+
+const isBraceTexts = (value: unknown): value is BraceTexts => (
+    typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 2
+    && isTextsFor((value as { tags?: unknown }).tags, SHOWN_TAGS) && isTextsFor((value as { parts?: unknown }).parts, TAUGHT_PARTS)
+)
+
+/**
+ * The block after the sentence, where the options give the texts: the phrase on its own line, then its tag's text and its part's (none
+ * for a part parse wasn't taught, or none given).
+ */
+export const braceBlock = ({ parse, brace }: Pick<BraceInputs, 'parse' | 'brace'>, { tags, parts }: BraceTexts): string => {
+    const { tag, part, words } = parse.braces[brace]
+    const shown = shownTag(tag)
+    const partText = (TAUGHT_PARTS as readonly string[]).includes(part ?? '') ? parts[part as TaughtPart] : undefined
+    return [`The phrase: ${words}`, `Its tag, "${shown}": ${tags[shown]}`, ...(partText === undefined ? [] : [`Its part, "${part}": ${partText}`])].join('\n')
 }
 
 /**
@@ -87,10 +149,17 @@ export const fanOutGroundingOnParse = (id: string, { inputs }: PieceCell<TriageI
     }
 }
 
-/** One call's prompt after the instructions: the scene as triage's grounding sees it (explicit, no securing), then the sentence. No plan. */
-export const renderBrace = withViewedScene(TRIAGE_GROUNDING_VIEW.scene, (
-    { sentence }: BraceInputs, _options: GroundingOnParseOptions | undefined, viewed,
-): string => [sceneRendererOf(TRIAGE_GROUNDING_WORDING)(shownScene(viewed)), `The command in full: ${sentence}`].join('\n\n'), prepareTriage)
+/**
+ * One call's prompt after the instructions: the scene as its view and arm give it (the things alone by default, no securing), then the
+ * sentence, then, where the options give the texts, the brace's own block (`braceBlock`). No plan.
+ */
+export const renderBrace = withViewedScene(GROUNDING_ON_PARSE_VIEW.scene, (
+    inputs: BraceInputs, options: GroundingOnParseOptions | undefined, viewed,
+): string => [
+    sceneRendererOf(GROUNDING_ON_PARSE_WORDING, options?.scene)(shownScene(viewed)),
+    `The command in full: ${inputs.sentence}`,
+    ...(options?.braceTexts === undefined ? [] : [braceBlock(inputs, options.braceTexts)]),
+].join('\n\n'), prepareTriage)
 
 /** The prompt node's contract: one brace's items, read (`readBraceItems`), named in its problems by the brace's words. */
 export const braceContract: StageContract<BraceInputs, NamedEntry> = {
@@ -170,7 +239,7 @@ export const triageGroundingOnParse: FannedPiece<TriageInputs, GroundingOnParseO
     kind: 'fanned',
     name: 'triageGroundingOnParse',
     // The plan is read as triageGrounding reads it, which the merge needs (the checker's mirror), and rendered not at all (TP-9).
-    view: TRIAGE_GROUNDING_VIEW,
+    view: GROUNDING_ON_PARSE_VIEW,
     merges: TRIAGE_MERGE,
     maxTokens: TRIAGE_MAX_TOKENS,
     cells: triageGroundingCells,

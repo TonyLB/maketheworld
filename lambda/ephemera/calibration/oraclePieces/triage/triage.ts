@@ -178,7 +178,7 @@ const inSceneProblems = (inScene: readonly string[], things: readonly SceneHandl
     return [
         ...sides.filter((side) => side !== '' && improvised.includes(side)).map((side) => `inScene: [${side}] is improvised, and "inScene" holds what the scene has`),
         ...sides.filter((side) => side !== '' && !improvised.includes(side) && !things.includes(side)).map((side) => `inScene: [${side}] is not in the scene`),
-        ...ambiguityProblems(entry, []).map((problem) => `inScene: ${problem}`),
+        ...ambiguityProblems(entry).map((problem) => `inScene: ${problem}`),
     ]
 })
 
@@ -197,7 +197,7 @@ const mergeRecord = (record: Record<string, unknown>, { input: { plan, target },
     const known = [...things, ...improvised]
     const problems = [
         ...planHandles(merged.plan).filter((handle) => !known.includes(handle)).map((handle) => `[${handle}] is not in the scene, and not improvised`),
-        ...planTexts(merged.plan).flatMap((text) => ambiguityProblems(text, improvised)),
+        ...planTexts(merged.plan).flatMap(ambiguityProblems),
     ]
     return problems.length > 0 ? { problems } : merged
 }
@@ -257,12 +257,16 @@ export const triageContract: StageContract<TriageInputs, TriageAnswer> = {
 
 /**
  * The step's grounding, as the cells' `expectedAspects` have it: the references its `says` makes, each once, sorted, an ambiguous one as its
- * sides sorted and joined, `cup1|cup2`; then each improvised one as `improvised`, since its name is free; or `none`. It can't see a handle in
+ * sides sorted and joined, `cup1|cup2`, an improvised side written `improvised`, since its name is free (a mixed reference,
+ * `hammer1|improvised`); then each wholly improvised one as `improvised`; or `none`. It can't see a handle in
  * the wrong role, or a word left beside its handle.
  */
 const groundingText = (texts: readonly string[], improvised: readonly SceneHandle[]): string => {
-    const references = [...new Set(texts.flatMap(bracketedReferences).map((sides) => [...sides].sort().join('|')))]
-    const found = [...references.filter((reference) => !improvised.includes(reference)).sort(), ...references.filter((reference) => improvised.includes(reference)).map(() => 'improvised')]
+    const references = texts.flatMap(bracketedReferences)
+    const wholly = (sides: readonly string[]): boolean => sides.every((side) => improvised.includes(side))
+    const met = [...new Set(references.filter((sides) => !wholly(sides)).map((sides) => sides.map((side) => (improvised.includes(side) ? 'improvised' : side)).sort().join('|')))]
+    const minted = [...new Set(references.filter(wholly).map((sides) => [...sides].sort().join('|')))]
+    const found = [...met.sort(), ...minted.map(() => 'improvised')]
     return found.length === 0 ? 'none' : found.join(', ')
 }
 

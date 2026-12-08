@@ -29,6 +29,24 @@ const TRIAGE_GROUNDING_PINS: Record<string, string> = {
     'T-37': 'be770db7', 'T-38': '0a0d6ffd', 'T-39': 'af8baa4d', 'T-40': 'd3d9902c', 'T-41': 'c761d206', 'T-42': '94c90a45',
 }
 
+const TRIAGE_GROUNDING_ON_PARSE_THINGS_PINS: Record<string, string> = {
+    'T-1#1': 'b80f2621', 'T-10#1': 'ed0d5e1b', 'T-10#2': 'a81fe791', 'T-10#3': '194e1047', 'T-11#1': '516b8670', 'T-11#2': '992560ea',
+    'T-11#3': 'ad93d875', 'T-12#1': 'eac4acc3', 'T-13#1': '18cdfc65', 'T-13#2': '9e0e4f79', 'T-13#3': 'ddd31737', 'T-14#1': 'e00f60a6',
+    'T-14#2': 'd6703380', 'T-15#1': '9d88f26a', 'T-15#2': '7625afd7', 'T-16#1': '12a1724b', 'T-17#1': '52632039', 'T-17#2': '12808c25',
+    'T-18#1': 'c2c41b5a', 'T-18#2': 'd04cd71a', 'T-19#1': 'a2f9aa27', 'T-19#2': '622e7146', 'T-2#1': '03cc9bf7', 'T-20#1': 'fae33b53',
+    'T-21#1': 'd2697752', 'T-21#2': 'f6cd59e1', 'T-22#1': 'dd8064dc', 'T-22#2': '9e2796e0', 'T-23#1': 'dfac36a9', 'T-24#1': '45c3a2b2',
+    'T-25#1': 'bb6a1493', 'T-25#2': '29d9c8b8', 'T-25#3': '8427382f', 'T-26#1': '65abb222', 'T-26#2': 'ccee6f7f', 'T-27#1': '2643bb11',
+    'T-27#2': '77a2f5bd', 'T-28#1': '9efc7960', 'T-28#2': 'a2ce6919', 'T-29#1': '2547fc24', 'T-29#2': 'c5a14d04', 'T-29#3': '1301792c',
+    'T-3#1': '036a66f5', 'T-3#2': '9f6be2d7', 'T-30#1': 'c283b171', 'T-30#2': '61061755', 'T-31#1': 'c6c26e97', 'T-31#2': '890cd32d',
+    'T-31#3': '64d97bd1', 'T-32#1': '5e330e2a', 'T-32#2': '0ded4367', 'T-33#1': 'a681d5c0', 'T-33#2': '2bbc9f1c', 'T-33#3': '8adf7469',
+    'T-34#1': '8108157b', 'T-34#2': '772a6a66', 'T-35#1': '7fb0a80d', 'T-35#2': 'a25a14be', 'T-35#3': '591dc704', 'T-36#1': '688ef122',
+    'T-36#2': '3389df32', 'T-37#1': '568534e6', 'T-37#2': 'daa9fa5e', 'T-38#1': 'd3f516d0', 'T-38#2': '5b58572a', 'T-39#1': 'b3b9f30c',
+    'T-39#2': '12e154f3', 'T-4#1': 'f5a47a67', 'T-4#2': 'a43e4c94', 'T-40#1': '023e348e', 'T-40#2': '987aed8e', 'T-41#1': '8c154314',
+    'T-41#2': '75cec007', 'T-41#3': '364b8c87', 'T-42#1': '65f7b71a', 'T-42#2': 'f42501a2', 'T-5#1': '6bb25311', 'T-5#2': '21df9af7',
+    'T-6#1': '0a84e5f6', 'T-6#2': 'd9a8b7a9', 'T-7#1': '3e0292e2', 'T-7#2': '032f12eb', 'T-8#1': '914366e4', 'T-8#2': 'cf9dae3b',
+    'T-9#1': '8cfc2d33',
+}
+
 const TRIAGE_GROUNDING_ON_PARSE_PINS: Record<string, string> = {
     'T-1#1': '9ac18fa2', 'T-2#1': 'ec34ed82', 'T-3#1': 'ee4e78b8', 'T-3#2': 'cfe6392a', 'T-4#1': '8bedcbef', 'T-4#2': '9556974a',
     'T-5#1': '3756a293', 'T-5#2': '896175f4', 'T-6#1': '76d6a566', 'T-6#2': '0b775e0c', 'T-7#1': '95dd3d78', 'T-7#2': '359b3198',
@@ -244,8 +262,12 @@ const PINS: Record<string, Pin[]> = {
         'T-37': 'f4bbb7c9', 'T-38': '0c0819e3', 'T-39': '3b7714bb', 'T-40': '89554bde', 'T-41': 'cbc11859', 'T-42': '7228197d',
     } }],
     // triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 3), pinned as added 2026-12-08: a fanned piece, each call pinned
-    // under its row and key (the brace's place, from 1), on G60's base replies as parse's.
-    'triageGroundingOnParse': [{ options: g60Upstream(), label: 'G60 base replies as parse\'s', hashes: TRIAGE_GROUNDING_ON_PARSE_PINS }],
+    // under its row and key (the brace's place, from 1), on G60's base replies as parse's. Its default became the things alone (TP-11,
+    // 2026-12-08), pinned then; the explicit arm keeps the hashes the piece was added with.
+    'triageGroundingOnParse': [
+        { options: g60Upstream(), label: 'G60 base replies as parse\'s, the things alone', hashes: TRIAGE_GROUNDING_ON_PARSE_THINGS_PINS },
+        { options: { ...g60Upstream(), scene: 'explicit' }, label: 'G60 base replies as parse\'s, explicit', hashes: TRIAGE_GROUNDING_ON_PARSE_PINS },
+    ],
     'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }
 

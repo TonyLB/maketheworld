@@ -115,6 +115,10 @@ describe('triage', () => {
             expect(await problems('pour', { says: 'pour [tea2] past [teapot-secured-to-table]' })).toEqual(['[teapot-secured-to-table] is not in the scene, and not improvised'])
         })
 
+        it('takes a mixed reference, a side improvised (the user, 2026-12-08, reopening E7)', async () => {
+            expect(planSteps(await value('take/twoCups', { improvise: [{ handle: 'cup3', gloss: 'a third cup' }], says: 'pick up [cup1 | cup3]' }))[0].says).toBe('pick up [cup1 | cup3]')
+        })
+
         it('takes an ambiguous reference to things in the scene, as written, its bare handles beside it bracketed', async () => {
             expect(planSteps(await value('take/twoCups', { says: 'pick up [cup1 | cup2]' }))[0].says).toBe('pick up [cup1 | cup2]')
             expect(planSteps(await value('take/twoCups', { says: 'put [cup1|cup2] on table1' }))[0].says).toBe('put [cup1|cup2] on [table1]')
@@ -124,8 +128,6 @@ describe('triage', () => {
             ['a side not in the scene', { says: 'pick up [cup1 | cup3]' }, ['[cup3] is not in the scene, and not improvised']],
             ['an empty side', { says: 'pick up [cup1 | ]' }, ['[cup1 | ] has an empty side']],
             ['a side named twice', { says: 'pick up [cup1 | cup1]' }, ['[cup1 | cup1] names [cup1] twice']],
-            ['an improvised side', { improvise: [{ handle: 'cup3', gloss: 'a third cup' }], says: 'pick up [cup1 | cup3]' },
-                ['[cup1 | cup3]: [cup3] is improvised, and an ambiguous reference holds only things in the scene']],
             ['one in a sub-step as well', { says: 'pick up [cup1 | cup2]', steps: [{ says: 'reach for [cup2 | cup2]' }, { says: 'lift it' }] }, ['[cup2 | cup2] names [cup2] twice']],
         ])('refuses an ambiguous reference with %s', async (_, record, found) => {
             expect(await problems('take/twoCups', record)).toEqual(found)
@@ -287,6 +289,12 @@ describe('triage', () => {
             expect(await grade('wipe', { says: 'wipe [table1] with [cloth1]' })).toEqual({ malformed: '[cloth1] is not in the scene, and not improvised; has no string "kind"' })
         })
 
+        it('writes a mixed reference\'s improvised side "improvised", sorted with its other sides, whatever it is called', async () => {
+            const named = (handle: string) => value('wipe/cloth', { improvise: [{ ...cloth, handle }], says: `wipe [table1] with [${handle} | table1]` })
+            expect(groundingOf(await named('rag1'))).toBe('improvised|table1, table1')
+            expect(groundingOf(await named('a-cloth'))).toBe('improvised|table1, table1')
+        })
+
         it('gives a plan\'s grounding the same whatever an improvised thing is called', async () => {
             const named = (handle: string) => value('wipe/cloth', { improvise: [{ ...cloth, handle }], says: `wipe [table1] with [${handle}]` })
             expect(groundingOf(await named('rag1'))).toBe(groundingOf(await named('a-cloth')))
@@ -335,8 +343,8 @@ describe('triage', () => {
         it('routes the rows as the user set them (2026-11-30), each route\'s rows in order', () => {
             expect(Object.fromEntries(TRIAGE_AGGREGATE_KINDS.map((route) => [route, rows.filter(([, row]) => row.route === route).map(([id]) => id)]))).toEqual({
                 No: ['T-5', 'T-6', 'T-7', 'T-8'],
-                Defer: ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-20', 'T-22', 'T-24', 'T-25', 'T-27', 'T-31', 'T-33', 'T-34', 'T-35', 'T-36', 'T-37', 'T-38', 'T-39', 'T-41', 'T-42'],
-                Consequences: ['T-16', 'T-26', 'T-29', 'T-30', 'T-32'],
+                Defer: ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-20', 'T-22', 'T-24', 'T-25', 'T-27', 'T-29', 'T-31', 'T-33', 'T-34', 'T-35', 'T-36', 'T-37', 'T-38', 'T-39', 'T-41', 'T-42'],
+                Consequences: ['T-16', 'T-26', 'T-30', 'T-32'],
                 Yes: ['T-1', 'T-2', 'T-3', 'T-4', 'T-17', 'T-18', 'T-19', 'T-23', 'T-28', 'T-40'],
             })
         })
@@ -360,13 +368,17 @@ describe('triage', () => {
         it('are graded on the row\'s branches, and on its grounding on a "Yes" or a "Defer" alone', () => {
             expect(triageCells['T-1']).toMatchObject({ expected: 'Yes', expectedAspects: { afterGuard: ['Yes'], grounding: ['cup1'] } })
             expect(triageCells['T-13']).toMatchObject({ expected: 'Defer', expectedAspects: { afterGuard: ['Defer'], grounding: ['table1, teapot1, improvised'] } })
-            expect(triageCells['T-10'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'cup1, tea1|tea2, teapot1'])
+            expect(triageCells['T-10'].expectedAspects?.grounding).toEqual(['cup1, cup1|teapot1, tea1|tea2'])
             expect(triageCells['T-24'].expectedAspects?.grounding).toEqual(['cup1|cup2'])
-            expect(triageCells['T-25'].expectedAspects?.grounding).toEqual(['cup1, tea2, teapot1', 'cup1, tea1|tea2, teapot1'])
+            expect(triageCells['T-25'].expectedAspects?.grounding).toEqual(['cup1|teapot1, tea1|tea2', 'cup1|saucer1|teapot1, cup1|teapot1, tea1|tea2'])
             expect(triageCells['T-26'].expectedAspects?.grounding).toEqual(['hammer1, saucer1', 'saucer1'])
-            expect(triageCells['T-27'].expectedAspects?.grounding).toEqual(['rope1, improvised'])
+            expect(triageCells['T-22'].expectedAspects?.grounding).toEqual([
+                'candle1, improvised, improvised', 'improvised, improvised', 'candle1, improvised',
+                'candle1, hammer1|improvised, improvised', 'hammer1|improvised, improvised', 'candle1, hammer1|improvised',
+            ])
+            expect(triageCells['T-27'].expectedAspects?.grounding).toEqual(['rope1, improvised', 'hammer1|improvised, rope1'])
             expect(triageCells['T-28'].expectedAspects?.grounding).toEqual(['coffee1, spoon1'])
-            expect(triageCells['T-29'].expectedAspects?.grounding).toEqual(['coffee1, cup1, mug1'])
+            expect(triageCells['T-29'].expectedAspects?.grounding).toEqual(['coffee1, cup1, cup1|jug1|mug1|teapot1'])
             expect(triageCells['T-5']).toMatchObject({ expected: 'No', expectedAspects: { afterGuard: ['No'] } })
             expect(Object.entries(triageCells).filter(([, { expectedAspects }]) => expectedAspects?.grounding === undefined).map(([id]) => id)).toEqual(['T-5', 'T-6', 'T-7', 'T-8', 'T-15', 'T-21'])
             expect(Object.entries(triageCells).filter(([, { expected, expectedAspects }]) => expected === undefined || expectedAspects === undefined).map(([id]) => id)).toEqual(['T-15', 'T-21'])
@@ -374,7 +386,7 @@ describe('triage', () => {
 
         it('hold the branches as the corpus counts them', () => {
             const count = (kind: string) => Object.values(triageCells).filter(({ expected }) => expected === kind).length
-            expect({ Yes: count('Yes'), No: count('No'), Defer: count('Defer') }).toEqual({ Yes: 12, No: 4, Defer: 24 })
+            expect({ Yes: count('Yes'), No: count('No'), Defer: count('Defer') }).toEqual({ Yes: 11, No: 4, Defer: 25 })
         })
 
         it('grades every row right on its own grounding and branch', async () => {

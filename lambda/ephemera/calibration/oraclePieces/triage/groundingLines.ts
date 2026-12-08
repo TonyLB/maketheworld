@@ -41,7 +41,8 @@ export type Verdict = { handle: SceneHandle; verdict: 'yes' | 'maybe' | 'no'; re
  *
  * An entry read from the `Considered:` block holds its verdicts in `considered`, and its candidates and `improvised` are their count (GR-6):
  * any yes gives every thing the words might reach, the yeses and the maybes beside them, joined in the order written; no yes but a maybe
- * gives the maybes, improvised (built as "perhaps [x]"); neither gives improvised with no candidate. Grounding commits only where the
+ * gives the maybes, improvised (built as a mixed reference, `[hammer1 | something-sharp1]`: the maybes are a real ambiguity, and the minted
+ * thing a real improvisation, each a reason to defer; the user, 2026-12-08); neither gives improvised with no candidate. Grounding commits only where the
  * words leave one thing (the user, 2026-12-01): choosing among things they might reach is the work of whatever answers a Defer.
  */
 export type NamedEntry = { words: string; candidates: SceneHandle[]; improvised: boolean; considered?: Verdict[] }

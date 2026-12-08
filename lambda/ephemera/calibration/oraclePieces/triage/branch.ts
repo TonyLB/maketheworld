@@ -217,7 +217,7 @@ export const consequencesSuppressedExplicitScene: SceneRenderer = (viewed) => re
  * the motion slides or tips it off" (`plainCarry`; the user, 2026-11-30, B18): the exception named our fixtures' own mishaps, and T-3's
  * reply quoted it back ("slides too far and tips off the table"). Whether a motion parts them is the endings' to say.
  */
-export const plainCarry = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true }, { hostingConsequences: 'plain' })
+export const plainCarry = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true }, { hostingConsequences: 'plain', placement: 'stated' })
 
 export const plainCarryExplicitScene: SceneRenderer = (viewed) => renderComposedScene(plainCarry, viewed)
 
@@ -226,7 +226,7 @@ export const plainCarryExplicitScene: SceneRenderer = (viewed) => renderComposed
  * thing, and a securing's take, and nothing of what moving a host does to what rests on it. A carry stated as fact contradicts T-35's trick,
  * and stated truly it needs a hedge ("Y, unless not-Y", the user); the bias that resting things go along is the draft's lesson to state.
  */
-export const relationsOnly = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true }, { hostingConsequences: 'omitted' })
+export const relationsOnly = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true }, { hostingConsequences: 'omitted', placement: 'stated' })
 
 export const relationsOnlyExplicitScene: SceneRenderer = (viewed) => renderComposedScene(relationsOnly, viewed)
 
