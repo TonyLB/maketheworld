@@ -119,6 +119,40 @@ describe('triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 
             expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), braceTexts: { ...TEXTS, labels: { phrase: 'a', tag: 'b' } } })).toBe('string')
         })
 
+        it('takes texts with no parts, and shows each call no part line (a match-only call, focusedGrounding Slice 0)', async () => {
+            const { parts: _, ...matchOnly } = TEXTS
+            const labels = { phrase: 'PHRASE', tag: 'HOW IT NAMES', part: 'ITS PART' }
+            const options = { ...parsing('T-10', 'Mentions: x\nIn full: pour {named(target): tea} into {named(place): the cup} from {added(vessel): something for pouring the tea from}.'), braceTexts: { ...matchOnly, labels } }
+            expect(parseGroundingOnParseOptions(options)).toEqual(options)
+            const blocks = (await renders('T-10', options)).map((text) => text.slice(text.indexOf('The command in full:')))
+            expect(blocks).toEqual([
+                'The command in full: pour {tea} into the cup from something for pouring the tea from\n\nPHRASE: tea\nHOW IT NAMES: NAMED TEXT',
+                'The command in full: pour tea into {the cup} from something for pouring the tea from\n\nPHRASE: the cup\nHOW IT NAMES: NAMED TEXT',
+                'The command in full: pour tea into the cup from {something for pouring the tea from}\n\nPHRASE: something for pouring the tea from\nHOW IT NAMES: CLASS TEXT',
+            ])
+        })
+
+        it('shows no sentence with `sentence: false`: the things, then the block alone (focusedGrounding\'s Go2)', async () => {
+            const { parts: _, ...matchOnly } = TEXTS
+            const labels = { phrase: 'PHRASE', tag: 'HOW IT NAMES', part: 'ITS PART' }
+            const options = { ...parsing('T-10', 'Mentions: x\nIn full: pour {named(target): tea} into {named(place): the cup} from {added(vessel): something for pouring the tea from}.'), braceTexts: { ...matchOnly, labels }, sentence: false as const }
+            expect(parseGroundingOnParseOptions(options)).toEqual(options)
+            const rendered = await renders('T-10', options)
+            expect(rendered.every((text) => !text.includes('The command in full:'))).toBe(true)
+            expect(rendered.map((text) => text.slice(text.indexOf('PHRASE:')))).toEqual([
+                'PHRASE: tea\nHOW IT NAMES: NAMED TEXT',
+                'PHRASE: the cup\nHOW IT NAMES: NAMED TEXT',
+                'PHRASE: something for pouring the tea from\nHOW IT NAMES: CLASS TEXT',
+            ])
+            const [withSentence] = await renders('T-10', { ...options, sentence: undefined })
+            expect(rendered[0]).toEqual(withSentence.replace(/\n\nThe command in full: [^\n]*/, ''))
+        })
+
+        it('refuses `sentence` other than false, and `sentence: false` without texts, which would show the phrase nowhere', () => {
+            expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), braceTexts: TEXTS, sentence: true })).toBe('string')
+            expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), sentence: false })).toBe('string')
+        })
+
         it('shows no part text for a part parse wasn\'t taught, and no block where the options give no texts', async () => {
             const reply = 'Mentions: x\nIn full: trim {named(target): the wick} {named(whole): of the candle}.'
             const [, second] = await renders('T-22', { ...parsing('T-22', reply), braceTexts: TEXTS })
