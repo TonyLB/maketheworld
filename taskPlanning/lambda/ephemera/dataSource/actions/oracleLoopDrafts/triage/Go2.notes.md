@@ -125,3 +125,5 @@ The run was 45 calls in four batches (`triage-Go2-1` to `-4`, in `batches/`), wi
 - **Named braces and targets held** (NM 3 of 3, LT 0). The tool phrases drift wider without a sentence (the knife invented, the flint back), which is the breadth the rubric's second case names, though on the tool cells, not T-25.
 
 **What it decides (by the rubric):** the cup or teapot still misses with a kind-role reason, so it goes back to the user before any build. The rubric's levers are parse's wording of the added phrase, or the corpus's expectation for a pour's ends (is the teapot a destination "pour the tea into" should match at all?).
+
+**The user's decision (2026-12-09):** proceed with the plan's further slices, over the rule above. The probe was meant to be cheap, and the teapot's suspected causes belong to the shared ask the focused rewrite replaces. They're carried to Slice 3's rubric as watch items, with reasoning-before-verdict booked as a format arm.

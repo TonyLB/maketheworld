@@ -1,6 +1,6 @@
 # Focused grounding: match and suitability as separate steps, each with its own instructions
 
-**Status (2026-12-09):** rewritten around the user's design (2026-12-09): match and suitability become separate steps, each chain per brace, each step's instructions chosen for its brace. `Go1` run (2026-12-09): the match-only premise fails; the role reasons come from the sentence, not the part material. Next: the design back to the user before any build.
+**Status (2026-12-09):** rewritten around the user's design (2026-12-09): match and suitability become separate steps, each chain per brace, each step's instructions chosen for its brace. Slice 0 closed (2026-12-09): `Go2`, match on the phrase alone, took the borrowed roles off the match line; the teapot as a destination still misses, by causes the focused rewrite replaces. The user chose to proceed. Decisions done except FG-6, which is probed in Slice 3. Next: Slice 1, the match step.
 
 This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding.planning.md), Slice 4, under TP-13. That plan gets one checkbox pointing here, and a short summary when this one closes. The experiment's details stay here and in the drafts' notes.
 
@@ -24,7 +24,7 @@ None of these changed how much of the prompt is about the brace being judged, or
 1. Skim [`taskPlanning/AGENT.md`](../../../../AGENT.md) for how task plans work.
 2. Read the parent plan's Status, its Slice 4 items from Gs3 on, and TP-2, TP-9, TP-11 and TP-13.
 3. Read the drafts:
-   - [Gt1.ask.txt](oracleLoopDrafts/triage/Gt1.ask.txt) and [Gt1.texts.json](oracleLoopDrafts/triage/Gt1.texts.json), the starting point (FG-4);
+   - [Go2.ask.txt](oracleLoopDrafts/triage/Go2.ask.txt) and [Go2.texts.json](oracleLoopDrafts/triage/Go2.texts.json), match's starting point, and [Gt1.ask.txt](oracleLoopDrafts/triage/Gt1.ask.txt) and [Gt1.texts.json](oracleLoopDrafts/triage/Gt1.texts.json), suitability's (FG-4);
    - the notes for [Gt1](oracleLoopDrafts/triage/Gt1.notes.md), [Gn1](oracleLoopDrafts/triage/Gn1.notes.md), [Gm1](oracleLoopDrafts/triage/Gm1.notes.md) and [Gr1](oracleLoopDrafts/triage/Gr1.notes.md);
    - [Gs3.notes.md](oracleLoopDrafts/triage/Gs3.notes.md), the best corpus run (arm B 30 of 42, route 36 of 40).
 4. Read calibration [AGENT.md](../../../../../lambda/ephemera/calibration/AGENT.md): "A fanned piece" and "Triage's grounding on parse".
@@ -83,7 +83,7 @@ parse ──► match, one call per brace ──► suitability, one call per ma
 **Unchanged:** the corpus, the grade's expectations, and the join. The whole grounding's grade stays comparable with Gs3, Gt1 and G60.
 
 **Proposed (mine, for the decisions below):**
-- **Which braces go on to suitability:** only added braces, since the fold ignores `Suits:` for named ones (FG-5).
+- **Which braces go on to suitability:** every brace with something matched, named ones included (FG-5, settled). The fold changes only added braces' groundings; a named brace's suitability is kept for routing.
 - **What suitability sees:** see FG-6.
 - **Where the fold lives:** see FG-7.
 - **How the two grades split:**
@@ -94,7 +94,7 @@ parse ──► match, one call per brace ──► suitability, one call per ma
 
 Pending work is `[ ]`, done is `[X]`. Nested lines are a slice's parts, each checked as it lands.
 
-1. [ ] **Slice 0, the match-only probe.** Is the role reasoning on the match line gone once the match call never hears of parts or `Suits:`? This runs on today's fanned piece, whose reader already takes items with no `Suits:` line.
+1. [X] **Slice 0, the match-only probe.** Is the role reasoning on the match line gone once the match call never hears of parts or `Suits:`? This runs on today's fanned piece, whose reader already takes items with no `Suits:` line.
    - [X] **Code:** `braceTexts.parts` made optional (2026-12-09). With no parts given, the block shows no part line. Test added; render pins and the full suite unchanged; calibration AGENT.md's brace-block entry notes it. `labels` still takes all three keys; the part label goes unused without parts.
    - [X] The user deploys (2026-12-09).
    - [X] **The draft** (2026-12-09, `Go1`, for the user's review): [ask](oracleLoopDrafts/triage/Go1.ask.txt), [texts](oracleLoopDrafts/triage/Go1.texts.json), [notes and rubric](oracleLoopDrafts/triage/Go1.notes.md). 39 calls in three batches.
@@ -110,26 +110,27 @@ Pending work is `[ ]`, done is `[X]`. Nested lines are a slice's parts, each che
    - [X] **Code for Go2** (2026-12-09): a `sentence: false` option that leaves out `The command in full:`, refused without `braceTexts`; tests added, render pins unchanged; calibration AGENT.md notes it.
    - [X] The user deploys Go2's code (2026-12-09).
    - [X] **Go2 run** (2026-12-09, 45 calls, `triage-Go2-1` to `-4`): split. The cup now matches as a source 6 of 6 ("maybe, not the primary container"; "yes" 3 of 3 under the purpose wording) and the tea is no longer a holder. The teapot as a destination stays "no" 0 of 9, by its kind's role ("for holding the tea, not for receiving it"). Named braces and targets hold; tool phrases run wider (an invented knife, the flint back). [Results](oracleLoopDrafts/triage/Go2.notes.md#results-2026-12-09).
-   - [ ] **Back to the user** (the rubric's kind-role case): parse's wording of the added phrase, or the corpus's expectation for a pour's ends, before any build.
+   - [X] **Back to the user** (2026-12-09): the rubric's kind-role case sent the design back before any build. **The user chose to proceed** with the plan's further slices, over the rubric's written rule: Go2 showed promise, and the probe was meant to be cheap, not tuned. The teapot's suspected causes (the Role's "judged by what it is, as a thing of its kind", the named examples' kind-denial "no" lines, the verdict before its reason) belong to the shared ask the focused rewrite replaces, so they're carried to Slice 3's rubric and the Booked list, not tuned here.
    - **The decision it informs:** if the cup as a source and the teapot as a destination match with no role reasons, the split has earned Slice 2's build. If the role reasons stay, they don't come from the part material, and the design is revisited with the user before any build.
-2. [ ] **Open decisions with the user:** FG-2 to FG-7 (below), in the light of Slice 0.
+2. [X] **Open decisions with the user** (2026-12-09): FG-2 to FG-5 and FG-7 settled; FG-6's open parts go to Slice 3's probe.
 3. [ ] **Slice 1, the match step** (code, no calls). The match piece is today's fanned piece with match-only texts. What it may need:
-   - [ ] the placement option, by FG-2, with today's order as the default so earlier drafts render unchanged;
+   - [ ] the placement option, by FG-2 (settled): the shared ask, then the tag's text with its examples, then the things, then the phrase. Today's order stays the default so earlier drafts render unchanged. Everything before the things is the same for every call of a tag, byte for byte, so it can later be a cache prefix;
    - [ ] the texts keyed by tag only, `parts` optional (from Slice 0);
+   - [ ] **match sees the phrase alone** (Go2): the match piece runs with `sentence: false`, built in Slice 0. No sentence reaches a match call;
    - [ ] tests, and calibration AGENT.md's "Triage's grounding on parse" updated;
    - [ ] the user deploys.
 4. [ ] **Slice 2, the suitability step** (code, no calls):
    - [ ] **The upstream replay gains a per-key form:** a reply for each cell, repeat and brace key, so suitability can be tuned on saved match replies (TP-2's rule: replies are copied, never read on the way). `replay-upstream` learns to copy a fanned batch's replies by key.
    - [ ] **A fanned suitability piece, keyed by the match piece's brace keys,** one to one:
-     - **fan-out:** reruns parse's contract and the brace's match contract from the saved replies. It makes a call only for a brace that goes on (FG-5) and has matched items.
-     - **render:** the part's text, then what FG-6 settles.
+     - **fan-out:** reruns parse's contract and the match contracts from the saved replies. It reads **every** brace's match reply for the row, not only its own key's, so that both pipeline shapes in Booked ("Chains per brace, or a fan-in between the steps") stay open as fan-out and render choices. It makes a call for each brace with matched items, named or added (FG-5).
+     - **render:** the part's text, then what FG-6 settles. Built as render options, so Slice 3 can probe the arms: the phrase shown, the phrase hidden, and the proposed acts written by code (FG-6's candidate form: one line per matched thing, the brace replaced by its handle, with the thing's gloss). Open for the acts form: what the other braces show (their parse words, or bare), since Go1 showed another brace's phrase bringing roles in;
      - **contract:** one `Suits:` verdict and reason per listed thing.
-     - **fan-in:** match's fan-in rerun from the replies, suitability merged in, then the fold (FG-7).
+     - **fan-in:** the pipeline's join (FG-7), registered on this piece because the harness puts a fanned piece's `fanIn` there: match's fan-in rerun from the replies, suitability merged in, then the fold.
      - **grade:** the whole grounding.
    - [ ] **The join** (`combine-triage`) takes the suitability piece as a grounding piece, rebuilding from the saved replies.
    - [ ] **Tests:**
      - fan-out keys match the match piece's;
-     - a named brace and an empty match make no call;
+     - an empty match makes no call; a named brace with a match makes one;
      - the per-key replay;
      - the fold;
      - render pins;
@@ -137,9 +138,17 @@ Pending work is `[ ]`, done is `[X]`. Nested lines are a slice's parts, each che
    - [ ] **Docs:** calibration AGENT.md gains the suitability piece and the per-key replay; oracleLoop's graph harness gains a one-line pointer (a fanned piece downstream of a fanned piece).
    - [ ] The user deploys.
 5. [ ] **Slice 3, the first focused drafts** (the series name is the user's to choose):
-   - [ ] **An inventory, listed for the user before any draft is written:** each line of Gt1's ask and texts placed in the match ask, a tag text, the suitability ask, a part text, or dropped.
+   - [ ] **An inventory, listed for the user before any draft is written:** each line of Go2's ask and texts placed in the match ask or a tag text, and each line of Gt1's part material placed in the suitability ask or a part text; anything else dropped (FG-4).
    - [ ] **The drafts:** match texts by tag and suitability texts by part, each with its notes and a rubric written before any run. Drill words are checked against the corpus.
-   - [ ] **The targeted run:** Slice 0's cells through both steps, against Gt1.
+   - **Drafting guards for the examples (FG-3):**
+     - Example scenes far from corpus words; drill and example words checked against the corpus; copying (C, 14c) scored in every rubric.
+     - The shapes vary within each text: a different count of lines, one example led by a "no", one ending "- nothing else here." (Booked: the examples' order.)
+     - A use text includes an unusual use judged "yes" beside a usual one, neither ranked. A suitability text includes two things of different kinds that both suit.
+   - **Watch items for the first rubric (from Slice 0):**
+     - **The teapot as a destination** on T-25 (Go2: "no" 0 of 9, "it is a teapot, not something that could receive the tea"). Suspected causes, each a possible arm: the Role's "judged by what it is, as a thing of its kind" applied to a use phrase; the kind-denial "no" examples ("it is a basin, not a jar") reaching a use-phrase call; and the verdict written before its reason. A use text's examples should include an unusual use judged "yes".
+     - **The cup's ranking** on "something that could hold the tea" (Go2: "maybe, … not the primary container" 6 of 6; "yes" 3 of 3 under "for holding").
+     - **Tool-phrase breadth with no sentence** (Go2: a [knife1] judged that isn't in the scene, refused by the reader; the hammer back to "strike a flint" 3 of 3). Breadth is suitability's to catch, but a thing not in the scene is match's.
+   - [ ] **The targeted run:** Slice 0's cells through both steps, against Go2 for match and Gt1 for the whole. It includes FG-6's arms: the phrase shown, the phrase hidden, and the proposed acts.
    - [ ] **The corpus run:** arm B on Pa7's saved replies, against Gs3 (30 of 42, route 36 of 40) and G60 (29), with the join.
 6. [ ] **Slice 4, tuning one text at a time:** each draft changes one tag text or one part text, measured on the rows that exercise it. Each call's reply is saved under its brace key, so attribution is per brace and per step. The drafts are listed here as they're made.
 7. [ ] **Slice 5, the summary and close:**
@@ -155,12 +164,12 @@ Recommendations are mine.
 | ID | Decision | Blocks | Status |
 | --- | --- | --- | --- |
 | FG-1 | **How the per-brace texts are keyed.** Match by tag (`named`, `class`), suitability by part (`target`, `tool`, `vessel`, `place`), each in its own step (the user, 2026-12-09). Since each call sees one axis, the two-axes split is clean: a use phrase's match is judged on the phrase's own use, with no part shown | Slice 1, 2 | Settled |
-| FG-2 | **Where each step's own instructions sit.** Today the block comes last, after the scene and the sentence. **Recommended:** the brace's text, with its examples, before the scene, right after the shared ask. The sentence and the phrase stay last, nearest the reply. That's one render option per piece, with today's order the default | Slice 1, 2 | Open |
-| FG-3 | **Whole-reply examples.** Each step's reply now has one kind of line. **Recommended:** one short, neutral whole-reply example in each step's shared ask, for the format only, on a scene and a phrase that belong to no brace kind's text. Each text's own examples show single lines | Slice 3 | Open |
-| FG-4 | **Where the first drafts start.** **Recommended: Gt1.** Its tag texts and the ask's match examples are the start for match. Its part texts, with the user's three `Suits:` tiers, are the start for suitability. The targeted run compares against Gt1, and the corpus run against Gs3. Pa7's purpose wording ("something for holding the tea") is a known handicap there, counted as parse's | Slice 0, 3 | Open |
-| FG-5 | **Which braces get a suitability call.** **Recommended:** added braces with at least one item matched "yes" or "maybe". The fold ignores `Suits:` for named braces (TP-13), so their chain ends at match. A brace with nothing matched has nothing to list. The alternative is every brace, which costs calls for lines nothing reads | Slice 2 | Open |
-| FG-6 | **What a suitability call sees.** **Recommended:** the part's text, the things listed (only the matched ones, by name and gloss), and the sentence with the brace bare. It is not shown the match's verdicts or reasons, so it doesn't re-judge the match. Open within it: whether the phrase itself is shown. Showing it ("something that could hold the tea") names the role in the act's own words, but invites the match again. To probe | Slice 2, 3 | Open |
-| FG-7 | **Where the fold lives, and its rule.** **Recommended:** in the suitability piece's fan-in, as TP-13's stage 1 proposes. For an added brace: match yes with suits yes is yes; yes with maybe is maybe; yes with no is no; a match "maybe" takes the lower of the two. A named brace keeps its match. The rule is TP-13's, and so the parent plan's to settle; this plan builds it | Slice 2 | Open |
+| FG-2 | **Where each step's own instructions sit.** Each step's own text, with its examples, sits right after the shared ask and before the scene (the user, 2026-12-09). The scene and the phrase come last, nearest the reply. Why, beyond focus: each of the six bases (shared ask plus one text: two for match, four for suitability) is then a fixed prefix, one per kind, that could be cached (Booked: prompt caching). So nothing per call goes before the scene: the phrase leaves the block and follows the scene. One render option per piece, with today's order the default | Slice 1, 2 | Settled |
+| FG-3 | **Examples: single items or whole replies.** Whole replies, two or three per text, each with its `<lesson>` and one or two lessons; no single-item examples, and no format example in the shared ask (the user, 2026-12-09; it replaces my earlier recommendation of one neutral whole reply in the shared ask). Why: a reply is now one phrase's short list, so a whole reply costs about what two single items did; and the failures seen are relational (the cup ranked against the teapot, which things get judged, where the list ends), which only a whole reply shows. Each call sees only its own kind's examples, and under FG-2 they sit in the cached prefix. Suitability's texts the same: the matched list, each thing judged on its own | Slice 3 | Settled |
+| FG-4 | **Where the first drafts start.** Match from **Go2** ([ask](oracleLoopDrafts/triage/Go2.ask.txt), [texts](oracleLoopDrafts/triage/Go2.texts.json)): its shared ask and tag texts, with the sentence and part material already out. Suitability from **Gt1**: its part texts, with the user's three `Suits:` tiers (the user, 2026-12-09; it replaces my earlier recommendation of Gt1 for both). Examples are rebuilt as whole replies either way (FG-3), so this decides which wording the shared asks and the texts' rules carry over. The targeted run compares against Go2 for match and Gt1 for the whole; the corpus run against Gs3. Pa7's purpose wording ("something for holding the tea") is a known handicap there, counted as parse's | Slice 3 | Settled |
+| FG-5 | **Which braces get a suitability call.** Every brace with at least one item matched "yes" or "maybe", **named braces included** (the user, 2026-12-09; it replaces my recommendation of added braces only). The only early exit is a brace with nothing matched: there's no list, and the fan-in takes it as improvised. Why named braces too: a named thing is never dropped from the grounding for being unsuited (TP-13), but its suitability is what routing will read. "Crack the safe open with the marshmallow" grounds the marshmallow, and its "not suited" gives a belt-and-suspenders reason to route to Defer, even if the branch somehow fails to see the act as fraught (TP-13's stage 2). Nothing reads suitability yet; the replies are saved under their brace keys for when routing does | Slice 2 | Settled |
+| FG-6 | **What a suitability call sees.** Narrowed by Go2: match sees the phrase alone, so the sentence, if shown anywhere, is suitability's. **Recommended (mine, not yet approved):** the part's text, the matched things listed (by name and gloss), and the sentence with the brace bare. It is not shown the match's verdicts or reasons, so it doesn't re-judge the match. **Whether the bracketed phrase is shown is to be probed once match is built** (the user, 2026-12-09): an arm in Slice 3's targeted run. **A candidate form (the user, 2026-12-09), booked for Slice 2's render:** the proposed acts written by code, one per matched thing, each with its thing's gloss: "pour tea into [teapot1]", [teapot1] (gloss); "pour tea into [cup1]", [cup1] (gloss). It is deterministic, from parse's sentence and the match's handles. The phrase isn't shown at all in it, so it's a third arm beside phrase-shown and phrase-hidden | Slice 2, 3 | Open: the phrase question to probe; the rest of the recommendation for the user |
+| FG-7 | **Where the fold lives, and its rule.** **Where:** at the pipeline's fan-in, the code step that joins the suitability results (and the match results under them) into the grounding (the user, 2026-12-09). In today's harness a fanned piece carries its own `fanIn` node, so the code is registered on the suitability piece; it is the orchestration's join, not suitability's own work, and becomes its own node when the graph harness grows one (oracleLoop's [Booked: a harness for the graph](AGENT.oracleLoop.planning.md#recommended-order), the user's task for prompt nodes and orchestration nodes). **The rule (TP-13's stage 1, the parent plan's to settle):** for an added brace, match yes with suits yes is yes; yes with maybe is maybe; yes with no is no; a match "maybe" takes the lower of the two. A named brace keeps its match, and its suitability is kept for routing (FG-5) | Slice 2 | Settled: the place; the rule stays TP-13's |
 
 ## Booked (ideas raised, not in this plan's scope yet)
 
@@ -168,6 +177,17 @@ Recommendations are mine.
 - **Where a thing's kind's ordinary role in the act counts** (Gr1: "a teapot is for holding tea"). With the split, it can only land on suitability. Whether a destination teapot is "unusual" or "not suited" is TP-13's to say.
 - **A single list invites ranking.** Gr1's "not the usual container" ranked the cup against the teapot. Each suitability call judges a list too, so its ask has each thing judged on its own.
 - **The examples' order:** each example's scene lists its best candidate first, so every reply leads with it. A scene order with a "no" first is a possible arm.
+- **Prompt caching of the six bases** (the user, 2026-12-09, a long-term aim, after tuning for accuracy): each base (the step's shared ask plus one tag or part text) is a fixed prefix. Cached with Micro's prompt caching, each extended call would cost little and add little latency after the first read. The house precedent is the coyote hypothesis pipeline (`invokeBedrockHypothesis.ts`): a user message as an invariant prefix, a `cachePoint`, then the dynamic suffix. To check when it's taken up: Micro's minimum prefix length for a cache point, and the cache's lifetime against how often each base is called. FG-2's order is what keeps the prefix fixed.
+- **Chains per brace, or a fan-in between the steps** (the user, 2026-12-09, to probe when FG-6 is examined). Two shapes:
+  - **N chains:** each brace's match goes straight to its own suitability call (1 → N → N → 1, today's design).
+  - **Fan in after match, then fan out to suitability:** every match lands first, then N suitability calls are built from the whole set, each able to carry context from the other braces' matches (1 → N → 1 → N → 1).
+  
+  What leans toward the second (the user):
+  - **Routing straight after match:** where a match fails in a way that guarantees a known route, the row can route without any suitability call.
+  - **Unique matches filled in:** where another brace has a single match, its handle can go into the suitability act. So the prybar is judged in "break open the safe with [prybar1] and [torch1]", not "… and something for cutting". This also answers FG-6's open question of what the other braces show in the acts form: a unique match filled in, the rest as the probe decides.
+  
+  What it costs (mine): each row waits for its slowest match before any suitability call starts. The early route is routing's work, beyond this piece. Slice 2's fan-out reads every brace's match reply, so the choice stays a fan-out and render option, not a rebuild.
+- **Reasoning before the verdict** (the user, 2026-12-09): a verdict written first may turn its reason into a rationalization (Go2's bare "no, it is a teapot, not …"; the cup's "could … but not the primary container"). A format with each thing's reasoning on its own labelled line, then its verdict, is a candidate arm for Slice 3 or 4, independent of the text changes. It needs a reader change (`readBraceItems`, the verdict read by its label, the reasoning never parsed), so it's a small code step when taken up.
 - **The Role must name the braced phrase** (Gm1 arm M: "a phrase in the command" let the rope and the candle match as their own tools). This is a constraint on any rewrite of either shared ask.
 
 ## Verification
@@ -182,8 +202,8 @@ From `lambda/ephemera/`:
 
 | Slice | Status |
 | --- | --- |
-| 0. The match-only probe | Go1 run (premise fails); Go2 run (phrase alone): cup fixed, teapot as destination still 0 (kind role); back to the user |
-| Open decisions | FG-1 settled; FG-2 to FG-7 open |
+| 0. The match-only probe | Done (2026-12-09): Go1 premise fails; Go2 (phrase alone) fixes the cup, the teapot as a destination still 0; the user chose to proceed, watch items carried to Slice 3 |
+| Open decisions | FG-1 to FG-5 and FG-7 settled (FG-7's rule stays TP-13's); FG-6 to be probed in Slice 3 |
 | 1. The match step | Not started |
 | 2. The suitability step | Not started |
 | 3. The first focused drafts | Not started |
