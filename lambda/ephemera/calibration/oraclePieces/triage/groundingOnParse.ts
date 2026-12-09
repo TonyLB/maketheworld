@@ -94,7 +94,7 @@ export type BraceInputs = { inputs: TriageInputs; parse: TriageParse; brace: num
 export type TriageGroundingOnParse = TriageGrounding & { verdicts: Verdict[]; fixture?: string }
 
 /** A brace's tag as grounding sees it: `added` shown as `class`, since they differ only in provenance, which code keeps (TP-4, the user). */
-const shownTag = (tag: ParsedBrace['tag']): ShownTag => (tag === 'added' ? 'class' : tag)
+export const shownTag = (tag: ParsedBrace['tag']): ShownTag => (tag === 'added' ? 'class' : tag)
 
 /**
  * The sentence one call is shown: parse's `In full:`, with the judged brace kept as a brace, its tag shown and its part (or, `bare`, its
@@ -108,7 +108,7 @@ export const judgedSentence = ({ inFull, braces }: TriageParse, judged: number, 
     }, inFull)
 
 /** A call's key: its brace's place in the sentence, counted from 1. */
-const keyOf = (brace: number): string => String(brace + 1)
+export const keyOf = (brace: number): string => String(brace + 1)
 
 /**
  * The options: parse's replies, and the scene's arm. The replies have no default, since every payload names its upstream: arm A's reference
@@ -237,10 +237,35 @@ export const braceContract: StageContract<BraceInputs, NamedEntry> = {
 }
 
 /**
- * The code node after the calls: the row's step, built by today's builder from parse's sentence, each brace its own slot with its own
- * entry (never one shared by matching words, TP-9), then merged as `triageGrounding`'s lines are. The handles a minted one must not be are
- * the fixture's, those the prompt names, and the plan's improvised things' (GR-1, GR-5). The row's inputs are the calls' own, so a
- * swapped fixture (the options' `fixtures`) is the one read.
+ * The row's grounding from each brace's entry: the row's step, built by today's builder from parse's sentence, each brace its own slot with
+ * its own entry (never one shared by matching words, TP-9), then merged as `triageGrounding`'s lines are. The handles a minted one must not
+ * be are the fixture's, those the renders name, and the plan's improvised things' (GR-1, GR-5); the merge checks each matched thing against
+ * the first render's things, so that render shows the whole scene. Shared by this piece's fan-in and the suitability fold (focusedGrounding
+ * Slice 2), which gives it the folded entries.
+ */
+export const groundingFromEntries = async (
+    { parse, inputs }: Pick<BraceInputs, 'parse' | 'inputs'>, entries: readonly (NamedEntry | undefined)[], rendered: readonly [string, ...string[]],
+): Promise<{ value: TriageGrounding & { unbraced: number } } | { problems: string[] }> => {
+    const slots = parse.braces.map(({ words, start, end }, brace) => {
+        const entry = entries[brace]
+        return entry === undefined ? `brace ${keyOf(brace)} has no reply` : { words: unclarified(words), start, end, braced: true, entry: { ...entry, words: unclarified(words) } }
+    })
+    const missing = slots.filter((slot): slot is string => typeof slot === 'string')
+    if (missing.length > 0) {
+        return { problems: missing }
+    }
+    const lines: GroundingLines = { inFull: parse.inFull, slots: slots as GroundingLines['slots'], unbraced: 0, implicit: [] }
+    const taken: SceneHandle[] = [...new Set([
+        ...await fixtureHandles(inputs.fixture), ...rendered.flatMap((text) => namedHandles(text)), ...(inputs.plan.improvised ?? []).map(({ handle }) => handle),
+    ])]
+    const { says, matched, improvised } = buildGroundingStep(lines, taken)
+    const merged = mergeWithMatch({ says }, { inScene: matched, ...(improvised.length === 0 ? {} : { improvised }) }, { input: inputs, rendered: rendered[0] })
+    return 'problems' in merged ? merged : { value: { ...merged, unbraced: 0 } }
+}
+
+/**
+ * The code node after the calls: the row's grounding from each brace's reply (`groundingFromEntries`), with every thing judged kept for the
+ * suitability tally. The row's inputs are the calls' own, so a swapped fixture (the options' `fixtures`) is the one read.
  */
 export const fanInGroundingOnParse = async (
     { inputs: rowInputs }: PieceCell<TriageInputs, readonly string[]>, results: readonly FannedResult<BraceInputs, NamedEntry>[],
@@ -250,32 +275,20 @@ export const fanInGroundingOnParse = async (
         return { problems: ['no brace was judged'] }
     }
     const { parse, inputs } = first.inputs
-    const slots = parse.braces.map(({ words, start, end }, brace) => {
-        const entry = results.find((result) => result.inputs.brace === brace)?.value
-        return entry === undefined ? `brace ${keyOf(brace)} has no reply` : { words: unclarified(words), start, end, braced: true, entry: { ...entry, words: unclarified(words) } }
-    })
-    const missing = slots.filter((slot): slot is string => typeof slot === 'string')
-    if (missing.length > 0) {
-        return { problems: missing }
-    }
-    const lines: GroundingLines = { inFull: parse.inFull, slots: slots as GroundingLines['slots'], unbraced: 0, implicit: [] }
-    const taken: SceneHandle[] = [...new Set([
-        ...await fixtureHandles(inputs.fixture), ...results.flatMap(({ rendered }) => namedHandles(rendered)), ...(inputs.plan.improvised ?? []).map(({ handle }) => handle),
-    ])]
-    const { says, matched, improvised } = buildGroundingStep(lines, taken)
-    const merged = mergeWithMatch({ says }, { inScene: matched, ...(improvised.length === 0 ? {} : { improvised }) }, { input: inputs, rendered: first.rendered })
-    if ('problems' in merged) {
-        return merged
+    const entries = parse.braces.map((_, brace) => results.find((result) => result.inputs.brace === brace)?.value)
+    const built = await groundingFromEntries(first.inputs, entries, [first.rendered, ...results.slice(1).map(({ rendered }) => rendered)])
+    if ('problems' in built) {
+        return built
     }
     const swapped = inputs.fixture === rowInputs.fixture ? {} : { fixture: inputs.fixture }
-    return { value: { ...merged, unbraced: 0, verdicts: results.flatMap(({ value }) => value.considered ?? []), ...swapped } }
+    return { value: { ...built.value, verdicts: results.flatMap(({ value }) => value.considered ?? []), ...swapped } }
 }
 
 /**
  * The suitability lines, tallied: how many things got each verdict, and how many no line. A row with no line at all, as a match-only
  * call writes (focusedGrounding Slice 1), reads "none written", with no count of the missing.
  */
-const suitsTally = (verdicts: readonly Verdict[]): { suits: string; suitsMissing?: string } => {
+export const suitsTally = (verdicts: readonly Verdict[]): { suits: string; suitsMissing?: string } => {
     if (verdicts.every(({ suits }) => suits === undefined)) {
         return { suits: 'none written' }
     }
@@ -289,7 +302,7 @@ const suitsTally = (verdicts: readonly Verdict[]): { suits: string; suitsMissing
  * found, the words added, the improvised things' glosses), and the suitability lines tallied, and a swapped fixture by name. No suitability
  * verdict changes the grade.
  */
-export const gradeGroundingOnParse = (result: TriageGroundingOnParse, { inputs }: PieceCell<TriageInputs, readonly string[]>): PieceGrade => {
+export const gradeGroundingOnParse = (result: TriageGroundingOnParse, { inputs }: Pick<PieceCell<TriageInputs>, 'inputs'>): PieceGrade => {
     const { plan, verdicts, fixture } = result
     return {
         answer: groundingOf(plan),
@@ -305,7 +318,7 @@ export const gradeGroundingOnParse = (result: TriageGroundingOnParse, { inputs }
 }
 
 /** The step as built, for `read-batch`: the step in backticks, and each improvised thing with its gloss. */
-const builtStep = (result: unknown): string => {
+export const builtStep = (result: unknown): string => {
     const { plan } = result as TriageGroundingOnParse
     const improvised = (plan.improvised ?? []).map(({ handle, gloss }) => `[${handle}]: ${gloss}`)
     return [plan.steps.map(({ says }) => `\`${says}\``).join('; '), ...(improvised.length === 0 ? [] : [`improvised ${improvised.join('; ')}`])].join(', ')

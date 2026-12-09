@@ -12,13 +12,13 @@ import type { CellExpected, FannedPiece, FannedResult, RegisteredPiece } from '.
 import type { PieceGrade } from './pieceAnswer'
 
 /** A fanned piece with its own types erased, as the registry holds it. */
-export type AnyFannedPiece = FannedPiece<unknown, unknown, unknown, unknown, unknown, CellExpected>
+export type AnyFannedPiece = FannedPiece<unknown, unknown, unknown, unknown, unknown, CellExpected, unknown>
 
 /** One call of a row, planned and rendered. */
 export type PlannedCall = { key: string; inputs: unknown; rendered: string }
 
-/** A row's calls, planned and rendered, or the problems that refuse the row before any call. */
-export type PlannedRow = { calls: PlannedCall[] } | { problems: string[] }
+/** A row's calls, planned and rendered, with the fan-out's reading of the row where it gave one; or the problems that refuse the row before any call. */
+export type PlannedRow = { calls: PlannedCall[]; row?: unknown } | { problems: string[] }
 
 /** One call as a batch records it: its key, the model's reply or the error, its contract's problems (none when it read), and its cost. */
 export type FannedCallRecord = { key: string; answer?: string; error?: string; problems?: string[]; cost?: CallCost }
@@ -32,7 +32,8 @@ export const plannedRow = async (piece: AnyFannedPiece, id: string, options: unk
     if ('problems' in planned) {
         return planned
     }
-    return { calls: await Promise.all(planned.calls.map(async ({ key, inputs }) => ({ key, inputs, rendered: await piece.render(inputs, options) }))) }
+    const calls = await Promise.all(planned.calls.map(async ({ key, inputs }) => ({ key, inputs, rendered: await piece.render(inputs, options) })))
+    return planned.row === undefined ? { calls } : { calls, row: planned.row }
 }
 
 /**
@@ -40,7 +41,9 @@ export const plannedRow = async (piece: AnyFannedPiece, id: string, options: unk
  * hash is its first repeat's, since a later repeat may take another upstream reply.
  */
 export const fannedQuestion = (planned: PlannedRow): string =>
-    ('problems' in planned ? `(no calls: ${planned.problems.join('; ')})` : planned.calls.map(({ key, rendered }) => `--- call ${key} ---\n${rendered}`).join('\n\n'))
+    ('problems' in planned
+        ? `(no calls: ${planned.problems.join('; ')})`
+        : planned.calls.length === 0 ? '(no calls)' : planned.calls.map(({ key, rendered }) => `--- call ${key} ---\n${rendered}`).join('\n\n'))
 
 /** The texts a cell's calls are shown at its first repeat, in order: what a fanned cell renders as, for the checks over the registry. */
 export const fannedRenders = async (piece: AnyFannedPiece, id: string, options: unknown): Promise<{ key: string; rendered: string }[]> => {
@@ -93,7 +96,7 @@ export const fannedResult = async (
         return { problems }
     }
     const results: FannedResult<unknown, unknown>[] = planned.calls.map(({ key, inputs, rendered }) => ({ key, inputs, rendered, value: read.find((each) => each.key === key)?.value }))
-    const fannedIn = await piece.fanIn(piece.cells[id], results)
+    const fannedIn = await piece.fanIn(piece.cells[id], results, planned.row)
     return 'problems' in fannedIn ? { problems: fannedIn.problems.map((problem) => `fan-in: ${problem}`) } : fannedIn
 }
 

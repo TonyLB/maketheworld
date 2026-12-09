@@ -6,13 +6,13 @@
 // each pair is joined into its route (`join.ts`), and the route's counts follow the bar's. Prints each pair, then the counts as JSON. From
 // lambda/ephemera:
 //
-//   npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding, triageGroundingOnParse or triage results.json>... [--reach <triageReach results.json>...]
+//   npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding, triageGroundingOnParse, triageSuitability or triage results.json>... [--reach <triageReach results.json>...]
 //
 import { readFileSync } from 'fs'
 import type { PieceCall } from '../../pieceProbe/runPieceProbe'
 import { combinedSummary, combinedText, combineTriage, latestCalls, type GroundingCall, type GroundingPiece, type ReachBatch } from './combine'
 
-const USAGE = 'usage: npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding, triageGroundingOnParse or triage results.json>... [--reach <triageReach results.json>...]\n(later batches supersede earlier ones\' calls of a cell and repeat)'
+const USAGE = 'usage: npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding, triageGroundingOnParse, triageSuitability or triage results.json>... [--reach <triageReach results.json>...]\n(later batches supersede earlier ones\' calls of a cell and repeat)'
 
 const args = process.argv.slice(2)
 const groundingAt = args.indexOf('--grounding')
@@ -46,8 +46,8 @@ const branchCalls = branchPaths.flatMap((path) => callsOf(path, ['triageBranch']
  * planned from) and, as their latency, their slowest call's, since a row's calls run in parallel.
  */
 const groundingCallsOf = (path: string): { piece: string; calls: GroundingCall[] } => {
-    const { piece, options, calls } = callsOf(path, ['triageGrounding', 'triage', 'triageGroundingOnParse'])
-    if (piece !== 'triageGroundingOnParse') {
+    const { piece, options, calls } = callsOf(path, ['triageGrounding', 'triage', 'triageGroundingOnParse', 'triageSuitability'])
+    if (piece !== 'triageGroundingOnParse' && piece !== 'triageSuitability') {
         return { piece, calls }
     }
     return { piece, calls: (calls as unknown as GroundingCall[]).map((row) => {

@@ -1,5 +1,6 @@
 import type { MergeOptions, PlanView } from '../oracleLoop/actionPlan'
 import { g60Upstream } from '../oraclePieces/triage/groundingOnParseFixture'
+import { gs3bSuitabilityOptions } from '../oraclePieces/triage/suitabilityFixture'
 import { cellRenders } from './fannedPiece'
 import { registerPiece, type RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
@@ -8,6 +9,7 @@ import { PLATFORM_EXEMPT, PLATFORM_HOLDOUTS, type PlatformPart } from './platfor
 /** Options for the pieces that take none by default, the minimum a payload must name. */
 const NAMED_OPTIONS: Record<string, unknown> = {
     triageGroundingOnParse: g60Upstream(),
+    triageSuitability: gs3bSuitabilityOptions(),
     'trial/rebuttal': { upstream: 'lifted' },
     'trial/verdict': { upstream: 'lifted' },
     'trial/ruling': { upstream: 'golden' },
@@ -56,7 +58,7 @@ describe('the platform\'s holdouts (AGENT.md, "The platform\'s holdouts")', () =
     })
 
     it('has pieces wholly on it, so the list can empty', () => {
-        expect(registered.map(([id]) => id).filter((id) => !(id in PLATFORM_HOLDOUTS) && !PLATFORM_EXEMPT.includes(id))).toEqual(['playByPlay', 'triage', 'triageGrounding', 'triageGroundingOnParse'])
+        expect(registered.map(([id]) => id).filter((id) => !(id in PLATFORM_HOLDOUTS) && !PLATFORM_EXEMPT.includes(id))).toEqual(['playByPlay', 'triage', 'triageGrounding', 'triageGroundingOnParse', 'triageSuitability'])
     })
 
     it.each<[string, string, PlanView['reads'], MergeOptions | undefined, PlatformPart[]]>([

@@ -18,6 +18,7 @@ import { viewedSceneModel, type ViewedSceneModel } from '../../dataSource/action
 import type { SceneHandle, SceneModel } from '../../dataSource/positions/ludicCache/sceneModel'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import { g60Upstream } from '../oraclePieces/triage/groundingOnParseFixture'
+import { gs3bSuitabilityOptions } from '../oraclePieces/triage/suitabilityFixture'
 import { cellRenders } from './fannedPiece'
 import { registerPiece, type PieceView, type RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
@@ -258,6 +259,7 @@ type RenderedScene = { cell: string; block?: string; securings: string[] }
 const NAMED_OPTIONS: Record<string, unknown> = {
     'trial/rebuttal': { upstream: 'lifted' }, 'trial/verdict': { upstream: 'lifted' }, 'trial/ruling': { upstream: 'lifted' }, sceneReading: { scene: 'explicit' },
     triageGroundingOnParse: g60Upstream(),
+    triageSuitability: gs3bSuitabilityOptions(),
 }
 
 /** Each cell of a piece rendered under its default options (or the minimum a payload names), or under the options named. */
@@ -352,6 +354,14 @@ const holdsSecuring = ({ things }: SceneModel): boolean => Object.values(things)
  * harness once; the knowledge applied is the view's; the model handed is the view's filter of the fixture, with no securing where the
  * securing is omitted; and the scene block, to `End of scene.`, is the chosen arm of the wording applied to that model, unchanged.
  */
+/**
+ * Whether a render's text to its first `End of scene.` is the arm's scene block: the whole of it, or, where a step's own texts come first
+ * (focusedGrounding's FG-2: `textsFirst`, the suitability step's part text), the block after them and a blank line.
+ */
+const sceneBlockIs = (block: string | undefined, expected: string | undefined): boolean => (
+    block === undefined || expected === undefined ? block === expected : block === expected || block.endsWith(`\n\n${expected}`)
+)
+
 const renderProblems = (cell: string, text: string, handed: readonly Handed[], ownReads: number, full: SceneModel, { scene: declared, wording }: PieceView, options: unknown): string[] => {
     const own = ownReads === 0 ? [] : [`${cell}: reads the full scene itself (fixtureScene)`]
     if (handed.length !== 1) {
@@ -368,7 +378,7 @@ const renderProblems = (cell: string, text: string, handed: readonly Handed[], o
         ...(isDeepStrictEqual(viewed, viewScene(full, knowledge, handles)) ? [] : [`${cell}: handed a scene other than its knowledge's filter of the fixture`]),
         ...(declared.securing === 'omitted' && viewed !== undefined && holdsSecuring(viewed.model) ? [`${cell}: handed a securing, with the securing omitted`] : []),
         ...(viewed !== undefined && wording === undefined ? [`${cell}: handed a scene, with no wording`] : []),
-        ...(block === expected ? [] : [`${cell}: its scene block isn't its ${arm === undefined ? 'wording' : `"${arm}" arm`} of the scene it was handed`]),
+        ...(sceneBlockIs(block, expected) ? [] : [`${cell}: its scene block isn't its ${arm === undefined ? 'wording' : `"${arm}" arm`} of the scene it was handed`]),
     ]
 }
 

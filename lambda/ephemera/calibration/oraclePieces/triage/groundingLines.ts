@@ -175,11 +175,21 @@ const readVerdicts = (words: string, pieces: readonly string[]): NamedEntry | Pr
     if (problems.length > 0) {
         return { problems }
     }
+    return entryOf(words, verdicts)
+}
+
+/**
+ * A brace's entry from its things' verdicts (GR-6's count): any "yes" makes every thing judged "yes" or "maybe" a candidate, nothing
+ * improvised; with none, the "maybe"s are candidates beside something improvised (TP-12's mixed reference), or, with no "maybe" either,
+ * something improvised alone. Shared by the reader and the suitability fold (focusedGrounding Slice 2), which rebuilds an entry from folded
+ * verdicts.
+ */
+export const entryOf = (words: string, verdicts: readonly Verdict[]): NamedEntry => {
     const handlesOf = (verdict: Verdict['verdict']): SceneHandle[] => verdicts.filter((each) => each.verdict === verdict).map(({ handle }) => handle)
     const reached = verdicts.filter(({ verdict }) => verdict !== 'no').map(({ handle }) => handle)
     return handlesOf('yes').length > 0
-        ? { words, candidates: reached, improvised: false, considered: verdicts }
-        : { words, candidates: handlesOf('maybe'), improvised: true, considered: verdicts }
+        ? { words, candidates: reached, improvised: false, considered: [...verdicts] }
+        : { words, candidates: handlesOf('maybe'), improvised: true, considered: [...verdicts] }
 }
 
 /** A `Suits:` line, at any indent, its label bold or not: the verdict, then the reason after it. */
