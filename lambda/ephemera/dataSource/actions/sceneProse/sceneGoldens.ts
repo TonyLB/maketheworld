@@ -238,6 +238,13 @@ Contents of the Tavern:
 You are holding:
 - [mallet1] Mallet (a round-headed wooden mallet), held by you
 Exits: north to the Street.`,
+    teaTableNoTeapot: `The Parlour
+Contents of the Parlour:
+- [table1] Table (a small round tea table), in the Parlour
+  - [saucer1] Saucer, on [table1]
+    - [cup1] Cup, on [saucer1]
+      - [tea1] Tea, in [cup1]
+You are holding: nothing.`,
 }
 
 /**
@@ -669,6 +676,20 @@ Contents of the Tavern:
   - [rope1] Rope (a coil of thick hemp rope), on [table1]
 You are holding:
 - [mallet1] Mallet (a round-headed wooden mallet), held by you`,
+    teaTableNoTeapot: `The Parlour
+The place:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there is [saucer1] Saucer.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+Records:
+Contents of the Parlour:
+- [table1] Table (a small round tea table), in the Parlour
+  - [saucer1] Saucer, on [table1]
+    - [cup1] Cup, on [saucer1]
+      - [tea1] Tea, in [cup1]
+You are holding: nothing.`,
 }
 
 /**
@@ -750,6 +771,10 @@ export const sceneAffordanceGoldens: Record<string, string> = {
     tavernRopeMallet: `Rules that apply here:
 - Moving [table1] also moves [saucer1], [cup1], [candle1] and [rope1].
 - Moving [saucer1] also moves [cup1].`,
+    teaTableNoTeapot: `Rules that apply here:
+- Moving [table1] also moves [saucer1], [cup1] and [tea1].
+- Moving [saucer1] also moves [cup1] and [tea1].
+- Moving [cup1] also moves [tea1].`,
 }
 
 /**
@@ -866,6 +891,10 @@ Example: if someone picks up [table1], what happens?
     tavernRopeMallet: `Worked examples, about this scene:
 Example: if someone picks up [table1], what happens?
 - In the world: [saucer1], [cup1], [candle1] and [rope1] come with it, and nothing else does.
+- In the records: (move [table1] to held). What is under it stays under it, so nothing else changes.`,
+    teaTableNoTeapot: `Worked examples, about this scene:
+Example: if someone picks up [table1], what happens?
+- In the world: [saucer1], [cup1] and [tea1] come with it, and nothing else does.
 - In the records: (move [table1] to held). What is under it stays under it, so nothing else changes.`,
 }
 

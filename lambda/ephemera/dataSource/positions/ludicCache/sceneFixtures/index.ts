@@ -32,7 +32,7 @@ import { dockScene, unnamedScene } from './relations'
 import { sideboardScene } from './sideboard'
 import { deepChainScene, emptyRoomScene, siblingFanScene, twoCupsScene } from './simpleRooms'
 import { branchInBranchScene, tavernHammerOnFloorScene, tavernMalletScene, tavernRopeMalletScene, tavernRopeScene, tavernScene } from './tavern'
-import { teaTableChainedScene, teaTableCupOnFloorScene, teaTableDollHouseScene, teaTableDungeonScene, teaTableHammerHeldScene, teaTableScene } from './teaTable'
+import { teaTableChainedScene, teaTableCupOnFloorScene, teaTableDollHouseScene, teaTableDungeonScene, teaTableHammerHeldScene, teaTableNoTeapotScene, teaTableScene } from './teaTable'
 import type { SceneFixture, SceneFixtureNames } from './worldBuilders'
 
 export type { SceneFixture } from './worldBuilders'
@@ -68,6 +68,7 @@ export const sceneFixtures: readonly SceneFixture[] = [
     tavernRopeScene,
     tavernMalletScene,
     tavernRopeMalletScene,
+    teaTableNoTeapotScene,
 ]
 
 export const sceneFixtureNames = sceneFixtures.map(({ name }) => name)

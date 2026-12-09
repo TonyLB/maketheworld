@@ -18,6 +18,7 @@
 // phrase of their sentence): after the sentence, the phrase again on its own line, then the text for its tag and the text for its part,
 // each chosen by code from the brace parse wrote. The texts come in the payload's options, so they are a draft's, reworded without a deploy.
 //
+import { sceneFixtureNames } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import type { StageContract } from '../../../llm/stageContract'
 import { namedHandles } from '../../imaginationPieces/imaginationScene'
@@ -54,31 +55,43 @@ export const SHOWN_TAGS = ['named', 'class'] as const
 export type ShownTag = typeof SHOWN_TAGS[number]
 export type TaughtPart = typeof TAUGHT_PARTS[number]
 
-/** A draft's text for each tag and each part, one of each shown to a call, after its sentence: the instructions for its own brace. */
-export type BraceTexts = { tags: Record<ShownTag, string>; parts: Record<TaughtPart, string> }
+/** The block's labels, where a draft gives its own: the phrase's line, the tag text's and the part text's, each written before ": ". */
+export const BRACE_LABELS = ['phrase', 'tag', 'part'] as const
+export type BraceLabels = Record<typeof BRACE_LABELS[number], string>
 
 /**
- * Its options: parse's saved replies, by cell, a reply per repeat; the scene's arm where it isn't the default; and, where a draft gives
- * them, the texts for each brace's tag and part.
+ * A draft's text for each tag and each part, one of each shown to a call, after its sentence: the instructions for its own brace. With
+ * `labels`, no code word is shown (the user, 2026-12-08, after Gs2's arm B, where verdicts borrowed the part's word: "not a place", "a tool,
+ * but …"): the judged brace is bare in the sentence, `{the cup}`, and the block's lines carry the draft's labels. Code chose the texts by
+ * the tag and part, so the words that named them have nothing left to do. Without, the brace is tagged and the block names each by its word.
  */
-export type GroundingOnParseOptions = { upstream: UpstreamReplies; scene?: GroundingOnParseScene; braceTexts?: BraceTexts }
+export type BraceTexts = { tags: Record<ShownTag, string>; parts: Record<TaughtPart, string>; labels?: BraceLabels }
+
+/**
+ * Its options: parse's saved replies, by cell, a reply per repeat; the scene's arm where it isn't the default; where a draft gives
+ * them, the texts for each brace's tag and part; and, for a diagnostic, a fixture to judge a cell's command on in place of its row's
+ * (`fixtures`, by cell: TP-13's no-teapot probe, 2026-12-08). A swapped row's grade is still against its row's groundings, so it is
+ * read by hand; the grade names the fixture.
+ */
+export type GroundingOnParseOptions = { upstream: UpstreamReplies; scene?: GroundingOnParseScene; braceTexts?: BraceTexts; fixtures?: Record<string, string> }
 
 /** One call's inputs: the row's, parse's reading of its reply, which brace is judged, and the sentence as the call shows it. */
 export type BraceInputs = { inputs: TriageInputs; parse: TriageParse; brace: number; sentence: string }
 
 /** The row's result: the grounding, as `triageGrounding` gives it, and each thing judged, brace by brace, for the suitability tally. */
-export type TriageGroundingOnParse = TriageGrounding & { verdicts: Verdict[] }
+export type TriageGroundingOnParse = TriageGrounding & { verdicts: Verdict[]; fixture?: string }
 
 /** A brace's tag as grounding sees it: `added` shown as `class`, since they differ only in provenance, which code keeps (TP-4, the user). */
 const shownTag = (tag: ParsedBrace['tag']): ShownTag => (tag === 'added' ? 'class' : tag)
 
 /**
- * The sentence one call is shown: parse's `In full:`, with the judged brace kept as a brace, its tag shown and its part, and every other
- * brace written as its words alone (TP-9).
+ * The sentence one call is shown: parse's `In full:`, with the judged brace kept as a brace, its tag shown and its part (or, `bare`, its
+ * words alone in the braces), and every other brace written as its words alone (TP-9).
  */
-export const judgedSentence = ({ inFull, braces }: TriageParse, judged: number): string =>
+export const judgedSentence = ({ inFull, braces }: TriageParse, judged: number, form: 'tagged' | 'bare' = 'tagged'): string =>
     braces.map((brace, index) => ({ ...brace, index })).sort((a, b) => b.start - a.start).reduce((text, { tag, part, words, start, end, index }) => {
-        const shown = index === judged ? `{${shownTag(tag)}${part === undefined ? '' : `(${part})`}: ${words}}` : words
+        const label = form === 'bare' ? '' : `${shownTag(tag)}${part === undefined ? '' : `(${part})`}: `
+        const shown = index === judged ? `{${label}${words}}` : words
         return `${text.slice(0, start)}${shown}${text.slice(end)}`
     }, inFull)
 
@@ -90,20 +103,31 @@ const keyOf = (brace: number): string => String(brace + 1)
  * bracketings, or a draft's saved replies.
  */
 export const parseGroundingOnParseOptions = (value: unknown): GroundingOnParseOptions | string => {
-    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')} }, parts: { ${TAUGHT_PARTS.join(', ')} } } }, each text a non-empty string`
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => !['upstream', 'scene', 'braceTexts'].includes(key))) {
+    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')} }, parts: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} } }, fixtures?: { <cell>: <fixture> } }, each text a non-empty string, each fixture one of ${sceneFixtureNames.join(', ')}`
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => !['upstream', 'scene', 'braceTexts', 'fixtures'].includes(key))) {
         return shape
     }
-    const { scene, braceTexts } = value as { scene?: unknown; braceTexts?: unknown }
+    const { scene, braceTexts, fixtures } = value as { scene?: unknown; braceTexts?: unknown; fixtures?: unknown }
     if (scene !== undefined && !isArmOf(GROUNDING_ON_PARSE_WORDING, scene)) {
         return shape
     }
     if (braceTexts !== undefined && !isBraceTexts(braceTexts)) {
         return shape
     }
+    if (fixtures !== undefined && !isFixtures(fixtures)) {
+        return shape
+    }
     const upstream = readUpstreamReplies((value as { upstream?: unknown }).upstream, [PARSE_PIECE])
-    return typeof upstream === 'string' ? upstream : { upstream, ...(scene === undefined ? {} : { scene }), ...(braceTexts === undefined ? {} : { braceTexts }) }
+    return typeof upstream === 'string' ? upstream : {
+        upstream, ...(scene === undefined ? {} : { scene }), ...(braceTexts === undefined ? {} : { braceTexts }), ...(fixtures === undefined ? {} : { fixtures }),
+    }
 }
+
+/** A record of cell to fixture, each a fixture's name. */
+const isFixtures = (value: unknown): value is Record<string, string> => (
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+    && Object.values(value).every((name) => typeof name === 'string' && sceneFixtureNames.includes(name))
+)
 
 /** A record holding a non-empty string under each key given, and no other key. */
 const isTextsFor = (value: unknown, keys: readonly string[]): boolean => (
@@ -112,28 +136,34 @@ const isTextsFor = (value: unknown, keys: readonly string[]): boolean => (
     && keys.every((key) => typeof (value as Record<string, unknown>)[key] === 'string' && ((value as Record<string, string>)[key]).trim() !== '')
 )
 
-const isBraceTexts = (value: unknown): value is BraceTexts => (
-    typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 2
-    && isTextsFor((value as { tags?: unknown }).tags, SHOWN_TAGS) && isTextsFor((value as { parts?: unknown }).parts, TAUGHT_PARTS)
-)
+const isBraceTexts = (value: unknown): value is BraceTexts => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        return false
+    }
+    const { tags, parts, labels, ...rest } = value as { tags?: unknown; parts?: unknown; labels?: unknown }
+    return Object.keys(rest).length === 0 && isTextsFor(tags, SHOWN_TAGS) && isTextsFor(parts, TAUGHT_PARTS) && (labels === undefined || isTextsFor(labels, BRACE_LABELS))
+}
 
 /**
  * The block after the sentence, where the options give the texts: the phrase on its own line, then its tag's text and its part's (none
- * for a part parse wasn't taught, or none given).
+ * for a part parse wasn't taught), each under the draft's label, or, with none given, under one naming the tag or part by its word.
  */
-export const braceBlock = ({ parse, brace }: Pick<BraceInputs, 'parse' | 'brace'>, { tags, parts }: BraceTexts): string => {
+export const braceBlock = ({ parse, brace }: Pick<BraceInputs, 'parse' | 'brace'>, { tags, parts, labels }: BraceTexts): string => {
     const { tag, part, words } = parse.braces[brace]
     const shown = shownTag(tag)
     const partText = (TAUGHT_PARTS as readonly string[]).includes(part ?? '') ? parts[part as TaughtPart] : undefined
-    return [`The phrase: ${words}`, `Its tag, "${shown}": ${tags[shown]}`, ...(partText === undefined ? [] : [`Its part, "${part}": ${partText}`])].join('\n')
+    const { phrase, tag: tagLabel, part: partLabel } = labels ?? { phrase: 'The phrase', tag: `Its tag, "${shown}"`, part: `Its part, "${part}"` }
+    return [`${phrase}: ${words}`, `${tagLabel}: ${tags[shown]}`, ...(partText === undefined ? [] : [`${partLabel}: ${partText}`])].join('\n')
 }
 
 /**
  * The code node before the calls: parse's reply for the row, read by parse's contract, and a call for each brace of its `In full:`. A reply
  * parse's contract refuses, or one whose sentence holds no brace, refuses the row before any call (TP-2), named as parse's. A row with no
- * reply at its repeat throws, refusing the payload.
+ * reply at its repeat throws, refusing the payload. Where the options swap the cell's fixture, each call's inputs carry the swapped one.
  */
-export const fanOutGroundingOnParse = (id: string, { inputs }: PieceCell<TriageInputs, readonly string[]>, { upstream }: GroundingOnParseOptions, repeat: number) => {
+export const fanOutGroundingOnParse = (id: string, { inputs }: PieceCell<TriageInputs, readonly string[]>, { upstream, braceTexts, fixtures }: GroundingOnParseOptions, repeat: number) => {
+    const swapped = fixtures?.[id]
+    const shown = swapped === undefined ? inputs : { ...inputs, fixture: swapped }
     const parsed = triageParseContract.parse(upstreamReply(upstream, PARSE_PIECE, id, repeat), { input: inputs, rendered: '' })
     if ('problems' in parsed) {
         return { problems: parsed.problems.map((problem) => `${PARSE_PIECE} refused: ${problem}`) }
@@ -144,7 +174,7 @@ export const fanOutGroundingOnParse = (id: string, { inputs }: PieceCell<TriageI
     return {
         calls: parsed.value.braces.map((_, brace) => ({
             key: keyOf(brace),
-            inputs: { inputs, parse: parsed.value, brace, sentence: judgedSentence(parsed.value, brace) } satisfies BraceInputs,
+            inputs: { inputs: shown, parse: parsed.value, brace, sentence: judgedSentence(parsed.value, brace, braceTexts?.labels === undefined ? 'tagged' : 'bare') } satisfies BraceInputs,
         })),
     }
 }
@@ -173,16 +203,17 @@ export const braceContract: StageContract<BraceInputs, NamedEntry> = {
 /**
  * The code node after the calls: the row's step, built by today's builder from parse's sentence, each brace its own slot with its own
  * entry (never one shared by matching words, TP-9), then merged as `triageGrounding`'s lines are. The handles a minted one must not be are
- * the fixture's, those the prompt names, and the plan's improvised things' (GR-1, GR-5).
+ * the fixture's, those the prompt names, and the plan's improvised things' (GR-1, GR-5). The row's inputs are the calls' own, so a
+ * swapped fixture (the options' `fixtures`) is the one read.
  */
 export const fanInGroundingOnParse = async (
-    { inputs }: PieceCell<TriageInputs, readonly string[]>, results: readonly FannedResult<BraceInputs, NamedEntry>[],
+    { inputs: rowInputs }: PieceCell<TriageInputs, readonly string[]>, results: readonly FannedResult<BraceInputs, NamedEntry>[],
 ): Promise<{ value: TriageGroundingOnParse } | { problems: string[] }> => {
     const [first] = results
     if (first === undefined) {
         return { problems: ['no brace was judged'] }
     }
-    const { parse } = first.inputs
+    const { parse, inputs } = first.inputs
     const slots = parse.braces.map(({ words, start, end }, brace) => {
         const entry = results.find((result) => result.inputs.brace === brace)?.value
         return entry === undefined ? `brace ${keyOf(brace)} has no reply` : { words: unclarified(words), start, end, braced: true, entry: { ...entry, words: unclarified(words) } }
@@ -200,7 +231,8 @@ export const fanInGroundingOnParse = async (
     if ('problems' in merged) {
         return merged
     }
-    return { value: { ...merged, unbraced: 0, verdicts: results.flatMap(({ value }) => value.considered ?? []) } }
+    const swapped = inputs.fixture === rowInputs.fixture ? {} : { fixture: inputs.fixture }
+    return { value: { ...merged, unbraced: 0, verdicts: results.flatMap(({ value }) => value.considered ?? []), ...swapped } }
 }
 
 /** The suitability lines, tallied: how many things got each verdict, and how many no line. */
@@ -212,10 +244,11 @@ const suitsTally = (verdicts: readonly Verdict[]): { suits: string; suitsMissing
 
 /**
  * The row's grade: the grounding, against the row's accepted groundings, as `triageGrounding`'s; beside it its aspects (what the match
- * found, the words added, the improvised things' glosses), and the suitability lines tallied. No suitability verdict changes the grade.
+ * found, the words added, the improvised things' glosses), and the suitability lines tallied, and a swapped fixture by name. No suitability
+ * verdict changes the grade.
  */
 export const gradeGroundingOnParse = (result: TriageGroundingOnParse, { inputs }: PieceCell<TriageInputs, readonly string[]>): PieceGrade => {
-    const { plan, verdicts } = result
+    const { plan, verdicts, fixture } = result
     return {
         answer: groundingOf(plan),
         aspects: {
@@ -223,6 +256,7 @@ export const gradeGroundingOnParse = (result: TriageGroundingOnParse, { inputs }
             added: addedWords(plan, commandOf(inputs)),
             glosses: (plan.improvised ?? []).map(({ gloss }) => gloss).join('; ') || 'none',
             ...suitsTally(verdicts),
+            ...(fixture === undefined ? {} : { fixture }),
         },
         plan,
     }

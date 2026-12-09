@@ -1,0 +1,18 @@
+{
+  "halfway": {
+    "cell": "T-25",
+    "reply": "Mentions: pour {named(target): tea}.\nIn full: pour {named(target): tea} from {added(vessel): something that holds liquid and can be tipped} into {added(place): something that holds liquid}."
+  },
+  "sharpEdge": {
+    "cell": "T-42",
+    "reply": "Mentions: cut {named(target): the rope}.\nIn full: cut {named(target): the rope} with {added(tool): something with a sharp edge}."
+  },
+  "namedMallet": {
+    "cell": "T-42",
+    "reply": "Mentions: cut {named(target): the rope} with {named(tool): the mallet}.\nIn full: cut {named(target): the rope} with {named(tool): the mallet}."
+  },
+  "flame": {
+    "cell": "T-21",
+    "reply": "Mentions: light {named(target): the candle}.\nIn full: light {named(target): the candle} with {added(tool): something with a flame}."
+  }
+}

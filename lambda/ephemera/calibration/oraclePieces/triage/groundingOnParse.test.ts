@@ -102,6 +102,23 @@ describe('triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 
             ])
         })
 
+        it('shows no code word where the texts give their own labels: the judged brace bare, its block under the labels (2026-12-08)', async () => {
+            const labels = { phrase: 'PHRASE', tag: 'HOW IT NAMES', part: 'ITS PART' }
+            const options = { ...parsing('T-10', 'Mentions: x\nIn full: pour {named(target): tea} into {named(place): the cup} from {added(vessel): something for pouring the tea from}.'), braceTexts: { ...TEXTS, labels } }
+            const blocks = (await renders('T-10', options)).map((text) => text.slice(text.indexOf('The command in full:')))
+            expect(blocks).toEqual([
+                'The command in full: pour {tea} into the cup from something for pouring the tea from\n\nPHRASE: tea\nHOW IT NAMES: NAMED TEXT\nITS PART: TARGET TEXT',
+                'The command in full: pour tea into {the cup} from something for pouring the tea from\n\nPHRASE: the cup\nHOW IT NAMES: NAMED TEXT\nITS PART: PLACE TEXT',
+                'The command in full: pour tea into the cup from {something for pouring the tea from}\n\nPHRASE: something for pouring the tea from\nHOW IT NAMES: CLASS TEXT\nITS PART: VESSEL TEXT',
+            ])
+        })
+
+        it('takes labels beside the texts, and refuses labels missing one', () => {
+            const labels = { phrase: 'a', tag: 'b', part: 'c' }
+            expect(parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), braceTexts: { ...TEXTS, labels } })).toEqual({ ...parsing('T-1', 'x'), braceTexts: { ...TEXTS, labels } })
+            expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), braceTexts: { ...TEXTS, labels: { phrase: 'a', tag: 'b' } } })).toBe('string')
+        })
+
         it('shows no part text for a part parse wasn\'t taught, and no block where the options give no texts', async () => {
             const reply = 'Mentions: x\nIn full: trim {named(target): the wick} {named(whole): of the candle}.'
             const [, second] = await renders('T-22', { ...parsing('T-22', reply), braceTexts: TEXTS })
@@ -114,6 +131,29 @@ describe('triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 
             const [first] = await renders('T-17', { ...parsing('T-17', 'Mentions: x\nIn full: pick up {named(target): the cup}.'), scene: 'explicit' })
             expect(first).toContain('Fiction:\n')
             expect(first).toContain('- [cup1] Cup (a red tin cup, fist-sized, light) is on [saucer1].')
+        })
+
+        it('judges a cell on the fixture the options swap in, its grade naming the fixture (TP-13\'s no-teapot probe)', async () => {
+            const reply = 'Mentions: x\nIn full: pour {named(target): tea} from {added(vessel): something that holds liquid}.'
+            const options: GroundingOnParseOptions = { ...parsing('T-25', reply), fixtures: { 'T-25': 'teaTableNoTeapot' } }
+            expect(parseGroundingOnParseOptions(options)).toEqual(options)
+            const [, vessel] = await renders('T-25', options)
+            expect(vessel).toContain('[cup1] Cup')
+            expect(vessel).not.toContain('teapot')
+            expect(await renders('T-25', parsing('T-25', reply))).toEqual(expect.arrayContaining([expect.stringContaining('[teapot1] Teapot')]))
+            const grade = await gradeFannedRow(piece, 'T-25', options, 1, [
+                { key: '1', answer: '- [tea1] yes, it is tea.\n  Suits: yes, it can be poured.' },
+                { key: '2', answer: '- [cup1] yes, a cup holds liquid.\n  Suits: yes, it is the only vessel.' },
+            ])
+            expect(grade).toMatchObject({ answer: 'cup1, tea1', aspects: { fixture: 'teaTableNoTeapot' } })
+            expect(await gradeFannedRow(piece, 'T-25', parsing('T-25', reply), 1, [
+                { key: '1', answer: '- [tea1] yes, it is tea.\n  Suits: yes, it can be poured.' },
+                { key: '2', answer: '- [cup1] yes, a cup holds liquid.\n  Suits: yes.' },
+            ])).not.toMatchObject({ aspects: { fixture: expect.anything() } })
+        })
+
+        it('refuses a swap to a fixture that does not exist', () => {
+            expect(typeof parseGroundingOnParseOptions({ ...parsing('T-25', 'x'), fixtures: { 'T-25': 'nowhere' } })).toBe('string')
         })
 
         it('makes a call for each brace whose words another brace shares, each shown in its own place', async () => {

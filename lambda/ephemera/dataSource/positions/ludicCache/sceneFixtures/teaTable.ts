@@ -225,6 +225,23 @@ export const teaTableHammerHeldScene: SceneFixture = teaTableVariant({
     names: { ...names, [hammer]: { shortName: 'Hammer', gloss: 'a claw hammer with a taped handle' } },
 })
 
+/**
+ * The tea table with no teapot (triageParseGrounding's TP-13 probes, 2026-12-08): the teapot, its tea and the glue taken out, the rest
+ * as `teaTable` has it. One tea, in the cup, so the cup is the only vessel in the scene that holds any: whether grounding takes a cup as
+ * the source of a pour when no teapot is there to prefer. `teaTable`'s other questions ask about the teapot, so it asks only how many teas.
+ */
+export const teaTableNoTeapotScene: SceneFixture = {
+    ...teaTableVariant({
+        name: 'teaTableNoTeapot',
+        description: 'The tea table with no teapot: a cup of tea on a saucer, the only vessel and the only tea.',
+    }, {
+        placements: teaTableDescription.placements.filter(({ thing }) => thing !== teapot && thing !== potTea),
+        relations: [],
+        names: Object.fromEntries(Object.entries(names).filter(([key]) => key !== teapot && key !== potTea)),
+    }),
+    questions: [{ type: 'howMany', name: 'tea' }],
+}
+
 const wall = featureId('Wall')
 
 export const teaTableChainedScene: SceneFixture = teaTableVariant({

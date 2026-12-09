@@ -124,6 +124,7 @@ const expected: Record<string, (SceneAnswer | undefined)[]> = {
         { count: 2 },
     ],
     teaTableCupOnFloor: [{ count: 2 }],
+    teaTableNoTeapot: [{ count: 1 }],
     tavernHammerOnFloor: [
         handles('saucer1', 'candle1'),
         { locations: [thing('saucer1')] },
