@@ -187,6 +187,17 @@ describe('triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 
                 expect(prefix(cut)).not.toEqual(prefix(tool))
             })
 
+            it('shows a tag text given as records with each example\'s phrase under the call\'s phrase label (Slice 3)', async () => {
+                const example = { lesson: 'L.', things: ['[jar1] Jar.'], phrase: 'the jar', reply: ['- [jar1] yes, it is a jar.'] }
+                const options: GroundingOnParseOptions = {
+                    ...parsing('T-10', pour), braceTexts: { tags: { ...matchOnly.tags, named: { instruction: 'NAMED RULE', examples: [example] } }, labels }, sentence: false, placement: 'textsFirst',
+                }
+                expect(parseGroundingOnParseOptions(options)).toEqual(options)
+                const [first] = await renders('T-10', options)
+                expect(first.startsWith('HOW IT NAMES: NAMED RULE\n\n<lesson>L.</lesson>\n<example>\nThe things:\n- [jar1] Jar.\n\nPHRASE: the jar\n\n- [jar1] yes, it is a jar.\n</example>\n\nScene:')).toBe(true)
+                expect(typeof parseGroundingOnParseOptions({ ...options, braceTexts: { tags: { ...matchOnly.tags, named: { instruction: 'R', examples: [{ ...example, phrase: '' }] } } } })).toBe('string')
+            })
+
             it('refuses a placement it doesn\'t know, and `textsFirst` without texts', () => {
                 expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), braceTexts: TEXTS, placement: 'textsLast' })).toBe('string')
                 expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), placement: 'textsFirst' })).toBe('string')

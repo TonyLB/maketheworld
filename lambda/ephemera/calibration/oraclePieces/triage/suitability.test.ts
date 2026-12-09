@@ -134,6 +134,26 @@ describe('triageSuitability (AGENT.focusedGrounding.planning.md, Slice 2)', () =
             expect(coffeeFilled.rendered.endsWith('- stir [coffee1] with something for stirring the coffee')).toBe(true)
         })
 
+        it('shows a part text given as records with its examples by the same arm (Slice 3)', async () => {
+            const example = { lesson: 'L.', things: ['[peg1] Peg.', '[loaf1] Loaf.'], command: 'drive the peg with {the loaf}', written: ['loaf1'], reply: ['- [loaf1] no, too soft.'] }
+            const texts = { parts: { ...PLACEHOLDER_SUITS_TEXTS.parts, tool: { instruction: 'The tool rule.', examples: [example] } } }
+            const head = 'Its part, "tool": The tool rule.\n\n<lesson>L.</lesson>\n<example>\nThe things:\n- [peg1] Peg.\n- [loaf1] Loaf.\n\n'
+            const tail = '\n\n- [loaf1] no, too soft.\n</example>\n\nScene: '
+            const shownBy = async (phrase: SuitabilityOptions['phrase']) => (await callsOf('T-28', { ...optionsFor(MATCH_T28, { phrase }), texts }))[1].rendered
+            expect(parseSuitabilityOptions({ ...optionsFor(), texts })).toEqual({ ...optionsFor(), texts })
+            expect((await shownBy('acts')).startsWith(`${head}The acts:\n- drive the peg with [loaf1]${tail}`)).toBe(true)
+            expect((await shownBy('shown')).startsWith(`${head}The command in full: drive the peg with {the loaf}${tail}`)).toBe(true)
+            expect((await shownBy('hidden')).startsWith(`${head}The command in full: drive the peg with {…}${tail}`)).toBe(true)
+        })
+
+        it.each([
+            ['no brace', 'drive the peg with the loaf'],
+            ['two braces', 'drive {the peg} with {the loaf}'],
+        ])('refuses an example command with %s', (_, command) => {
+            const example = { lesson: 'L.', things: ['[loaf1] Loaf.'], command, written: ['loaf1'], reply: ['- [loaf1] no, too soft.'] }
+            expect(typeof parseSuitabilityOptions({ ...optionsFor(), texts: { parts: { ...PLACEHOLDER_SUITS_TEXTS.parts, tool: { instruction: 'R', examples: [example] } } } })).toBe('string')
+        })
+
         it('renders every call of a part alike up to the scene, whatever its cell or brace: a prefix that could be cached (FG-2)', async () => {
             const vessels = (await Promise.all(['T-10', 'T-25', 'T-29'].map((cell) => callsOf(cell, gs3bSuitabilityOptions())))).flat()
                 .filter(({ rendered }) => rendered.startsWith('Its part, "vessel"'))

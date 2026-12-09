@@ -28,6 +28,7 @@ import type { FannedResult, PieceCell } from '../../pieceProbe/oraclePiece'
 import { registerPiece, type FannedPiece } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { thingsAlone } from '../../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
+import { exampleRest, isTaughtTextsFor, isText, renderTaught, type TaughtExampleBase, type TaughtText } from './taughtText'
 import { renderComposedScene } from '../../../dataSource/actions/sceneProse/composition/sceneRenderer'
 import type { PieceView } from '../../pieceProbe/oraclePiece'
 import { explicitScene, isArmOf, sceneOptionShape, sceneRendererOf, type SceneRenderer, type SceneWording } from '../../pieceProbe/sceneRenders'
@@ -68,7 +69,22 @@ export type BraceLabels = Record<typeof BRACE_LABELS[number], string>
  * the tag and part, so the words that named them have nothing left to do. Without, the brace is tagged and the block names each by its word.
  * Without `parts`, no part line is shown (focusedGrounding Slice 0, 2026-12-09: a match-only call, told nothing of the brace's part).
  */
-export type BraceTexts = { tags: Record<ShownTag, string>; parts?: Record<TaughtPart, string>; labels?: BraceLabels }
+export type BraceTexts = { tags: Record<ShownTag, TaughtText<MatchExample>>; parts?: Record<TaughtPart, string>; labels?: BraceLabels }
+
+/**
+ * A tag text's example, where the text is given as records (`taughtText.ts`, focusedGrounding Slice 3): its lesson, its things, the phrase,
+ * shown under the call's phrase label, and its reply.
+ */
+export type MatchExample = TaughtExampleBase & { phrase: string }
+
+const isMatchExample = (value: unknown): value is MatchExample => {
+    const rest = exampleRest(value)
+    if (rest === undefined) {
+        return false
+    }
+    const { phrase, ...others } = rest
+    return Object.keys(others).length === 0 && isText(phrase)
+}
 
 /**
  * Its options: parse's saved replies, by cell, a reply per repeat; the scene's arm where it isn't the default; where a draft gives
@@ -115,7 +131,7 @@ export const keyOf = (brace: number): string => String(brace + 1)
  * bracketings, or a draft's saved replies.
  */
 export const parseGroundingOnParseOptions = (value: unknown): GroundingOnParseOptions | string => {
-    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')} }, parts?: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} } }, fixtures?: { <cell>: <fixture> }, sentence?: false (with braceTexts only), placement?: ${BRACE_PLACEMENTS.join(' | ')} (with braceTexts only) }, each text a non-empty string, each fixture one of ${sceneFixtureNames.join(', ')}`
+    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')} }, parts?: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} } }, fixtures?: { <cell>: <fixture> }, sentence?: false (with braceTexts only), placement?: ${BRACE_PLACEMENTS.join(' | ')} (with braceTexts only) }, each text a non-empty string, a tag's text either that or { instruction, examples: [{ lesson, things: [<line>, …], phrase, reply: [<line>, …] }, …] }, each fixture one of ${sceneFixtureNames.join(', ')}`
     if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => !['upstream', 'scene', 'braceTexts', 'fixtures', 'sentence', 'placement'].includes(key))) {
         return shape
     }
@@ -160,7 +176,7 @@ const isBraceTexts = (value: unknown): value is BraceTexts => {
         return false
     }
     const { tags, parts, labels, ...rest } = value as { tags?: unknown; parts?: unknown; labels?: unknown }
-    return Object.keys(rest).length === 0 && isTextsFor(tags, SHOWN_TAGS) && (parts === undefined || isTextsFor(parts, TAUGHT_PARTS)) && (labels === undefined || isTextsFor(labels, BRACE_LABELS))
+    return Object.keys(rest).length === 0 && isTaughtTextsFor(tags, SHOWN_TAGS, isMatchExample) && (parts === undefined || isTextsFor(parts, TAUGHT_PARTS)) && (labels === undefined || isTextsFor(labels, BRACE_LABELS))
 }
 
 /** The block's labels: the draft's, or, with none given, ones naming the tag and part by their words. */
@@ -175,13 +191,15 @@ export const phraseLine = (inputs: Pick<BraceInputs, 'parse' | 'brace'>, { label
 
 /**
  * The brace's texts: its tag's text, then its part's (none for a part parse wasn't taught, or where the texts give no parts), each under
- * its label. Nothing in them is the call's own but the tag and part, so every call of a tag and part shows them alike (FG-2's prefix).
+ * its label. Nothing in them is the call's own but the tag and part, so every call of a tag and part shows them alike (FG-2's prefix). A tag
+ * text given as records shows each example's phrase under the call's phrase label.
  */
 export const braceTextLines = (inputs: Pick<BraceInputs, 'parse' | 'brace'>, { tags, parts, labels }: BraceTexts): string => {
     const { tag, part } = inputs.parse.braces[inputs.brace]
     const partText = parts !== undefined && (TAUGHT_PARTS as readonly string[]).includes(part ?? '') ? parts[part as TaughtPart] : undefined
-    const { tag: tagLabel, part: partLabel } = blockLabels(inputs, labels)
-    return [`${tagLabel}: ${tags[shownTag(tag)]}`, ...(partText === undefined ? [] : [`${partLabel}: ${partText}`])].join('\n')
+    const { tag: tagLabel, part: partLabel, phrase: phraseLabel } = blockLabels(inputs, labels)
+    const tagText = renderTaught(tags[shownTag(tag)], ({ phrase }) => `${phraseLabel}: ${phrase}`)
+    return [`${tagLabel}: ${tagText}`, ...(partText === undefined ? [] : [`${partLabel}: ${partText}`])].join('\n')
 }
 
 /** The block after the sentence, in today's order, where the options give the texts: the phrase on its own line, then the brace's texts. */

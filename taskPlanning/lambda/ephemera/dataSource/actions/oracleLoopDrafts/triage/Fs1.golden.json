@@ -1,0 +1,12 @@
+{
+  "T-25": {
+    "2": "- [teapot1] yes, golden.\n- [cup1] yes, golden.",
+    "3": "- [cup1] yes, golden.\n- [teapot1] yes, golden.\n- [saucer1] yes, golden."
+  },
+  "T-42": {
+    "2": "- [mallet1] yes, golden."
+  },
+  "T-21": {
+    "2": "- [hammer1] yes, golden."
+  }
+}

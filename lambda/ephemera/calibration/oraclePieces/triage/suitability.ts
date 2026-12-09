@@ -30,6 +30,7 @@ import {
     thingsScene, type GroundingOnParseScene, type TriageGroundingOnParse,
 } from './groundingOnParse'
 import { TAUGHT_PARTS, triageParseContract, type ParsedBrace, type TriageParse } from './parse'
+import { exampleRest, isTaughtTextsFor, isText, isTextList, renderTaught, type TaughtExampleBase, type TaughtText } from './taughtText'
 import { prepareTriage, TRIAGE_MAX_TOKENS, TRIAGE_MERGE, type TriageInputs } from './triage'
 
 /** The piece whose replies by brace this one takes: the match step. */
@@ -60,7 +61,32 @@ export const SUITS_LABELS = ['part', 'command', 'acts'] as const
 export type SuitsLabels = Record<typeof SUITS_LABELS[number], string>
 
 /** A draft's text for each part, one shown to a call, first; and its labels. */
-export type SuitsTexts = { parts: Record<TaughtPart, string>; labels?: SuitsLabels }
+export type SuitsTexts = { parts: Record<TaughtPart, TaughtText<SuitsExample>>; labels?: SuitsLabels }
+
+/**
+ * A part text's example, where the text is given as records (`taughtText.ts`, focusedGrounding Slice 3): its lesson, its things, the command
+ * with its one judged brace (`carry {the jar} to the gate`), the things written into that brace, one act each, and the reply. The phrase arm
+ * shows it as a call of that arm is shown: the command with the brace bare or hidden, or the acts, the brace written as each thing's handle.
+ */
+export type SuitsExample = TaughtExampleBase & { command: string; written: readonly SceneHandle[] }
+
+const EXAMPLE_BRACE = /\{[^{}]*\}/g
+
+const isSuitsExample = (value: unknown): value is SuitsExample => {
+    const rest = exampleRest(value)
+    if (rest === undefined) {
+        return false
+    }
+    const { command, written, ...others } = rest
+    return Object.keys(others).length === 0 && isText(command) && (command.match(EXAMPLE_BRACE) ?? []).length === 1 && isTextList(written)
+}
+
+/** An example's lines for its act, under the call's labels, as the phrase arm shows a call's. */
+const exampleShown = ({ command, written }: SuitsExample, phrase: SuitsPhrase, labels: SuitsLabels): string => (
+    phrase === 'acts'
+        ? `${labels.acts}:\n${written.map((handle) => `- ${command.replace(EXAMPLE_BRACE, `[${handle}]`)}`).join('\n')}`
+        : `${labels.command}: ${phrase === 'hidden' ? command.replace(EXAMPLE_BRACE, '{…}') : command}`
+)
 
 /**
  * Its options: parse's replies and the match's by brace key (the keyed form, copied from a match batch with the parse replies it was
@@ -124,14 +150,14 @@ const isSuitsTexts = (value: unknown): value is SuitsTexts => {
         return false
     }
     const { parts, labels, ...rest } = value
-    return Object.keys(rest).length === 0 && isTextsFor(parts, TAUGHT_PARTS) && (labels === undefined || isTextsFor(labels, SUITS_LABELS))
+    return Object.keys(rest).length === 0 && isTaughtTextsFor(parts, TAUGHT_PARTS, isSuitsExample) && (labels === undefined || isTextsFor(labels, SUITS_LABELS))
 }
 
 const oneOf = <T extends string>(values: readonly T[], value: unknown): value is T => (values as readonly unknown[]).includes(value)
 
 /** The options: the upstream replies, both pieces, the match's by key; the texts; and the arms. */
 export const parseSuitabilityOptions = (value: unknown): SuitabilityOptions | string => {
-    const shape = `triageSuitability takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] }, ${MATCH_PIECE}: { <cell>: [{ <key>: <reply>, … }, …] } }, texts: { parts: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${SUITS_LABELS.join(', ')} } }, phrase?: ${SUITS_PHRASES.join(' | ')}, show?: ${SUITS_SHOWS.join(' | ')}, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, others?: ${SUITS_OTHERS.join(' | ')} }, each text a non-empty string`
+    const shape = `triageSuitability takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] }, ${MATCH_PIECE}: { <cell>: [{ <key>: <reply>, … }, …] } }, texts: { parts: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${SUITS_LABELS.join(', ')} } }, phrase?: ${SUITS_PHRASES.join(' | ')}, show?: ${SUITS_SHOWS.join(' | ')}, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, others?: ${SUITS_OTHERS.join(' | ')} }, each text a non-empty string or { instruction, examples: [{ lesson, things: [<line>, …], command (one {brace}), written: [<handle>, …], reply: [<line>, …] }, …] }`
     if (!isRecord(value) || Object.keys(value).some((key) => !['upstream', 'texts', 'phrase', 'show', 'scene', 'others'].includes(key))) {
         return shape
     }
@@ -214,7 +240,7 @@ const prepareSuitability = (sub: SuitsInputs): { handles: readonly SceneHandle[]
  * One call's prompt after the instructions: its part's text, then the scene its view and arms give it (the matched things' sub-scene, the
  * things alone, by default), then by the phrase arm: the sentence, the judged brace shown bare (`{words}`) or hidden (`{…}`, mine); or the
  * acts, one per matched thing, the brace written as its handle, the other braces as their words or filled. Each thing's gloss is its
- * line in the scene.
+ * line in the scene. A part text given as records shows its examples by the same arm (`exampleShown`).
  */
 export const renderSuitability = withViewedScene(SUITABILITY_VIEW.scene, (
     sub: SuitsInputs, options: SuitabilityOptions, viewed,
@@ -222,9 +248,11 @@ export const renderSuitability = withViewedScene(SUITABILITY_VIEW.scene, (
     const { parse, brace, matched, entries } = sub
     const part = parse.braces[brace].part
     const labels = labelsOf(part, options.texts.labels)
-    const partText = (TAUGHT_PARTS as readonly string[]).includes(part ?? '') ? [`${labels.part}: ${options.texts.parts[part as TaughtPart]}`] : []
-    const scene = sceneRendererOf(GROUNDING_ON_PARSE_WORDING, options.scene)(shownScene(viewed))
     const phrase = options.phrase ?? 'shown'
+    const partText = (TAUGHT_PARTS as readonly string[]).includes(part ?? '')
+        ? [`${labels.part}: ${renderTaught(options.texts.parts[part as TaughtPart], (example) => exampleShown(example, phrase, labels))}`]
+        : []
+    const scene = sceneRendererOf(GROUNDING_ON_PARSE_WORDING, options.scene)(shownScene(viewed))
     if (phrase === 'acts') {
         const others = options.others ?? 'words'
         const acts = matched.map((handle) => `- ${sentenceWith(parse, (each, index) => (index === brace ? `[${handle}]` : otherShown(entries[index], each, others)))}`)

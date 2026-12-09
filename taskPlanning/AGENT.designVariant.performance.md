@@ -140,6 +140,9 @@ Closed set. `other` accumulating three lookalikes mints a new tag; nothing else 
 | 2026-11-07 | `other` | Claimed narrative value risks overuse like the floor; the expository aim can ride on a "no" as well as a "yes", so it doesn't pull the verdict at all. |
 | 2026-11-07 | `other` | Wrote a drive probe as predicting a specific winner ("high gives the sloths"); high drive drives something unpredictable on either polarity, so only the presence of exposition is gradeable. |
 | 2026-11-07 | `other` | Split respect (oracle) from reincorporation (engine); the user's design is two phases of one thing, each enabling the other's half, not two engines with different aims. |
+| 2026-12-09 | `proxy-read` | Said a class or added brace's phrase *is* match's criterion, read off one use phrase; the user: a quality ("something sharp") matches the knitting needle and suitability may still say no. |
+| 2026-12-09 | `other` | Fm1's inventory called its example words clear of the corpus after checking `corpus.ts` alone, with the fixtures unread; my later fixture pass over Fs1 still let "round" and "thick" through to a second pass. The check is now a test. |
+| 2026-12-09 | `other` | Reported the candle judged as its own lighter (T-21) as a new leak, worse than Go2, by a rubric guard carried from Gm1; the user asked whether it imported relational thinking, and it had: the guard compares two braces, which TP-11 keeps out of grounding. |
 
 ## Patterns
 
