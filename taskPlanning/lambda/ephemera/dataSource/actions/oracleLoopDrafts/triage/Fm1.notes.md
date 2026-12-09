@@ -124,3 +124,19 @@ Batches `triage-Fm1-1..4` (in `calibration/oraclePieces/triage/batches/`): 18 ro
 - Kind-denial reasons on `class`/`added` calls: still there. On the place phrase, "it is a teapot, not something that could receive the tea" (possible r4; purpose r1, r3) and "it is a table, not something that could receive tea" (possible r1). They no longer come from the examples (those sit in `named` only), so they come from elsewhere: the Role's "judged by what it is, as a thing of its kind" stays the suspect (Slice 4's arm).
 
 **My watch item, lines per `named` reply:** the tea phrase judges all six things in every call (as Go2 did), each other-kind thing "no, it is a X, not tea".
+
+## The corpus run (2026-12-09)
+
+Batches `triage-Fm1c-1..4`: Gs3B's cells and Pa7's saved parse replies, 42 rows, 81 calls, no errors. One row refused: T-37, a brace that wrote "[nothing else here]" in brackets. Match alone grounds 23 of 42 (Gs3B's whole call: 30). That figure isn't comparable on its own, because Gs3B's `Suits:` lines narrowed in the same call. The pipeline's figure is the join, in [Fs1's notes](Fs1.notes.md#the-corpus-run-2026-12-09).
+
+**The main cause: "maybe" for a detail the scene leaves open, spread past its lesson.** Of Fm1's 44 "maybe" lines, 17 give that reason; Gs3B's had 1.
+- **On "the cup",** the saucer is "maybe" because "the scene does not specify what is on the saucer, so it might contain a cup" (T-1, T-4, T-5, T-10, T-31, T-35). That widens each grounding to `cup1|saucer1`. It's relational reasoning, too: the saucer judged by what it might hold (TP-11).
+- **T-24, "the cup" in a scene with two cups:** both "maybe", "the phrase does not specify if it is a red tin cup". The lesson is applied backwards, the phrase's silence read as the scene's.
+- **T-38, "something to drink":** every drink and every container is "maybe", "its contents aren't specified".
+- **T-29 and T-39:** the box "might contain coffee".
+
+The lesson behind it, my wording on the jar example: "Where the scene leaves a described detail open, the thing is \"maybe\"." It was meant for a thing of the phrase's kind and a describing word the phrase gives ("the blue jar", a jar of no stated colour). Micro reads it as "anything not ruled out is maybe". This is a reading, not tested.
+
+**Also:**
+- T-40, "something sharp": the fork is "maybe, it could be sharp". A fair unary verdict; the grounding widens to `fork1|knife1`.
+- T-21: the candle as a "maybe" lighter again (`candle1|improvised`). The corpus grades the grounding wrong. Under TP-11 that identity is the solve's, so the row is the corpus's to look at (the user's).

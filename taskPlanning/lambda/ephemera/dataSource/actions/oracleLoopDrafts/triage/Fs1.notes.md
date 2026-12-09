@@ -186,3 +186,37 @@ T-42 and T-21 are right in every row of both inputs. The mallet is "no" in 6 of 
 - **The shown-return sign:** none. No miss shows the model unsure of what the player meant.
 - **The Go1 leak:** found, as the vessel brace's stray line (above).
 - **The candle on T-21 (a):** match passed it in as a tool, and suitability judged it "yes, … the usual choice to light a candle", 3 of 3. The act reads "light the candle with [candle1]", "the candle" as plain words, so the call can't see that the two are one thing. The own-tool guard is relational (corrected 2026-12-09, the user's question): it judges [candle1] in the tool brace against [candle1] in the target brace, a constraint between braces, which TP-11 keeps out of grounding. Judged on its own, a candle against "something that could light the candle" is a fair "maybe", since a lit candle is an ordinary way to light another; that it is the same candle is the solve's to find. The corpus row never lists the candle (its tool `suits` is the hammer's "no" alone). Not a miss; `suitsUnlisted` records it. (First read as a pipeline miss; corrected.)
+
+## The corpus run (2026-12-09)
+
+Batches `triage-Fs1c-1..4` (`phrase: 'acts'`, `others: 'words'`), on Fm1's corpus replies (`triage-Fm1c-1..4`), 74 calls, no errors. Joined by `combine-triage` with the branch and reach batches Gs3's join used (B17d, R6); output in the scratchpad's `Fc/join.txt`.
+
+| | Gs3B | Fm1 → Fs1 |
+|---|---|---|
+| Grounding right | 30 of 42 | **21 of 42** |
+| Route right | 36 of 40 | **27 of 40** |
+| Grounding refused (no route) | 0 | 9 |
+| Wrong "Yes" on the route | 0 | 0 |
+| Grounding latency, median | 989 ms | 755 ms |
+
+**Suitability's own grade:**
+- Rows: 27 right, 6 wrong, 9 malformed.
+- Verdicts: 29 right, 6 wrong.
+- **The no-call baseline (mine):** Gs3B's `Suits:` lines on the things its match reached, graded against the same `suits`, give 36 verdicts right, 5 wrong, and 28 of 32 graded rows right. Its wrong five: T-34's teapot "yes", T-36's lamp and candle "no", and the mallet "maybe" on T-41 and T-42. It's a comparison, not the bar. The two grade different sets of things, since their matches differ.
+
+**Where the 9 route points went:**
+- **9 rows refused, all for form:**
+  - **6, a reason on its own indented line.** A verdict line was followed by "  - Saucers are small and lightweight, …", which the reader takes as an item (T-1, T-13, T-28, T-33, T-35, T-41). None of the examples has a line like that.
+  - **2, a host judged that wasn't listed:** [table1] (T-8, T-11).
+  - **1, refused in Fm1** (T-37).
+- **Groundings widened by Fm1's "maybe"s,** which the fold doesn't narrow (`named` and `class` keep the match's verdicts): T-4, T-5, T-24, T-31, T-40, and T-21's candle. See [Fm1's notes](Fm1.notes.md#the-corpus-run-2026-12-09).
+
+**Suitability's wrong verdicts (6):**
+- **"Pick up the table" (T-12 and T-20):** "no, … not usually picked up". The corpus accepts "yes" only. Fs1's tiers make "no" "impractical, whether possible or not", and Micro reads a heavy table as impractical. Whether the corpus row or the tier is the one to move is the user's.
+- **The teapot as a destination, "no":** T-34 ("not designed to hold saucers") and T-39 ("usually for tea"). On T-39 the reason is the teapot's usual drink, not whether it can take coffee; the corpus accepts "yes" or "maybe".
+- **T-10, the teapot as a source "maybe"** (accepts "yes"). **T-25, the cup as a source "no"** (accepts "yes" or "maybe").
+
+**Watch items:**
+- **Runaway continuations:** 20 of 74 calls write new `<lesson>`/`<example>` blocks after their lines. The T-12 and T-20 replies go on to judge a made-up vase, bookshelf, barrel and chair.
+- **Ranking:** T-39's cup is "maybe, … less usual than a mug", a reason that compares things.
+- **The vessel brace's stray line** (the targeted run's leak) didn't refuse any corpus row. T-25 here listed the cup first.
