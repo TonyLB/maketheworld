@@ -19,6 +19,7 @@ Instrumentation for [`AGENT.designVariant.md`](AGENT.designVariant.md). Paired w
 **Positive observations must be counterfactually interesting.** *"Went fine"* is non-information that evicts signal. Log a good result only when it is attributable to a live tuning proposal (`win`), or when a live pattern predicted trouble and none arrived (`miss`) --- and the second is the most valuable entry type in this file.
 
 **Format:** `YYYY-MM-DD | tag | one sentence`. For `miss` and `win`, name the pattern or proposal it bears on.
+| 2026-12-09 | `other` | Read match calling a container "maybe" (box1, saucer1: "might contain") as one failure the provenance fold targets; the user: "grab my coffee" reaching the cup is right for the wrong reason, the level of abstraction referred to, so a fold rule keyed on "maybe" alone may cut the right target too. |
 
 ## Tags
 

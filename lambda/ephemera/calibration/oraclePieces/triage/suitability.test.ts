@@ -146,6 +146,24 @@ describe('triageSuitability (AGENT.focusedGrounding.planning.md, Slice 2)', () =
             expect((await shownBy('hidden')).startsWith(`${head}The command in full: drive the peg with {…}${tail}`)).toBe(true)
         })
 
+        it('bounds each example\'s reply between <reply> and </reply> where the texts take the reason-first form (Slice 4, arm A)', async () => {
+            const example = { lesson: 'L.', things: ['[loaf1] Loaf.'], command: 'drive the peg with {the loaf}', written: ['loaf1'], reply: ['- [loaf1] too soft to drive a peg.', '  Verdict: no'] }
+            const texts = { parts: { ...PLACEHOLDER_SUITS_TEXTS.parts, tool: { instruction: 'The tool rule.', examples: [example] } }, form: 'reasonFirst' as const }
+            expect(parseSuitabilityOptions({ ...optionsFor(), texts })).toEqual({ ...optionsFor(), texts })
+            const [, tool] = await callsOf('T-28', { ...optionsFor(MATCH_T28, { phrase: 'acts' }), texts })
+            expect(tool.rendered).toContain('The acts:\n- drive the peg with [loaf1]\n\n<reply>\n- [loaf1] too soft to drive a peg.\n  Verdict: no\n</reply>\n</example>')
+            expect(typeof parseSuitabilityOptions({ ...optionsFor(), texts: { ...texts, form: 'reasonLast' } })).toBe('string')
+        })
+
+        it('bounds each example\'s reply between <reply> and </reply> where the texts take the tagged form too (Slice 4, arm B)', async () => {
+            const reply = ['<thing>', '<item>loaf1</item>', '<reasoning>too soft to drive a peg.</reasoning>', '<verdict>no</verdict>', '</thing>']
+            const example = { lesson: 'L.', things: ['[loaf1] Loaf.'], command: 'drive the peg with {the loaf}', written: ['loaf1'], reply }
+            const texts = { parts: { ...PLACEHOLDER_SUITS_TEXTS.parts, tool: { instruction: 'The tool rule.', examples: [example] } }, form: 'thingTags' as const }
+            expect(parseSuitabilityOptions({ ...optionsFor(), texts })).toEqual({ ...optionsFor(), texts })
+            const [, tool] = await callsOf('T-28', { ...optionsFor(MATCH_T28, { phrase: 'acts' }), texts })
+            expect(tool.rendered).toContain(`The acts:\n- drive the peg with [loaf1]\n\n<reply>\n${reply.join('\n')}\n</reply>\n</example>`)
+        })
+
         it.each([
             ['no brace', 'drive the peg with the loaf'],
             ['two braces', 'drive {the peg} with {the loaf}'],
@@ -178,6 +196,46 @@ describe('triageSuitability (AGENT.focusedGrounding.planning.md, Slice 2)', () =
             ['a thing judged and not listed', '- [spoon1] yes.\n- [fork1] maybe.\n- [knife1] no.', '[knife1] is judged, and not listed'],
         ])('refuses %s, named', async (_, reply, problem) => {
             expect(await parse(reply)).toEqual({ problems: [problem] })
+        })
+
+        it('reads the reasoning and then the verdict, between <reply> and </reply>, where the texts take the reason-first form (Slice 4, arm A)', async () => {
+            const texts = { ...PLACEHOLDER_SUITS_TEXTS, form: 'reasonFirst' as const }
+            const { inputs, rendered } = (await callsOf('T-28', { ...optionsFor(), texts }))[1]
+            const read = (reply: string) => triageSuitability.contract.parse(reply, { input: inputs as never, rendered })
+            expect(read('<reply>\n- [spoon1] a spoon stirs.\n  Verdict: yes\n- [fork1] a fork can stir,\n  though seldom.\n  Verdict: maybe\n</reply>')).toEqual({
+                value: [{ handle: 'spoon1', verdict: 'yes', reason: 'a spoon stirs.' }, { handle: 'fork1', verdict: 'maybe', reason: 'a fork can stir, though seldom.' }],
+            })
+            expect(read('<reply>\n- [spoon1] a spoon stirs.\n  Verdict: yes\n</reply>')).toEqual({ problems: ['[fork1] is listed, and not judged'] })
+            expect(read('- [spoon1] yes, a spoon stirs.\n- [fork1] maybe, unusual.')).toEqual({ problems: ['[spoon1] has no "Verdict:" line', '[fork1] has no "Verdict:" line'] })
+        })
+
+        it('reads the fenced object after the reasoning, where the texts take the fenced form (Slice 4, arm C)', async () => {
+            const texts = { ...PLACEHOLDER_SUITS_TEXTS, form: 'fencedJson' as const }
+            const { inputs, rendered } = (await callsOf('T-28', { ...optionsFor(), texts }))[1]
+            const read = (reply: string) => triageSuitability.contract.parse(reply, { input: inputs as never, rendered })
+            expect(read('A spoon stirs; a fork seldom does.\n\n```json\n{ "spoon1": "yes", "fork1": "maybe" }\n```')).toEqual({
+                value: [{ handle: 'spoon1', verdict: 'yes', reason: '' }, { handle: 'fork1', verdict: 'maybe', reason: '' }],
+            })
+            expect(read('```json\n{ "spoon1": "yes" }\n```')).toEqual({ problems: ['[fork1] is listed, and not judged'] })
+        })
+
+        it('leaves each example\'s reply unbounded where the texts take the fenced form (Slice 4, arm C)', async () => {
+            const reply = ['A loaf is too soft to drive a peg.', '', '```json', '{ "loaf1": "no" }', '```']
+            const example = { lesson: 'L.', things: ['[loaf1] Loaf.'], command: 'drive the peg with {the loaf}', written: ['loaf1'], reply }
+            const texts = { parts: { ...PLACEHOLDER_SUITS_TEXTS.parts, tool: { instruction: 'The tool rule.', examples: [example] } }, form: 'fencedJson' as const }
+            const [, tool] = await callsOf('T-28', { ...optionsFor(MATCH_T28, { phrase: 'acts' }), texts })
+            expect(tool.rendered).toContain(`The acts:\n- drive the peg with [loaf1]\n\n${reply.join('\n')}\n</example>`)
+        })
+
+        it('reads each thing\'s tags, between <reply> and </reply>, where the texts take the tagged form (Slice 4, arm B)', async () => {
+            const texts = { ...PLACEHOLDER_SUITS_TEXTS, form: 'thingTags' as const }
+            const { inputs, rendered } = (await callsOf('T-28', { ...optionsFor(), texts }))[1]
+            const read = (reply: string) => triageSuitability.contract.parse(reply, { input: inputs as never, rendered })
+            const thing = (item: string, reasoning: string, verdict: string) => `<thing>\n<item>${item}</item>\n<reasoning>${reasoning}</reasoning>\n<verdict>${verdict}</verdict>\n</thing>`
+            expect(read(`<reply>\n${thing('spoon1', 'a spoon stirs.', 'yes')}\n${thing('fork1', 'a fork can stir,\nthough seldom.', 'maybe')}\n</reply>`)).toEqual({
+                value: [{ handle: 'spoon1', verdict: 'yes', reason: 'a spoon stirs.' }, { handle: 'fork1', verdict: 'maybe', reason: 'a fork can stir, though seldom.' }],
+            })
+            expect(read(`<reply>\n${thing('spoon1', 'a spoon stirs.', 'yes')}\n</reply>`)).toEqual({ problems: ['[fork1] is listed, and not judged'] })
         })
     })
 

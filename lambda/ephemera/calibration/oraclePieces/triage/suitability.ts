@@ -7,7 +7,11 @@
 //
 // A call is shown its part's text first, so everything before the things is the same for every call of a part (FG-2's prefix), then one of
 // FG-6's arms (`phrase`): the sentence with the brace shown, or hidden, or the acts written by code, one per matched thing. Its reply is one
-// `- [handle] yes|maybe|no, reason` item per thing listed (the form is mine, 2026-12-09; the drafts teach it).
+// `- [handle] yes|maybe|no, reason` item per thing listed (the form is mine, 2026-12-09; the drafts teach it), or, where the texts give
+// `form: 'reasonFirst'` (Slice 4, arm A), the reasoning first and a `Verdict:` line after it, between `<reply>` and `</reply>` (`reasonFirst.ts`),
+// or under `form: 'thingTags'` (arm B) each thing's `<item>`, `<reasoning>` and `<verdict>` in a `<thing>`, bounded the same way (`thingTags.ts`;
+// `candidateTags`, its variant, gives the handle in `<candidate>`),
+// or under `form: 'fencedJson'` (arm C) free reasoning, then a fenced JSON object of handles and verdicts, its fence its bound (`fencedJson.ts`).
 //
 // The fan-in is the pipeline's join (FG-7), registered here only because the harness puts a fanned piece's fan-in on it: each brace's match
 // entry folded with its suitability verdicts by the rule for its tag (`FOLD_BY_TAG`), then built into the grounding as the match's fan-in
@@ -31,6 +35,9 @@ import {
 } from './groundingOnParse'
 import { TAUGHT_PARTS, triageParseContract, type ParsedBrace, type TriageParse } from './parse'
 import { exampleRest, isTaughtTextsFor, isText, isTextList, renderTaught, type TaughtExampleBase, type TaughtText } from './taughtText'
+import { boundReply, readReasonFirst, SUITS_FORMS, type SuitsForm } from './reasonFirst'
+import { readThingTags } from './thingTags'
+import { readFencedVerdicts } from './fencedJson'
 import { prepareTriage, TRIAGE_MAX_TOKENS, TRIAGE_MERGE, type TriageInputs } from './triage'
 
 /** The piece whose replies by brace this one takes: the match step. */
@@ -60,8 +67,11 @@ export type SuitsOthers = typeof SUITS_OTHERS[number]
 export const SUITS_LABELS = ['part', 'command', 'acts'] as const
 export type SuitsLabels = Record<typeof SUITS_LABELS[number], string>
 
-/** A draft's text for each part, one shown to a call, first; and its labels. */
-export type SuitsTexts = { parts: Record<TaughtPart, TaughtText<SuitsExample>>; labels?: SuitsLabels }
+/**
+ * A draft's text for each part, one shown to a call, first; its labels; and the reply's form its examples are written in, which bounds them
+ * and reads the calls' replies (Fs1's verdict first by default; `reasonFirst`, Slice 4's arm A).
+ */
+export type SuitsTexts = { parts: Record<TaughtPart, TaughtText<SuitsExample>>; labels?: SuitsLabels; form?: SuitsForm }
 
 /**
  * A part text's example, where the text is given as records (`taughtText.ts`, focusedGrounding Slice 3): its lesson, its things, the command
@@ -104,7 +114,7 @@ export type SuitabilityCellInputs = TriageInputs & { suits?: CorpusRow['suits'] 
 export type SuitsRow = { inputs: TriageInputs; parse: TriageParse; entries: NamedEntry[] }
 
 /** One call's inputs: the row's reading, which brace is judged, and the things it matched "yes" or "maybe", in the match's order. */
-export type SuitsInputs = SuitsRow & { brace: number; matched: SceneHandle[] }
+export type SuitsInputs = SuitsRow & { brace: number; matched: SceneHandle[]; form?: SuitsForm }
 
 /** A brace's suitability verdicts, beside its tag and part, for the grade and for routing later (FG-5). */
 export type BraceSuits = { key: string; tag: ParsedBrace['tag']; part?: string; verdicts: Verdict[] }
@@ -149,15 +159,16 @@ const isSuitsTexts = (value: unknown): value is SuitsTexts => {
     if (!isRecord(value)) {
         return false
     }
-    const { parts, labels, ...rest } = value
+    const { parts, labels, form, ...rest } = value
     return Object.keys(rest).length === 0 && isTaughtTextsFor(parts, TAUGHT_PARTS, isSuitsExample) && (labels === undefined || isTextsFor(labels, SUITS_LABELS))
+        && (form === undefined || (SUITS_FORMS as readonly unknown[]).includes(form))
 }
 
 const oneOf = <T extends string>(values: readonly T[], value: unknown): value is T => (values as readonly unknown[]).includes(value)
 
 /** The options: the upstream replies, both pieces, the match's by key; the texts; and the arms. */
 export const parseSuitabilityOptions = (value: unknown): SuitabilityOptions | string => {
-    const shape = `triageSuitability takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] }, ${MATCH_PIECE}: { <cell>: [{ <key>: <reply>, … }, …] } }, texts: { parts: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${SUITS_LABELS.join(', ')} } }, phrase?: ${SUITS_PHRASES.join(' | ')}, show?: ${SUITS_SHOWS.join(' | ')}, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, others?: ${SUITS_OTHERS.join(' | ')} }, each text a non-empty string or { instruction, examples: [{ lesson, things: [<line>, …], command (one {brace}), written: [<handle>, …], reply: [<line>, …] }, …] }`
+    const shape = `triageSuitability takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] }, ${MATCH_PIECE}: { <cell>: [{ <key>: <reply>, … }, …] } }, texts: { parts: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${SUITS_LABELS.join(', ')} }, form?: ${SUITS_FORMS.join(' | ')} }, phrase?: ${SUITS_PHRASES.join(' | ')}, show?: ${SUITS_SHOWS.join(' | ')}, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, others?: ${SUITS_OTHERS.join(' | ')} }, each text a non-empty string or { instruction, examples: [{ lesson, things: [<line>, …], command (one {brace}), written: [<handle>, …], reply: [<line>, …] }, …] }`
     if (!isRecord(value) || Object.keys(value).some((key) => !['upstream', 'texts', 'phrase', 'show', 'scene', 'others'].includes(key))) {
         return shape
     }
@@ -180,7 +191,7 @@ export const parseSuitabilityOptions = (value: unknown): SuitabilityOptions | st
  * call for each brace with a thing matched. A reply either contract refuses, or a brace with no match reply saved, refuses the row before
  * any call, named as the piece's whose it is. A row with no reply at its repeat throws, refusing the payload.
  */
-export const fanOutSuitability = (id: string, { inputs: cellInputs }: PieceCell<SuitabilityCellInputs, string>, { upstream }: SuitabilityOptions, repeat: number) => {
+export const fanOutSuitability = (id: string, { inputs: cellInputs }: PieceCell<SuitabilityCellInputs, string>, { upstream, texts }: SuitabilityOptions, repeat: number) => {
     const { suits: _, ...inputs } = cellInputs
     const parsed = triageParseContract.parse(upstreamReply(upstream, PARSE_PIECE, id, repeat), { input: inputs, rendered: '' })
     if ('problems' in parsed) {
@@ -208,7 +219,7 @@ export const fanOutSuitability = (id: string, { inputs: cellInputs }: PieceCell<
     return {
         calls: entries.flatMap((entry, brace) => {
             const matched = matchedThings(entry)
-            return matched.length === 0 ? [] : [{ key: keyOf(brace), inputs: { ...row, brace, matched } satisfies SuitsInputs }]
+            return matched.length === 0 ? [] : [{ key: keyOf(brace), inputs: { ...row, brace, matched, ...(texts.form === undefined ? {} : { form: texts.form }) } satisfies SuitsInputs }]
         }),
         row,
     }
@@ -250,7 +261,7 @@ export const renderSuitability = withViewedScene(SUITABILITY_VIEW.scene, (
     const labels = labelsOf(part, options.texts.labels)
     const phrase = options.phrase ?? 'shown'
     const partText = (TAUGHT_PARTS as readonly string[]).includes(part ?? '')
-        ? [`${labels.part}: ${renderTaught(options.texts.parts[part as TaughtPart], (example) => exampleShown(example, phrase, labels))}`]
+        ? [`${labels.part}: ${renderTaught(options.texts.parts[part as TaughtPart], (example) => exampleShown(example, phrase, labels), isBounded(options.texts.form) ? boundReply : undefined)}`]
         : []
     const scene = sceneRendererOf(GROUNDING_ON_PARSE_WORDING, options.scene)(shownScene(viewed))
     if (phrase === 'acts') {
@@ -262,18 +273,37 @@ export const renderSuitability = withViewedScene(SUITABILITY_VIEW.scene, (
     return [...partText, scene, `${labels.command}: ${sentence}`].join('\n\n')
 }, prepareSuitability)
 
+/** Whether a form's replies, the examples' and the calls', sit between `<reply>` and `</reply>`: arms A's and B's (C's fence is its own bound). */
+export const isBounded = (form: SuitsForm | undefined): boolean => form === 'reasonFirst' || form === 'thingTags' || form === 'candidateTags'
+
+/** A suitability reply read by its form's reader; the verdict-first reader also takes the brace's words. */
+export const readSuitsReply = (form: SuitsForm | undefined, reply: string, words: string): ReturnType<typeof readBraceItems> | Verdict[] | { problems: string[] } => {
+    switch (form) {
+        case 'reasonFirst':
+            return readReasonFirst(reply)
+        case 'thingTags':
+            return readThingTags(reply)
+        case 'candidateTags':
+            return readThingTags(reply, 'candidate')
+        case 'fencedJson':
+            return readFencedVerdicts(reply)
+        default:
+            return readBraceItems(reply, words)
+    }
+}
+
 /**
  * The prompt node's contract: one item per thing listed, each `[handle] yes|maybe|no, reason`, read as the match's items are
- * (`readBraceItems`). Problems, each named: a thing listed and not judged, a thing judged and not listed, and the reader's own.
+ * (`readBraceItems`), or under `reasonFirst` its reasoning and then its `Verdict:` line (`readReasonFirst`), or under `thingTags` its tags (`readThingTags`), or under `fencedJson` its fenced object (`readFencedVerdicts`). Problems, each named: a thing listed and not judged, a thing judged and not listed, and the reader's own.
  */
 export const suitabilityContract: StageContract<SuitsInputs, Verdict[]> = {
     name: 'triageSuitability',
-    parse: (reply, { input: { parse, brace, matched } }) => {
-        const read = readBraceItems(reply, parse.braces[brace].words)
+    parse: (reply, { input: { parse, brace, matched, form } }) => {
+        const read = readSuitsReply(form, reply, parse.braces[brace].words)
         if ('problems' in read) {
             return read
         }
-        const verdicts = read.considered ?? []
+        const verdicts = Array.isArray(read) ? read : read.considered ?? []
         const judged = verdicts.map(({ handle }) => handle)
         const problems = [
             ...matched.filter((handle) => !judged.includes(handle)).map((handle) => `[${handle}] is listed, and not judged`),

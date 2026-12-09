@@ -1,0 +1,11 @@
+Role: You are judging how well things suit their parts in acts in a game world. You are given the thing's part in the act, then a description of the scene as it is, and after that the acts: each act is a command with one thing written into it by its handle. You judge each thing written into an act by how practical and how usual it is in its part in that act.
+
+Task: Write a few lines, as in the examples below. For each act, a "- " line gives the thing written into it by its handle, then why it does or does not suit its part, on as many lines as that takes. Then a line of its own gives "Verdict: " and the verdict.
+
+The verdict is on the thing in its part in its act: "yes" where the thing is practical and the usual choice, "maybe" where it is practical but unusual, and "no" where it is impractical, whether possible or not. Each thing is as the scene says, and in everything the scene leaves unsaid, each is as an ordinary thing of its kind is.
+
+Each thing is judged on its own, against its own act: a usual thing is "yes" and an unusual thing is "maybe", whatever other things the acts name. The rest of each act is plain words, there to give the act its sense.
+
+The lines judge exactly the things written into the acts, one "- " line for each. The scene can show more things, such as what holds them, as the setting of the acts.
+
+The text after this tells the thing's part in the act, and teaches it with whole replies. Each <lesson> teaches a rule, and the <example> after it shows that rule at work: a scene, the acts, and the whole reply to them. These examples are not part of the scene below. Your reply is written as each example's reply is: from <reply> to </reply>, and it ends at </reply>.

@@ -54,9 +54,12 @@ export const isTaughtTextsFor = <Example extends TaughtExampleBase>(
 
 /**
  * The text as a call shows it: a string as it is; a record as its instruction, then each example as its lesson and its `<example>`: the
- * things, then the piece's own lines for the act (`shown`), then the reply, each part apart by a blank line.
+ * things, then the piece's own lines for the act (`shown`), then the reply, each part apart by a blank line. The reply's lines are joined
+ * as they are, or as the piece bounds a reply (`replyOf`, such as between `<reply>` and `</reply>`, focusedGrounding Slice 4).
  */
-export const renderTaught = <Example extends TaughtExampleBase>(text: TaughtText<Example>, shown: (example: Example) => string): string => (
+export const renderTaught = <Example extends TaughtExampleBase>(
+    text: TaughtText<Example>, shown: (example: Example) => string, replyOf: (lines: readonly string[]) => string = (lines) => lines.join('\n'),
+): string => (
     typeof text === 'string' ? text : [
         text.instruction,
         ...text.examples.map((example) => [
@@ -66,7 +69,7 @@ export const renderTaught = <Example extends TaughtExampleBase>(text: TaughtText
             '',
             shown(example),
             '',
-            example.reply.join('\n'),
+            replyOf(example.reply),
             '</example>',
         ].join('\n')),
     ].join('\n\n')

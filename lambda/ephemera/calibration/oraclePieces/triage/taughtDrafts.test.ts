@@ -10,7 +10,8 @@ import { fixtureScene } from '../../pieceProbe/viewedRender'
 import { triageCorpus } from './corpus'
 import { readBraceItems } from './groundingLines'
 import { parseGroundingOnParseOptions, type MatchExample } from './groundingOnParse'
-import { parseSuitabilityOptions, type SuitsExample } from './suitability'
+import { boundReply, type SuitsForm } from './reasonFirst'
+import { isBounded, parseSuitabilityOptions, readSuitsReply, type SuitsExample } from './suitability'
 import type { TaughtText } from './taughtText'
 
 const DRAFTS = join(__dirname, '../../../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/triage')
@@ -21,7 +22,7 @@ const PLAIN = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 
 const wordsOf = (text: string): string[] => (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => !PLAIN.has(word))
 
 type AnyExample = MatchExample | SuitsExample
-type Draft = { file: string; texts: { tags?: Record<string, TaughtText<MatchExample>>; parts?: Record<string, TaughtText<SuitsExample>> } }
+type Draft = { file: string; texts: { tags?: Record<string, TaughtText<MatchExample>>; parts?: Record<string, TaughtText<SuitsExample>>; form?: SuitsForm } }
 
 const drafts: Draft[] = readdirSync(DRAFTS).filter((file) => file.endsWith('.texts.json'))
     .map((file) => ({ file, texts: JSON.parse(readFileSync(join(DRAFTS, file), 'utf8')) }))
@@ -50,11 +51,14 @@ describe('the triage drafts given as records (focusedGrounding Slice 3)', () => 
 
         it.each(examplesOf(draft).map(([key, example], index) => [`${key} ${index + 1}`, example] as const))('example %s: its reply reads, and judges what its piece asks', (_, example) => {
             const words = 'phrase' in example ? example.phrase : example.command
-            const read = readBraceItems(example.reply.join('\n'), words)
+            // Each example is read by the form its draft teaches, bounded where the form is (Slice 4's arms); a match draft's, verdict first.
+            const read = draft.texts.tags !== undefined
+                ? readBraceItems(example.reply.join('\n'), words)
+                : readSuitsReply(draft.texts.form, isBounded(draft.texts.form) ? boundReply(example.reply) : example.reply.join('\n'), words)
             if ('problems' in read) {
                 throw new Error(read.problems.join('; '))
             }
-            const judged = (read.considered ?? []).map(({ handle }) => handle)
+            const judged = (Array.isArray(read) ? read : read.considered ?? []).map(({ handle }) => handle)
             const things = handlesOf(example.things)
             expect(judged.filter((handle) => !things.includes(handle))).toEqual([])
             if ('written' in example) {
