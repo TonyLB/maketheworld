@@ -1,6 +1,6 @@
 # Focused grounding: match and suitability as separate steps, each with its own instructions
 
-**Status (2026-12-09):** rewritten around the user's design (2026-12-09): match and suitability become separate steps, each chain per brace, each step's instructions chosen for its brace. Slice 0 closed (2026-12-09): `Go2`, match on the phrase alone, took the borrowed roles off the match line; the teapot as a destination still misses, by causes the focused rewrite replaces. The user chose to proceed. Decisions done except FG-6, which is probed in Slice 3. Next: Slice 1, the match step.
+**Status (2026-12-09):** rewritten around the user's design (2026-12-09): match and suitability become separate steps, each chain per brace, each step's instructions chosen for its brace. Slice 0 closed (2026-12-09): `Go2`, match on the phrase alone, took the borrowed roles off the match line; the teapot as a destination still misses, by causes the focused rewrite replaces. The user chose to proceed. Decisions done except FG-6, which is probed in Slice 3. Slice 1 (the match step) built and deployed 2026-12-09; next: Slice 2.
 
 This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding.planning.md), Slice 4, under TP-13. That plan gets one checkbox pointing here, and a short summary when this one closes. The experiment's details stay here and in the drafts' notes.
 
@@ -113,12 +113,13 @@ Pending work is `[ ]`, done is `[X]`. Nested lines are a slice's parts, each che
    - [X] **Back to the user** (2026-12-09): the rubric's kind-role case sent the design back before any build. **The user chose to proceed** with the plan's further slices, over the rubric's written rule: Go2 showed promise, and the probe was meant to be cheap, not tuned. The teapot's suspected causes (the Role's "judged by what it is, as a thing of its kind", the named examples' kind-denial "no" lines, the verdict before its reason) belong to the shared ask the focused rewrite replaces, so they're carried to Slice 3's rubric and the Booked list, not tuned here.
    - **The decision it informs:** if the cup as a source and the teapot as a destination match with no role reasons, the split has earned Slice 2's build. If the role reasons stay, they don't come from the part material, and the design is revisited with the user before any build.
 2. [X] **Open decisions with the user** (2026-12-09): FG-2 to FG-5 and FG-7 settled; FG-6's open parts go to Slice 3's probe.
-3. [ ] **Slice 1, the match step** (code, no calls). The match piece is today's fanned piece with match-only texts. What it may need:
-   - [ ] the placement option, by FG-2 (settled): the shared ask, then the tag's text with its examples, then the things, then the phrase. Today's order stays the default so earlier drafts render unchanged. Everything before the things is the same for every call of a tag, byte for byte, so it can later be a cache prefix;
-   - [ ] the texts keyed by tag only, `parts` optional (from Slice 0);
-   - [ ] **match sees the phrase alone** (Go2): the match piece runs with `sentence: false`, built in Slice 0. No sentence reaches a match call;
-   - [ ] tests, and calibration AGENT.md's "Triage's grounding on parse" updated;
-   - [ ] the user deploys.
+3. [ ] **Slice 1, the match step** (code, no calls). The match piece is today's fanned piece with match-only options, `{ braceTexts: <tags only>, sentence: false, placement: 'textsFirst' }`; no new piece is registered.
+   - [X] **The placement option** (2026-12-09), by FG-2: `placement: 'textsFirst'` renders the brace's texts first (`braceTextLines`), then the scene, the sentence where shown, and the phrase (`phraseLine`) last. Refused without `braceTexts`. Today's order stays the default, unchanged. Everything before the scene is the same for every call of a tag, byte for byte (tested), so it can later be a cache prefix. A draft note: the tag text now follows the ask's last example directly, so a Slice 3 ask needs a lead-in or heading before it.
+   - [X] the texts keyed by tag only, `parts` optional (built in Slice 0);
+   - [X] **match sees the phrase alone** (Go2): `sentence: false`, built for Go2. No sentence reaches a match call;
+   - [X] **The suitability tally on match-only rows** (mine, 2026-12-09): a row with no `Suits:` line at all tallies `suits: none written`, with no `suitsMissing`, so match-only runs carry no noise. Rows with any line tally as before; the grade's answer is untouched.
+   - [X] tests (render order, the prefix across cells and braces, refusals, the tally), and calibration AGENT.md's brace-block entry updated (2026-12-09);
+   - [X] the user deploys (2026-12-09).
 4. [ ] **Slice 2, the suitability step** (code, no calls):
    - [ ] **The upstream replay gains a per-key form:** a reply for each cell, repeat and brace key, so suitability can be tuned on saved match replies (TP-2's rule: replies are copied, never read on the way). `replay-upstream` learns to copy a fanned batch's replies by key.
    - [ ] **A fanned suitability piece, keyed by the match piece's brace keys,** one to one:
@@ -204,7 +205,7 @@ From `lambda/ephemera/`:
 | --- | --- |
 | 0. The match-only probe | Done (2026-12-09): Go1 premise fails; Go2 (phrase alone) fixes the cup, the teapot as a destination still 0; the user chose to proceed, watch items carried to Slice 3 |
 | Open decisions | FG-1 to FG-5 and FG-7 settled (FG-7's rule stays TP-13's); FG-6 to be probed in Slice 3 |
-| 1. The match step | Not started |
+| 1. The match step | Done 2026-12-09 (placement option, tally); deployed |
 | 2. The suitability step | Not started |
 | 3. The first focused drafts | Not started |
 | 4. Tuning one text at a time | Not started |

@@ -153,6 +153,46 @@ describe('triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 
             expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), sentence: false })).toBe('string')
         })
 
+        describe('`placement: \'textsFirst\'`: the brace\'s texts before the things, the phrase last (focusedGrounding Slice 1, FG-2)', () => {
+            const { parts: _, ...matchOnly } = TEXTS
+            const labels = { phrase: 'PHRASE', tag: 'HOW IT NAMES', part: 'ITS PART' }
+            const pour = 'Mentions: x\nIn full: pour {named(target): tea} into {named(place): the cup} from {added(vessel): something for pouring the tea from}.'
+
+            it('takes it with texts, and shows the texts first, then the things, then the phrase', async () => {
+                const options: GroundingOnParseOptions = { ...parsing('T-10', pour), braceTexts: { ...matchOnly, labels }, sentence: false, placement: 'textsFirst' }
+                expect(parseGroundingOnParseOptions(options)).toEqual(options)
+                const rendered = await renders('T-10', options)
+                expect(rendered.map((text) => [text.slice(0, text.indexOf('\n\n')), text.slice(text.lastIndexOf('\n\n') + 2)])).toEqual([
+                    ['HOW IT NAMES: NAMED TEXT', 'PHRASE: tea'],
+                    ['HOW IT NAMES: NAMED TEXT', 'PHRASE: the cup'],
+                    ['HOW IT NAMES: CLASS TEXT', 'PHRASE: something for pouring the tea from'],
+                ])
+                expect(rendered.every((text) => text.indexOf('The things:') > text.indexOf('HOW IT NAMES:') && !text.includes('The command in full:'))).toBe(true)
+            })
+
+            it('puts the sentence, where shown, between the things and the phrase, and a part line under the tag\'s', async () => {
+                const [first] = await renders('T-10', { ...parsing('T-10', pour), braceTexts: TEXTS, placement: 'textsFirst' })
+                expect(first.startsWith('Its tag, "named": NAMED TEXT\nIts part, "target": TARGET TEXT\n\n')).toBe(true)
+                expect(first.endsWith('\n\nThe command in full: pour {named(target): tea} into the cup from something for pouring the tea from\n\nThe phrase: tea')).toBe(true)
+                expect(first.indexOf('The things:')).toBeLessThan(first.indexOf('The command in full:'))
+            })
+
+            it('renders every call of a shown tag alike up to the scene, whatever its cell or brace: a prefix that could be cached', async () => {
+                const texts = { braceTexts: { ...matchOnly, labels }, sentence: false as const, placement: 'textsFirst' as const }
+                const prefix = (text: string) => text.slice(0, text.indexOf('Scene:'))
+                const pourCalls = await renders('T-10', { ...parsing('T-10', pour), ...texts })
+                const [cut, tool] = await renders('T-27', { ...parsing('T-27', 'Mentions: x\nIn full: cut {named(target): the rope} with {added(tool): something for cutting the rope}.'), ...texts })
+                expect(new Set([prefix(pourCalls[0]), prefix(pourCalls[1]), prefix(cut)]).size).toBe(1)
+                expect(new Set([prefix(pourCalls[2]), prefix(tool)]).size).toBe(1)
+                expect(prefix(cut)).not.toEqual(prefix(tool))
+            })
+
+            it('refuses a placement it doesn\'t know, and `textsFirst` without texts', () => {
+                expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), braceTexts: TEXTS, placement: 'textsLast' })).toBe('string')
+                expect(typeof parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), placement: 'textsFirst' })).toBe('string')
+            })
+        })
+
         it('shows no part text for a part parse wasn\'t taught, and no block where the options give no texts', async () => {
             const reply = 'Mentions: x\nIn full: trim {named(target): the wick} {named(whole): of the candle}.'
             const [, second] = await renders('T-22', { ...parsing('T-22', reply), braceTexts: TEXTS })
@@ -236,6 +276,16 @@ describe('triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 
             ])
             expect(grade).toMatchObject({ answer: 'cup1, saucer1', aspects: { suits: 'yes 3, maybe 0, no 0' } })
             expect('plan' in grade && grade.plan?.steps[0].says).toBe('whip [saucer1] out from under [cup1], leaving [cup1] standing')
+        })
+
+        it('tallies no suitability on a match-only row, where no line was written (focusedGrounding Slice 1)', async () => {
+            const options = parsing('T-5', 'Mentions: x\nIn full: put {named(target): the cup} on {named(target): the cup}.')
+            const grade = await gradeFannedRow(piece, 'T-5', options, 1, [
+                { key: '1', answer: '- [cup1] yes, it is the cup.' },
+                { key: '2', answer: '- [cup1] no, it is the cup being put.\n- [saucer1] maybe, it is near.' },
+            ])
+            expect(grade).toMatchObject({ answer: 'cup1, improvised|saucer1', aspects: { suits: 'none written' } })
+            expect('aspects' in grade && grade.aspects).not.toHaveProperty('suitsMissing')
         })
 
         it('refuses the row on a call whose reply doesn\'t read, naming the call', async () => {

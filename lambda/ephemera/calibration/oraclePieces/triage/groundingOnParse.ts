@@ -17,6 +17,8 @@
 // Each call can be given the instructions for its own brace (`braceTexts`, 2026-12-08, after Gs1's arm B, where calls judged the wrong
 // phrase of their sentence): after the sentence, the phrase again on its own line, then the text for its tag and the text for its part,
 // each chosen by code from the brace parse wrote. The texts come in the payload's options, so they are a draft's, reworded without a deploy.
+// With `placement: 'textsFirst'` (focusedGrounding Slice 1, FG-2, 2026-12-09) the texts come first, before the things, and the phrase
+// last: everything before the things is then the same for every call of a tag, a prefix that could later be cached.
 //
 import { sceneFixtureNames } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
@@ -74,8 +76,16 @@ export type BraceTexts = { tags: Record<ShownTag, string>; parts?: Record<Taught
  * (`fixtures`, by cell: TP-13's no-teapot probe, 2026-12-08). A swapped row's grade is still against its row's groundings, so it is
  * read by hand; the grade names the fixture. `sentence: false` leaves the sentence out, so a call is shown the things and its brace's
  * block alone (focusedGrounding's Go2, 2026-12-09: match on the phrase alone); it needs `braceTexts`, or the phrase is shown nowhere.
+ * `placement: 'textsFirst'` puts the brace's texts before the things, and its phrase last (focusedGrounding Slice 1, FG-2, 2026-12-09);
+ * it too needs `braceTexts`.
  */
-export type GroundingOnParseOptions = { upstream: UpstreamReplies; scene?: GroundingOnParseScene; braceTexts?: BraceTexts; fixtures?: Record<string, string>; sentence?: false }
+export type GroundingOnParseOptions = {
+    upstream: UpstreamReplies; scene?: GroundingOnParseScene; braceTexts?: BraceTexts; fixtures?: Record<string, string>; sentence?: false; placement?: BracePlacement
+}
+
+/** Where a brace's texts go: today's order (none given) puts them after the sentence; `textsFirst` before the things (FG-2). */
+export const BRACE_PLACEMENTS = ['textsFirst'] as const
+export type BracePlacement = typeof BRACE_PLACEMENTS[number]
 
 /** One call's inputs: the row's, parse's reading of its reply, which brace is judged, and the sentence as the call shows it. */
 export type BraceInputs = { inputs: TriageInputs; parse: TriageParse; brace: number; sentence: string }
@@ -105,11 +115,11 @@ const keyOf = (brace: number): string => String(brace + 1)
  * bracketings, or a draft's saved replies.
  */
 export const parseGroundingOnParseOptions = (value: unknown): GroundingOnParseOptions | string => {
-    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')} }, parts?: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} } }, fixtures?: { <cell>: <fixture> }, sentence?: false (with braceTexts only) }, each text a non-empty string, each fixture one of ${sceneFixtureNames.join(', ')}`
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => !['upstream', 'scene', 'braceTexts', 'fixtures', 'sentence'].includes(key))) {
+    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')} }, parts?: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} } }, fixtures?: { <cell>: <fixture> }, sentence?: false (with braceTexts only), placement?: ${BRACE_PLACEMENTS.join(' | ')} (with braceTexts only) }, each text a non-empty string, each fixture one of ${sceneFixtureNames.join(', ')}`
+    if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => !['upstream', 'scene', 'braceTexts', 'fixtures', 'sentence', 'placement'].includes(key))) {
         return shape
     }
-    const { scene, braceTexts, fixtures, sentence } = value as { scene?: unknown; braceTexts?: unknown; fixtures?: unknown; sentence?: unknown }
+    const { scene, braceTexts, fixtures, sentence, placement } = value as { scene?: unknown; braceTexts?: unknown; fixtures?: unknown; sentence?: unknown; placement?: unknown }
     if (scene !== undefined && !isArmOf(GROUNDING_ON_PARSE_WORDING, scene)) {
         return shape
     }
@@ -122,9 +132,13 @@ export const parseGroundingOnParseOptions = (value: unknown): GroundingOnParseOp
     if (sentence !== undefined && (sentence !== false || braceTexts === undefined)) {
         return shape
     }
+    if (placement !== undefined && (!(BRACE_PLACEMENTS as readonly unknown[]).includes(placement) || braceTexts === undefined)) {
+        return shape
+    }
     const upstream = readUpstreamReplies((value as { upstream?: unknown }).upstream, [PARSE_PIECE])
     return typeof upstream === 'string' ? upstream : {
         upstream, ...(scene === undefined ? {} : { scene }), ...(braceTexts === undefined ? {} : { braceTexts }), ...(fixtures === undefined ? {} : { fixtures }), ...(sentence === undefined ? {} : { sentence: false as const }),
+        ...(placement === undefined ? {} : { placement: placement as BracePlacement }),
     }
 }
 
@@ -149,17 +163,29 @@ const isBraceTexts = (value: unknown): value is BraceTexts => {
     return Object.keys(rest).length === 0 && isTextsFor(tags, SHOWN_TAGS) && (parts === undefined || isTextsFor(parts, TAUGHT_PARTS)) && (labels === undefined || isTextsFor(labels, BRACE_LABELS))
 }
 
-/**
- * The block after the sentence, where the options give the texts: the phrase on its own line, then its tag's text and its part's (none
- * for a part parse wasn't taught, or where the texts give no parts), each under the draft's label, or, with none given, under one naming the tag or part by its word.
- */
-export const braceBlock = ({ parse, brace }: Pick<BraceInputs, 'parse' | 'brace'>, { tags, parts, labels }: BraceTexts): string => {
-    const { tag, part, words } = parse.braces[brace]
-    const shown = shownTag(tag)
-    const partText = parts !== undefined && (TAUGHT_PARTS as readonly string[]).includes(part ?? '') ? parts[part as TaughtPart] : undefined
-    const { phrase, tag: tagLabel, part: partLabel } = labels ?? { phrase: 'The phrase', tag: `Its tag, "${shown}"`, part: `Its part, "${part}"` }
-    return [`${phrase}: ${words}`, `${tagLabel}: ${tags[shown]}`, ...(partText === undefined ? [] : [`${partLabel}: ${partText}`])].join('\n')
+/** The block's labels: the draft's, or, with none given, ones naming the tag and part by their words. */
+const blockLabels = ({ parse, brace }: Pick<BraceInputs, 'parse' | 'brace'>, labels: BraceLabels | undefined): BraceLabels => {
+    const { tag, part } = parse.braces[brace]
+    return labels ?? { phrase: 'The phrase', tag: `Its tag, "${shownTag(tag)}"`, part: `Its part, "${part}"` }
 }
+
+/** The phrase on its own line, under its label. */
+export const phraseLine = (inputs: Pick<BraceInputs, 'parse' | 'brace'>, { labels }: BraceTexts): string =>
+    `${blockLabels(inputs, labels).phrase}: ${inputs.parse.braces[inputs.brace].words}`
+
+/**
+ * The brace's texts: its tag's text, then its part's (none for a part parse wasn't taught, or where the texts give no parts), each under
+ * its label. Nothing in them is the call's own but the tag and part, so every call of a tag and part shows them alike (FG-2's prefix).
+ */
+export const braceTextLines = (inputs: Pick<BraceInputs, 'parse' | 'brace'>, { tags, parts, labels }: BraceTexts): string => {
+    const { tag, part } = inputs.parse.braces[inputs.brace]
+    const partText = parts !== undefined && (TAUGHT_PARTS as readonly string[]).includes(part ?? '') ? parts[part as TaughtPart] : undefined
+    const { tag: tagLabel, part: partLabel } = blockLabels(inputs, labels)
+    return [`${tagLabel}: ${tags[shownTag(tag)]}`, ...(partText === undefined ? [] : [`${partLabel}: ${partText}`])].join('\n')
+}
+
+/** The block after the sentence, in today's order, where the options give the texts: the phrase on its own line, then the brace's texts. */
+export const braceBlock = (inputs: Pick<BraceInputs, 'parse' | 'brace'>, texts: BraceTexts): string => `${phraseLine(inputs, texts)}\n${braceTextLines(inputs, texts)}`
 
 /**
  * The code node before the calls: parse's reply for the row, read by parse's contract, and a call for each brace of its `In full:`. A reply
@@ -186,15 +212,20 @@ export const fanOutGroundingOnParse = (id: string, { inputs }: PieceCell<TriageI
 
 /**
  * One call's prompt after the instructions: the scene as its view and arm give it (the things alone by default, no securing), then the
- * sentence (none with `sentence: false`), then, where the options give the texts, the brace's own block (`braceBlock`). No plan.
+ * sentence (none with `sentence: false`), then, where the options give the texts, the brace's own block (`braceBlock`). No plan. With
+ * `placement: 'textsFirst'` (FG-2), the brace's texts come first, then the things, the sentence, and the phrase last.
  */
 export const renderBrace = withViewedScene(GROUNDING_ON_PARSE_VIEW.scene, (
     inputs: BraceInputs, options: GroundingOnParseOptions | undefined, viewed,
-): string => [
-    sceneRendererOf(GROUNDING_ON_PARSE_WORDING, options?.scene)(shownScene(viewed)),
-    ...(options?.sentence === false ? [] : [`The command in full: ${inputs.sentence}`]),
-    ...(options?.braceTexts === undefined ? [] : [braceBlock(inputs, options.braceTexts)]),
-].join('\n\n'), prepareTriage)
+): string => {
+    const scene = sceneRendererOf(GROUNDING_ON_PARSE_WORDING, options?.scene)(shownScene(viewed))
+    const sentence = options?.sentence === false ? [] : [`The command in full: ${inputs.sentence}`]
+    const texts = options?.braceTexts
+    return (texts !== undefined && options?.placement === 'textsFirst'
+        ? [braceTextLines(inputs, texts), scene, ...sentence, phraseLine(inputs, texts)]
+        : [scene, ...sentence, ...(texts === undefined ? [] : [braceBlock(inputs, texts)])]
+    ).join('\n\n')
+}, prepareTriage)
 
 /** The prompt node's contract: one brace's items, read (`readBraceItems`), named in its problems by the brace's words. */
 export const braceContract: StageContract<BraceInputs, NamedEntry> = {
@@ -240,8 +271,14 @@ export const fanInGroundingOnParse = async (
     return { value: { ...merged, unbraced: 0, verdicts: results.flatMap(({ value }) => value.considered ?? []), ...swapped } }
 }
 
-/** The suitability lines, tallied: how many things got each verdict, and how many no line. */
+/**
+ * The suitability lines, tallied: how many things got each verdict, and how many no line. A row with no line at all, as a match-only
+ * call writes (focusedGrounding Slice 1), reads "none written", with no count of the missing.
+ */
 const suitsTally = (verdicts: readonly Verdict[]): { suits: string; suitsMissing?: string } => {
+    if (verdicts.every(({ suits }) => suits === undefined)) {
+        return { suits: 'none written' }
+    }
     const count = (verdict: string) => verdicts.filter(({ suits }) => suits?.verdict === verdict).length
     const missing = verdicts.filter(({ suits }) => suits === undefined).length
     return { suits: `yes ${count('yes')}, maybe ${count('maybe')}, no ${count('no')}`, ...(missing === 0 ? {} : { suitsMissing: String(missing) }) }
