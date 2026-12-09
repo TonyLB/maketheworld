@@ -108,6 +108,15 @@ describe('what code makes of triage\'s answer', () => {
         })
     })
 
+    describe('a step that names a mixed reference, a thing the words might mean or something improvised (the user, 2026-12-08)', () => {
+        it('makes a "Yes" a "Defer" on both rules, each alone', async () => {
+            const answer = await answerTo('tavern', 'trim the wick of the candle with something sharp', { improvise: [blade], says: 'trim the wick of [candle1] with [hammer1 | blade1]', kind: 'Yes' })
+            expect(answer.kind).toBe('Yes')
+            expect(improvisedDefers(answer)).toEqual({ kind: 'Defer', plan: answer.plan })
+            expect(ambiguityDefers(answer)).toEqual({ kind: 'Defer', plan: answer.plan })
+        })
+    })
+
     describe('a step that names two or more things the words fit equally well', () => {
         it.each<[string, string, string, object]>([
             ['two cups', 'twoCups', 'pick up the cup', { says: 'pick up [cup1 | cup2]', kind: 'Yes' }],

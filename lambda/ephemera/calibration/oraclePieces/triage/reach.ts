@@ -158,7 +158,7 @@ export const consequencesCausedExplicitScene: SceneRenderer = (viewed) => render
  * a thing is still said, and that it goes along when the thing moves isn't: the next arm's render (the user, 2026-11-28), after R3 and R4's
  * lift rows listed everything going along with the table as affected.
  */
-export const consequencesCausedWithoutCarry = effectsFamily({ effect: dragSentence, marksCarried: false }, { hostingConsequences: 'omitted' })
+export const consequencesCausedWithoutCarry = effectsFamily({ effect: dragSentence, marksCarried: false }, { hostingConsequences: 'omitted', placement: 'stated' })
 
 export const withoutCarryExplicitScene: SceneRenderer = (viewed) => renderComposedScene(consequencesCausedWithoutCarry, viewed)
 

@@ -6,13 +6,13 @@
 // each pair is joined into its route (`join.ts`), and the route's counts follow the bar's. Prints each pair, then the counts as JSON. From
 // lambda/ephemera:
 //
-//   npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding or triage results.json>... [--reach <triageReach results.json>...]
+//   npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding, triageGroundingOnParse or triage results.json>... [--reach <triageReach results.json>...]
 //
 import { readFileSync } from 'fs'
 import type { PieceCall } from '../../pieceProbe/runPieceProbe'
-import { combinedSummary, combinedText, combineTriage, latestCalls, type GroundingPiece, type ReachBatch } from './combine'
+import { combinedSummary, combinedText, combineTriage, latestCalls, type GroundingCall, type GroundingPiece, type ReachBatch } from './combine'
 
-const USAGE = 'usage: npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding or triage results.json>... [--reach <triageReach results.json>...]\n(later batches supersede earlier ones\' calls of a cell and repeat)'
+const USAGE = 'usage: npm run combine-triage -- <triageBranch results.json>... --grounding <triageGrounding, triageGroundingOnParse or triage results.json>... [--reach <triageReach results.json>...]\n(later batches supersede earlier ones\' calls of a cell and repeat)'
 
 const args = process.argv.slice(2)
 const groundingAt = args.indexOf('--grounding')
@@ -41,7 +41,21 @@ const callsOf = (path: string, allowed: readonly string[]): { piece: string; opt
 }
 
 const branchCalls = branchPaths.flatMap((path) => callsOf(path, ['triageBranch']).calls)
-const groundings = groundingPaths.map((path) => callsOf(path, ['triageGrounding', 'triage']))
+/**
+ * A grounding batch's calls as the join reads them: a fanned batch's rows each carry the batch's options (the upstream replies they were
+ * planned from) and, as their latency, their slowest call's, since a row's calls run in parallel.
+ */
+const groundingCallsOf = (path: string): { piece: string; calls: GroundingCall[] } => {
+    const { piece, options, calls } = callsOf(path, ['triageGrounding', 'triage', 'triageGroundingOnParse'])
+    if (piece !== 'triageGroundingOnParse') {
+        return { piece, calls }
+    }
+    return { piece, calls: (calls as unknown as GroundingCall[]).map((row) => {
+        const latencies = (row.calls ?? []).flatMap(({ cost }) => (cost?.latencyMs === undefined ? [] : [cost.latencyMs]))
+        return { ...row, options, ...(latencies.length === 0 ? {} : { cost: { ...row.cost, latencyMs: Math.max(...latencies) } as PieceCall['cost'] }) }
+    }) }
+}
+const groundings = groundingPaths.map(groundingCallsOf)
 const groundingPieces = [...new Set(groundings.map(({ piece }) => piece))]
 if (groundingPieces.length !== 1) {
     console.error(`the grounding batches are from ${groundingPieces.join(' and ')}: give batches of one piece`)

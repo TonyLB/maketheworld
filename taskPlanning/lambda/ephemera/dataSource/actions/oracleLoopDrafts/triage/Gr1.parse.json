@@ -1,0 +1,10 @@
+{
+  "sourceAlone": {
+    "cell": "T-25",
+    "reply": "Mentions: pour {named(target): tea}.\nIn full: pour {named(target): tea} from {added(vessel): something that could hold the tea}."
+  },
+  "destinationAlone": {
+    "cell": "T-25",
+    "reply": "Mentions: pour {named(target): tea}.\nIn full: pour {named(target): tea} into {added(place): something that could receive the tea}."
+  }
+}

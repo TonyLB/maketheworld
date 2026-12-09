@@ -12,14 +12,25 @@ import type { PieceCall } from '../../pieceProbe/runPieceProbe'
 import { measure, type CostMeasure } from '../../callCost'
 import { acceptedGroundings, groundingOf, renderTriage, triageCells, triageContract, type TriageAnswer, type TriageKind, type TriageKindWithoutReach, type TriageVerdict } from './triage'
 import { triageBranchContract, type BranchKind, type TriageBranchVerdict } from './branch'
+import { fannedResult, type FannedCallRecord } from '../../pieceProbe/fannedPiece'
 import { renderTriageGrounding, triageGroundingContractOn, type TriageGrounding } from './grounding'
+import { registeredTriageGroundingOnParse } from './groundingOnParse'
 import { triageCorpus, type ReachKind } from './corpus'
 import { guarded } from './guard'
 import { gradeTriageReach, renderTriageReach, type TriageReachOptions } from './reach'
 import { joinTriage, type JoinArms, type JoinRule, type Joined, type JoinArm } from './join'
 
-/** The piece a grounding call is from: the grounding alone, or a whole triage reply, whose own kind is set aside. */
-export type GroundingPiece = 'triage' | 'triageGrounding'
+/**
+ * The piece a grounding call is from: the grounding alone, a whole triage reply, whose own kind is set aside, or the grounding on parse, a
+ * fanned piece whose "call" is a row of calls, one per brace (AGENT.triageParseGrounding.planning.md, Slice 3).
+ */
+export type GroundingPiece = 'triage' | 'triageGrounding' | 'triageGroundingOnParse'
+
+/**
+ * A grounding call as the join reads it: a call's reply, or, for a fanned piece, a row's calls with the options its batch ran on (the
+ * upstream replies it was planned from), so the row is read again from its replies, never from what its run built (TP-2's rule).
+ */
+export type GroundingCall = PieceCall & { calls?: readonly FannedCallRecord[]; options?: unknown }
 
 /** One pair: the branch's verdict and the grounding call's answer, or why either has none, and what the guard made of the two. */
 export type CombinedPair = {
@@ -71,7 +82,7 @@ type GroundingRead = {
 }
 
 /** How a grounding call of each piece is read: as its own batch rendered it, by its own contract, the grounding's given the full scene's handles. */
-const GROUNDING_READ: Record<GroundingPiece, GroundingRead> = {
+const GROUNDING_READ: Record<Exclude<GroundingPiece, 'triageGroundingOnParse'>, GroundingRead> = {
     triage: { render: renderTriage, parse: (reply, shown) => triageContract.parse(reply, shown) },
     triageGrounding: { render: renderTriageGrounding, parse: (reply, shown, sceneHandles) => triageGroundingContractOn(sceneHandles).parse(reply, shown) },
 }
@@ -89,19 +100,33 @@ const reachOf = async (call: PieceCall | undefined, known: (typeof triageCells)[
 }
 
 /** A branch call and the grounding call of its cell and repeat, each read by its contract, and the guard's kind on the two. */
-const guardedPair = async ({ cell, repeat, answer, error }: PieceCall, known: (typeof triageCells)[string], groundingCalls: readonly PieceCall[], groundingPiece: GroundingPiece): Promise<CombinedPair> => {
+/** A fanned grounding row, read again from its saved replies: its calls planned from its batch's options, each reply read, and fanned in. */
+const fannedGrounding = async (partner: GroundingCall, cell: string, repeat: number): Promise<TriageGrounding | { problems: string[] }> => {
+    if (partner.calls === undefined) {
+        return { problems: ['the grounding row holds no calls'] }
+    }
+    const result = await fannedResult(registeredTriageGroundingOnParse, cell, partner.options, repeat, partner.calls)
+    return 'problems' in result ? result : result.value as TriageGrounding
+}
+
+const guardedPair = async ({ cell, repeat, answer, error }: PieceCall, known: (typeof triageCells)[string], groundingCalls: readonly GroundingCall[], groundingPiece: GroundingPiece): Promise<CombinedPair> => {
     const rendered = await renderTriage(known)
     const shown = { input: known.inputs, rendered }
     const branch = verdictOf(answer, error, (reply) => triageBranchContract.parse(reply, shown))
-    const partner = partnerOf(groundingCalls, cell, repeat)
-    const read = GROUNDING_READ[groundingPiece]
-    const groundingShown = { input: known.inputs, rendered: groundingPiece === 'triage' ? rendered : await read.render(known) }
+    const partner = partnerOf(groundingCalls, cell, repeat) as GroundingCall | undefined
     const scene = await fixtureScene(known.inputs.fixture)
+    const readOne = async (reply: string, piece: Exclude<GroundingPiece, 'triageGroundingOnParse'>) => {
+        const read = GROUNDING_READ[piece]
+        const groundingShown = { input: known.inputs, rendered: piece === 'triage' ? rendered : await read.render(known) }
+        return ((parsed) => ('value' in parsed ? parsed.value : parsed))(read.parse(reply, groundingShown, Object.keys(scene.things)))
+    }
     const grounding = partner === undefined
         ? { problems: ['no grounding call of this cell and repeat'] }
-        : partner.answer === undefined
-            ? { problems: [`error: ${partner.error ?? 'no reply'}`] }
-            : ((parsed) => ('value' in parsed ? parsed.value : parsed))(read.parse(partner.answer, groundingShown, Object.keys(scene.things)))
+        : groundingPiece === 'triageGroundingOnParse'
+            ? await fannedGrounding(partner, cell, repeat)
+            : partner.answer === undefined
+                ? { problems: [`error: ${partner.error ?? 'no reply'}`] }
+                : await readOne(partner.answer, groundingPiece)
     if ('problems' in branch || 'problems' in grounding) {
         return { cell, repeat, branch, grounding }
     }
@@ -115,7 +140,7 @@ const guardedPair = async ({ cell, repeat, answer, error }: PieceCall, known: (t
  * two. A grounding call with no branch call beside it is left out. Given reach's calls, each pair also has reach's answer, the join of the
  * three over the fixture's scene (an arm with no answer left out of it, so the join says whether that matters), and each call's latency.
  */
-export const combineTriage = async (branchCalls: readonly PieceCall[], groundingCalls: readonly PieceCall[], groundingPiece: GroundingPiece = 'triage', reach?: ReachBatch): Promise<CombinedPair[]> => Promise.all(
+export const combineTriage = async (branchCalls: readonly PieceCall[], groundingCalls: readonly GroundingCall[], groundingPiece: GroundingPiece = 'triage', reach?: ReachBatch): Promise<CombinedPair[]> => Promise.all(
     branchCalls.map(async (branchCall): Promise<CombinedPair> => {
         const { cell, repeat } = branchCall
         const known = triageCells[cell]

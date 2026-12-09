@@ -46,15 +46,15 @@ export const ambiguousReferences = (text: string): SceneHandle[][] => bracketedR
 export const namedHandles = (text: string): SceneHandle[] => bracketedReferences(text).flat().filter((handle) => handle !== '')
 
 /**
- * What is wrong with a text's ambiguous references, each in the reply's terms: a side left empty, one named twice, or one improvised, since an
- * ambiguous reference holds only things in the scene (the user, 2026-11-25). Whether its sides are in the scene is the caller's check.
+ * What is wrong with a text's ambiguous references, each in the reply's terms: a side left empty, or one named twice. An improvised side is
+ * allowed (the user, 2026-12-08, reopening E7's 2026-11-25 rule): a mixed reference, `[hammer1 | something-sharp1]`, is a thing the words
+ * might mean or something improvised in its place. Whether its sides are in the scene or improvised is the caller's check.
  */
-export const ambiguityProblems = (text: string, improvised: readonly SceneHandle[]): string[] => ambiguousReferences(text).flatMap((sides) => {
+export const ambiguityProblems = (text: string): string[] => ambiguousReferences(text).flatMap((sides) => {
     const written = `[${sides.join(' | ')}]`
     return [
         ...(sides.includes('') ? [`${written} has an empty side`] : []),
         ...[...new Set(sides.filter((side, index) => side !== '' && sides.indexOf(side) !== index))].map((side) => `${written} names [${side}] twice`),
-        ...[...new Set(sides.filter((side) => improvised.includes(side)))].map((side) => `${written}: [${side}] is improvised, and an ambiguous reference holds only things in the scene`),
     ]
 })
 

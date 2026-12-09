@@ -35,6 +35,9 @@ export const explicitAssemblers = (options?: ExplicitItemOptions) => ({ model }:
 
 export const explicitSections = ({ fiction, things }: ExplicitAssemblers): string[] => [fiction.render(), things.render()]
 
+/** The list of things alone, with no Fiction: a render that shows no thing's place has no Fiction to give. */
+export const thingsSections = ({ things }: ExplicitAssemblers): string[] => [things.render()]
+
 /** Every relation but a securing, on its subject's line and in the Fiction: the step both explicit families share. */
 export const otherRelationStep: Step<ExplicitAssemblers, 'relation'> = (_viewed, { fiction, things }, { subject, relation }) => ({
     things: things.update(subject, (line) => line.add(OTHER_RELATION.bookmark, OTHER_RELATION.priority, relationClause(relation))),
@@ -60,14 +63,21 @@ export const factsOrchestration = ({ tagged, wording }: FactsSettings): Orchestr
     relation: otherRelationStep,
 })
 
-export const factsFamily = (settings: FactsSettings, options?: ExplicitItemOptions): SceneFamily<ExplicitAssemblers> => ({
+export const factsFamily = (settings: FactsSettings, options?: ExplicitItemOptions, sections: SceneFamily<ExplicitAssemblers>['sections'] = explicitSections): SceneFamily<ExplicitAssemblers> => ({
     assemble: explicitAssemblers(options),
     orchestration: factsOrchestration(settings),
-    sections: explicitSections,
+    sections,
 })
 
 /** The explicit render's default: each securing's fact untagged, in the default wording. */
 export const constraintsAsFacts = factsFamily({ tagged: false, wording: DEFAULT_FACTS })
+
+/**
+ * The things alone (the parse and grounding plan's TP-11, 2026-12-08): each thing's line with no place, contents or carry sentence, and
+ * no Fiction, so the scene says what each thing is and what the player holds, and nothing of what is in or on what. A securing still
+ * goes on its line as its fact where the view shows one; triage's grounding views omit it.
+ */
+export const thingsAlone = factsFamily({ tagged: false, wording: DEFAULT_FACTS }, { hostingConsequences: 'omitted', placement: 'held' }, thingsSections)
 
 /** The default with each securing's fact tagged with its rule's handle. */
 export const taggedFacts = factsFamily({ tagged: true, wording: DEFAULT_FACTS })

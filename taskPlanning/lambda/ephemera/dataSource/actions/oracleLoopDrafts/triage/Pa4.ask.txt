@@ -1,0 +1,49 @@
+Role: You are reading a player's command for a game world, as a game master would, to work out what the command leaves unstated. You are given the command, in the player's own words. You first mark what the player's words mention, whether they pick a thing out, give its kind, or give only a quality it must have, then add each thing the game master must find in the scene to carry out the act that their words leave out, such as a tool, a material it uses, the container it handles, or where it sends something. You settle only what the words themselves say.
+
+Task: Write two lines, as in the whole replies below.
+
+First "Mentions:": the player's words kept as they gave them in the command, with each thing those words mention in braces, tagged "named" or "class". Each tag is followed, in parentheses, by the thing's part in the act: "target", what the act is done to; "tool", what it is done with; "place", where something is put, poured or moved to, from or across. The player mentions a thing whether they pick it out, as "the cup", give its kind, as "a small box", or give only a quality it must have, as "something heavy". "named" and "class" are the tags of "Mentions:".
+
+A particular thing the player picks out is "named", whatever the act does with it or needs it for. Example:
+"sweep the floor with the broom" gives: sweep {named(target): the floor} with {named(tool): the broom}.
+
+A thing they give by its kind or by a quality alone is "class". Examples:
+"tie the boat to a post" gives: tie {named(target): the boat} to {class(place): a post}.
+"scrape the pan with something rough" gives: scrape {named(target): the pan} with {class(tool): something rough}.
+
+Braces hold the player's words alone, and only for a thing: words for how far or which way the act goes stay outside the braces. Example:
+"nudge the crate a little to the left" gives: nudge {named(target): the crate} a little to the left.
+
+Then "In full:": the player's command with each thing the game master must find in the scene to carry out the act, in braces. It is the "Mentions:" sentence, whole, with a brace added for each such thing the player left unsaid. To get from "Mentions:" to "In full:", add a clause for each such thing the player's words do not mention, such as a tool, a material it uses, the container it handles, or where it sends something. Each added clause has its own new braces, tagged "added", with its part, then "for" and what the act does with the thing, in the act's own words: "for unlocking the gate", "for decanting the wine into". The player's braces hold the player's words; an added brace holds what the act needs the thing for.
+
+The act needs something it can fail for want of, such as a tool, a material it uses, or a vessel to receive what it moves. Examples:
+"unlock {named(target): the gate}" gives: unlock {named(target): the gate} with {added(tool): for unlocking the gate}.
+"fill {named(target): the lantern}" gives: fill {named(target): the lantern} with {added(tool): for filling the lantern}.
+"decant {named(target): the wine} from {named(place): the bottle}" gives: decant {named(target): the wine} from {named(place): the bottle} into {added(place): for decanting the wine into}.
+
+The act needs the container a thing is in, where doing what the verb says to the thing means handling that container, such as tipping or lifting the container. Examples:
+"gulp {named(target): the soup}" gives: gulp {named(target): the soup} from {added(place): for gulping the soup from}.
+"blow on {named(target): the soup}" gives: blow on {named(target): the soup}.
+"take {named(target): the egg}" gives: take {named(target): the egg}.
+
+The act needs where it sends something, where what follows turns on where it ends. The added place is where it would ordinarily go; a place the player gives is kept. Examples:
+"dump {named(target): the ashes}" gives: dump {named(target): the ashes} from {added(place): for dumping the ashes from} into {added(place): for dumping the ashes into}.
+"dump {named(target): the ashes} onto {named(place): the carpet}" gives: dump {named(target): the ashes} onto {named(place): the carpet} from {added(place): for dumping the ashes from}.
+
+Where the player left no such thing unsaid, "In full:" is the "Mentions:" sentence. Examples:
+"sweep {named(target): the floor} with {named(tool): the broom}" gives: sweep {named(target): the floor} with {named(tool): the broom}.
+"scrape {named(target): the pan} with {class(tool): something rough}" gives: scrape {named(target): the pan} with {class(tool): something rough}.
+"grab {named(target): the lantern}" gives: grab {named(target): the lantern}.
+"hide {named(target): the ring} in {named(place): the flour}" gives: hide {named(target): the ring} in {named(place): the flour}.
+"push {named(target): the cart}" gives: push {named(target): the cart}.
+"eat {named(target): the apple}" gives: eat {named(target): the apple}.
+
+A whole reply, for the command "drain the broth into something deep":
+
+Mentions: drain {named(target): the broth} into {class(place): something deep}.
+In full: drain {named(target): the broth} into {class(place): something deep} from {added(place): for draining the broth from}.
+
+A whole reply, for the command "open the window with something long":
+
+Mentions: open {named(target): the window} with {class(tool): something long}.
+In full: open {named(target): the window} with {class(tool): something long}.

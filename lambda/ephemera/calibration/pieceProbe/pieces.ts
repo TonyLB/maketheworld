@@ -8,6 +8,8 @@ import { registeredStepConsiderations } from '../oraclePieces/stepConsiderations
 import { registeredTriage } from '../oraclePieces/triage/triage'
 import { registeredTriageBranch } from '../oraclePieces/triage/branch'
 import { registeredTriageGrounding } from '../oraclePieces/triage/grounding'
+import { registeredTriageGroundingOnParse } from '../oraclePieces/triage/groundingOnParse'
+import { registeredTriageParse } from '../oraclePieces/triage/parse'
 import { registeredTriageReach } from '../oraclePieces/triage/reach'
 import { registeredTrial } from '../oraclePieces/trial'
 
@@ -16,5 +18,5 @@ export const pieces: Record<string, RegistryEntry> = {
     ruleCell: registeredRuleCell, nonRuleCell: registeredNonRuleCell, playByPlay: registeredPlayByPlay, consequences: registeredConsequences,
     stepConsiderations: registeredStepConsiderations, trial: registeredTrial, sceneReading: registeredSceneReading,
     triage: registeredTriage, triageBranch: registeredTriageBranch, triageGrounding: registeredTriageGrounding,
-    triageReach: registeredTriageReach,
+    triageReach: registeredTriageReach, triageParse: registeredTriageParse, triageGroundingOnParse: registeredTriageGroundingOnParse,
 }

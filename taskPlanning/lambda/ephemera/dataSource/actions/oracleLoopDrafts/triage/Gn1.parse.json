@@ -1,0 +1,14 @@
+{
+  "possible": {
+    "cell": "T-25",
+    "reply": "Mentions: pour {named(target): tea}.\nIn full: pour {named(target): tea} from {added(vessel): something that could hold the tea} into {added(place): something that could receive the tea}.",
+    "fixture": "teaTableNoTeapot",
+    "ask": "Gt1"
+  },
+  "halfway": {
+    "cell": "T-25",
+    "reply": "Mentions: pour {named(target): tea}.\nIn full: pour {named(target): tea} from {added(vessel): something that holds liquid and can be tipped} into {added(place): something that holds liquid}.",
+    "fixture": "teaTableNoTeapot",
+    "ask": "Gt2"
+  }
+}

@@ -18,11 +18,14 @@ const EXPLICIT_SECTIONS: readonly ExplicitBookmark[] = ['place', 'contents', 'ca
 
 /**
  * A skeleton section a render can drop or narrow: `omitted` renders nothing there, and its bookmark stays, so a clause after it lands as
- * before; `plain` renders the carry sentence as the fact alone, without its exception (`carrySentence`).
+ * before; `plain` renders the carry sentence as the fact alone, without its exception (`carrySentence`). `placement` is the place and
+ * contents sections: `stated`, where each thing is and what is on it or in it; `held`, neither, but a thing the player holds still says
+ * so, since the player is no other thing in the scene (the parse and grounding plan's TP-11: what is in what is a relation between
+ * things, which a piece judging one thing at a time is shown none of). A render with placement `held` drops the carry sentence too.
  */
-export type ExplicitItemOptions = { hostingConsequences: 'stated' | 'plain' | 'omitted' }
+export type ExplicitItemOptions = { hostingConsequences: 'stated' | 'plain' | 'omitted'; placement: 'stated' | 'held' }
 
-const STATED: ExplicitItemOptions = { hostingConsequences: 'stated' }
+const STATED: ExplicitItemOptions = { hostingConsequences: 'stated', placement: 'stated' }
 
 /** The explicit line as its steps see it. */
 export interface ExplicitLine extends LineAssembler<ExplicitBookmark, LineClause, ExplicitLine> {
@@ -37,16 +40,19 @@ export class ExplicitItem implements ExplicitLine {
 
     private readonly place: string
 
+    private readonly held: boolean
+
     private readonly clauses: ClauseList<ExplicitBookmark, LineClause>
 
     private readonly carried: ReadonlySet<SceneHandle>
 
     private readonly options: ExplicitItemOptions
 
-    private constructor(scene: SceneModel, { entry, place }: Placed, clauses: ClauseList<ExplicitBookmark, LineClause>, carried: ReadonlySet<SceneHandle>, options: ExplicitItemOptions) {
+    private constructor(scene: SceneModel, { entry, place, held }: Placed, clauses: ClauseList<ExplicitBookmark, LineClause>, carried: ReadonlySet<SceneHandle>, options: ExplicitItemOptions) {
         this.scene = scene
         this.entry = entry
         this.place = place
+        this.held = held
         this.clauses = clauses
         this.carried = carried
         this.options = options
@@ -57,7 +63,7 @@ export class ExplicitItem implements ExplicitLine {
     }
 
     private with(clauses: ClauseList<ExplicitBookmark, LineClause>, carried: ReadonlySet<SceneHandle>): ExplicitItem {
-        return new ExplicitItem(this.scene, { entry: this.entry, place: this.place }, clauses, carried, this.options)
+        return new ExplicitItem(this.scene, { entry: this.entry, place: this.place, held: this.held }, clauses, carried, this.options)
     }
 
     add(bookmark: ExplicitBookmark, priority: number, clause: LineClause): ExplicitItem {
@@ -73,8 +79,10 @@ export class ExplicitItem implements ExplicitLine {
         const groups = childGroups(this.entry.children)
         const fixed = (bookmark: ExplicitBookmark): string[] => {
             switch (bookmark) {
-                case 'place': return [`${headText(this.scene, this.entry)} is ${this.place}.`]
-                case 'contents': return groups.map(groupSentence)
+                case 'place': return this.options.placement === 'stated' || this.held
+                    ? [`${headText(this.scene, this.entry)} is ${this.place}.`]
+                    : [`${headText(this.scene, this.entry)}.`]
+                case 'contents': return this.options.placement === 'stated' ? groups.map(groupSentence) : []
                 case 'carry': return this.options.hostingConsequences === 'omitted'
                     ? []
                     : groups.flatMap(({ hostingKind, handles }) => carrySentence(handle, hostingKind, handles, this.carried, this.options.hostingConsequences === 'plain'))

@@ -4,7 +4,9 @@ import { isNovaModel, type NovaModel } from '../../llm/novaModel'
 import { MAX_DRAFT_CHARS, isDraftText } from '../sceneReasoning/handlers/runJudgeProbe'
 import { textHash } from '../textHash'
 import { PROBE_TEMPERATURE, type ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
-import { joinParts, type Delivery, type RegisteredPiece, type RegistryEntry, type RenderedParts } from './oraclePiece'
+import { runProbeCalls } from '../oracleLoop/runOracleProbe'
+import { callProblems, fannedQuestion, gradeFannedRow, plannedRow, type AnyFannedPiece, type FannedCallRecord, type FannedRow, type PlannedRow } from './fannedPiece'
+import { joinParts, promptFor, type Delivery, type RegisteredPiece, type RegistryEntry, type RenderedParts } from './oraclePiece'
 import { pieceAnswer } from './pieceAnswer'
 import { pieces as registeredPieces } from './pieces'
 import { groupRead, runReadPiece, summarizeRead, tallyRead, type PreparedReadCell } from './readPiece'
@@ -52,6 +54,86 @@ export const PIECE_PROBE_CALL_CAP = 24
 
 const refuse = (error: string) => calibrationJsonResponse(400, { error })
 
+/** A call's id for `runProbeCalls`: its row and key, so no two calls of a payload share one. */
+const fannedCallId = (cell: string, repeat: number, key: string): string => JSON.stringify([cell, repeat, key])
+
+/**
+ * A fanned piece's payload (calibration AGENT.md, "A fanned piece"): every row's calls planned and rendered before the first call (a
+ * cell-data error refuses the payload; a row its fan-out refuses makes no call and is graded malformed), the cap counted on calls, then one
+ * call per planned call, and each row graded on its replies (`gradeFannedRow`). Tallies and the summary are per row; `read` holds each row's
+ * grade and its calls, never what was built from them. The render's system part isn't built for a fanned piece yet.
+ */
+const runFannedPiece = async ({ piece, ran, asked, instructions, repeats, model, delivery, options, invoke }: {
+    piece: AnyFannedPiece
+    ran: { piece: string; stage?: string }
+    asked: readonly string[]
+    instructions: string
+    repeats: number
+    model: NovaModel
+    delivery: Delivery
+    options: unknown
+    invoke?: ProbeInvoke
+}) => {
+    if (delivery === 'system') {
+        return refuse(`delivery system isn't built for a fanned piece: ${piece.name} renders its calls whole`)
+    }
+    const rows = asked.flatMap((cell) => Array.from({ length: repeats }, (_, index) => ({ cell, repeat: index + 1 })))
+    const planned = await Promise.all(rows.map(async ({ cell, repeat }) => {
+        try {
+            return { cell, repeat, planned: await plannedRow(piece, cell, options, repeat) }
+        } catch (error) {
+            return { cell, repeat, error: error instanceof Error ? error.message : String(error) }
+        }
+    }))
+    const failed = planned.find((row) => 'error' in row)
+    if (failed !== undefined && 'error' in failed) {
+        return refuse(`cell ${failed.cell}, repeat ${failed.repeat}: the fan-out or a render failed (${failed.error}), a cell-data error`)
+    }
+    const ready = planned as { cell: string; repeat: number; planned: PlannedRow }[]
+    const prompts = ready.flatMap(({ cell, repeat, planned: row }) => ('problems' in row ? [] : row.calls.map(({ key, rendered }) => ({ id: fannedCallId(cell, repeat, key), ...promptFor(instructions, { rendered }) }))))
+    if (prompts.length > PIECE_PROBE_CALL_CAP) {
+        return refuse(`${prompts.length} calls (${ready.length} rows fanned out), over the cap of ${PIECE_PROBE_CALL_CAP}; trim cells or repeats`)
+    }
+    const calls = await runProbeCalls({ prompts, repeats: 1, model, ...(piece.maxTokens !== undefined ? { maxTokens: piece.maxTokens } : {}), ...(invoke !== undefined ? { invoke } : {}) })
+    const fannedRows: FannedRow[] = await Promise.all(ready.map(async ({ cell, repeat, planned: row }): Promise<FannedRow> => {
+        if ('problems' in row) {
+            return { cell, repeat, grade: { malformed: row.problems.map((problem) => `fan-out: ${problem}`).join('; ') }, calls: [] }
+        }
+        const records = row.calls.map(({ key }): FannedCallRecord => {
+            const call = calls.find(({ id }) => id === fannedCallId(cell, repeat, key))
+            return { key, ...(call?.answer === undefined ? { error: call?.error ?? 'no call' } : { answer: call.answer }), ...(call?.cost === undefined ? {} : { cost: call.cost }) }
+        })
+        const read = callProblems(piece, row.calls, records)
+        const withProblems = records.map((record) => ({ ...record, problems: read.find(({ key }) => key === record.key)?.problems ?? [] }))
+        return { cell, repeat, grade: await gradeFannedRow(piece, cell, options, repeat, records), calls: withProblems }
+    }))
+    const prepared = asked.map((cell): PreparedCell => {
+        const { expected, expectedAspects, lookFor } = piece.cells[cell]
+        const first = ready.find((row) => row.cell === cell && row.repeat === 1)
+        return {
+            cell,
+            ...(expected === undefined ? {} : { expected }),
+            ...(expectedAspects === undefined ? {} : { expectedAspects }),
+            ...(lookFor === undefined ? {} : { lookFor }),
+            rendered: first === undefined ? '' : fannedQuestion(first.planned),
+        }
+    })
+    const tallies = tallyPiece(prepared, fannedRows.map(({ cell, repeat, grade }) => ({ cell, repeat, grade })))
+    return calibrationJsonResponse(200, {
+        ...ran,
+        model,
+        temperature: PROBE_TEMPERATURE,
+        repeats,
+        delivery,
+        options,
+        instructions: { hash: textHash(instructions), chars: instructions.length },
+        cells: tallies,
+        summary: { ...summarizePiece(tallies), fannedCalls: calls.length },
+        cost: summarizeCost(calls.map(({ cost }) => cost)),
+        read: fannedRows,
+    })
+}
+
 /**
  * A draft of one piece against its cells: each cell code doesn't answer is rendered after the instructions and called `repeats` times, and
  * each reply's `Answer:` is read against the piece's answer set and tallied against the cell's expected answer. Every refusal happens before
@@ -94,12 +176,15 @@ export async function handlePieceProbe(event: PieceProbeEvent, deps: PieceProbeD
         return refuse('delivery must be user or system')
     }
     const delivery: Delivery = deliveryValue
-    if (delivery === 'system' && piece.renderParts === undefined) {
+    if (delivery === 'system' && piece.kind !== 'fanned' && piece.renderParts === undefined) {
         return refuse(`delivery system needs a piece that renders its two parts: ${stage === undefined ? piece.name : `${entry.name}'s ${stage} stage`} has no renderParts`)
     }
     const options = piece.parseOptions(resolved.options)
     if (typeof options === 'string') {
         return refuse(options)
+    }
+    if (piece.kind === 'fanned') {
+        return runFannedPiece({ piece, ran, asked, instructions, repeats, model, delivery, options, invoke: deps.invoke })
     }
     const byCode = new Map(asked.map((id) => [id, piece.kind === 'read' ? undefined : piece.byCode?.(piece.cells[id])]))
     const called = asked.filter((id) => byCode.get(id) === undefined).length

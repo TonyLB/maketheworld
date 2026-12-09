@@ -20,7 +20,7 @@ const SCENE: SceneModel = {
     },
 }
 
-const tray = (options?: Parameters<typeof ExplicitItem.of>[2]) => ExplicitItem.of(SCENE, { entry: TRAY, place: 'in the Kitchen' }, options)
+const tray = (options?: Parameters<typeof ExplicitItem.of>[2]) => ExplicitItem.of(SCENE, { entry: TRAY, place: 'in the Kitchen', held: false }, options)
 
 const sentence = (text: string) => ({ kind: 'sentence' as const, text })
 
@@ -32,7 +32,7 @@ describe('the explicit line', () => {
     })
 
     it('renders a plain thing with nothing on it as where it is and the default', () => {
-        expect(ExplicitItem.of(SCENE, { entry: line('cup1', 'On'), place: 'on [tray1]' }).render()).toEqual([
+        expect(ExplicitItem.of(SCENE, { entry: line('cup1', 'On'), place: 'on [tray1]', held: false }).render()).toEqual([
             '- [cup1] Cup is on [tray1]. In everything the scene doesn\'t say, [cup1] is as an ordinary cup is.',
         ])
     })
@@ -51,13 +51,23 @@ describe('the explicit line', () => {
     })
 
     it('with the carry sentence plain, writes the fact alone, with no exception, for what is on a thing and what is in one', () => {
-        expect(tray({ hostingConsequences: 'plain' }).render()[0]).toContain('On it are [cup1] and [jug1]. When [tray1] moves, what is on it moves with it. In everything')
-        expect(tray({ hostingConsequences: 'plain' }).markCarried('cup1').render()[0]).toContain('When [tray1] moves, [jug1] moves with it. In everything')
+        expect(tray({ hostingConsequences: 'plain', placement: 'stated' }).render()[0]).toContain('On it are [cup1] and [jug1]. When [tray1] moves, what is on it moves with it. In everything')
+        expect(tray({ hostingConsequences: 'plain', placement: 'stated' }).markCarried('cup1').render()[0]).toContain('When [tray1] moves, [jug1] moves with it. In everything')
     })
 
     it('with the carry sentence omitted, writes none, and a clause after it still lands before the default', () => {
-        const [text] = tray({ hostingConsequences: 'omitted' }).add('carry', 1, sentence('After the carry.')).render()
+        const [text] = tray({ hostingConsequences: 'omitted', placement: 'stated' }).add('carry', 1, sentence('After the carry.')).render()
         expect(text).toBe('- [tray1] Tray (a wooden tray) is in the Kitchen. On it are [cup1] and [jug1]. After the carry. In everything the scene doesn\'t say, [tray1] is as an ordinary wooden tray is.')
+    })
+
+    it('with placement held, writes neither where it is nor what is on it, and a clause at its place still lands there', () => {
+        const [text] = tray({ hostingConsequences: 'omitted', placement: 'held' }).add('place', 1, sentence('After the place.')).render()
+        expect(text).toBe('- [tray1] Tray (a wooden tray). After the place. In everything the scene doesn\'t say, [tray1] is as an ordinary wooden tray is.')
+    })
+
+    it('with placement held, still says a held thing is held by you', () => {
+        const held = ExplicitItem.of(SCENE, { entry: line('cup1', 'On'), place: 'held by you', held: true }, { hostingConsequences: 'omitted', placement: 'held' })
+        expect(held.render()).toEqual(['- [cup1] Cup is held by you. In everything the scene doesn\'t say, [cup1] is as an ordinary cup is.'])
     })
 
     it('leaves the line it was changed from as it was', () => {

@@ -20,8 +20,17 @@ import type { SceneHandle } from '../../../dataSource/positions/ludicCache/scene
 import { findAllFenceBlocks } from '../../../llm/markdownCodeFences'
 import { namedHandles } from '../../imaginationPieces/imaginationScene'
 
-/** One thing the `Considered:` block judges: its handle, the verdict, and the reason written after it (kept for grading, never counted). */
-export type Verdict = { handle: SceneHandle; verdict: 'yes' | 'maybe' | 'no'; reason: string }
+/**
+ * A thing's suitability for the act, on its own `Suits:` line under its item (AGENT.triageParseGrounding.planning.md, TP-5): yes, maybe or
+ * no, and the reason after it. Recorded and tallied, never read for the plan.
+ */
+export type Suits = { verdict: 'yes' | 'maybe' | 'no'; reason: string }
+
+/**
+ * One thing the `Considered:` block judges: its handle, the verdict, and the reason written after it (kept for grading, never counted); and,
+ * in a reply to one brace (`readBraceItems`), its suitability where a `Suits:` line gave one.
+ */
+export type Verdict = { handle: SceneHandle; verdict: 'yes' | 'maybe' | 'no'; reason: string; suits?: Suits }
 
 /**
  * One `Named:` entry: the player's words, quoted, and what here they mean. `candidates` are the scene's things the words could mean, in the
@@ -32,7 +41,8 @@ export type Verdict = { handle: SceneHandle; verdict: 'yes' | 'maybe' | 'no'; re
  *
  * An entry read from the `Considered:` block holds its verdicts in `considered`, and its candidates and `improvised` are their count (GR-6):
  * any yes gives every thing the words might reach, the yeses and the maybes beside them, joined in the order written; no yes but a maybe
- * gives the maybes, improvised (built as "perhaps [x]"); neither gives improvised with no candidate. Grounding commits only where the
+ * gives the maybes, improvised (built as a mixed reference, `[hammer1 | something-sharp1]`: the maybes are a real ambiguity, and the minted
+ * thing a real improvisation, each a reason to defer; the user, 2026-12-08); neither gives improvised with no candidate. Grounding commits only where the
  * words leave one thing (the user, 2026-12-01): choosing among things they might reach is the work of whatever answers a Defer.
  */
 export type NamedEntry = { words: string; candidates: SceneHandle[]; improvised: boolean; considered?: Verdict[] }
@@ -53,7 +63,7 @@ export type GroundingLines = { inFull: string; slots: Slot[]; unbraced: number; 
 type Problems = { problems: string[] }
 
 /** The reply without its fenced blocks, each left as a blank line so it ends any value before it; prose after an unclosed fence is dropped. */
-const proseOf = (reply: string): string => {
+export const proseOf = (reply: string): string => {
     const blocks = findAllFenceBlocks(reply)
     const joined = blocks.reduce<{ text: string; at: number }>(
         ({ text, at }, { start, end }) => ({ text: `${text}${reply.slice(at, start)}\n\n`, at: end }),
@@ -73,7 +83,7 @@ const cleanValue = (value: string): string => {
     return /^"[^"]*"$/.test(bare) ? bare.slice(1, -1).trim() : bare
 }
 
-const labelOf = (line: string): string | undefined => LABEL_LINE.exec(line)?.[1].toLowerCase()
+export const labelOf = (line: string): string | undefined => LABEL_LINE.exec(line)?.[1].toLowerCase()
 
 /**
  * The value of the labelled line at `at`: the rest of the line, or, where that is empty (a heading), the lines after it; either way running
@@ -89,7 +99,7 @@ const valueAt = (lines: readonly string[], at: number): string | undefined => {
 }
 
 /** The first line labelled `label`, its value. */
-const labelledValue = (lines: readonly string[], label: string): string | undefined => {
+export const labelledValue = (lines: readonly string[], label: string): string | undefined => {
     const at = lines.findIndex((line) => labelOf(line) === label.toLowerCase())
     return at === -1 ? undefined : valueAt(lines, at)
 }
@@ -170,6 +180,61 @@ const readVerdicts = (words: string, pieces: readonly string[]): NamedEntry | Pr
     return handlesOf('yes').length > 0
         ? { words, candidates: reached, improvised: false, considered: verdicts }
         : { words, candidates: handlesOf('maybe'), improvised: true, considered: verdicts }
+}
+
+/** A `Suits:` line, at any indent, its label bold or not: the verdict, then the reason after it. */
+const SUITS_LINE = /^\s*(?:\*\*)?suits(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.*)$/i
+
+/** A `Suits:` line's value: its yes, maybe or no, and the reason after it. */
+const SUITS_VALUE = /^(yes|maybe|no)\b\s*\**\s*(?:[:,.\u2014\u2013-]\s*)?(.*)$/i
+
+type ItemState = { items: { text: string; suits: string[] }[]; problems: string[]; done: boolean }
+
+/**
+ * A reply to one brace, read (AGENT.triageParseGrounding.planning.md, TP-9): its `- ` items, one thing judged to an item, each read as a
+ * `Considered:` block's are (`readVerdicts`, GR-6's count), and each item's `Suits:` line (TP-5), on the line after it, attached to it. Lines
+ * before the first item aren't read; the items end at the first line after them that is neither an item nor a `Suits:` line, blank lines
+ * aside (GR-2: a run-on adds nothing). An item with no `Suits:` line is no problem: it is tallied by the grade, never refused, since nothing
+ * reads suitability for the plan. Problems, each named: no item, a `Suits:` line before any item or a second under one item, a `Suits:`
+ * line with no yes, maybe or no, and each item's own (`readVerdicts`). `words` names the brace in the problems.
+ */
+export const readBraceItems = (reply: string, words: string): NamedEntry | Problems => {
+    const { items, problems } = proseOf(reply).split(/\r?\n/).reduce<ItemState>((state, line) => {
+        if (state.done || line.trim() === '') {
+            return state
+        }
+        const suits = SUITS_LINE.exec(line)
+        if (suits !== null) {
+            const last = state.items[state.items.length - 1]
+            if (last === undefined) {
+                return { ...state, problems: [...state.problems, `"Suits:" line before any thing judged: ${line.trim()}`] }
+            }
+            return { ...state, items: [...state.items.slice(0, -1), { ...last, suits: [...last.suits, suits[1].trim().replace(/[.;,\s]+$/, '')] }] }
+        }
+        const item = ITEM_LINE.exec(line)
+        if (item === null) {
+            return state.items.length === 0 ? state : { ...state, done: true }
+        }
+        return { ...state, items: [...state.items, { text: item[1].trim().replace(/[.;,\s]+$/, ''), suits: [] }] }
+    }, { items: [], problems: [], done: false })
+    if (items.length === 0 && problems.length === 0) {
+        return { problems: [`no thing judged for "${words}"`] }
+    }
+    const suitsProblems = items.flatMap(({ text, suits }) => [
+        ...(suits.length > 1 ? [`"${text}" has ${suits.length} "Suits:" lines`] : []),
+        ...suits.filter((value) => !SUITS_VALUE.test(value)).map((value) => `"Suits: ${value}" gives no yes, maybe or no`),
+    ])
+    const entry = readVerdicts(words, items.map(({ text }) => text))
+    const all = [...problems, ...suitsProblems, ...('problems' in entry ? entry.problems : [])]
+    if (all.length > 0 || 'problems' in entry) {
+        return { problems: all }
+    }
+    const suitsOf = new Map(items.flatMap(({ text, suits }) => {
+        const handle = VERDICT.exec(text)?.[1].replace(/"/g, '').trim()
+        const value = suits.length === 0 ? undefined : SUITS_VALUE.exec(suits[0].replace(/\*\*/g, ''))
+        return handle === undefined || value === undefined || value === null ? [] : [[handle, { verdict: value[1].toLowerCase() as Suits['verdict'], reason: value[2].trim() }] as const]
+    }))
+    return { ...entry, considered: (entry.considered ?? []).map((verdict) => (suitsOf.has(verdict.handle) ? { ...verdict, suits: suitsOf.get(verdict.handle) } : verdict)) }
 }
 
 /** A brace's line in the `Considered:` block: its words, quoted (or braced), alone on the line, bold or not. */
@@ -265,7 +330,7 @@ export const unclarified = (words: string): string => words.replace(PURPOSE, '')
  * Words as matched: lowercase, spaces collapsed, a clarification taken off, and the article at their head, or after their tag, taken off
  * (the user, 2026-12-01: matching is lenient). The tag itself must match.
  */
-const normalized = (words: string): string => {
+export const normalized = (words: string): string => {
     const { tag, rest } = tagged(unclarified(words))
     return tag + rest.replace(ARTICLE, '')
 }

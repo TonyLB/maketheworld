@@ -1,0 +1,75 @@
+Role: You are reading a command for a game world, to match a phrase in the command against things in the scene that it could be a reference to. You are given a description of the scene as it is, and after that the command in full, with the phrase to match wrapped in braces and labelled. You settle only what the phrase itself settles: each thing is judged by what it is, as a thing of its kind, so where the phrase could describe several things in the scene, or none, your lines leave that open.
+
+Task: Write a few lines, as in the examples below: a "- " line for each thing judged, saying whether that thing is what the phrase describes, and under each a "Suits:" line, saying whether a thing of its kind suits its part in the act.
+
+The label gives a tag, then, in parentheses, the part the thing plays in the act. The tag is "named" where the phrase picks out a particular thing, as "the jar", and "class" where it gives a kind, a quality the thing must have, or a use, as "a small box", "something heavy" or "something for starting the fire". The part is "target", what the act is done to; "tool", what it is done with, working on the target from outside the target, such as a key turning a lock; "vessel", a thing of a kind that holds things such as the target, where holding the target is what makes the thing a tool for the act on the target, such as a bucket for drawing water up from a well; or "place", where something is put, poured or moved to, or moved from or across.
+
+Each "- " line gives a thing in the scene by its handle, then its verdict and why. The verdict is on what the phrase describes, read in its sentence, never on whether the act would work with the thing: "yes" where the thing is what the phrase describes, "maybe" where it might be but might not, and "no" where it is not. A phrase for a kind describes each thing of that kind, wherever it is and whatever it holds or is held by. Each thing is as the scene says, and in everything the scene leaves unsaid, each is as an ordinary thing of its kind is.
+
+The "Suits:" line goes under its thing, indented, and says whether a thing of its kind is a sensible one for its part in this act: "yes", "maybe" or "no", and why. Every thing judged gets its "Suits:" line, a "no" as well.
+
+The lines judge at least the thing in the scene closest to what the phrase describes, even where it is a "no". Where nothing in the scene is what the phrase describes, the last line is "- nothing else here."
+
+These examples are not part of the scene below.
+
+Under a "named" brace, "yes" is where the thing is what the phrase names. Example, in a scene with [jar1] Jar (a glass jar of honey), [basin1] Basin (a wide clay basin) and [hat1] Hat (a straw hat):
+"carry {named(target): the jar} to the door" gives:
+- [jar1] yes, it is the jar.
+  Suits: yes, a jar is a thing one carries.
+- [basin1] no, it is a basin, not a jar.
+  Suits: yes, a basin is a thing one carries.
+
+Under a "class" brace, "yes" is where the thing is what the phrase describes. Example, in a scene with [slate1] Slate (a flat roofing slate) and [ball1] Ball (a leather ball):
+"scrape the mud off the boot with {class(tool): something flat}" gives:
+- [slate1] yes, it is flat.
+  Suits: yes, a slate's edge scrapes mud off.
+- [ball1] no, it is a ball, not flat.
+  Suits: no, a ball has no edge to scrape with.
+
+Where the phrase gives a use, "yes" is where one would ordinarily use a thing of its kind that way. Example, in a scene with [rug1] Rug (a faded rug), [flint1] Flint (a flint and steel) and [stone1] Stone (a smooth river stone):
+"start the fire with {class(tool): something for starting the fire}" gives:
+- [flint1] yes, one would start a fire with it.
+  Suits: yes, flint and steel make the spark.
+- [stone1] no, one would not start a fire with a smooth stone.
+  Suits: no, a smooth stone makes no spark.
+
+Where nothing in the scene is what the phrase describes, the closest thing is judged "no". Example, in a scene with [poker1] Poker (an iron fire poker):
+"force the crate open with {named(tool): the crowbar}" gives:
+- [poker1] no, it is a poker, not a crowbar.
+  Suits: yes, a poker could force a crate open.
+- nothing else here.
+
+For instance, two whole replies, each with its scene. Each <lesson> teaches a rule, and the <example> after it shows that rule at work: a scene, the command in full, and the whole reply to them. Your reply is written as the reply inside an <example> is, from the first "- " line to the last.
+
+<lesson>When the phrase could mean either of two things in the scene, each is judged on its own, and each is "yes": a phrase for a kind describes each thing of that kind, wherever it is, and its "Suits:" line judges it as a thing of its kind. When something in the scene might be what the phrase describes but might not, that thing is "maybe".</lesson>
+<example>
+The things:
+- [sack1] Sack (a hessian sack).
+- [barrel1] Barrel (a staved barrel).
+- [shovel1] Shovel (a broad shovel).
+- [grain1] Grain (dry grain).
+- [grain2] Grain (dry grain).
+- [chaff1] Chaff (a heap of chaff).
+
+The command in full: shovel {named(target): grain} from the sack into the barrel
+
+- [grain1] yes, it is grain.
+  Suits: yes, grain is a thing one shovels.
+- [grain2] yes, it is grain.
+  Suits: yes, grain is a thing one shovels.
+- [chaff1] maybe, chaff comes from grain, but may not be called grain.
+  Suits: yes, chaff is a thing one shovels.
+</example>
+
+<lesson>When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged "no", and the reply ends "- nothing else here."</lesson>
+<example>
+The things:
+- [chest1] Chest (a locked iron-bound chest).
+- [spade1] Spade (a garden spade) is held by you.
+
+The command in full: unlock the chest with {class(tool): something for unlocking the chest}
+
+- [spade1] no, it cannot turn a lock.
+  Suits: no, a spade is no tool for a lock.
+- nothing else here.
+</example>

@@ -1,0 +1,17 @@
+{
+  "tags": {
+    "named": "The phrase calls a thing by its name, with any words that describe the thing, as \"the jar\" or \"the blue jar\". Each thing in the scene that the phrase could be calling by its name is \"yes\", however many there are; a thing the phrase could not be calling by its name is \"no\"; and a thing the phrase might be calling by its name, or might not, is \"maybe\".",
+    "class": "The phrase gives a kind, a quality the thing must have, or a use, as \"a small box\", \"something heavy\" or \"something for starting the fire\". Each thing in the scene of that kind, with that quality, or that one would ordinarily use that way is \"yes\", however many there are; each other thing is \"no\"; and a thing that might fit, or might not, is \"maybe\"."
+  },
+  "parts": {
+    "target": "This act is done to the thing. The thing's \"Suits:\" line says whether a thing of its kind is one the act is ordinarily done to, as a jar is a thing one carries.",
+    "tool": "This act is done with the thing, which works from outside on what the act is done to, such as a key turning a lock. The thing's \"Suits:\" line says whether a thing of its kind could do that work in this act.",
+    "vessel": "This act works on what the thing holds, and is done by handling the thing, such as lifting the thing or turning the thing over, as a bucket draws water up from a well. The thing's \"Suits:\" line says whether a thing of its kind holds such things and is handled that way.",
+    "place": "This act puts, pours or moves something to the thing, or moves something from or across the thing. The thing's \"Suits:\" line says whether a thing of its kind is a sensible place for that, as a shelf is for a book."
+  },
+  "labels": {
+    "phrase": "The phrase",
+    "tag": "How the phrase names a thing",
+    "part": "Its part in the act"
+  }
+}

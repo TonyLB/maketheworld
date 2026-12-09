@@ -4,7 +4,8 @@
 // candidates; code writes them into the step.
 //
 // Each slot's span in the `In full:` sentence is replaced by its entry's reference: its one handle, its candidates joined (`[cup1 | cup2]`),
-// or, for an improvised entry, a handle code mints (GR-1). Whether an entry is improvised is what `Named:` says; a handle it names that the
+// or, for an improvised entry, a handle code mints (GR-1), joined after its candidates where it has any: a mixed reference,
+// `[hammer1 | something-sharp1]`, ambiguous and improvised at once (GR-6, the user, 2026-12-08). Whether an entry is improvised is what `Named:` says; a handle it names that the
 // scene lacks is passed on as written, for the contract's checks to refuse against the things the prompt showed.
 //
 import type { ImproviseEntry } from '../../oracleLoop/actionPlan'
@@ -25,12 +26,10 @@ const freeHandle = (base: string, taken: ReadonlySet<SceneHandle>, count = 1): S
 /** An entry the scene meets, as one reference: its handle, or its candidates joined, in the order written, each once. */
 const referenceOf = ({ candidates }: NamedEntry): string => `[${[...new Set(candidates)].join(' | ')}]`
 
-/** An improvised thing's gloss: the slot's words, and the things `Named:` doubted, as "perhaps [hammer1]". */
-const glossOf = (words: string, { candidates }: NamedEntry): string =>
-    (candidates.length === 0 ? words : `${words}, perhaps ${[...new Set(candidates)].map((handle) => `[${handle}]`).join(' or ')}`)
 
 /**
- * The step built from a reply's lines. `taken` holds the handles a minted one must not be: the full scene's, shown or not, and the plan's
+ * The step built from a reply's lines. An improvised entry's minted thing is glossed with the slot's words; its candidates, the things the
+ * reply doubted, stay in the reference beside it, so the step is both ambiguous and improvised, and `matched` holds them without it. `taken` holds the handles a minted one must not be: the full scene's, shown or not, and the plan's
  * improvised things' (GR-1). Each entry is read once, so braces sharing one share its reference, a minted handle included.
  */
 export const buildGroundingStep = ({ inFull, slots }: GroundingLines, taken: readonly SceneHandle[]): BuiltGrounding => {
@@ -43,8 +42,8 @@ export const buildGroundingStep = ({ inFull, slots }: GroundingLines, taken: rea
             const words = slots.find((slot) => slot.entry === entry)?.words ?? entry.words
             const handle = freeHandle(handleBase(words), used)
             return {
-                references: new Map(references).set(entry, `[${handle}]`),
-                improvised: [...minted, { handle, gloss: glossOf(words, entry) }],
+                references: new Map(references).set(entry, `[${[...new Set(entry.candidates), handle].join(' | ')}]`),
+                improvised: [...minted, { handle, gloss: words }],
                 used: new Set([...used, handle]),
             }
         },
@@ -52,6 +51,6 @@ export const buildGroundingStep = ({ inFull, slots }: GroundingLines, taken: rea
     )
     const says = [...slots].sort((a, b) => b.start - a.start)
         .reduce((text, { start, end, entry }) => `${text.slice(0, start)}${references.get(entry)}${text.slice(end)}`, inFull)
-    const matched = [...new Set(slots.filter(({ entry }) => !entry.improvised).map(({ entry }) => references.get(entry) as string))]
+    const matched = [...new Set(slots.filter(({ entry }) => entry.candidates.length > 0).map(({ entry }) => referenceOf(entry)))]
     return { says, matched, improvised }
 }

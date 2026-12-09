@@ -98,3 +98,45 @@ describe('the batch reader', () => {
         await expect(readBatchMarkdown([{ label: 'a', bodies: [{ piece: 'gone', read: [] }] }], pieces)).rejects.toThrow('piece gone is not registered')
     })
 })
+
+describe('the batch reader, a fanned piece (calibration AGENT.md, "A fanned piece")', () => {
+    /** A word fanned out to a call per letter, each reply read as its letter upper-cased, fanned back in as the word. */
+    const fanned = registerPiece<{ word: string }, undefined, { letter: string }, string, string>({
+        kind: 'fanned',
+        name: 'spell',
+        view,
+        cells: { A: { inputs: { word: 'ab' }, source: 'hand-written', expected: 'AB' } },
+        parseOptions: () => undefined,
+        fanOut: (_, { inputs: { word } }) => ({ calls: [...word].map((letter, index) => ({ key: String(index + 1), inputs: { letter } })) }),
+        render: async ({ letter }) => `Letter: ${letter}`,
+        contract: { name: 'spell', parse: (reply, { input: { letter } }) => (reply === letter.toUpperCase() ? { value: reply } : { problems: [`not ${letter.toUpperCase()}`] }) },
+        fanIn: async (_, results) => ({ value: results.map(({ value }) => value).join('') }),
+        grade: (word) => ({ answer: word }),
+        reading: { builtResult: (word) => `spelled ${String(word)}` },
+    })
+    const question = '--- call 1 ---\nLetter: a\n\n--- call 2 ---\nLetter: b'
+
+    it('shows a row\'s question as each call\'s render under its key, each call\'s reply and reading, and what was built from the replies', async () => {
+        const body: SavedBatch = {
+            piece: 'spell', cells: [{ cell: 'A', expected: 'AB', inputs: { hash: textHash(question) } }],
+            read: [{ cell: 'A', repeat: 1, grade: { answer: 'AB' }, calls: [{ key: '1', answer: 'A', problems: [] }, { key: '2', answer: 'B', problems: [] }] }],
+        }
+        const page = await readBatchMarkdown([{ label: 'run', bodies: [body] }], { spell: fanned })
+        expect(page).toContain('| [A](#A) |  | AB | AB ✓ |')
+        expect(page).toContain(`\`\`\`\n${question}\n\`\`\``)
+        expect(page).not.toContain('may not be the question asked')
+        expect(page).toContain('*Call 1* → read')
+        expect(page).toContain('**Built:** spelled AB')
+    })
+
+    it('names a call its contract refused, and builds nothing for its row', async () => {
+        const body: SavedBatch = {
+            piece: 'spell', cells: [{ cell: 'A', expected: 'AB', inputs: { hash: textHash(question) } }],
+            read: [{ cell: 'A', repeat: 1, grade: { malformed: '2: not B' }, calls: [{ key: '1', answer: 'A', problems: [] }, { key: '2', answer: 'b', problems: ['not B'] }] }],
+        }
+        const page = await readBatchMarkdown([{ label: 'run', bodies: [body] }], { spell: fanned })
+        expect(page).toContain('**run** → refused: 2: not B ✗')
+        expect(page).toContain('*Call 2* → refused: not B')
+        expect(page).not.toContain('**Built:**')
+    })
+})

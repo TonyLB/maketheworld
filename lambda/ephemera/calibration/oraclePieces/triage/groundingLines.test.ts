@@ -1,4 +1,4 @@
-import { readGroundingLines, readNamedLine, type GroundingLines, type NamedEntry } from './groundingLines'
+import { readBraceItems, readGroundingLines, readNamedLine, type GroundingLines, type NamedEntry } from './groundingLines'
 import { savedReplies, savedReply } from './savedBatches'
 
 const G11 = 'triage-G11-rep-results.json'
@@ -340,5 +340,46 @@ describe('the grounding reply\'s lines', () => {
             const rule = 'Mentions: read {named(target): the implicit rule}.\nIn full: read {named(target): the implicit rule}.\nConsidered:\n"named(target): the implicit rule":\n- [rule1] yes, it is the rule.\n'
             expect(readGroundingLines(rule)).toMatchObject({ inFull: 'read {named(target): the implicit rule}', implicit: [] })
         })
+    })
+})
+
+describe('readBraceItems: a reply to one brace (AGENT.triageParseGrounding.planning.md, TP-9)', () => {
+    it('reads each thing judged with its "Suits:" line, counted as a "Considered:" brace is', () => {
+        const reply = '- [tea1] yes, it is tea.\n  Suits: no, tea is poured from the teapot, and this tea is in the cup.\n- [tea2] yes, it is tea.\n  Suits: yes, it is the tea in the teapot.\n'
+        expect(readBraceItems(reply, 'tea')).toEqual({
+            words: 'tea', candidates: ['tea1', 'tea2'], improvised: false,
+            considered: [
+                { handle: 'tea1', verdict: 'yes', reason: 'it is tea', suits: { verdict: 'no', reason: 'tea is poured from the teapot, and this tea is in the cup' } },
+                { handle: 'tea2', verdict: 'yes', reason: 'it is tea', suits: { verdict: 'yes', reason: 'it is the tea in the teapot' } },
+            ],
+        })
+    })
+
+    it('takes a "Suits:" line at any indent, bold or not, and the item forms the block takes', () => {
+        const reply = '- [knife1]: **Maybe** — it may be sharp.\n**Suits:** yes, a knife trims a wick.\n* [spoon1] no, a spoon is blunt.\n    suits: no, it cannot cut.'
+        const read = readBraceItems(reply, 'something sharp') as NamedEntry
+        expect(read).toMatchObject({ candidates: ['knife1'], improvised: true })
+        expect(read.considered?.map(({ handle, suits }) => [handle, suits?.verdict])).toEqual([['knife1', 'yes'], ['spoon1', 'no']])
+    })
+
+    it('reads an item with no "Suits:" line, leaving its suitability unsaid for the grade to tally', () => {
+        expect(readBraceItems('- [cup1] yes, it is the cup.\n- nothing else here.', 'the cup')).toEqual({
+            words: 'the cup', candidates: ['cup1'], improvised: false, considered: [{ handle: 'cup1', verdict: 'yes', reason: 'it is the cup' }],
+        })
+    })
+
+    it('reads no line before the first item, and none after the items end (a run-on adds nothing)', () => {
+        const reply = 'Considering "the cup":\n\n- [cup1] yes, it is the cup.\n  Suits: yes, it holds tea.\n\nNow another command:\n- [cup2] yes, it is a cup.'
+        expect(readBraceItems(reply, 'the cup')).toMatchObject({ candidates: ['cup1'], considered: [{ handle: 'cup1' }] })
+    })
+
+    it.each<[string, string, string[]]>([
+        ['no item', 'It is the cup.', ['no thing judged for "the cup"']],
+        ['a "Suits:" line before any item', 'Suits: yes, it fits.\n- [cup1] yes, it is the cup.', ['"Suits:" line before any thing judged: Suits: yes, it fits.']],
+        ['two "Suits:" lines under one item', '- [cup1] yes, it is the cup.\n  Suits: yes.\n  Suits: no.', ['"[cup1] yes, it is the cup" has 2 "Suits:" lines']],
+        ['a "Suits:" line with no verdict', '- [cup1] yes, it is the cup.\n  Suits: it holds tea.', ['"Suits: it holds tea" gives no yes, maybe or no']],
+        ['an item not read', '- the cup, probably.', ['"Considered:" thing not read: the cup, probably']],
+    ])('refuses %s, named', (_, reply, problems) => {
+        expect(readBraceItems(reply, 'the cup')).toEqual({ problems })
     })
 })

@@ -8,12 +8,13 @@ import type { SceneEntry, SceneHandle, SceneModel } from '../../../positions/lud
 import { listWords, sceneEntries } from '../renderSceneRegisters'
 import { bracket, hostingClause, roomRef } from '../sceneWording'
 
-export type Placed = { entry: SceneEntry; place: string }
+/** A thing with its own place in words, and whether the player holds it. */
+export type Placed = { entry: SceneEntry; place: string; held: boolean }
 
 /** Every entry with its own place in words, in walk order: contents, then what is held. */
 export const placed = (scene: SceneModel): Placed[] => {
     const walk = (entries: readonly SceneEntry[], target: string, held: boolean): Placed[] => entries.flatMap((entry) => [
-        { entry, place: held ? 'held by you' : hostingClause(entry.hostingKind, target) },
+        { entry, place: held ? 'held by you' : hostingClause(entry.hostingKind, target), held },
         ...walk(entry.children, bracket(entry.handle), false),
     ])
     return [...walk(scene.contents, roomRef(scene), false), ...walk(scene.held, 'you', true)]

@@ -90,7 +90,7 @@ describe('triage\'s reach alone', () => {
         })
 
         it('names what any of a row\'s groundings names, a joined reference\'s each', () => {
-            expect(groundedHandles(triageCorpus['T-10'])).toEqual(['tea2', 'teapot1', 'cup1', 'tea1'])
+            expect(groundedHandles(triageCorpus['T-10'])).toEqual(['tea1', 'tea2', 'cup1', 'teapot1'])
             expect(groundedHandles(triageCorpus['T-24'])).toEqual(['cup1', 'cup2'])
         })
 

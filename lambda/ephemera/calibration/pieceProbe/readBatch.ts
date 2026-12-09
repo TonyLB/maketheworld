@@ -8,6 +8,7 @@
 //
 import { splitMarkdownReasoningAndJson } from '../../llm/splitMarkdownReasoningAndJson'
 import { textHash } from '../textHash'
+import { fannedQuestion, fannedResult, plannedRow, type FannedCallRecord } from './fannedPiece'
 import { resolvePiece } from './handlePieceProbe'
 import type { CellExpected, RegisteredPiece, RegistryEntry } from './oraclePiece'
 import type { PieceGrade } from './pieceAnswer'
@@ -28,11 +29,15 @@ export type SavedBatch = {
 /** A batch to read under a label: one or more saved bodies of the same draft, such as a payload split by cells. */
 export type LabelledBatch = { label: string; bodies: readonly SavedBatch[] }
 
-/** One reply, whichever kind of piece gave it. */
-type Reply = { cell: string; repeat: number; reply?: string; error?: string; grade?: PieceGrade; problems?: string[] }
+/** One reply, whichever kind of piece gave it; for a fanned piece, one row, its calls each with its reply. */
+type Reply = { cell: string; repeat: number; reply?: string; error?: string; grade?: PieceGrade; problems?: string[]; calls?: FannedCallRecord[] }
 
 const repliesOf = (body: SavedBatch): Reply[] => body.read.flatMap((entry): Reply[] => {
     const record = entry as Record<string, unknown>
+    if (Array.isArray(record.calls)) {
+        const { cell, repeat, grade, calls } = record as { cell: string; repeat: number; grade?: PieceGrade; calls: FannedCallRecord[] }
+        return [{ cell, repeat, ...(grade === undefined ? {} : { grade }), calls }]
+    }
     if (Array.isArray(record.replies)) {
         return (record.replies as { repeat: number; reply?: string; error?: string; problems?: string[] }[]).map(({ repeat, reply, error, problems }) => ({
             cell: record.cell as string, repeat, ...(reply === undefined ? {} : { reply }), ...(error === undefined ? {} : { error }), ...(problems === undefined ? {} : { problems }),
@@ -43,8 +48,8 @@ const repliesOf = (body: SavedBatch): Reply[] => body.read.flatMap((entry): Repl
 })
 
 /** What code made of a reply, in a few words, and whether that was right: for an answered piece its grade, for a read piece its form. */
-export const verdictOf = ({ reply, error, grade, problems }: Reply, expected: CellExpected | undefined): { text: string; right?: boolean } => {
-    if (reply === undefined) {
+export const verdictOf = ({ reply, error, grade, problems, calls }: Reply, expected: CellExpected | undefined): { text: string; right?: boolean } => {
+    if (reply === undefined && calls === undefined) {
         return { text: `error: ${error ?? 'no reply'}`, right: false }
     }
     if (problems !== undefined) {
@@ -117,8 +122,11 @@ export const readBatchMarkdown = async (batches: readonly LabelledBatch[], piece
         return { piece: resolved.piece, options: defaults, refused: options }
     }
     const { piece } = resolveFor(first)
-    const render = async (body: SavedBatch, cell: string): Promise<string> => {
+    const render = async (body: SavedBatch, cell: string, repeat: number): Promise<string> => {
         const { piece: own, options } = resolveFor(body)
+        if (own.kind === 'fanned') {
+            return fannedQuestion(await plannedRow(own, cell, options, repeat))
+        }
         return own.kind === 'read' ? own.render(own.cells[cell], options) : own.render(own.cells[cell], options)
     }
 
@@ -165,18 +173,33 @@ export const readBatchMarkdown = async (batches: readonly LabelledBatch[], piece
     const sections = await Promise.all(cellIds.map(async (cell) => {
         const { expected, lookFor, inputs } = recorded(cell) ?? {}
         const asked = columns.filter(({ bodies, repeat }) => replyAt(bodies, cell, repeat) !== undefined)
-        const renders = await Promise.all(asked.map(async ({ label, bodies, repeat }) => ({ label, text: await render(replyAt(bodies, cell, repeat)!.body, cell) })))
+        const renders = await Promise.all(asked.map(async ({ label, bodies, repeat }) => ({ label, repeat, text: await render(replyAt(bodies, cell, repeat)!.body, cell, repeat) })))
         const distinct = [...new Set(renders.map(({ text }) => text))]
         const question = distinct.flatMap((text) => {
             const of = renders.filter((each) => each.text === text).map(({ label }) => label)
-            const drift = inputs !== undefined && textHash(text) !== inputs.hash ? ` (rendered now as \`${textHash(text)}\`; the batch recorded \`${inputs.hash}\`, so this may not be the question asked)` : ''
+            // A fanned cell's recorded hash is its first repeat's question: a later repeat may take another upstream reply.
+            const checked = piece.kind !== 'fanned' || renders.some((each) => each.text === text && each.repeat === 1)
+            const drift = checked && inputs !== undefined && textHash(text) !== inputs.hash ? ` (rendered now as \`${textHash(text)}\`; the batch recorded \`${inputs.hash}\`, so this may not be the question asked)` : ''
             return [
                 `<details><summary>The question${distinct.length > 1 ? `, for ${of.join(', ')}` : ''}${drift}</summary>`, '', '```', text, '```', '', '</details>', '',
             ]
         })
         const replies = (await Promise.all(asked.map(async ({ label, bodies, repeat }) => {
-            const { reply } = replyAt(bodies, cell, repeat)!
+            const { body, reply } = replyAt(bodies, cell, repeat)!
             const { text, right } = verdictOf(reply, expected)
+            if (reply.calls !== undefined) {
+                const { piece: own, options } = resolveFor(body)
+                const result = own.kind === 'fanned' ? await fannedResult(own, cell, options, repeat, reply.calls) : undefined
+                const built = result === undefined || 'problems' in result ? undefined : piece.reading?.builtResult?.(result.value)
+                return [
+                    `**${label}** → ${text}${mark(right)}`, '',
+                    ...reply.calls.flatMap(({ key, answer, error, problems = [] }) => [
+                        `*Call ${key}* → ${answer === undefined ? `error: ${error ?? 'no reply'}` : problems.length === 0 ? 'read' : `refused: ${problems.join('; ')}`}`, '',
+                        ...(answer === undefined ? [] : replyMarkdown(answer, piece)), '',
+                    ]),
+                    ...(built === undefined ? [] : [`**Built:** ${built}`, '']),
+                ]
+            }
             const built = reply.reply === undefined ? undefined : await piece.reading?.built?.(reply.reply, cell)
             return [
                 `**${label}** → ${text}${mark(right)}`, '', ...(reply.reply === undefined ? [] : replyMarkdown(reply.reply, piece)), '',
