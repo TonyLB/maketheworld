@@ -20,6 +20,12 @@ Instrumentation for [`AGENT.designVariant.md`](AGENT.designVariant.md). Paired w
 
 **Format:** `YYYY-MM-DD | tag | one sentence`. For `miss` and `win`, name the pattern or proposal it bears on.
 | 2026-12-09 | `other` | Read match calling a container "maybe" (box1, saucer1: "might contain") as one failure the provenance fold targets; the user: "grab my coffee" reaching the cup is right for the wrong reason, the level of abstraction referred to, so a fold rule keyed on "maybe" alone may cut the right target too. |
+| 2026-12-09 | `other` | Said the saucer gap "belongs to the relational work"; the user asked whether it needs that work or the prompts must respect their unary limit. The latter: under TP-11 the unary answer is "no, it is a saucer", so the miss is match reasoning relationally, a prompt failure inside Slice 4. |
+| 2026-12-09 | `proxy-read` | Quoted Fm1's "describes each thing it fits, wherever that thing is and whatever it holds or is held by" as a guard Micro ignores; the user: it parses as "describes … whatever it holds or is held by", so the ask itself teaches the saucer "maybe". Read the sentence's intent, never its parses. |
+| 2026-12-09 | `other` | Asked to split the ambiguous holds sentence, I spelled out its references but kept its trailing qualifier list ("fits … wherever …, whatever …, and whatever holds the thing"); the user: that list is the bad phrasing. The defect was the structure, not the pronouns. |
+| 2026-12-09 | `other` | Read "draft Fm2b as the deletion" as deleting Fm1's whole holds sentence; the user meant my proposed second sentence, keeping the first clause. My own proposal had said "the sentence removed" without naming which; a run (156 calls) went on the misread. Name the exact text an edit removes. |
+| 2026-12-09 | `other` | Fm1's jar reply line reads "[jar3] maybe, its colour isn't given"; the user meant "maybe, it is a jar, and its colour isn't given". The written line dropped the kind half, the slot that limits "maybe" to things of the phrase's kind, and I then read the line as the design. |
+| 2026-12-10 | `other` | I called the grain example's "[chaff1] maybe" a maybe by name, from its reply wording ("may not be called grain"); the user read it as a looser kind match (is chaff of the kind grain?), the mug-as-cup question with less confidence. I graded the line by its surface words, not by the question it settles. |
 
 ## Tags
 
