@@ -2,7 +2,10 @@
 // The triage drafts whose texts are records (focusedGrounding Slice 3, the user, 2026-12-09), checked before any run: each draft reads as
 // its piece's options; each example's reply reads by the piece's own reader and judges what the piece's contract asks of it; and no
 // example uses a word of the corpus's commands or of its fixtures' names and glosses. Every `*.texts.json` in the drafts folder with a
-// text given as records is checked, so a new draft needs no change here.
+// text given as records is checked, so a new draft needs no change here. A draft whose replies are in a form today's reader doesn't take,
+// read only by an offline converter for a what-if (Fm3c's "Kind:"/"Description:" fields, the user, 2026-12-10), says so with
+// `"lineForm": "fields"`, and its examples' reading is skipped; every other check still runs. `lineForm` is the draft file's, not the
+// piece's: it is left out of what the options are read from, and out of a run's payload.
 //
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
@@ -22,7 +25,7 @@ const PLAIN = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 
 const wordsOf = (text: string): string[] => (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => !PLAIN.has(word))
 
 type AnyExample = MatchExample | SuitsExample
-type Draft = { file: string; texts: { tags?: Record<string, TaughtText<MatchExample>>; parts?: Record<string, TaughtText<SuitsExample>>; form?: SuitsForm } }
+type Draft = { file: string; texts: { tags?: Record<string, TaughtText<MatchExample>>; parts?: Record<string, TaughtText<SuitsExample>>; form?: SuitsForm; lineForm?: 'fields' } }
 
 const drafts: Draft[] = readdirSync(DRAFTS).filter((file) => file.endsWith('.texts.json'))
     .map((file) => ({ file, texts: JSON.parse(readFileSync(join(DRAFTS, file), 'utf8')) }))
@@ -43,13 +46,15 @@ describe('the triage drafts given as records (focusedGrounding Slice 3)', () => 
 
     describe.each(drafts.map((draft) => [draft.file, draft] as const))('%s', (_, draft) => {
         it('reads as its piece\'s options', () => {
-            const parsed = draft.texts.tags !== undefined
-                ? parseGroundingOnParseOptions({ upstream: UPSTREAM, braceTexts: draft.texts })
+            const { lineForm: _lineForm, ...texts } = draft.texts
+            const parsed = texts.tags !== undefined
+                ? parseGroundingOnParseOptions({ upstream: UPSTREAM, braceTexts: texts })
                 : parseSuitabilityOptions({ upstream: { ...UPSTREAM, triageGroundingOnParse: { 'T-1': [{}] } }, texts: draft.texts })
             expect(typeof parsed === 'string' ? parsed : 'read').toBe('read')
         })
 
-        it.each(examplesOf(draft).map(([key, example], index) => [`${key} ${index + 1}`, example] as const))('example %s: its reply reads, and judges what its piece asks', (_, example) => {
+        const reads = draft.texts.lineForm === 'fields' ? it.skip.each : it.each
+        reads(examplesOf(draft).map(([key, example], index) => [`${key} ${index + 1}`, example] as const))('example %s: its reply reads, and judges what its piece asks', (_, example) => {
             const words = 'phrase' in example ? example.phrase : example.command
             // Each example is read by the form its draft teaches, bounded where the form is (Slice 4's arms); a match draft's, verdict first.
             const read = draft.texts.tags !== undefined

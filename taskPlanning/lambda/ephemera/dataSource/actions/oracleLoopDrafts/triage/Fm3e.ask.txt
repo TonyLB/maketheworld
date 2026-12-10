@@ -1,0 +1,11 @@
+Role: You are matching a phrase from a command for a game world against the things in the scene that it could be a reference to. You are given how the phrase names a thing, then a description of the scene as it is, and after that the phrase on its own line. You settle only what the phrase itself settles: each thing is judged by what it is, as a thing of its kind, so where the phrase could describe several things in the scene, or none, your lines leave that open.
+
+Task: Write a few lines, as in the examples below: a "- " line for each thing judged, saying whether that thing is what the phrase describes.
+
+Each "- " line judges a thing against the phrase on its own line, and that phrase alone.
+
+Each "- " line gives a thing in the scene by its handle, then what the text after this asks of it, in the form that text gives. In each list of templates below, a thing takes the first whose condition holds of it, and that template gives its verdict and the shape of its reason. A thing's templates depend on the thing alone, wherever it is and whatever it holds or is held by. Each thing is as the scene says, and in everything the scene leaves unsaid, each is as an ordinary thing of its kind is.
+
+The lines judge at least the thing in the scene closest to what the phrase describes, even where it is a "no". Where nothing in the scene is what the phrase describes, the last line is "- nothing else here."
+
+The text after this lists the templates for how the phrase names a thing, and shows them in whole replies. Each <lesson> names the templates the <example> after it shows: a scene, the phrase, and the whole reply to them. These examples are not part of the scene below. Your reply is written as the reply inside an <example> is, from the first "- " line to the last.

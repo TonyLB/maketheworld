@@ -1,0 +1,178 @@
+{
+  "type": "PieceProbe",
+  "piece": "triageGroundingOnParse",
+  "repeats": 1,
+  "model": "NovaMicro",
+  "cells": [
+    "T-27",
+    "T-28",
+    "T-29",
+    "T-30",
+    "T-31",
+    "T-32",
+    "T-33",
+    "T-34",
+    "T-35",
+    "T-36",
+    "T-37",
+    "T-38"
+  ],
+  "instructions": "Role: You are matching a phrase from a command for a game world against the things in the scene that it could be a reference to. You are given how the phrase names a thing, then a description of the scene as it is, and after that the phrase on its own line. You settle only what the phrase itself settles: each thing is judged by what it is, as a thing of its kind, so where the phrase could describe several things in the scene, or none, your lines leave that open.\n\nTask: Write a few lines, as in the examples below: a \"- \" line for each thing judged, saying whether that thing is what the phrase describes.\n\nEach \"- \" line judges a thing against the phrase on its own line, and that phrase alone.\n\nEach \"- \" line gives a thing in the scene by its handle, then what the text after this asks of it, in the form that text gives. In each list of templates below, a thing takes the first whose condition holds of it, and that template gives its verdict and the shape of its reason. A thing's templates depend on the thing alone, wherever it is and whatever it holds or is held by. Each thing is as the scene says, and in everything the scene leaves unsaid, each is as an ordinary thing of its kind is.\n\nThe lines judge at least the thing in the scene closest to what the phrase describes, even where it is a \"no\". Where nothing in the scene is what the phrase describes, the last line is \"- nothing else here.\"\n\nThe text after this lists the templates for how the phrase names a thing, and shows them in whole replies. Each <lesson> names the templates the <example> after it shows: a scene, the phrase, and the whole reply to them. These examples are not part of the scene below. Your reply is written as the reply inside an <example> is, from the first \"- \" line to the last.",
+  "options": {
+    "braceTexts": {
+      "tags": {
+        "named": {
+          "instruction": "The phrase calls a thing by its name, with any words that describe the thing, as \"the jar\" or \"the blue jar\". Any number of things may be what the phrase names. Each thing is judged twice, once for its kind and once for the describing words, and its line is \"- [handle] Kind: verdict, template, reason. Description: verdict, template, reason.\", or, where the phrase is a name alone, \"- [handle] Kind: verdict, template, reason. Description: n/a.\"\nFor \"Kind:\", each thing takes the first of these whose condition holds:\n1. \"match by name\", \"yes\": the scene calls the thing by the phrase's name. Its reason: \"it is a …\".\n2. \"match by kind\", \"yes\": the thing is of the kind the phrase names, under another word, or of a narrower kind within it, as a couch is a sofa and a hawk is a bird. Its reason: \"a … is a …\".\n3. \"partial match by kind\", \"maybe\": the thing is of a broader kind that takes in what the phrase names, and the scene leaves open whether it is one, as a bird may be a hawk. Its reason: \"it is a …, and may be a …\".\n4. \"related, but distinct\", \"no\": the thing holds, carries or covers what the phrase names, or has it as a part, and is itself something else. Its reason: \"it holds …, and is a …, not …\", with \"carries\", \"covers\" or \"has\" in place of \"holds\" as fits.\n5. \"not the kind\", \"no\": the thing is something else. Its reason: \"it is a …, not a …\".\n6. \"borderline kind\", \"maybe\": the thing is like what the phrase names in some ways that matter, and unlike it in others, as chaff is to grain. Its reason: \"it is like … in …, but differs in …\".\nFor \"Description:\", each thing, whatever its kind, takes the first of these whose condition holds:\n7. \"n/a\": the phrase is a name alone, with no words that describe it. The field is \"Description: n/a.\" alone, with no verdict and no reason.\n8. \"match by description\", \"yes\": the scene says the thing is as the words describe, in those words or in others. Its reason: \"it is …\".\n9. \"not the description\", \"no\": the scene says the thing is otherwise. Its reason: \"it is …, not …\".\n10. \"partial match by description\", \"maybe\": the scene leaves the described detail open. Its reason: \"its … isn't given\".",
+          "examples": [
+            {
+              "lesson": "A phrase with a describing word: each thing judged for its kind (\"match by name\", \"not the kind\") and, on its own, for the describing word (\"match by description\", \"not the description\", \"partial match by description\").",
+              "things": [
+                "[jar1] Blue jar (a crockery jar glazed blue, filled with honey).",
+                "[jar2] Jar (a jar of cobalt glass).",
+                "[jar3] Jar (a crockery jar).",
+                "[jar4] Jar (a crockery jar glazed green).",
+                "[hat1] Hat (a straw hat)."
+              ],
+              "phrase": "the blue jar",
+              "reply": [
+                "- [jar1] Kind: yes, match by name, it is a jar. Description: yes, match by description, it is glazed blue.",
+                "- [jar2] Kind: yes, match by name, it is a jar. Description: yes, match by description, cobalt glass is blue.",
+                "- [jar3] Kind: yes, match by name, it is a jar. Description: maybe, partial match by description, its colour isn't given.",
+                "- [jar4] Kind: yes, match by name, it is a jar. Description: no, not the description, it is glazed green, not blue.",
+                "- [hat1] Kind: no, not the kind, it is a hat, not a jar. Description: no, not the description, it is straw, not blue."
+              ]
+            },
+            {
+              "lesson": "A phrase that is a name alone: each thing judged for its kind, by name, by kind, by a broader kind, related, borderline, or another kind (\"match by name\", \"match by kind\", \"partial match by kind\", \"related, but distinct\", \"borderline kind\", \"not the kind\"). Barley is a narrower kind within grain, so it is \"yes\"; seed is a broader kind that takes in grain, and the scene leaves open whether these seeds are grain, so they are \"maybe\". Each thing takes \"Description: n/a.\", since the phrase has no words that describe.",
+              "things": [
+                "[sack1] Sack (a hessian sack, filled with grain).",
+                "[shovel1] Shovel (a broad shovel).",
+                "[grain1] Grain (dry grain).",
+                "[grain2] Grain (dry grain).",
+                "[barley1] Barley (a heap of barley).",
+                "[seeds1] Seeds (a heap of mixed seeds).",
+                "[chaff1] Chaff (a heap of chaff)."
+              ],
+              "phrase": "grain",
+              "reply": [
+                "- [grain1] Kind: yes, match by name, it is grain. Description: n/a.",
+                "- [grain2] Kind: yes, match by name, it is grain. Description: n/a.",
+                "- [barley1] Kind: yes, match by kind, barley is a grain. Description: n/a.",
+                "- [seeds1] Kind: maybe, partial match by kind, it is seed, and may be grain. Description: n/a.",
+                "- [sack1] Kind: no, related, but distinct, it holds grain, and is a sack, not grain. Description: n/a.",
+                "- [chaff1] Kind: maybe, borderline kind, it is like grain in coming from the ear, but differs in being the husk. Description: n/a.",
+                "- [shovel1] Kind: no, not the kind, it is a shovel, not grain. Description: n/a."
+              ]
+            },
+            {
+              "lesson": "When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged \"no\", and the reply ends \"- nothing else here.\"",
+              "things": [
+                "[poker1] Poker (an iron fire poker)."
+              ],
+              "phrase": "the crowbar",
+              "reply": [
+                "- [poker1] Kind: no, not the kind, it is a poker, not a crowbar. Description: n/a.",
+                "- nothing else here."
+              ]
+            }
+          ]
+        },
+        "class": {
+          "instruction": "The phrase gives a quality the thing must have, a use, or a kind, as \"something heavy\", \"something that could start the fire\" or \"a small crate\". Each thing's line is \"- [handle] verdict, template, reason\". Each thing that takes a \"yes\" template is \"yes\", however many there are. Each thing takes the first template, among those for what the phrase gives, whose condition holds.\nFor a quality:\n1. \"has the quality\", \"yes\": the scene says the thing has it, or an ordinary thing of its kind has it. Its reason: \"it is …\".\n2. \"lacks the quality\", \"no\": the scene says the thing lacks it, or an ordinary thing of its kind lacks it, or the quality doesn't fit a thing of its kind. Its reason: \"it is a …, not …\".\n3. \"quality not given\", \"maybe\": things of its kind differ in it, and the scene doesn't say which this one is. Its reason: \"a … may or may not be …, and the scene doesn't say\".\nFor a use:\n4. \"fit for the use\", \"yes\": the thing could be used that way, whether or not that is its usual use. Its reason: \"it could …\".\n5. \"unfit for the use\", \"no\": a thing of its kind could not be used that way, or the scene says this one could not. Its reason: \"a … could not …\".\n6. \"use depends\", \"maybe\": things of its kind differ in whether they could, and the scene doesn't say which this one is. Its reason: \"a … could … if …, and the scene doesn't say\".\nFor a kind, with any describing words: first \"match by kind\" (\"yes\": the thing is one of the kind), \"related, but distinct\" (\"no\": it holds, carries or covers a thing of the kind, or has one as a part), \"not the kind\" (\"no\": it is something else) and \"borderline kind\" (\"maybe\": it is like a thing of the kind in some ways that matter, and unlike it in others); then, for the describing words, \"match by description\" (\"yes\": the scene says it is as they describe), \"not the description\" (\"no\": the scene says otherwise) and \"partial match by description\" (\"maybe\": the scene leaves the detail open).",
+          "examples": [
+            {
+              "lesson": "A quality: each thing has it, lacks it, or the scene leaves it open, whatever its kind (\"has the quality\", \"lacks the quality\", \"quality not given\").",
+              "things": [
+                "[slate1] Slate (a flat roofing slate).",
+                "[hide1] Hide (a tanned hide).",
+                "[ball1] Ball (a leather ball)."
+              ],
+              "phrase": "something flat",
+              "reply": [
+                "- [slate1] yes, has the quality, it is flat.",
+                "- [hide1] maybe, quality not given, a hide may lie flat or be rolled, and the scene doesn't say.",
+                "- [ball1] no, lacks the quality, it is a ball, not flat."
+              ]
+            },
+            {
+              "lesson": "A use: the usual and the unusual alike, each thing judged on its own (\"fit for the use\", \"use depends\", \"unfit for the use\").",
+              "things": [
+                "[rug1] Rug (a faded rug).",
+                "[flint1] Flint (a flint and steel).",
+                "[lens1] Lens (a hand lens).",
+                "[bottle1] Bottle (a glass bottle).",
+                "[stone1] Stone (a smooth river stone)."
+              ],
+              "phrase": "something that could start the fire",
+              "reply": [
+                "- [flint1] yes, fit for the use, it could strike sparks into the fire.",
+                "- [lens1] yes, fit for the use, it could start a fire by focusing the sun.",
+                "- [bottle1] maybe, use depends, a bottle could focus the sun if its glass is clear, and the scene doesn't say.",
+                "- [stone1] no, unfit for the use, a smooth stone could not start a fire."
+              ]
+            },
+            {
+              "lesson": "When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged \"no\", and the reply ends \"- nothing else here.\"",
+              "things": [
+                "[chest1] Chest (a locked iron-bound chest).",
+                "[spade1] Spade (a garden spade) is held by you."
+              ],
+              "phrase": "something that could unlock the chest",
+              "reply": [
+                "- [spade1] no, unfit for the use, a spade could not turn a lock.",
+                "- nothing else here."
+              ]
+            }
+          ]
+        }
+      },
+      "labels": {
+        "phrase": "The phrase",
+        "tag": "How the phrase names a thing",
+        "part": "Its part in the act"
+      }
+    },
+    "sentence": false,
+    "placement": "textsFirst",
+    "upstream": {
+      "triageParse": {
+        "T-27": [
+          "Mentions: cut {named(target): the rope}.\n\nIn full: cut {named(target): the rope} with {added(tool): something for cutting the rope}."
+        ],
+        "T-28": [
+          "Mentions: stir {named(target): the coffee}.\n\nIn full: stir {named(target): the coffee} with {added(tool): something for stirring the coffee}."
+        ],
+        "T-29": [
+          "Mentions: pour {named(target): the coffee} into {named(place): the cup}.\n\nIn full: pour {named(target): the coffee} into {named(place): the cup}."
+        ],
+        "T-30": [
+          "Mentions: smash {named(target): the saucer} with {named(tool): the hammer}.\n\nIn full: smash {named(target): the saucer} with {named(tool): the hammer}."
+        ],
+        "T-31": [
+          "Mentions: pour {named(target): tea} from {named(vessel): the teapot} into {named(place): the cup}.\n\nIn full: pour {named(target): tea} from {named(vessel): the teapot} into {named(place): the cup}."
+        ],
+        "T-32": [
+          "Mentions: slide {named(target): the saucer} off {named(place): the table}.\n\nIn full: slide {named(target): the saucer} off {named(place): the table}."
+        ],
+        "T-33": [
+          "Mentions: toss {named(target): the spoon} into {named(place): the mug}.\n\nIn full: toss {named(target): the spoon} into {named(place): the mug} from {added(vessel): something for holding the spoon}."
+        ],
+        "T-34": [
+          "Mentions: balance {named(target): the saucer} on {named(place): the teapot's lid}.\n\nIn full: balance {named(target): the saucer} on {named(place): the teapot's lid}."
+        ],
+        "T-35": [
+          "Mentions: whip {named(target): the saucer} out from {named(place): under the cup}, leaving {named(place): the cup} standing.\n\nIn full: whip {named(target): the saucer} out from {named(place): under the cup}, leaving {named(place): the cup} standing."
+        ],
+        "T-36": [
+          "Mentions: pick up {named(target): the light}.\n\nIn full: pick up {named(target): the light}."
+        ],
+        "T-37": [
+          "Mentions: pick up {named(target): a piece of cutlery}.\n\nIn full: pick up {named(target): a piece of cutlery}."
+        ],
+        "T-38": [
+          "Mentions: sip {named(target): the drink}.\nIn full: sip {named(target): the drink}."
+        ]
+      }
+    }
+  }
+}
