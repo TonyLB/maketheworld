@@ -1,5 +1,4 @@
 {
-  "lineForm": "fields",
   "tags": {
     "named": {
       "instruction": "The phrase calls a thing by its name, with any words that describe the thing, as \"the jar\" or \"the blue jar\". Any number of things may be what the phrase names. Each thing is judged twice, once for its kind and once for the describing words, and its line is \"- [handle] Kind: verdict, template, reason. Description: verdict, template, reason.\", or, where the phrase is a name alone, \"- [handle] Kind: verdict, template, reason. Description: n/a.\"\nFor \"Kind:\", each thing takes the first of these whose condition holds:\n1. \"match by name\", \"yes\": the scene calls the thing by the phrase's name. Its reason: \"it is a …\".\n2. \"match by kind\", \"yes\": the thing is of the kind the phrase names, under another word, or of a narrower kind within it, as a couch is a sofa and a hawk is a bird. Its reason: \"a … is a …\".\n3. \"partial match by kind\", \"maybe\": the thing is of a broader kind that takes in what the phrase names, and the scene leaves open whether it is one, as a bird may be a hawk. Its reason: \"it is a …, and may be a …\".\n4. \"related, but distinct\", \"no\": the thing holds, carries or covers what the phrase names, or has it as a part, and is itself something else. Its reason: \"it holds …, and is a …, not …\", with \"carries\", \"covers\" or \"has\" in place of \"holds\" as fits.\n5. \"not the kind\", \"no\": the thing is something else. Its reason: \"it is a …, not a …\".\n6. \"borderline kind\", \"maybe\": the thing is like what the phrase names in some ways that matter, and unlike it in others, as chaff is to grain. Its reason: \"it is like … in …, but differs in …\".\nFor \"Description:\", each thing, whatever its kind, takes the first of these whose condition holds:\n7. \"n/a\": the phrase is a name alone, with no words that describe it. The field is \"Description: n/a.\" alone, with no verdict and no reason.\n8. \"match by description\", \"yes\": the scene says the thing is as the words describe, in those words or in others. Its reason: \"it is …\".\n9. \"not the description\", \"no\": the scene says the thing is otherwise. Its reason: \"it is …, not …\".\n10. \"partial match by description\", \"maybe\": the scene leaves the described detail open. Its reason: \"its … isn't given\".",
@@ -160,5 +159,6 @@
     "phrase": "The phrase",
     "tag": "How the phrase names a thing",
     "part": "Its part in the act"
-  }
+  },
+  "form": "twoField"
 }

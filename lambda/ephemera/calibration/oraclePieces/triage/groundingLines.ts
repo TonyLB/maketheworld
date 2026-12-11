@@ -60,7 +60,7 @@ export type Slot = { words: string; start: number; end: number; braced: boolean;
  */
 export type GroundingLines = { inFull: string; slots: Slot[]; unbraced: number; implicit: string[] }
 
-type Problems = { problems: string[] }
+export type Problems = { problems: string[] }
 
 /** The reply without its fenced blocks, each left as a blank line so it ends any value before it; prose after an unclosed fence is dropped. */
 export const proseOf = (reply: string): string => {
@@ -155,7 +155,7 @@ const NOTHING = /^nothing(?: else)? here\b[^[]*$/i
  * into the entry (GR-6, at `NamedEntry`). Problems, each named: a thing not read, one thing given two verdicts, several handles under one
  * verdict (each candidate gets its own, GR-6), or a brace judging nothing.
  */
-const readVerdicts = (words: string, pieces: readonly string[]): NamedEntry | Problems => {
+export const readVerdicts = (words: string, pieces: readonly string[]): NamedEntry | Problems => {
     const read = pieces.filter((piece) => !NOTHING.test(piece)).map((piece): Verdict | string => {
         const found = VERDICT.exec(piece)
         if (found === null) {
@@ -251,7 +251,7 @@ export const readBraceItems = (reply: string, words: string): NamedEntry | Probl
 const BRACE_LINE = /^\s*(?:\*\*)?(?:"([^"]+)"|\{([^}]+)\})(?:\*\*)?\s*:\s*(?:\*\*)?\s*$/
 
 /** One thing judged under a brace, as a list item. */
-const ITEM_LINE = /^\s*[-*]\s+(.*)$/
+export const ITEM_LINE = /^\s*[-*]\s+(.*)$/
 
 type BlockState = { braces: { words: string; items: string[] }[]; problems: string[]; done: boolean }
 

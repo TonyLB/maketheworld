@@ -30,7 +30,7 @@ The named text only. All the wording is mine.
 
 **Corpus words:** "seed", "seeds", "heap" and "pouch" are absent from `corpus.ts`. "Seed" appears only in the objectMatch embedding ladders, not in the triage fixtures.
 
-## The combination table, extended (mine, for the user's sign-off)
+## The combination table, extended (mine; approved by the user, 2026-12-10, recorded 2026-12-11)
 
 "partial match by kind" takes "borderline kind"'s row:
 
@@ -210,7 +210,7 @@ T-38 now routes right in both runs, with tea and coffee "yes" at suitability. It
 - **Where it's stricter than today:** `NOTHING` also accepts a reason after the marker ("nothing else here, the rest are furniture"). Across all 482 result files in `batches/`, today's rule reads 2180 lines as the marker, and none of them has letters after it, so the narrowing costs nothing that has been seen.
 - **Safe for the reader:** `readVerdicts` drops the marker before reading, and the brace's entry comes from the verdicts alone. A line with no other alphanumeric character has no handle, verdict or reason, so dropping it loses nothing.
 
-The converter is `S5/convertFm3eBN.mjs`, which is the bare-Kind converter plus this rule. Each matching line is rewritten `- nothing else here.`.
+The converter is `S5/convertFm3eBN.mjs`, which is the bare-Kind converter plus this rule. Each matching line is rewritten `- nothing else here.`. The rule now lives in the pipeline's two-field reader (`END_MARKER` in `twoFieldLines.ts`, 2026-12-11).
 
 **Cells changed:** T-33 (`- [nothing else here]`, in an added brace), T-36 (`- - nothing else here.`) and T-37 (`- [nothing else here]`), all in r3, the only refusals caused by the marker. It also rewrites 11 bare `nothing else here.` lines (no "- ") across the runs; the reader already ended the list there, so they change nothing.
 

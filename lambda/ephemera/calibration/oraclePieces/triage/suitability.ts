@@ -30,8 +30,8 @@ import { triageCorpus } from './corpus'
 import { triageGroundingCells } from './grounding'
 import { entryOf, readBraceItems, type NamedEntry, type Verdict } from './groundingLines'
 import {
-    braceContract, builtStep, GROUNDING_ON_PARSE_VIEW, GROUNDING_ON_PARSE_WORDING, gradeGroundingOnParse, groundingFromEntries, keyOf, PARSE_PIECE,
-    thingsScene, type GroundingOnParseScene, type TriageGroundingOnParse,
+    braceContract, builtStep, GROUNDING_ON_PARSE_VIEW, GROUNDING_ON_PARSE_WORDING, gradeGroundingOnParse, groundingFromEntries, isMatchForm, keyOf, MATCH_FORMS,
+    PARSE_PIECE, thingsScene, type GroundingOnParseScene, type MatchForm, type TriageGroundingOnParse,
 } from './groundingOnParse'
 import { TAUGHT_PARTS, triageParseContract, type ParsedBrace, type TriageParse } from './parse'
 import { exampleRest, isTaughtTextsFor, isText, isTextList, renderTaught, type TaughtExampleBase, type TaughtText } from './taughtText'
@@ -105,6 +105,8 @@ const exampleShown = ({ command, written }: SuitsExample, phrase: SuitsPhrase, l
  */
 export type SuitabilityOptions = {
     upstream: UpstreamReplies; texts: SuitsTexts; phrase?: SuitsPhrase; show?: SuitsShow; scene?: GroundingOnParseScene; others?: SuitsOthers
+    /** The form match's replies are read in, as its batch's `braceTexts.form` named it (`twoField`): the fan-out reruns match's contract. */
+    matchForm?: MatchForm
 }
 
 /** A cell's inputs: the row's, and the corpus's expected suitability, which the grade reads and no render shows. */
@@ -168,21 +170,22 @@ const oneOf = <T extends string>(values: readonly T[], value: unknown): value is
 
 /** The options: the upstream replies, both pieces, the match's by key; the texts; and the arms. */
 export const parseSuitabilityOptions = (value: unknown): SuitabilityOptions | string => {
-    const shape = `triageSuitability takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] }, ${MATCH_PIECE}: { <cell>: [{ <key>: <reply>, … }, …] } }, texts: { parts: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${SUITS_LABELS.join(', ')} }, form?: ${SUITS_FORMS.join(' | ')} }, phrase?: ${SUITS_PHRASES.join(' | ')}, show?: ${SUITS_SHOWS.join(' | ')}, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, others?: ${SUITS_OTHERS.join(' | ')} }, each text a non-empty string or { instruction, examples: [{ lesson, things: [<line>, …], command (one {brace}), written: [<handle>, …], reply: [<line>, …] }, …] }`
-    if (!isRecord(value) || Object.keys(value).some((key) => !['upstream', 'texts', 'phrase', 'show', 'scene', 'others'].includes(key))) {
+    const shape = `triageSuitability takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] }, ${MATCH_PIECE}: { <cell>: [{ <key>: <reply>, … }, …] } }, texts: { parts: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${SUITS_LABELS.join(', ')} }, form?: ${SUITS_FORMS.join(' | ')} }, phrase?: ${SUITS_PHRASES.join(' | ')}, show?: ${SUITS_SHOWS.join(' | ')}, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, others?: ${SUITS_OTHERS.join(' | ')}, matchForm?: ${MATCH_FORMS.join(' | ')} }, each text a non-empty string or { instruction, examples: [{ lesson, things: [<line>, …], command (one {brace}), written: [<handle>, …], reply: [<line>, …] }, …] }`
+    if (!isRecord(value) || Object.keys(value).some((key) => !['upstream', 'texts', 'phrase', 'show', 'scene', 'others', 'matchForm'].includes(key))) {
         return shape
     }
-    const { texts, phrase, show, scene, others } = value
+    const { texts, phrase, show, scene, others, matchForm } = value
     if (
         !isSuitsTexts(texts) || (phrase !== undefined && !oneOf(SUITS_PHRASES, phrase)) || (show !== undefined && !oneOf(SUITS_SHOWS, show))
         || (scene !== undefined && !isArmOf(GROUNDING_ON_PARSE_WORDING, scene)) || (others !== undefined && !oneOf(SUITS_OTHERS, others))
+        || (matchForm !== undefined && !isMatchForm(matchForm))
     ) {
         return shape
     }
     const upstream = readUpstreamReplies(value.upstream, [PARSE_PIECE, MATCH_PIECE], [MATCH_PIECE])
     return typeof upstream === 'string' ? upstream : {
         upstream, texts, ...(phrase === undefined ? {} : { phrase }), ...(show === undefined ? {} : { show }), ...(scene === undefined ? {} : { scene }),
-        ...(others === undefined ? {} : { others }),
+        ...(others === undefined ? {} : { others }), ...(matchForm === undefined ? {} : { matchForm }),
     }
 }
 
@@ -191,7 +194,7 @@ export const parseSuitabilityOptions = (value: unknown): SuitabilityOptions | st
  * call for each brace with a thing matched. A reply either contract refuses, or a brace with no match reply saved, refuses the row before
  * any call, named as the piece's whose it is. A row with no reply at its repeat throws, refusing the payload.
  */
-export const fanOutSuitability = (id: string, { inputs: cellInputs }: PieceCell<SuitabilityCellInputs, string>, { upstream, texts }: SuitabilityOptions, repeat: number) => {
+export const fanOutSuitability = (id: string, { inputs: cellInputs }: PieceCell<SuitabilityCellInputs, string>, { upstream, texts, matchForm }: SuitabilityOptions, repeat: number) => {
     const { suits: _, ...inputs } = cellInputs
     const parsed = triageParseContract.parse(upstreamReply(upstream, PARSE_PIECE, id, repeat), { input: inputs, rendered: '' })
     if ('problems' in parsed) {
@@ -207,7 +210,7 @@ export const fanOutSuitability = (id: string, { inputs: cellInputs }: PieceCell<
         if (reply === undefined) {
             return { problems: [`${MATCH_PIECE} has no reply saved for brace ${keyOf(brace)}`] }
         }
-        const entry = braceContract.parse(reply, { input: { inputs, parse, brace, sentence: '' }, rendered: '' })
+        const entry = braceContract.parse(reply, { input: { inputs, parse, brace, sentence: '', ...(matchForm === undefined ? {} : { form: matchForm }) }, rendered: '' })
         return 'problems' in entry ? { problems: entry.problems.map((problem) => `${MATCH_PIECE} refused brace ${keyOf(brace)}: ${problem}`) } : entry
     })
     const problems = read.flatMap((each) => ('problems' in each ? each.problems : []))

@@ -13,8 +13,8 @@ This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding
 **The base: [Fm3h](oracleLoopDrafts/triage/Fm3h.notes.md)** (the user, 2026-12-11):
 - **Match:** `Fm3h.ask.txt` and `Fm3h.texts.json`. It has three tag texts: `named` as two fields (Kind and Description, Fm3e), `class` as two fields (Quality and Use), and `added` as use templates (Fm3g).
 - **Suitability:** [Fs2b2](oracleLoopDrafts/triage/Fs2b2.notes.md), the `<thing>`/`<candidate>`/`<reasoning>`/`<verdict>` form.
-- **The reader is offline.** The pipeline's reader (`readBraceItems`) refuses two-field lines, so match's replies were turned into one verdict per line by a converter in the scratchpad. Its rules are durable: Fm3b's table and the BN rules for named ([Fm3e notes](oracleLoopDrafts/triage/Fm3e.notes.md)), and the Quality/Use table for class ([Fm3h notes](oracleLoopDrafts/triage/Fm3h.notes.md)). Its code isn't durable. The two-field reader is handed to the harness work (below).
-- **Its numbers, reproducible from committed batches** (`triage-Fs2b2-Fm3h-1..4`, carrying the converted match replies), with no calls. From `lambda/ephemera/`:
+- **The reader is in the pipeline** (built 2026-12-11, no deploy needed to read saved batches): `braceTexts.form: "twoField"`, [`twoFieldLines.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/twoFieldLines.ts), and `matchForm: "twoField"` on the suitability batch. It carries the converter's approved rules: Fm3b's table with Fm3e's borderline row and the BN rules for named ([Fm3e notes](oracleLoopDrafts/triage/Fm3e.notes.md)), and the Quality/Use table for class ([Fm3h notes](oracleLoopDrafts/triage/Fm3h.notes.md)). A template off its list is now a problem (the user, 2026-12-11), where the converter fell back to the field's own verdict; Fm3h had no such line. `Fm3h.texts.json` names its form. **Checked with no calls:** Fm3h's raw replies read as the converter's rewrites did, on every row (`twoFieldLines.test.ts`), and its suitability batches rewired onto the raw replies join to the same 30 / 32 / 3 / 0 (without `matchForm`, all 42 refused). The converters are retired as the base's reader; live runs need the user's deploy.
+- **Its numbers, reproducible from committed batches** (`triage-Fs2b2-Fm3h-1..4`, carrying the converter's rewritten match replies, so they join without `matchForm`), with no calls. From `lambda/ephemera/`:
   `npm run combine-triage -- batches/triage-B17d-{1,2,3,4}-r1-results.json --grounding batches/triage-Fs2b2-Fm3h-{1,2,3,4}-results.json --reach batches/triage-R6-{1,2,3,4}-results.json` (paths under `calibration/oraclePieces/triage/`).
 
 **Where it stands, rejoined under today's rows (2026-12-11, the repo's `combine-triage`):**
@@ -36,12 +36,12 @@ Fm3g's and Fm3h's totals are the same under the code's fold as under FG-8's what
 - **T-28**: the knife is "no" for stirring. A judgment miss, on the booked added arm.
 
 **On the return (mine, for the user to order):**
-1. The two-field reader is built in the pipeline (from the harness work), and Fm3h is run on it. Its numbers should match the converter's.
+1. ~~The two-field reader~~ built 2026-12-11 and checked on the saved batches; a first live run of Fm3h on it, after the user's deploy.
 2. Fm3h's two repeats, as Fm3g had.
 3. T-41's improvise path and T-35's diagnosis, if the harness work hasn't already closed them.
 4. The open arms, each its own row in Slice 4 or Booked: the added text's judgments, "empty" as a pending relation, the "partial match by kind" reorder, and the Use field untested.
 
-**The toolbench (scratchpad only, at risk):** the converters (`convertFm3h.mjs` and earlier), the payload makers, the run scripts, the per-cell comparisons and the previews. Their jobs are the harness requirements on the oracleLoop booking. Committed and safe: every batch in `calibration/oraclePieces/triage/batches/`, every draft's ask, texts and notes, and `combine-triage`.
+**The toolbench (scratchpad only, at risk):** the converters (`convertFm3h.mjs` and earlier, retired as the base's reader; their counted lists of disagreements and hedges are a reading tool the harness may want), the payload makers, the run scripts, the per-cell comparisons and the previews. Their jobs are the harness requirements on the oracleLoop booking. Committed and safe: every batch in `calibration/oraclePieces/triage/batches/`, every draft's ask, texts and notes, and `combine-triage`.
 
 ## Why
 
@@ -271,7 +271,7 @@ Recommendations are mine.
 - **T-35's repeating refusal** (2026-12-11, mine): in all four focused runs, brace 3's suitability call judges [saucer1] where [cup1] was listed. It's consistent enough to suggest the render or the fan-out, not Micro. Diagnose on the return.
 - **The class Use field is untested** (the user, 2026-12-10): every class phrase in the corpus is a quality, so Fm3h's all-"n/a" Use shows nothing. A player's use phrase stays `class` (booked on the parent plan for parse), and the test is a corpus row with a player-typed use, the user's to write.
 - **Code handed to the harness work** (the user, 2026-12-11; listed on the oracleLoop plan's graph-harness booking):
-  - **The two-field reader:** the pipeline reads Fm3h's named and class lines by the converter's rules (template tables, the lower of two fields, BN), so no offline converter is needed.
+  - [X] **The two-field reader** (built 2026-12-11): the pipeline reads Fm3h's named and class lines by the converter's rules (`twoFieldLines.ts`), so no offline converter is needed.
   - **An all-"no" class brace improvises** (T-41): suitability's fan-out has nothing to judge, and the row is refused where it should improvise.
   - **A cell error refuses a whole suitability batch** (booked above: a match reply naming a thing not in the scene). It should refuse the row.
 

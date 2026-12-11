@@ -37,6 +37,7 @@ import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
 import { fixtureHandles, TRIAGE_GROUNDING_VIEW, triageGroundingCells, type TriageGrounding } from './grounding'
 import { readBraceItems, unclarified, type GroundingLines, type NamedEntry, type Verdict } from './groundingLines'
 import { buildGroundingStep } from './groundingStep'
+import { readTwoFieldItems } from './twoFieldLines'
 import { TAUGHT_PARTS, triageParseContract, type ParsedBrace, type TriageParse } from './parse'
 import { addedWords, commandOf, groundingOf, matchedOf, mergeWithMatch, prepareTriage, TRIAGE_MAX_TOKENS, TRIAGE_MERGE, type TriageInputs } from './triage'
 
@@ -69,7 +70,17 @@ export type BraceLabels = Record<typeof BRACE_LABELS[number], string>
  * the tag and part, so the words that named them have nothing left to do. Without, the brace is tagged and the block names each by its word.
  * Without `parts`, no part line is shown (focusedGrounding Slice 0, 2026-12-09: a match-only call, told nothing of the brace's part).
  */
-export type BraceTexts = { tags: TagTexts; parts?: Record<TaughtPart, string>; labels?: BraceLabels }
+export type BraceTexts = { tags: TagTexts; parts?: Record<TaughtPart, string>; labels?: BraceLabels; form?: MatchForm }
+
+/**
+ * The reply's form, where a draft's texts teach one other than today's one-verdict items: `twoField`, each thing's judgment in two labelled
+ * fields read by their templates (`twoFieldLines.ts`; focusedGrounding, the pause, 2026-12-11: Fm3h's named and class lines).
+ */
+export const MATCH_FORMS = ['twoField'] as const
+export type MatchForm = typeof MATCH_FORMS[number]
+
+/** Whether a value names a match form. */
+export const isMatchForm = (value: unknown): value is MatchForm => (MATCH_FORMS as readonly unknown[]).includes(value)
 
 /**
  * A text for each shown tag, and, where a draft gives one, a text of its own for `added` (focusedGrounding, 2026-12-10): parse writes every
@@ -111,7 +122,7 @@ export const BRACE_PLACEMENTS = ['textsFirst'] as const
 export type BracePlacement = typeof BRACE_PLACEMENTS[number]
 
 /** One call's inputs: the row's, parse's reading of its reply, which brace is judged, and the sentence as the call shows it. */
-export type BraceInputs = { inputs: TriageInputs; parse: TriageParse; brace: number; sentence: string }
+export type BraceInputs = { inputs: TriageInputs; parse: TriageParse; brace: number; sentence: string; form?: MatchForm }
 
 /** The row's result: the grounding, as `triageGrounding` gives it, and each thing judged, brace by brace, for the suitability tally. */
 export type TriageGroundingOnParse = TriageGrounding & { verdicts: Verdict[]; fixture?: string }
@@ -141,7 +152,7 @@ export const keyOf = (brace: number): string => String(brace + 1)
  * bracketings, or a draft's saved replies.
  */
 export const parseGroundingOnParseOptions = (value: unknown): GroundingOnParseOptions | string => {
-    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')}, added? }, parts?: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} } }, fixtures?: { <cell>: <fixture> }, sentence?: false (with braceTexts only), placement?: ${BRACE_PLACEMENTS.join(' | ')} (with braceTexts only) }, each text a non-empty string, a tag's text either that or { instruction, examples: [{ lesson, things: [<line>, …], phrase, reply: [<line>, …] }, …] }, each fixture one of ${sceneFixtureNames.join(', ')}`
+    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')}, added? }, parts?: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} }, form?: ${MATCH_FORMS.join(' | ')} }, fixtures?: { <cell>: <fixture> }, sentence?: false (with braceTexts only), placement?: ${BRACE_PLACEMENTS.join(' | ')} (with braceTexts only) }, each text a non-empty string, a tag's text either that or { instruction, examples: [{ lesson, things: [<line>, …], phrase, reply: [<line>, …] }, …] }, each fixture one of ${sceneFixtureNames.join(', ')}`
     if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => !['upstream', 'scene', 'braceTexts', 'fixtures', 'sentence', 'placement'].includes(key))) {
         return shape
     }
@@ -194,8 +205,9 @@ const isBraceTexts = (value: unknown): value is BraceTexts => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false
     }
-    const { tags, parts, labels, ...rest } = value as { tags?: unknown; parts?: unknown; labels?: unknown }
+    const { tags, parts, labels, form, ...rest } = value as { tags?: unknown; parts?: unknown; labels?: unknown; form?: unknown }
     return Object.keys(rest).length === 0 && isTagTexts(tags) && (parts === undefined || isTextsFor(parts, TAUGHT_PARTS)) && (labels === undefined || isTextsFor(labels, BRACE_LABELS))
+        && (form === undefined || isMatchForm(form))
 }
 
 /** The block's labels: the draft's, or, with none given, ones naming the tag and part by their words. */
@@ -242,7 +254,10 @@ export const fanOutGroundingOnParse = (id: string, { inputs }: PieceCell<TriageI
     return {
         calls: parsed.value.braces.map((_, brace) => ({
             key: keyOf(brace),
-            inputs: { inputs: shown, parse: parsed.value, brace, sentence: judgedSentence(parsed.value, brace, braceTexts?.labels === undefined ? 'tagged' : 'bare') } satisfies BraceInputs,
+            inputs: {
+                inputs: shown, parse: parsed.value, brace, sentence: judgedSentence(parsed.value, brace, braceTexts?.labels === undefined ? 'tagged' : 'bare'),
+                ...(braceTexts?.form === undefined ? {} : { form: braceTexts.form }),
+            } satisfies BraceInputs,
         })),
     }
 }
@@ -264,11 +279,14 @@ export const renderBrace = withViewedScene(GROUNDING_ON_PARSE_VIEW.scene, (
     ).join('\n\n')
 }, prepareTriage)
 
-/** The prompt node's contract: one brace's items, read (`readBraceItems`), named in its problems by the brace's words. */
+/**
+ * The prompt node's contract: one brace's items, read (`readBraceItems`, or under `form: 'twoField'` `readTwoFieldItems`), named in its
+ * problems by the brace's words.
+ */
 export const braceContract: StageContract<BraceInputs, NamedEntry> = {
     name: 'triageGroundingOnParse',
-    parse: (reply, { input: { parse, brace } }) => {
-        const read = readBraceItems(reply, parse.braces[brace].words)
+    parse: (reply, { input: { parse, brace, form } }) => {
+        const read = form === 'twoField' ? readTwoFieldItems(reply, parse.braces[brace].words) : readBraceItems(reply, parse.braces[brace].words)
         return 'problems' in read ? read : { value: read }
     },
 }

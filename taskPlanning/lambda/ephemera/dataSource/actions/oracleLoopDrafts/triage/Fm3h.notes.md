@@ -120,3 +120,5 @@ Batches: `triage-Fm3h-1..4` and `triage-Fs2b2-Fm3h-1..4` (the scratchpad's `F3mh
 ## The base (the user, 2026-12-11)
 
 Fm3h is focused grounding's base while prompt work is paused for the harness work. It isn't the prompt to beat until it reaches grounding 32 and route 36. Its standing and the state for the return are in the plan's [Paused section](../../AGENT.focusedGrounding.planning.md#paused-2026-12-11-the-state-left-for-the-return). Rejoined with the repo's `combine-triage` (2026-12-11): 30 / 32 / 3 refused / 0 wrong "Yes", the same as the scratchpad join.
+
+**Read in the pipeline (2026-12-11):** `form: "twoField"` in the texts, `matchForm: "twoField"` on the suitability batch ([`twoFieldLines.ts`](../../../../../../../lambda/ephemera/calibration/oraclePieces/triage/twoFieldLines.ts)). The saved replies read as the converter's rewrites did, on every row, and the rewired join gives the same 30 / 32 / 3 / 0.

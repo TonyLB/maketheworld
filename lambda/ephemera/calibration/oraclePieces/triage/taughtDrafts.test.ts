@@ -5,17 +5,19 @@
 // text given as records is checked, so a new draft needs no change here. A draft whose replies are in a form today's reader doesn't take,
 // read only by an offline converter for a what-if (Fm3c's "Kind:"/"Description:" fields, the user, 2026-12-10), says so with
 // `"lineForm": "fields"`, and its examples' reading is skipped; every other check still runs. `lineForm` is the draft file's, not the
-// piece's: it is left out of what the options are read from, and out of a run's payload.
+// piece's: it is left out of what the options are read from, and out of a run's payload. A match draft whose form the pipeline now reads
+// names it as the piece's own `form` (`"twoField"`, Fm3h, 2026-12-11), and its examples are read by that reader.
 //
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { fixtureScene } from '../../pieceProbe/viewedRender'
 import { triageCorpus } from './corpus'
 import { readBraceItems } from './groundingLines'
-import { parseGroundingOnParseOptions, type MatchExample } from './groundingOnParse'
+import { parseGroundingOnParseOptions, type MatchExample, type MatchForm } from './groundingOnParse'
 import { boundReply, type SuitsForm } from './reasonFirst'
 import { isBounded, parseSuitabilityOptions, readSuitsReply, type SuitsExample } from './suitability'
 import type { TaughtText } from './taughtText'
+import { readTwoFieldItems } from './twoFieldLines'
 
 const DRAFTS = join(__dirname, '../../../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/triage')
 
@@ -25,7 +27,7 @@ const PLAIN = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 
 const wordsOf = (text: string): string[] => (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => !PLAIN.has(word))
 
 type AnyExample = MatchExample | SuitsExample
-type Draft = { file: string; texts: { tags?: Record<string, TaughtText<MatchExample>>; parts?: Record<string, TaughtText<SuitsExample>>; form?: SuitsForm; lineForm?: 'fields' } }
+type Draft = { file: string; texts: { tags?: Record<string, TaughtText<MatchExample>>; parts?: Record<string, TaughtText<SuitsExample>>; form?: SuitsForm | MatchForm; lineForm?: 'fields' } }
 
 const drafts: Draft[] = readdirSync(DRAFTS).filter((file) => file.endsWith('.texts.json'))
     .map((file) => ({ file, texts: JSON.parse(readFileSync(join(DRAFTS, file), 'utf8')) }))
@@ -58,8 +60,8 @@ describe('the triage drafts given as records (focusedGrounding Slice 3)', () => 
             const words = 'phrase' in example ? example.phrase : example.command
             // Each example is read by the form its draft teaches, bounded where the form is (Slice 4's arms); a match draft's, verdict first.
             const read = draft.texts.tags !== undefined
-                ? readBraceItems(example.reply.join('\n'), words)
-                : readSuitsReply(draft.texts.form, isBounded(draft.texts.form) ? boundReply(example.reply) : example.reply.join('\n'), words)
+                ? (draft.texts.form === 'twoField' ? readTwoFieldItems : readBraceItems)(example.reply.join('\n'), words)
+                : readSuitsReply(draft.texts.form as SuitsForm | undefined, isBounded(draft.texts.form as SuitsForm | undefined) ? boundReply(example.reply) : example.reply.join('\n'), words)
             if ('problems' in read) {
                 throw new Error(read.problems.join('; '))
             }
