@@ -8,7 +8,7 @@ This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding
 
 ## Paused (2026-12-11): the state left for the return
 
-**Why paused (the user, 2026-12-11):** focused grounding is proven enough to be the base to work from. Prompt work stops for long enough to build a general-purpose, re-entrable test and execution harness (booked on the oracleLoop plan as ["a harness for the graph"](AGENT.oracleLoop.planning.md)), and tuning resumes on it. This plan stays open and paused, not retired.
+**Why paused (the user, 2026-12-11):** focused grounding is proven enough to be the base to work from. Prompt work stops for long enough to build a general-purpose, re-entrable test and execution harness (the [graph harness plan](../../AGENT.graphHarness.planning.md), opened 2026-12-11 from the oracleLoop booking), and tuning resumes on it. This plan stays open and paused, not retired.
 
 **The base: [Fm3h](oracleLoopDrafts/triage/Fm3h.notes.md)** (the user, 2026-12-11):
 - **Match:** `Fm3h.ask.txt` and `Fm3h.texts.json`. It has three tag texts: `named` as two fields (Kind and Description, Fm3e), `class` as two fields (Quality and Use), and `added` as use templates (Fm3g).
