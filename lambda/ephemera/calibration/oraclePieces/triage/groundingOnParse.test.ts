@@ -57,7 +57,8 @@ describe('triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 
             ['another key', { upstream: { triageParse: { 'T-1': ['x'] } }, show: 'none' }],
             ['a scene that is no arm', { upstream: { triageParse: { 'T-1': ['x'] } }, scene: 'judge' }],
             ['brace texts missing a part', { upstream: { triageParse: { 'T-1': ['x'] } }, braceTexts: { ...TEXTS, parts: { target: 'a', tool: 'b', vessel: 'c' } } }],
-            ['brace texts with a tag not shown', { upstream: { triageParse: { 'T-1': ['x'] } }, braceTexts: { ...TEXTS, tags: { ...TEXTS.tags, added: 'x' } } }],
+            ['brace texts with a tag parse never writes', { upstream: { triageParse: { 'T-1': ['x'] } }, braceTexts: { ...TEXTS, tags: { ...TEXTS.tags, implicit: 'x' } } }],
+            ['an empty added text', { upstream: { triageParse: { 'T-1': ['x'] } }, braceTexts: { ...TEXTS, tags: { ...TEXTS.tags, added: ' ' } } }],
             ['an empty brace text', { upstream: { triageParse: { 'T-1': ['x'] } }, braceTexts: { ...TEXTS, tags: { ...TEXTS.tags, named: ' ' } } }],
             ['another upstream piece', { upstream: { triage: { 'T-1': ['x'] } } }],
             ['a cell with no reply', { upstream: { triageParse: { 'T-1': [] } } }],
@@ -111,6 +112,17 @@ describe('triageGroundingOnParse (AGENT.triageParseGrounding.planning.md, Slice 
                 'The command in full: pour tea into {the cup} from something for pouring the tea from\n\nPHRASE: the cup\nHOW IT NAMES: NAMED TEXT\nITS PART: PLACE TEXT',
                 'The command in full: pour tea into the cup from {something for pouring the tea from}\n\nPHRASE: something for pouring the tea from\nHOW IT NAMES: CLASS TEXT\nITS PART: VESSEL TEXT',
             ])
+        })
+
+        it('takes a text of its own for `added`, and shows it to an added brace alone, the sentence still showing `class` (2026-12-10)', async () => {
+            const withAdded = { ...TEXTS, tags: { ...TEXTS.tags, added: 'ADDED TEXT' } }
+            expect(parseGroundingOnParseOptions({ ...parsing('T-1', 'x'), braceTexts: withAdded })).toEqual({ ...parsing('T-1', 'x'), braceTexts: withAdded })
+            const reply = 'Mentions: x\nIn full: cut {named(target): the rope} with {class(tool): something sharp} on {added(place): something for holding the rope}.'
+            const blocks = (await renders('T-27', { ...parsing('T-27', reply), braceTexts: withAdded })).map((text) => text.slice(text.indexOf('The command in full:')))
+            expect(blocks.map((block) => block.split('\n').find((line) => line.startsWith('Its tag')))).toEqual([
+                'Its tag, "named": NAMED TEXT', 'Its tag, "class": CLASS TEXT', 'Its tag, "class": ADDED TEXT',
+            ])
+            expect(blocks[2]).toContain('{class(place): something for holding the rope}')
         })
 
         it('takes labels beside the texts, and refuses labels missing one', () => {

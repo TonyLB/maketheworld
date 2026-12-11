@@ -188,3 +188,40 @@ In r2 and r3, T-41 ties Fm3 ([candle1] "maybe"), by the misuse below.
   - "match by kind" stayed rare;
   - "partial match by kind" was used only wrongly, on a thing that has the phrase's thing as a part.
   - The obvious fix is to place "related, but distinct" before "partial match by kind" (mine, not built). Whether to keep "partial match by kind" at all is yours. Its case (ruby) still has no corpus row.
+
+## Bare "Kind:" lines read (2026-12-10)
+
+The user's go: the converter reads a line with "Kind:" and no "Description:" by its kind template. Where the table's row is "no" whatever the description ("related, but distinct", "not the kind"), it's "no"; with any other kind template, the line stays unread and is listed. The converter is `S5/convertFm3eBare.mjs`, and it writes `-converted-bare-results.json` beside the old files.
+
+**Cells changed:** T-38 only, in r1 (13 lines) and r2 (12). r3 had no bare lines. None were left unread, and every other line converts as before.
+
+**The rerun:** Fs2b2 on T-38 alone in r1 and r2, 2 calls, replayed from the bare converted replies. Batches: `triage-Fs2b2-Fm3e-T38` and `-r2-T38`, with `triage-Fm3e-3-converted-bare-results` and `-r2-3-`. Each was spliced into its run's batch 3 (replies and upstream) for the join.
+
+| Run | Route / 40 before | after | Named-form route / 35 after |
+|---|---|---|---|
+| r1 | 29 | 30 | 29 |
+| r2 | 30 | 31 | 29 |
+
+T-38 now routes right in both runs, with tea and coffee "yes" at suitability. Its grounding stays wrong, as in Fm3, since the parse gives no brace for the cup or mug. On the named-form read, r1 and r2 now tie Fm3's route (29 of 35), and r3 stays at 24, through its "nothing else here" slips.
+
+## The end marker, synthesized (2026-12-10)
+
+**The user's rule:** a line is the end marker where its match is "nothing", "nothing else", "nothing here" or "nothing else here", in any mix of upper and lower case, and nothing outside that match on the line has an alphanumeric character. The words may be separated by any characters that aren't alphanumeric (mine). It replaces today's `NOTHING` and the variants I'd proposed accepting beside it.
+- **Where it's stricter than today:** `NOTHING` also accepts a reason after the marker ("nothing else here, the rest are furniture"). Across all 482 result files in `batches/`, today's rule reads 2180 lines as the marker, and none of them has letters after it, so the narrowing costs nothing that has been seen.
+- **Safe for the reader:** `readVerdicts` drops the marker before reading, and the brace's entry comes from the verdicts alone. A line with no other alphanumeric character has no handle, verdict or reason, so dropping it loses nothing.
+
+The converter is `S5/convertFm3eBN.mjs`, which is the bare-Kind converter plus this rule. Each matching line is rewritten `- nothing else here.`.
+
+**Cells changed:** T-33 (`- [nothing else here]`, in an added brace), T-36 (`- - nothing else here.`) and T-37 (`- [nothing else here]`), all in r3, the only refusals caused by the marker. It also rewrites 11 bare `nothing else here.` lines (no "- ") across the runs; the reader already ended the list there, so they change nothing.
+
+**The rerun:** Fs2b2 on T-33, T-36 and T-37 in r3, one batch, spliced into r3's batch 3 (reads and upstream). Batches: `triage-Fs2b2-Fm3e-r3-nothing` and `triage-Fm3e-r3-3-converted-bn-results`.
+
+| Run | Grounding / 42 | Route / 40 | Named-form route / 35 (Fm3 29) |
+|---|---|---|---|
+| r1 (bare Kind) | 29 | 30 | 29 |
+| r2 (bare Kind) | 30 | 31 | 29 |
+| r3 (end marker) | 28 | 30 | 27 |
+
+All three cells now route right, and T-37's grounding is right too. r3's named-form shortfall against Fm3 is T-22 (a class call, its wrong "Yes") and T-26 (a suitability refusal, "no thing judged"), so neither comes from a named match.
+
+**Where Fm3e stands, with both form rules read:** on named-form route, r1 and r2 tie Fm3, and r3's two misses come from elsewhere. Every named loss in the three runs was a form slip, and the two rules recover them all.

@@ -1,7 +1,7 @@
 //
 // Triage's grounding on parse (AGENT.triageParseGrounding.planning.md, Slice 3): the second of the two calls the grounding is split into,
 // given parse's `In full:` sentence and the scene. A fanned piece (TP-9, TP-10): one call per brace of the sentence, each shown the scene and
-// then the sentence with only that brace kept as a brace, tagged, `added` shown as `class` (TP-4). Its place in the sentence marks it, so a
+// then the sentence with only that brace kept as a brace, tagged, `added` shown as `class` (TP-4; a draft may give `added` its own text). Its place in the sentence marks it, so a
 // reply needs no heading: it is that brace's `- ` items, each thing judged yes, maybe or no with a reason, and a `Suits:` line under each
 // (TP-5). The same words in two roles are two braces, each judged in its own role ("pour the sand from the cube over the cube"); whether two
 // braces mean one thing is left to whatever answers a Defer.
@@ -28,7 +28,7 @@ import type { FannedResult, PieceCell } from '../../pieceProbe/oraclePiece'
 import { registerPiece, type FannedPiece } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { thingsAlone } from '../../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
-import { exampleRest, isTaughtTextsFor, isText, renderTaught, type TaughtExampleBase, type TaughtText } from './taughtText'
+import { exampleRest, isTaughtText, isTaughtTextsFor, isText, renderTaught, type TaughtExampleBase, type TaughtText } from './taughtText'
 import { renderComposedScene } from '../../../dataSource/actions/sceneProse/composition/sceneRenderer'
 import type { PieceView } from '../../pieceProbe/oraclePiece'
 import { explicitScene, isArmOf, sceneOptionShape, sceneRendererOf, type SceneRenderer, type SceneWording } from '../../pieceProbe/sceneRenders'
@@ -69,7 +69,14 @@ export type BraceLabels = Record<typeof BRACE_LABELS[number], string>
  * the tag and part, so the words that named them have nothing left to do. Without, the brace is tagged and the block names each by its word.
  * Without `parts`, no part line is shown (focusedGrounding Slice 0, 2026-12-09: a match-only call, told nothing of the brace's part).
  */
-export type BraceTexts = { tags: Record<ShownTag, TaughtText<MatchExample>>; parts?: Record<TaughtPart, string>; labels?: BraceLabels }
+export type BraceTexts = { tags: TagTexts; parts?: Record<TaughtPart, string>; labels?: BraceLabels }
+
+/**
+ * A text for each shown tag, and, where a draft gives one, a text of its own for `added` (focusedGrounding, 2026-12-10): parse writes every
+ * added brace as "something for" what the act needs, so its text can teach fitness for a use alone. Without it, an added brace takes the
+ * `class` text. Only the text is chosen by it: the sentence and the default labels still show `added` as `class` (TP-4).
+ */
+export type TagTexts = Record<ShownTag, TaughtText<MatchExample>> & { added?: TaughtText<MatchExample> }
 
 /**
  * A tag text's example, where the text is given as records (`taughtText.ts`, focusedGrounding Slice 3): its lesson, its things, the phrase,
@@ -112,6 +119,9 @@ export type TriageGroundingOnParse = TriageGrounding & { verdicts: Verdict[]; fi
 /** A brace's tag as grounding sees it: `added` shown as `class`, since they differ only in provenance, which code keeps (TP-4, the user). */
 export const shownTag = (tag: ParsedBrace['tag']): ShownTag => (tag === 'added' ? 'class' : tag)
 
+/** The text a brace's tag takes: `added`'s own where the draft gives one, else its shown tag's. */
+export const tagText = (tag: ParsedBrace['tag'], tags: TagTexts): TaughtText<MatchExample> => (tag === 'added' ? tags.added : undefined) ?? tags[shownTag(tag)]
+
 /**
  * The sentence one call is shown: parse's `In full:`, with the judged brace kept as a brace, its tag shown and its part (or, `bare`, its
  * words alone in the braces), and every other brace written as its words alone (TP-9).
@@ -131,7 +141,7 @@ export const keyOf = (brace: number): string => String(brace + 1)
  * bracketings, or a draft's saved replies.
  */
 export const parseGroundingOnParseOptions = (value: unknown): GroundingOnParseOptions | string => {
-    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')} }, parts?: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} } }, fixtures?: { <cell>: <fixture> }, sentence?: false (with braceTexts only), placement?: ${BRACE_PLACEMENTS.join(' | ')} (with braceTexts only) }, each text a non-empty string, a tag's text either that or { instruction, examples: [{ lesson, things: [<line>, …], phrase, reply: [<line>, …] }, …] }, each fixture one of ${sceneFixtureNames.join(', ')}`
+    const shape = `triageGroundingOnParse takes { upstream: { ${PARSE_PIECE}: { <cell>: [<reply>, …] } }, scene?: ${sceneOptionShape(GROUNDING_ON_PARSE_WORDING)}, braceTexts?: { tags: { ${SHOWN_TAGS.join(', ')}, added? }, parts?: { ${TAUGHT_PARTS.join(', ')} }, labels?: { ${BRACE_LABELS.join(', ')} } }, fixtures?: { <cell>: <fixture> }, sentence?: false (with braceTexts only), placement?: ${BRACE_PLACEMENTS.join(' | ')} (with braceTexts only) }, each text a non-empty string, a tag's text either that or { instruction, examples: [{ lesson, things: [<line>, …], phrase, reply: [<line>, …] }, …] }, each fixture one of ${sceneFixtureNames.join(', ')}`
     if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.keys(value).some((key) => !['upstream', 'scene', 'braceTexts', 'fixtures', 'sentence', 'placement'].includes(key))) {
         return shape
     }
@@ -171,12 +181,21 @@ const isTextsFor = (value: unknown, keys: readonly string[]): boolean => (
     && keys.every((key) => typeof (value as Record<string, unknown>)[key] === 'string' && ((value as Record<string, string>)[key]).trim() !== '')
 )
 
+/** A text for each shown tag, and at most one more, for `added`. */
+const isTagTexts = (value: unknown): value is TagTexts => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        return false
+    }
+    const { added, ...shown } = value as Record<string, unknown>
+    return isTaughtTextsFor(shown, SHOWN_TAGS, isMatchExample) && (added === undefined || isTaughtText(added, isMatchExample))
+}
+
 const isBraceTexts = (value: unknown): value is BraceTexts => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false
     }
     const { tags, parts, labels, ...rest } = value as { tags?: unknown; parts?: unknown; labels?: unknown }
-    return Object.keys(rest).length === 0 && isTaughtTextsFor(tags, SHOWN_TAGS, isMatchExample) && (parts === undefined || isTextsFor(parts, TAUGHT_PARTS)) && (labels === undefined || isTextsFor(labels, BRACE_LABELS))
+    return Object.keys(rest).length === 0 && isTagTexts(tags) && (parts === undefined || isTextsFor(parts, TAUGHT_PARTS)) && (labels === undefined || isTextsFor(labels, BRACE_LABELS))
 }
 
 /** The block's labels: the draft's, or, with none given, ones naming the tag and part by their words. */
@@ -198,8 +217,8 @@ export const braceTextLines = (inputs: Pick<BraceInputs, 'parse' | 'brace'>, { t
     const { tag, part } = inputs.parse.braces[inputs.brace]
     const partText = parts !== undefined && (TAUGHT_PARTS as readonly string[]).includes(part ?? '') ? parts[part as TaughtPart] : undefined
     const { tag: tagLabel, part: partLabel, phrase: phraseLabel } = blockLabels(inputs, labels)
-    const tagText = renderTaught(tags[shownTag(tag)], ({ phrase }) => `${phraseLabel}: ${phrase}`)
-    return [`${tagLabel}: ${tagText}`, ...(partText === undefined ? [] : [`${partLabel}: ${partText}`])].join('\n')
+    const shown = renderTaught(tagText(tag, tags), ({ phrase }) => `${phraseLabel}: ${phrase}`)
+    return [`${tagLabel}: ${shown}`, ...(partText === undefined ? [] : [`${partLabel}: ${partText}`])].join('\n')
 }
 
 /** The block after the sentence, in today's order, where the options give the texts: the phrase on its own line, then the brace's texts. */
