@@ -1,0 +1,11 @@
+{
+  "tags": {
+    "named": "The phrase calls a thing by its name, with any words that describe the thing, as \"the jar\" or \"the blue jar\". Each thing in the scene that the phrase could be calling by its name is \"yes\", however many there are; a thing the phrase could not be calling by its name is \"no\"; and a thing the phrase might be calling by its name, or might not, is \"maybe\".",
+    "class": "The phrase gives a kind, a quality the thing must have, or a use, as \"a small box\", \"something heavy\" or \"something that could start the fire\". For a kind or a quality, each thing in the scene of that kind or with that quality is \"yes\", however many there are; each other thing is \"no\"; and a thing that might fit, or might not, is \"maybe\". For a use, each thing in the scene that could be used that way is \"yes\", however many there are, whether or not that is its usual use; each thing that could not is \"no\"; and a thing is \"maybe\" where a thing of its kind sometimes could and sometimes could not."
+  },
+  "labels": {
+    "phrase": "The phrase",
+    "tag": "How the phrase names a thing",
+    "part": "Its part in the act"
+  }
+}

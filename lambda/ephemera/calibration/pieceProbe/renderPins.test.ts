@@ -5,6 +5,7 @@
 // `playByPlay`'s and `consequences`' stay where they are. The verdict has no golden rebuttals, so it is pinned on the lifted pairs only.
 //
 import { g60Upstream } from '../oraclePieces/triage/groundingOnParseFixture'
+import { gs3bSuitabilityOptions } from '../oraclePieces/triage/suitabilityFixture'
 import { textHash } from '../textHash'
 import { cellRenders } from './fannedPiece'
 import type { RegisteredPiece } from './oraclePiece'
@@ -27,6 +28,41 @@ const TRIAGE_GROUNDING_PINS: Record<string, string> = {
     'T-25': '7e7cb6d4', 'T-26': '2383f5a7', 'T-27': '69d09297', 'T-28': '72650254', 'T-29': '13ebb487', 'T-30': '01b9ebdf',
     'T-31': '827aecbf', 'T-32': '090189e9', 'T-33': 'a15dd398', 'T-34': '84ffe6d2', 'T-35': '1b996372', 'T-36': '1c21565e',
     'T-37': 'be770db7', 'T-38': '0a0d6ffd', 'T-39': 'af8baa4d', 'T-40': 'd3d9902c', 'T-41': 'c761d206', 'T-42': '94c90a45',
+}
+
+// triageSuitability (AGENT.focusedGrounding.planning.md, Slice 2), pinned as added 2026-12-09: each call under its row and key, on Gs3B's match
+// replies (and Pa7's parse replies they were planned from) in the keyed form, with placeholder part texts. The default (the phrase shown,
+// the matched things' sub-scene in the things-alone wording), and the acts with unique matches filled in.
+const TRIAGE_SUITABILITY_PINS: Record<string, string> = {
+    'T-1#1': '0187251a', 'T-2#1': 'c775536f', 'T-3#1': '3b8f4914', 'T-3#2': 'f4ae8504', 'T-4#1': 'b925d247', 'T-4#2': 'c896fbbd',
+    'T-5#1': '3e4e7832', 'T-5#2': '69e646fc', 'T-6#1': 'a56c2fab', 'T-6#2': 'cfd7399e', 'T-7#1': 'd50d2f03', 'T-7#2': 'b781b410',
+    'T-8#1': '06bc738c', 'T-8#2': 'cef7b9a5', 'T-9#1': '122888a6', 'T-10#1': 'cc3c1f09', 'T-10#2': '34d613a5', 'T-10#3': '6ecbbe9f',
+    'T-11#1': 'b27e3d5f', 'T-11#2': 'c7e5a77a', 'T-11#3': '1486d19d', 'T-12#1': 'c775536f', 'T-13#1': '5c02c914', 'T-13#2': '813f35aa',
+    'T-14#1': 'd223ccac', 'T-15#1': '32044b8b', 'T-16#1': '0b4eabe5', 'T-17#1': 'de5bfd92', 'T-18#1': '237ed627', 'T-19#1': '92c6e9da',
+    'T-19#2': '2a457e8d', 'T-20#1': '3cf7946c', 'T-21#1': '02213263', 'T-22#1': '69108417', 'T-22#2': '8d0ac4f6', 'T-23#1': '415b558c',
+    'T-24#1': '3b3071c4', 'T-25#1': '10d1432a', 'T-25#2': '907c578a', 'T-25#3': '046f704e', 'T-26#1': '663934d0', 'T-26#2': 'bd21df5b',
+    'T-27#1': 'a1619a07', 'T-28#1': '50acccce', 'T-28#2': '78a80695', 'T-29#1': '39055efc', 'T-29#2': '3567da1d', 'T-30#1': '9c0819fb',
+    'T-30#2': '1091f9db', 'T-31#1': '50650638', 'T-31#2': '0d61fb4c', 'T-31#3': '0e65b515', 'T-32#1': '92f7ba3f', 'T-32#2': '874ec7fc',
+    'T-33#1': '78020076', 'T-33#2': '1aa974c9', 'T-33#3': 'c2b7e42d', 'T-34#1': 'ca3a5078', 'T-34#2': '965c7c3c', 'T-35#1': 'c6a1fa9a',
+    'T-35#2': 'b45a5c65', 'T-35#3': 'e7cb5162', 'T-36#1': 'c5750b29', 'T-37#1': '19366e96', 'T-38#1': '8c6b0d65', 'T-39#1': '2176a52d',
+    'T-39#2': '8a6e3951', 'T-39#3': 'ee37ecca', 'T-40#1': '8b5e0daa', 'T-40#2': 'b3fab414', 'T-41#1': 'f4143f95', 'T-41#2': '50eb035e',
+    'T-41#3': '4028d683', 'T-42#1': 'a1619a07', 'T-42#2': 'f9c4511f',
+}
+
+const TRIAGE_SUITABILITY_ACTS_FILLED_PINS: Record<string, string> = {
+    'T-1#1': 'e4b79394', 'T-2#1': '4c357ff7', 'T-3#1': '60b541fc', 'T-3#2': '989e339b', 'T-4#1': 'b356672d', 'T-4#2': '53f3a2ff',
+    'T-5#1': 'bd5df56e', 'T-5#2': 'cb3599d5', 'T-6#1': 'ccc671aa', 'T-6#2': 'ac1acb7b', 'T-7#1': '5d9d0464', 'T-7#2': 'bae715b6',
+    'T-8#1': '79ef4c2e', 'T-8#2': '58752db1', 'T-9#1': '10aae61d', 'T-10#1': '144d1fdf', 'T-10#2': '02a17eac', 'T-10#3': '12466f42',
+    'T-11#1': '8d0acfdf', 'T-11#2': '006e811d', 'T-11#3': 'f66e35fb', 'T-12#1': '4c357ff7', 'T-13#1': '2d5b1b2d', 'T-13#2': '33d43a2f',
+    'T-14#1': '64df8892', 'T-15#1': '0d3ae6f1', 'T-16#1': '12d7084d', 'T-17#1': '492658c2', 'T-18#1': '995da8db', 'T-19#1': '10cd6541',
+    'T-19#2': '1ce3aeac', 'T-20#1': '33a134ae', 'T-21#1': 'd178602e', 'T-22#1': '95cf50f1', 'T-22#2': 'b4a1af34', 'T-23#1': '48b98dff',
+    'T-24#1': '2eed4090', 'T-25#1': '8d0acfdf', 'T-25#2': '006e811d', 'T-25#3': 'f66e35fb', 'T-26#1': '0fce50bc', 'T-26#2': '89d8b424',
+    'T-27#1': '7802cf49', 'T-28#1': '02d24b49', 'T-28#2': '3f4d2c55', 'T-29#1': '28d88d45', 'T-29#2': '6e79e3a8', 'T-30#1': '0fce50bc',
+    'T-30#2': '89d8b424', 'T-31#1': '8d0acfdf', 'T-31#2': '006e811d', 'T-31#3': 'f66e35fb', 'T-32#1': 'ab877a74', 'T-32#2': '3f23bc67',
+    'T-33#1': '57c8cc0e', 'T-33#2': '8e2d86fe', 'T-33#3': 'bc3ed236', 'T-34#1': 'f21ff80a', 'T-34#2': 'eca700e4', 'T-35#1': '8ba576d1',
+    'T-35#2': '0eedfcc1', 'T-35#3': '543fd308', 'T-36#1': '75138ce0', 'T-37#1': '6c8f3319', 'T-38#1': 'e5a9044e', 'T-39#1': '6ad3f481',
+    'T-39#2': '747e9bda', 'T-39#3': 'f8e4b887', 'T-40#1': '0875c0fd', 'T-40#2': '75008107', 'T-41#1': 'f00fcfb1', 'T-41#2': '1506a4e5',
+    'T-41#3': '1a7981a1', 'T-42#1': '4d223db6', 'T-42#2': 'd13e1cda',
 }
 
 const TRIAGE_GROUNDING_ON_PARSE_THINGS_PINS: Record<string, string> = {
@@ -267,6 +303,10 @@ const PINS: Record<string, Pin[]> = {
     'triageGroundingOnParse': [
         { options: g60Upstream(), label: 'G60 base replies as parse\'s, the things alone', hashes: TRIAGE_GROUNDING_ON_PARSE_THINGS_PINS },
         { options: { ...g60Upstream(), scene: 'explicit' }, label: 'G60 base replies as parse\'s, explicit', hashes: TRIAGE_GROUNDING_ON_PARSE_PINS },
+    ],
+    'triageSuitability': [
+        { options: gs3bSuitabilityOptions(), label: 'Gs3B match replies by key, placeholder texts', hashes: TRIAGE_SUITABILITY_PINS },
+        { options: { ...gs3bSuitabilityOptions(), phrase: 'acts', others: 'filled' }, label: 'Gs3B, the acts filled', hashes: TRIAGE_SUITABILITY_ACTS_FILLED_PINS },
     ],
     'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }

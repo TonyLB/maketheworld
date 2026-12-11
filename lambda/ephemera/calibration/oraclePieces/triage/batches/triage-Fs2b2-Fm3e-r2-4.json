@@ -1,0 +1,399 @@
+{
+  "type": "PieceProbe",
+  "piece": "triageSuitability",
+  "repeats": 1,
+  "model": "NovaMicro",
+  "cells": [
+    "T-39",
+    "T-40",
+    "T-41",
+    "T-42"
+  ],
+  "instructions": "Role: You are judging how well candidates suit their parts in acts in a game world. You are given the candidate's part in the act, then a description of the scene as it is, and after that the acts: each act is a command with one candidate written into it by its handle. You judge each candidate written into an act by how practical and how usual it is in its part in that act.\n\nTask: Write your reply as in the examples below: a <thing> for each act. In it, <candidate> gives the candidate written into the act by its handle, then <reasoning> gives why it does or does not suit its part, at whatever length that takes, then <verdict> gives the verdict.\n\nThe verdict is on the candidate in its part in its act: \"yes\" where the candidate is practical and the usual choice, \"maybe\" where it is practical but unusual, and \"no\" where it is impractical, whether possible or not. Each thing is as the scene says, and in everything the scene leaves unsaid, each is as an ordinary thing of its kind is.\n\nEach candidate is judged on its own, against its own act: a usual candidate is \"yes\" and an unusual candidate is \"maybe\", whatever other things the acts name. The rest of each act is plain words, there to give the act its sense.\n\nThe reply judges exactly the candidates written into the acts, one <thing> for each. The scene can show more things, such as what holds them, as the setting of the acts.\n\nThe text after this tells the candidate's part in the act, and teaches it with whole replies. Each <lesson> teaches a rule, and the <example> after it shows that rule at work: a scene, the acts, and the whole reply to them. These examples are not part of the scene below. Your reply is written as each example's reply is: from <reply> to </reply>, and it ends at </reply>.\n",
+  "options": {
+    "texts": {
+      "parts": {
+        "target": {
+          "instruction": "This act is done to the candidate.",
+          "examples": [
+            {
+              "lesson": "Two candidates of different kinds can each be the usual choice, and each is then \"yes\". The lines judge the candidates written into the acts, and the scene's other things, such as what holds them, are their setting.",
+              "things": [
+                "[shelf1] Shelf (a pine shelf).",
+                "[jar1] Jar (a glass jar of honey).",
+                "[basin1] Basin (a wide clay basin)."
+              ],
+              "command": "carry {a container} to the gate",
+              "written": [
+                "jar1",
+                "basin1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>jar1</candidate>",
+                "<reasoning>a jar is a usual thing to carry.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>basin1</candidate>",
+                "<reasoning>a basin is a usual thing to carry.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>"
+              ]
+            },
+            {
+              "lesson": "The other words in an act give it its sense, and the candidate written in is the one judged. Where several candidates share the act, each gets its own line.",
+              "things": [
+                "[sack1] Sack (a hessian sack).",
+                "[grain1] Grain (dry grain).",
+                "[grain2] Grain (dry grain).",
+                "[chaff1] Chaff (a heap of chaff)."
+              ],
+              "command": "shovel {grain} into the sack with something to shovel it",
+              "written": [
+                "grain1",
+                "grain2",
+                "chaff1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>grain1</candidate>",
+                "<reasoning>grain is a usual thing to shovel.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>grain2</candidate>",
+                "<reasoning>grain is a usual thing to shovel.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>chaff1</candidate>",
+                "<reasoning>chaff is a usual thing to shovel.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>"
+              ]
+            },
+            {
+              "lesson": "A candidate the act can be done to, though things of its kind seldom are, is \"maybe\". A candidate the act does not suit is \"no\", even where it could be forced.",
+              "things": [
+                "[plank1] Plank (a stiff elm plank).",
+                "[quilt1] Quilt (a patchwork quilt).",
+                "[carpet1] Carpet (a heavy carpet)."
+              ],
+              "command": "fold {something flat}",
+              "written": [
+                "plank1",
+                "quilt1",
+                "carpet1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>plank1</candidate>",
+                "<reasoning>a stiff plank does not fold.</reasoning>",
+                "<verdict>no</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>quilt1</candidate>",
+                "<reasoning>a quilt is a usual thing to fold.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>carpet1</candidate>",
+                "<reasoning>a carpet can be folded, but it is usually rolled.</reasoning>",
+                "<verdict>maybe</verdict>",
+                "</thing>"
+              ]
+            }
+          ]
+        },
+        "tool": {
+          "instruction": "This act is done with the candidate, which works from outside on what the act is done to, such as a key turning a lock.",
+          "examples": [
+            {
+              "lesson": "A usual tool is \"yes\"; a candidate that does the work in an unusual way is \"maybe\"; a candidate that cannot do the work is \"no\". Each is judged on its own.",
+              "things": [
+                "[rug1] Rug (a faded rug).",
+                "[flint1] Flint (a flint and steel).",
+                "[lens1] Lens (a hand lens).",
+                "[stone1] Stone (a smooth river stone)."
+              ],
+              "command": "start the fire with {something that could start the fire}",
+              "written": [
+                "flint1",
+                "lens1",
+                "stone1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>flint1</candidate>",
+                "<reasoning>flint and steel are the usual way to start a fire.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>lens1</candidate>",
+                "<reasoning>a lens can start a fire, but it is an unusual choice.</reasoning>",
+                "<verdict>maybe</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>stone1</candidate>",
+                "<reasoning>a smooth stone makes no spark.</reasoning>",
+                "<verdict>no</verdict>",
+                "</thing>"
+              ]
+            },
+            {
+              "lesson": "A single act is judged the same way: a candidate impractical for its part is \"no\", even where it is the only candidate the acts name.",
+              "things": [
+                "[peg1] Peg (a tent peg).",
+                "[loaf1] Loaf (a fresh loaf of bread)."
+              ],
+              "command": "drive the peg into the ground with {the loaf}",
+              "written": [
+                "loaf1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>loaf1</candidate>",
+                "<reasoning>a loaf is too soft to drive a peg.</reasoning>",
+                "<verdict>no</verdict>",
+                "</thing>"
+              ]
+            },
+            {
+              "lesson": "An unusual tool that still does the work well enough is \"maybe\".",
+              "things": [
+                "[broom1] Broom (a birch broom).",
+                "[rake1] Rake (a garden rake)."
+              ],
+              "command": "sweep the path with {something to sweep with}",
+              "written": [
+                "broom1",
+                "rake1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>broom1</candidate>",
+                "<reasoning>a broom is the usual thing to sweep with.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>rake1</candidate>",
+                "<reasoning>a rake can clear a path, but it is an unusual choice for sweeping.</reasoning>",
+                "<verdict>maybe</verdict>",
+                "</thing>"
+              ]
+            }
+          ]
+        },
+        "vessel": {
+          "instruction": "This act works on what the candidate holds, and is done by handling the candidate, such as lifting the candidate or turning the candidate over, as a bucket draws water up from a well.",
+          "examples": [
+            {
+              "lesson": "A candidate that holds what the act works on, and is lifted and turned out, is \"yes\". A candidate that holds none of it is \"no\".",
+              "things": [
+                "[boat1] Boat (a leaking rowing boat).",
+                "[pail1] Pail (a deep pail).",
+                "[oar1] Oar (a spare oar)."
+              ],
+              "command": "bail the water out of the boat with {something that could bail the water}",
+              "written": [
+                "pail1",
+                "oar1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>pail1</candidate>",
+                "<reasoning>a pail holds water and is lifted and turned out.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>oar1</candidate>",
+                "<reasoning>an oar holds no water.</reasoning>",
+                "<verdict>no</verdict>",
+                "</thing>"
+              ]
+            },
+            {
+              "lesson": "A candidate that holds and gives out what the act works on, though it is not the usual thing for it, is \"maybe\".",
+              "things": [
+                "[can1] Can (a watering can).",
+                "[kettle1] Kettle (an iron kettle)."
+              ],
+              "command": "water the herbs from {something that holds water}",
+              "written": [
+                "can1",
+                "kettle1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>can1</candidate>",
+                "<reasoning>a watering can is the usual thing to water from.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>kettle1</candidate>",
+                "<reasoning>a kettle holds water and can water the herbs, but it is an unusual choice.</reasoning>",
+                "<verdict>maybe</verdict>",
+                "</thing>"
+              ]
+            },
+            {
+              "lesson": "A candidate made to hold what the act works on is \"yes\", and a candidate that cannot hold it is \"no\".",
+              "things": [
+                "[net1] Net (a fishing net).",
+                "[pan1] Pan (a deep pan)."
+              ],
+              "command": "carry the soup in {something to carry it in}",
+              "written": [
+                "net1",
+                "pan1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>net1</candidate>",
+                "<reasoning>a net cannot hold soup.</reasoning>",
+                "<verdict>no</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>pan1</candidate>",
+                "<reasoning>a deep pan holds soup and is easily carried.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>"
+              ]
+            }
+          ]
+        },
+        "place": {
+          "instruction": "This act puts, pours or moves something to the candidate, or moves something from or across the candidate.",
+          "examples": [
+            {
+              "lesson": "A candidate with a place for what the act puts there is \"yes\"; a candidate without one is \"no\".",
+              "things": [
+                "[slate1] Slate (a flat roofing slate).",
+                "[ball1] Ball (a leather ball)."
+              ],
+              "command": "set the lantern on {something to set it on}",
+              "written": [
+                "slate1",
+                "ball1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>slate1</candidate>",
+                "<reasoning>a slate is a usual thing to set things on.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>ball1</candidate>",
+                "<reasoning>a ball has no top to set things on.</reasoning>",
+                "<verdict>no</verdict>",
+                "</thing>"
+              ]
+            },
+            {
+              "lesson": "A candidate that can take what the act puts in it, though things of its kind are usually for something else, is \"maybe\".",
+              "things": [
+                "[crock1] Crock (a lidded crock).",
+                "[scoop1] Scoop (a brass scoop).",
+                "[funnel1] Funnel (a wide funnel)."
+              ],
+              "command": "drop the beans into {something to hold them}",
+              "written": [
+                "crock1",
+                "scoop1",
+                "funnel1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>crock1</candidate>",
+                "<reasoning>a crock is a usual thing to keep beans in.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>scoop1</candidate>",
+                "<reasoning>a scoop can hold beans, but it is used to take them out, not to keep them.</reasoning>",
+                "<verdict>maybe</verdict>",
+                "</thing>",
+                "<thing>",
+                "<candidate>funnel1</candidate>",
+                "<reasoning>beans run straight through a funnel.</reasoning>",
+                "<verdict>no</verdict>",
+                "</thing>"
+              ]
+            },
+            {
+              "lesson": "An act that moves something from the candidate is judged the same way.",
+              "things": [
+                "[cart1] Cart (a hand cart).",
+                "[bundle1] Bundle (a bundle of sticks)."
+              ],
+              "command": "lift the bundle from {the cart}",
+              "written": [
+                "cart1"
+              ],
+              "reply": [
+                "<thing>",
+                "<candidate>cart1</candidate>",
+                "<reasoning>a cart is a usual thing to lift a load from.</reasoning>",
+                "<verdict>yes</verdict>",
+                "</thing>"
+              ]
+            }
+          ]
+        }
+      },
+      "labels": {
+        "part": "The candidate's part in the act",
+        "command": "The command in full",
+        "acts": "The acts"
+      },
+      "form": "candidateTags"
+    },
+    "phrase": "acts",
+    "others": "words",
+    "upstream": {
+      "triageParse": {
+        "T-39": [
+          "Mentions: pour {named(target): the coffee} into {class(place): something empty}.\n\nIn full: pour {named(target): the coffee} into {added(place): something for receiving the coffee} that is {class(place): empty}."
+        ],
+        "T-40": [
+          "Mentions: cut {named(target): the candle} with {class(tool): something sharp}.\n\nIn full: cut {named(target): the candle} with {class(tool): something sharp}."
+        ],
+        "T-41": [
+          "Mentions: trim {named(target): the wick} of {named(kind): the candle} with {class(tool): something sharp}.\n\nIn full: trim {named(target): the wick} of {named(kind): the candle} with {class(tool): something sharp}."
+        ],
+        "T-42": [
+          "Mentions: cut {named(target): the rope}.\n\nIn full: cut {named(target): the rope} with {added(tool): something for cutting the rope}."
+        ]
+      },
+      "triageGroundingOnParse": {
+        "T-39": [
+          {
+            "1": "- [coffee1] yes, Kind yes, match by name, it is coffee; Description n/a.\n- [sideboard1] no, Kind no, not the kind, it is a sideboard, not coffee; Description n/a.\n- [candle1] no, Kind no, not the kind, it is a candle, not coffee; Description n/a.\n- [saucer1] no, Kind no, not the kind, it is a saucer, not coffee; Description n/a.\n- [cup1] no, Kind no, not the kind, it is a cup, not coffee; Description n/a.\n- [tea1] no, Kind no, not the kind, it is tea, not coffee; Description n/a.\n- [mug1] no, Kind no, not the kind, it is a mug, not coffee; Description n/a.\n- [tray1] no, Kind no, not the kind, it is a tray, not coffee; Description n/a.\n- [teapot1] no, Kind no, not the kind, it is a teapot, not coffee; Description n/a.\n- [jug1] no, Kind no, not the kind, it is a jug, not coffee; Description n/a.\n- [box1] no, Kind no, not the kind, it is a box, not coffee; Description n/a.\n- [fork1] no, Kind no, not the kind, it is a fork, not coffee; Description n/a.\n- [knife1] no, Kind no, not the kind, it is a knife, not coffee; Description n/a.\n- [spoon1] no, Kind no, not the kind, it is a spoon, not coffee; Description n/a.\n- [lamp1] no, Kind no, not the kind, it is a lamp, not coffee; Description n/a.\n- nothing else here.",
+            "2": "- [tray1] maybe, use depends, a tray could hold the coffee if it has a flat surface, and the scene doesn't say.\n- [mug1] yes, fit for the use, it could hold the coffee.\n- [coffee1] no, unfit for the use, it is the coffee itself, not something for receiving it.\n- [jug1] maybe, use depends, a jug could hold coffee if it has a spout and handle, and the scene doesn't say.\n- [box1] no, unfit for the use, a box is not typically used for receiving coffee.\n- [saucer1] maybe, use depends, a saucer could hold a mug with coffee, and the scene doesn't say.\n- [cup1] maybe, use depends, a cup could hold the coffee, and the scene doesn't say.\n- [teapot1] no, unfit for the use, a teapot is for brewing, not receiving coffee.\n- [lamp1] no, unfit for the use, a lamp is not used for receiving coffee.\n- [fork1] no, unfit for the use, a fork is for eating, not for receiving coffee.\n- [knife1] no, unfit for the use, a knife is for cutting, not for receiving coffee.\n- [spoon1] no, unfit for the use, a spoon is for eating, not for receiving coffee.\n- [sideboard1] no, unfit for the use, a sideboard is for storing, not for receiving coffee.\n- nothing else here.",
+            "3": "- [sideboard1] no, not the kind, it is a long walnut sideboard, not empty.\n- [candle1] maybe, kind match, a candle may or may not be empty, and the scene doesn't say.\n- [saucer1] maybe, kind match, a saucer may or may not be empty, and the scene doesn't say.\n- [cup1] maybe, kind match, a cup may or may not be empty, and the scene doesn't say.\n- [tea1] maybe, kind match, tea may or may not be empty, and the scene doesn't say.\n- [mug1] maybe, kind match, a mug may or may not be empty, and the scene doesn't say.\n- [coffee1] maybe, kind match, coffee may or may not be empty, and the scene doesn't say.\n- [tray1] maybe, kind match, a tray may or may not be empty, and the scene doesn't say.\n- [teapot1] maybe, kind match, a teapot may or may not be empty, and the scene doesn't say.\n- [jug1] maybe, kind match, a jug may or may not be empty, and the scene doesn't say.\n- [box1] maybe, kind match, a box may or may not be empty, and the scene doesn't say.\n- [fork1] no, not the kind, it is a fork, not empty.\n- [knife1] no, not the kind, it is a knife, not empty.\n- [spoon1] no, not the kind, it is a spoon, not empty.\n- [lamp1] no, not the kind, it is a lamp, not empty.\n- nothing else here."
+          }
+        ],
+        "T-40": [
+          {
+            "1": "- [candle1] yes, Kind yes, match by name, it is a candle; Description n/a.\n- [sideboard1] no, Kind no, not the kind, it is a sideboard, not a candle; Description n/a.\n- [saucer1] no, Kind no, not the kind, it is a saucer, not a candle; Description n/a.\n- [cup1] no, Kind no, not the kind, it is a cup, not a candle; Description n/a.\n- [tea1] no, Kind no, not the kind, it is tea, not a candle; Description n/a.\n- [mug1] no, Kind no, not the kind, it is a mug, not a candle; Description n/a.\n- [coffee1] no, Kind no, not the kind, it is coffee, not a candle; Description n/a.\n- [tray1] no, Kind no, not the kind, it is a tray, not a candle; Description n/a.\n- [teapot1] no, Kind no, not the kind, it is a teapot, not a candle; Description n/a.\n- [jug1] no, Kind no, not the kind, it is a jug, not a candle; Description n/a.\n- [box1] no, Kind no, not the kind, it is a box, not a candle; Description n/a.\n- [fork1] no, Kind no, not the kind, it is a fork, not a candle; Description n/a.\n- [knife1] no, Kind no, not the kind, it is a knife, not a candle; Description n/a.\n- [spoon1] no, Kind no, not the kind, it is a spoon, not a candle; Description n/a.\n- [lamp1] no, Kind no, not the kind, it is a lamp, not a candle; Description n/a.\n- nothing else here.",
+            "2": "- [knife1] yes, fit for the use, it could cut or pierce with its blade.\n- [fork1] maybe, use depends, a fork could pierce with its tines, and the scene doesn't say.\n- [spoon1] no, unfit for the use, a spoon could not cut or pierce.\n- nothing else here."
+          }
+        ],
+        "T-41": [
+          {
+            "1": "- [table1] no, Kind no, not the kind, it is a table, not a wick; Description n/a.\n- [saucer1] no, Kind no, not the kind, it is a saucer, not a wick; Description n/a.\n- [cup1] no, Kind no, not the kind, it is a cup, not a wick; Description n/a.\n- [candle1] maybe, Kind maybe, partial match by kind, it holds a wick, and is a candle, not a wick; Description maybe, partial match by description, its part isn't given.\n- [mallet1] no, Kind no, not the kind, it is a mallet, not a wick; Description n/a.\n- nothing else here.",
+            "2": "- [candle1] yes, Kind yes, match by name, it is a candle; Description yes, match by description, it is a stub of tallow in a pewter dish.\n- [table1] no, Kind no, not the kind, it is a table, not a candle; Description n/a.\n- [saucer1] no, Kind no, not the kind, it is a saucer, not a candle; Description n/a.\n- [cup1] no, Kind no, not the kind, it is a cup, not a candle; Description n/a.\n- [mallet1] no, Kind no, not the kind, it is a mallet, not a candle; Description n/a.\n- nothing else here.",
+            "3": "- [table1] no, lacks the quality, it is a long oak trestle, not sharp.\n- [saucer1] no, lacks the quality, it is chipped white china, not sharp.\n- [cup1] no, lacks the quality, it is a red tin cup, not sharp.\n- [candle1] no, lacks the quality, it is a stub of tallow in a pewter dish, not sharp.\n- [mallet1] no, lacks the quality, it is a round-headed wooden mallet, not sharp.\n\nnothing else here."
+          }
+        ],
+        "T-42": [
+          {
+            "1": "- [rope1] yes, Kind yes, match by name, it is a rope; Description yes, match by description, it is a coil of thick hemp rope.\n- nothing else here.",
+            "2": "- [table1] no, unfit for the use, a long oak trestle table could not cut rope.\n- [saucer1] no, unfit for the use, a chipped white china saucer could not cut rope.\n- [cup1] no, unfit for the use, a red tin cup could not cut rope.\n- [candle1] no, unfit for the use, a stub of tallow in a pewter dish could not cut rope.\n- [rope1] no, unfit for the use, a coil of thick hemp rope could not cut rope.\n- [mallet1] maybe, use depends, a round-headed wooden mallet could potentially cut rope if it is sharp enough, and the scene doesn't say.\n- nothing else here."
+          }
+        ]
+      }
+    }
+  }
+}

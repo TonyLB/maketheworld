@@ -147,27 +147,29 @@ export type FannedResult<Sub, SubResult> = { key: string; inputs: Sub; rendered:
  * `fanIn` takes the calls' values back to one result, which `grade` grades as an answered piece's grade does. The probe knows sub-calls of a
  * row, never the piece's own terms. Only the replies are saved; everything after them reruns from them (`fannedPiece.ts`).
  */
-export type FannedPiece<Inputs = unknown, Options = unknown, Sub = unknown, SubResult = unknown, Result = unknown, Expected extends CellExpected = string> = PieceBase & {
+export type FannedPiece<Inputs = unknown, Options = unknown, Sub = unknown, SubResult = unknown, Result = unknown, Expected extends CellExpected = string, Row = undefined> = PieceBase & {
     kind: 'fanned'
     cells: Record<string, PieceCell<Inputs, Expected>>
     parseOptions: (value: unknown) => Options | string
     /**
      * The code node before the prompt node: the row's calls, or the problems that refuse the row before any call (such as an upstream reply
-     * its contract refused). It throws on inputs no redraft could fix (a missing upstream reply), which refuses the payload.
+     * its contract refused). It throws on inputs no redraft could fix (a missing upstream reply), which refuses the payload. With the calls it
+     * may give its reading of the row (`row`: the upstream replies it read), handed to the fan-in, which may then fan in a row with no calls
+     * (focusedGrounding Slice 2, 2026-12-09: a suitability row whose braces all matched nothing).
      */
-    fanOut: (id: string, cell: PieceCell<Inputs, Expected>, options: Options, repeat: number) => { calls: FannedCall<Sub>[] } | { problems: string[] }
+    fanOut: (id: string, cell: PieceCell<Inputs, Expected>, options: Options, repeat: number) => { calls: FannedCall<Sub>[]; row?: Row } | { problems: string[] }
     /** One call's prompt text after the instructions. */
     render: (sub: Sub, options: Options) => Promise<string>
     /** The prompt node's output contract: one reply, read. */
     contract: StageContract<Sub, SubResult>
-    /** The code node after the prompt node: the row's calls, each read, back to one result, or the problems that refuse it. */
-    fanIn: (cell: PieceCell<Inputs, Expected>, results: readonly FannedResult<Sub, SubResult>[]) => Promise<{ value: Result } | { problems: string[] }>
+    /** The code node after the prompt node: the row's calls, each read, back to one result, or the problems that refuse it; with the fan-out's `row`, where it gave one. */
+    fanIn: (cell: PieceCell<Inputs, Expected>, results: readonly FannedResult<Sub, SubResult>[], row?: Row) => Promise<{ value: Result } | { problems: string[] }>
     /** The row's grade, on the result of its fan-in. */
     grade: (result: Result, cell: PieceCell<Inputs, Expected>) => PieceGrade | Promise<PieceGrade>
 }
 
 /** A registered piece: answered, read or fanned. */
-export type RegisteredPiece = OraclePiece<unknown, unknown, CellExpected> | ReadPiece | FannedPiece<unknown, unknown, unknown, unknown, unknown, CellExpected>
+export type RegisteredPiece = OraclePiece<unknown, unknown, CellExpected> | ReadPiece | FannedPiece<unknown, unknown, unknown, unknown, unknown, CellExpected, unknown>
 
 /**
  * A family of pieces under one name (the trial, AGENT.nonRuleCell.planning.md, Slice A; the user's idea, 2026-11-16): stages that share
@@ -185,7 +187,7 @@ export const registerFamily = (name: string, stages: Record<string, RegisteredPi
 /** Erases a piece's own types for the registry, which only passes a piece's cells and options back to that same piece. */
 export function registerPiece<Inputs, Options, Expected extends CellExpected = string>(piece: OraclePiece<Inputs, Options, Expected>): OraclePiece<unknown, unknown, CellExpected>
 export function registerPiece<Inputs, Options>(piece: ReadPiece<Inputs, Options>): ReadPiece
-export function registerPiece<Inputs, Options, Sub, SubResult, Result, Expected extends CellExpected = string>(piece: FannedPiece<Inputs, Options, Sub, SubResult, Result, Expected>): FannedPiece<unknown, unknown, unknown, unknown, unknown, CellExpected>
-export function registerPiece(piece: OraclePiece<any, any, any> | ReadPiece<any, any> | FannedPiece<any, any, any, any, any, any>): RegisteredPiece {
+export function registerPiece<Inputs, Options, Sub, SubResult, Result, Expected extends CellExpected = string, Row = undefined>(piece: FannedPiece<Inputs, Options, Sub, SubResult, Result, Expected, Row>): FannedPiece<unknown, unknown, unknown, unknown, unknown, CellExpected, unknown>
+export function registerPiece(piece: OraclePiece<any, any, any> | ReadPiece<any, any> | FannedPiece<any, any, any, any, any, any, any>): RegisteredPiece {
     return piece as unknown as RegisteredPiece
 }

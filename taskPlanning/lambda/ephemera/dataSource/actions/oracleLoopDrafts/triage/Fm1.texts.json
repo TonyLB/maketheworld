@@ -1,0 +1,104 @@
+{
+  "tags": {
+    "named": {
+      "instruction": "The phrase calls a thing by its name, with any words that describe the thing, as \"the jar\" or \"the blue jar\". Each thing in the scene that the phrase could be calling by its name is \"yes\", however many there are; a thing the phrase could not be calling by its name is \"no\"; and a thing the phrase might be calling by its name, or might not, is \"maybe\".",
+      "examples": [
+        {
+          "lesson": "A thing of the phrase's kind is judged by the phrase's describing words, against what the scene says of it, whatever the scene calls it. Where the scene leaves a described detail open, the thing is \"maybe\".",
+          "things": [
+            "[jar1] Blue jar (a crockery jar glazed blue, filled with honey).",
+            "[jar2] Jar (a jar of cobalt glass).",
+            "[jar3] Jar (a crockery jar).",
+            "[jar4] Jar (a crockery jar glazed green).",
+            "[hat1] Hat (a straw hat)."
+          ],
+          "phrase": "the blue jar",
+          "reply": [
+            "- [jar1] yes, it is the blue jar.",
+            "- [jar2] yes, cobalt glass is blue.",
+            "- [jar3] maybe, its colour isn't given.",
+            "- [jar4] no, it is glazed green, not blue."
+          ]
+        },
+        {
+          "lesson": "Each thing is judged against the phrase alone. When the phrase could mean either of two things in the scene, each is judged on its own, and each is \"yes\". When something in the scene might be what the phrase describes but might not, that thing is \"maybe\".",
+          "things": [
+            "[sack1] Sack (a hessian sack).",
+            "[barrel1] Barrel (a staved barrel).",
+            "[shovel1] Shovel (a broad shovel).",
+            "[grain1] Grain (dry grain).",
+            "[grain2] Grain (dry grain).",
+            "[chaff1] Chaff (a heap of chaff)."
+          ],
+          "phrase": "grain",
+          "reply": [
+            "- [grain1] yes, it is grain.",
+            "- [grain2] yes, it is grain.",
+            "- [chaff1] maybe, chaff comes from grain, but may not be called grain.",
+            "- [shovel1] no, it is a shovel, not grain."
+          ]
+        },
+        {
+          "lesson": "When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged \"no\", and the reply ends \"- nothing else here.\"",
+          "things": [
+            "[poker1] Poker (an iron fire poker)."
+          ],
+          "phrase": "the crowbar",
+          "reply": [
+            "- [poker1] no, it is a poker, not a crowbar.",
+            "- nothing else here."
+          ]
+        }
+      ]
+    },
+    "class": {
+      "instruction": "The phrase gives a kind, a quality the thing must have, or a use, as \"a small crate\", \"something heavy\" or \"something that could start the fire\". For a kind or a quality, each thing in the scene of that kind or with that quality is \"yes\", however many there are; each other thing is \"no\"; and a thing that might fit, or might not, is \"maybe\". For a use, each thing in the scene that could be used that way is \"yes\", however many there are, whether or not that is its usual use; each thing that could not is \"no\"; and a thing is \"maybe\" where a thing of its kind sometimes could and sometimes could not.",
+      "examples": [
+        {
+          "lesson": "For a quality, each thing with that quality is \"yes\", whatever its kind, and each thing without it is \"no\".",
+          "things": [
+            "[slate1] Slate (a flat roofing slate).",
+            "[ball1] Ball (a leather ball)."
+          ],
+          "phrase": "something flat",
+          "reply": [
+            "- [slate1] yes, it is flat.",
+            "- [ball1] no, it is a ball, not flat."
+          ]
+        },
+        {
+          "lesson": "For a use, each thing that could be used that way is \"yes\", the usual and the unusual alike, each judged on its own.",
+          "things": [
+            "[rug1] Rug (a faded rug).",
+            "[flint1] Flint (a flint and steel).",
+            "[lens1] Lens (a hand lens).",
+            "[stone1] Stone (a smooth river stone)."
+          ],
+          "phrase": "something that could start the fire",
+          "reply": [
+            "- [flint1] yes, it could start a fire.",
+            "- [lens1] yes, it could start a fire by focusing the sun.",
+            "- [stone1] no, a smooth stone could not start a fire."
+          ]
+        },
+        {
+          "lesson": "When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged \"no\", and the reply ends \"- nothing else here.\"",
+          "things": [
+            "[chest1] Chest (a locked iron-bound chest).",
+            "[spade1] Spade (a garden spade) is held by you."
+          ],
+          "phrase": "something that could unlock the chest",
+          "reply": [
+            "- [spade1] no, it cannot turn a lock.",
+            "- nothing else here."
+          ]
+        }
+      ]
+    }
+  },
+  "labels": {
+    "phrase": "The phrase",
+    "tag": "How the phrase names a thing",
+    "part": "Its part in the act"
+  }
+}

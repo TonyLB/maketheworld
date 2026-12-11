@@ -60,7 +60,7 @@ export type Slot = { words: string; start: number; end: number; braced: boolean;
  */
 export type GroundingLines = { inFull: string; slots: Slot[]; unbraced: number; implicit: string[] }
 
-type Problems = { problems: string[] }
+export type Problems = { problems: string[] }
 
 /** The reply without its fenced blocks, each left as a blank line so it ends any value before it; prose after an unclosed fence is dropped. */
 export const proseOf = (reply: string): string => {
@@ -155,7 +155,7 @@ const NOTHING = /^nothing(?: else)? here\b[^[]*$/i
  * into the entry (GR-6, at `NamedEntry`). Problems, each named: a thing not read, one thing given two verdicts, several handles under one
  * verdict (each candidate gets its own, GR-6), or a brace judging nothing.
  */
-const readVerdicts = (words: string, pieces: readonly string[]): NamedEntry | Problems => {
+export const readVerdicts = (words: string, pieces: readonly string[]): NamedEntry | Problems => {
     const read = pieces.filter((piece) => !NOTHING.test(piece)).map((piece): Verdict | string => {
         const found = VERDICT.exec(piece)
         if (found === null) {
@@ -175,11 +175,21 @@ const readVerdicts = (words: string, pieces: readonly string[]): NamedEntry | Pr
     if (problems.length > 0) {
         return { problems }
     }
+    return entryOf(words, verdicts)
+}
+
+/**
+ * A brace's entry from its things' verdicts (GR-6's count): any "yes" makes every thing judged "yes" or "maybe" a candidate, nothing
+ * improvised; with none, the "maybe"s are candidates beside something improvised (TP-12's mixed reference), or, with no "maybe" either,
+ * something improvised alone. Shared by the reader and the suitability fold (focusedGrounding Slice 2), which rebuilds an entry from folded
+ * verdicts.
+ */
+export const entryOf = (words: string, verdicts: readonly Verdict[]): NamedEntry => {
     const handlesOf = (verdict: Verdict['verdict']): SceneHandle[] => verdicts.filter((each) => each.verdict === verdict).map(({ handle }) => handle)
     const reached = verdicts.filter(({ verdict }) => verdict !== 'no').map(({ handle }) => handle)
     return handlesOf('yes').length > 0
-        ? { words, candidates: reached, improvised: false, considered: verdicts }
-        : { words, candidates: handlesOf('maybe'), improvised: true, considered: verdicts }
+        ? { words, candidates: reached, improvised: false, considered: [...verdicts] }
+        : { words, candidates: handlesOf('maybe'), improvised: true, considered: [...verdicts] }
 }
 
 /** A `Suits:` line, at any indent, its label bold or not: the verdict, then the reason after it. */
@@ -241,7 +251,7 @@ export const readBraceItems = (reply: string, words: string): NamedEntry | Probl
 const BRACE_LINE = /^\s*(?:\*\*)?(?:"([^"]+)"|\{([^}]+)\})(?:\*\*)?\s*:\s*(?:\*\*)?\s*$/
 
 /** One thing judged under a brace, as a list item. */
-const ITEM_LINE = /^\s*[-*]\s+(.*)$/
+export const ITEM_LINE = /^\s*[-*]\s+(.*)$/
 
 type BlockState = { braces: { words: string; items: string[] }[]; problems: string[]; done: boolean }
 

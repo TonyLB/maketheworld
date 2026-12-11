@@ -32,3 +32,35 @@ describe('replayUpstream: an upstream piece\'s replies copied into a payload, ne
         expect(() => replayUpstream(payload, batches)).toThrow(error)
     })
 })
+
+describe('replayUpstream: a fanned piece\'s replies, by key, with the upstream replies they were planned from (focusedGrounding Slice 2)', () => {
+    const MATCH: UpstreamBatch = {
+        piece: 'triageGroundingOnParse',
+        options: { upstream: { triageParse: { 'T-1': ['parse one', 'parse two'], 'T-2': ['parse T-2'] } } },
+        read: [
+            { cell: 'T-1', repeat: 1, calls: [{ key: '1', answer: 'one-1' }, { key: '2', answer: 'one-2' }] },
+            { cell: 'T-1', repeat: 2, calls: [{ key: '1', answer: 'two-1' }, { key: '2' }] },
+            { cell: 'T-2', repeat: 1, calls: [] },
+        ],
+    }
+
+    it('gives each repeat its calls\' replies by key, an errored call left out, and copies the batch\'s own upstream at the same cell and repeat', () => {
+        expect(replayUpstream({ cells: ['T-1'], repeats: 2 }, [MATCH]).options).toEqual({ upstream: {
+            triageParse: { 'T-1': ['parse one', 'parse two'] },
+            triageGroundingOnParse: { 'T-1': [{ 1: 'one-1', 2: 'one-2' }, { 1: 'two-1' }] },
+        } })
+    })
+
+    it('gives a row refused before any call an empty record, and holds one repeat fixed, its upstream with it', () => {
+        expect(replayUpstream({ cells: ['T-2'] }, [MATCH]).options).toEqual({ upstream: { triageParse: { 'T-2': ['parse T-2'] }, triageGroundingOnParse: { 'T-2': [{}] } } })
+        expect(replayUpstream({ cells: ['T-1'], repeats: 2 }, [MATCH], 2).options).toEqual({ upstream: {
+            triageParse: { 'T-1': ['parse two', 'parse two'] },
+            triageGroundingOnParse: { 'T-1': [{ 1: 'two-1' }, { 1: 'two-1' }] },
+        } })
+    })
+
+    it('refuses a row whose batch holds no upstream reply for it, named', () => {
+        const orphan: UpstreamBatch = { ...MATCH, options: { upstream: { triageParse: {} } } }
+        expect(() => replayUpstream({ cells: ['T-1'] }, [orphan])).toThrow('the triageGroundingOnParse batch\'s own upstream has no triageParse reply for T-1 at repeat 1')
+    })
+})

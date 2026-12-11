@@ -1,0 +1,164 @@
+{
+  "tags": {
+    "named": {
+      "instruction": "The phrase calls a thing by its name, with any words that describe the thing, as \"the jar\" or \"the blue jar\". Any number of things may be what the phrase names. Each thing is judged twice, once for its kind and once for the describing words, and its line is \"- [handle] Kind: verdict, template, reason. Description: verdict, template, reason.\", or, where the phrase is a name alone, \"- [handle] Kind: verdict, template, reason. Description: n/a.\"\nFor \"Kind:\", each thing takes the first of these whose condition holds:\n1. \"match by name\", \"yes\": the scene calls the thing by the phrase's name. Its reason: \"it is a …\".\n2. \"match by kind\", \"yes\": the thing is of the kind the phrase names, under another word, or of a narrower kind within it, as a couch is a sofa and a hawk is a bird. Its reason: \"a … is a …\".\n3. \"partial match by kind\", \"maybe\": the thing is of a broader kind that takes in what the phrase names, and the scene leaves open whether it is one, as a bird may be a hawk. Its reason: \"it is a …, and may be a …\".\n4. \"related, but distinct\", \"no\": the thing holds, carries or covers what the phrase names, or has it as a part, and is itself something else. Its reason: \"it holds …, and is a …, not …\", with \"carries\", \"covers\" or \"has\" in place of \"holds\" as fits.\n5. \"not the kind\", \"no\": the thing is something else. Its reason: \"it is a …, not a …\".\n6. \"borderline kind\", \"maybe\": the thing is like what the phrase names in some ways that matter, and unlike it in others, as chaff is to grain. Its reason: \"it is like … in …, but differs in …\".\nFor \"Description:\", each thing, whatever its kind, takes the first of these whose condition holds:\n7. \"n/a\": the phrase is a name alone, with no words that describe it. The field is \"Description: n/a.\" alone, with no verdict and no reason.\n8. \"match by description\", \"yes\": the scene says the thing is as the words describe, in those words or in others. Its reason: \"it is …\".\n9. \"not the description\", \"no\": the scene says the thing is otherwise. Its reason: \"it is …, not …\".\n10. \"partial match by description\", \"maybe\": the scene leaves the described detail open. Its reason: \"its … isn't given\".",
+      "examples": [
+        {
+          "lesson": "A phrase with a describing word: each thing judged for its kind (\"match by name\", \"not the kind\") and, on its own, for the describing word (\"match by description\", \"not the description\", \"partial match by description\").",
+          "things": [
+            "[jar1] Blue jar (a crockery jar glazed blue, filled with honey).",
+            "[jar2] Jar (a jar of cobalt glass).",
+            "[jar3] Jar (a crockery jar).",
+            "[jar4] Jar (a crockery jar glazed green).",
+            "[hat1] Hat (a straw hat)."
+          ],
+          "phrase": "the blue jar",
+          "reply": [
+            "- [jar1] Kind: yes, match by name, it is a jar. Description: yes, match by description, it is glazed blue.",
+            "- [jar2] Kind: yes, match by name, it is a jar. Description: yes, match by description, cobalt glass is blue.",
+            "- [jar3] Kind: yes, match by name, it is a jar. Description: maybe, partial match by description, its colour isn't given.",
+            "- [jar4] Kind: yes, match by name, it is a jar. Description: no, not the description, it is glazed green, not blue.",
+            "- [hat1] Kind: no, not the kind, it is a hat, not a jar. Description: no, not the description, it is straw, not blue."
+          ]
+        },
+        {
+          "lesson": "A phrase that is a name alone: each thing judged for its kind, by name, by kind, by a broader kind, related, borderline, or another kind (\"match by name\", \"match by kind\", \"partial match by kind\", \"related, but distinct\", \"borderline kind\", \"not the kind\"). Barley is a narrower kind within grain, so it is \"yes\"; seed is a broader kind that takes in grain, and the scene leaves open whether these seeds are grain, so they are \"maybe\". Each thing takes \"Description: n/a.\", since the phrase has no words that describe.",
+          "things": [
+            "[sack1] Sack (a hessian sack, filled with grain).",
+            "[shovel1] Shovel (a broad shovel).",
+            "[grain1] Grain (dry grain).",
+            "[grain2] Grain (dry grain).",
+            "[barley1] Barley (a heap of barley).",
+            "[seeds1] Seeds (a heap of mixed seeds).",
+            "[chaff1] Chaff (a heap of chaff)."
+          ],
+          "phrase": "grain",
+          "reply": [
+            "- [grain1] Kind: yes, match by name, it is grain. Description: n/a.",
+            "- [grain2] Kind: yes, match by name, it is grain. Description: n/a.",
+            "- [barley1] Kind: yes, match by kind, barley is a grain. Description: n/a.",
+            "- [seeds1] Kind: maybe, partial match by kind, it is seed, and may be grain. Description: n/a.",
+            "- [sack1] Kind: no, related, but distinct, it holds grain, and is a sack, not grain. Description: n/a.",
+            "- [chaff1] Kind: maybe, borderline kind, it is like grain in coming from the ear, but differs in being the husk. Description: n/a.",
+            "- [shovel1] Kind: no, not the kind, it is a shovel, not grain. Description: n/a."
+          ]
+        },
+        {
+          "lesson": "When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged \"no\", and the reply ends \"- nothing else here.\"",
+          "things": [
+            "[poker1] Poker (an iron fire poker)."
+          ],
+          "phrase": "the crowbar",
+          "reply": [
+            "- [poker1] Kind: no, not the kind, it is a poker, not a crowbar. Description: n/a.",
+            "- nothing else here."
+          ]
+        }
+      ]
+    },
+    "class": {
+      "instruction": "The phrase gives what a thing must be or do: a quality it must have, as \"something sharp\" or \"empty\"; a use it must serve, as \"something that could start the fire\"; or both, as \"something heavy enough to hold the gate shut\". Each thing is judged twice, once for the quality and once for the use, and its line is \"- [handle] Quality: verdict, template, reason. Use: verdict, template, reason.\" A field the phrase gives nothing for is \"n/a\", as \"Use: n/a.\" for \"something sharp\". Each thing is judged as it is now, in the form the scene gives it.\nFor \"Quality:\", each thing takes the first of these whose condition holds:\n1. \"has the quality\", \"yes\": the scene shows this one has it, or, where the scene doesn't say, an ordinary thing of its kind has it. Its reason: \"it is …\".\n2. \"lacks the quality\", \"no\": the scene shows this one lacks it, or, where the scene doesn't say, an ordinary thing of its kind lacks it, or the quality doesn't fit a thing of its kind, as \"ripe\" doesn't fit a stone. Its reason: \"it is …, not …\".\n3. \"quality varies\", \"maybe\": ordinary things of its kind differ in it, and the scene doesn't say which this one is. Its reason: \"a … may or may not be …, and the scene doesn't say\".\nFor \"Use:\", each thing takes the first of these whose condition holds:\n4. \"fit for the use\", \"yes\": an ordinary thing of its kind could do it, whether or not that is its usual use, and the scene shows nothing that stops this one. Its reason: \"it could …\".\n5. \"unfit for the use\", \"no\": an ordinary thing of its kind could not do it, or the scene shows something that stops this one. Its reason: \"a … could not …\".\n6. \"use depends\", \"maybe\": ordinary things of its kind differ, some able to do it and some not, and the scene doesn't say which this one is. Its reason: \"a … could … if it is …, and the scene doesn't say\", the \"if\" naming how ordinary things of its kind differ.",
+      "examples": [
+        {
+          "lesson": "A quality alone: \"Use: n/a.\" on every line. The scene shows this board is warped, so it lacks the quality, though boards are flat (\"has the quality\", \"quality varies\", \"lacks the quality\").",
+          "things": [
+            "[slate1] Slate (a flat roofing slate).",
+            "[hide1] Hide (a tanned hide).",
+            "[board1] Board (a warped board).",
+            "[ball1] Ball (a leather ball)."
+          ],
+          "phrase": "something flat",
+          "reply": [
+            "- [slate1] Quality: yes, has the quality, it is flat. Use: n/a.",
+            "- [hide1] Quality: maybe, quality varies, a hide may or may not be flat, and the scene doesn't say. Use: n/a.",
+            "- [board1] Quality: no, lacks the quality, it is warped, not flat. Use: n/a.",
+            "- [ball1] Quality: no, lacks the quality, it is a sphere, not flat. Use: n/a."
+          ]
+        },
+        {
+          "lesson": "A use alone: \"Quality: n/a.\" on every line, the usual and the unusual use alike, each thing judged on its own (\"fit for the use\", \"use depends\", \"unfit for the use\").",
+          "things": [
+            "[rug1] Rug (a faded rug).",
+            "[flint1] Flint (a flint and steel).",
+            "[lens1] Lens (a hand lens).",
+            "[bottle1] Bottle (a glass bottle).",
+            "[stone1] Stone (a smooth river stone)."
+          ],
+          "phrase": "something that could start the fire",
+          "reply": [
+            "- [flint1] Quality: n/a. Use: yes, fit for the use, it could strike sparks into the fire.",
+            "- [lens1] Quality: n/a. Use: yes, fit for the use, it could start a fire by focusing the sun.",
+            "- [bottle1] Quality: n/a. Use: maybe, use depends, a bottle could focus the sun if it is clear glass, and the scene doesn't say.",
+            "- [stone1] Quality: n/a. Use: no, unfit for the use, a smooth stone could not start a fire."
+          ]
+        },
+        {
+          "lesson": "Both a quality and a use: each field judged. When nothing in the scene is what the phrase describes, the thing closest to it is judged, and the reply ends \"- nothing else here.\"",
+          "things": [
+            "[map1] Map (a curling map).",
+            "[quill1] Quill (a quill pen) is held by you."
+          ],
+          "phrase": "something heavy enough to hold down the map",
+          "reply": [
+            "- [quill1] Quality: no, lacks the quality, it is slight, not heavy. Use: no, unfit for the use, a quill could not hold down a map.",
+            "- nothing else here."
+          ]
+        }
+      ]
+    },
+    "added": {
+      "instruction": "The phrase gives a use: \"something for\" what the act needs a thing to do, as \"something for unlocking the gate\" or \"something for receiving the wine\". Each thing's line is \"- [handle] verdict, template, reason\". Each thing that takes a \"yes\" template is \"yes\", however many there are. Each thing is judged as it is now, in the form the scene gives it, and takes the first of these whose condition holds:\n1. \"fit for the use\", \"yes\": an ordinary thing of its kind could do it, whether or not that is its usual use, and the scene shows nothing that stops this one. Its reason: \"it could …\".\n2. \"unfit for the use\", \"no\": an ordinary thing of its kind could not do it, or the scene shows something that stops this one. Its reason: \"a … could not …\".\n3. \"use depends\", \"maybe\": ordinary things of its kind differ, some able to do it and some not, and the scene doesn't say which this one is. Its reason: \"a … could … if it is …, and the scene doesn't say\", the \"if\" naming how ordinary things of its kind differ.",
+      "examples": [
+        {
+          "lesson": "A use: the usual and the unusual alike, each thing judged on its own (\"fit for the use\", \"unfit for the use\"). The door is judged as any other thing is: it could not prop itself.",
+          "things": [
+            "[door1] Door (a heavy iron-studded door, swinging shut).",
+            "[wedge1] Wedge (a door wedge).",
+            "[boot1] Boot (a hobnailed boot).",
+            "[feather1] Feather (a goose feather)."
+          ],
+          "phrase": "something for propping the door",
+          "reply": [
+            "- [wedge1] yes, fit for the use, it could hold the door open.",
+            "- [boot1] yes, fit for the use, it could hold the door open by its weight.",
+            "- [feather1] no, unfit for the use, a feather could not hold back a heavy door.",
+            "- [door1] no, unfit for the use, a door could not prop itself open."
+          ]
+        },
+        {
+          "lesson": "What the scene shows of a thing settles it: this ladder's rungs are rotted through, so it is \"unfit for the use\" though ladders reach shelves. Where ordinary things of its kind differ, some able and some not, and the scene doesn't say which this one is, it is \"use depends\".",
+          "things": [
+            "[shelf1] Shelf (a high shelf).",
+            "[ladder1] Ladder (a ladder, its rungs rotted through).",
+            "[chair1] Chair (a sturdy chair).",
+            "[stool1] Stool (a stool)."
+          ],
+          "phrase": "something for reaching the shelf",
+          "reply": [
+            "- [ladder1] no, unfit for the use, a ladder with rotted rungs could not bear a climber.",
+            "- [chair1] yes, fit for the use, it could be stood on to reach the shelf.",
+            "- [stool1] maybe, use depends, a stool could reach the shelf if it is a tall one, and the scene doesn't say."
+          ]
+        },
+        {
+          "lesson": "When nothing in the scene could do it, the thing closest to doing it is judged \"no\", and the reply ends \"- nothing else here.\"",
+          "things": [
+            "[bed1] Flower bed (a bed of soft earth).",
+            "[mitten1] Mitten (a wool mitten) is held by you."
+          ],
+          "phrase": "something for digging the flower bed",
+          "reply": [
+            "- [mitten1] no, unfit for the use, a mitten could not dig earth.",
+            "- nothing else here."
+          ]
+        }
+      ]
+    }
+  },
+  "labels": {
+    "phrase": "The phrase",
+    "tag": "How the phrase names a thing",
+    "part": "Its part in the act"
+  },
+  "form": "twoField"
+}

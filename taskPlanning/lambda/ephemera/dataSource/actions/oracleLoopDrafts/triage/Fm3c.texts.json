@@ -1,0 +1,112 @@
+{
+  "lineForm": "fields",
+  "tags": {
+    "named": {
+      "instruction": "The phrase calls a thing by its name, with any words that describe the thing, as \"the jar\" or \"the blue jar\". Any number of things may be what the phrase names. Each thing is judged twice, once for its kind and once for the describing words, and its line is \"- [handle] Kind: verdict, template, reason. Description: verdict, template, reason.\"\nFor \"Kind:\", each thing takes the first of these whose condition holds:\n1. \"match by name\", \"yes\": the scene calls the thing by the phrase's name. Its reason: \"it is a …\".\n2. \"match by kind\", \"yes\": the thing is one of what the phrase names, as a hawk is a bird. Its reason: \"a … is a …\".\n3. \"related, but distinct\", \"no\": the thing holds, carries or covers what the phrase names, or has it as a part, and is itself something else. Its reason: \"it holds …, and is a …, not …\", with \"carries\", \"covers\" or \"has\" in place of \"holds\" as fits.\n4. \"not the kind\", \"no\": the thing is something else. Its reason: \"it is a …, not a …\".\n5. \"borderline kind\", \"maybe\": the thing is like what the phrase names in some ways that matter, and unlike it in others, as chaff is to grain. Its reason: \"it is like … in …, but differs in …\".\nFor \"Description:\", each thing, whatever its kind, takes the first of these whose condition holds:\n6. \"no describing words\", \"yes\": the phrase names the thing and says nothing more of it. It has no reason.\n7. \"match by description\", \"yes\": the scene says the thing is as the words describe, in those words or in others. Its reason: \"it is …\".\n8. \"not the description\", \"no\": the scene says the thing is otherwise. Its reason: \"it is …, not …\".\n9. \"partial match by description\", \"maybe\": the scene leaves the described detail open. Its reason: \"its … isn't given\".",
+      "examples": [
+        {
+          "lesson": "A phrase with a describing word: each thing judged for its kind (\"match by name\", \"not the kind\") and, on its own, for the describing word (\"match by description\", \"not the description\", \"partial match by description\").",
+          "things": [
+            "[jar1] Blue jar (a crockery jar glazed blue, filled with honey).",
+            "[jar2] Jar (a jar of cobalt glass).",
+            "[jar3] Jar (a crockery jar).",
+            "[jar4] Jar (a crockery jar glazed green).",
+            "[hat1] Hat (a straw hat)."
+          ],
+          "phrase": "the blue jar",
+          "reply": [
+            "- [jar1] Kind: yes, match by name, it is a jar. Description: yes, match by description, it is glazed blue.",
+            "- [jar2] Kind: yes, match by name, it is a jar. Description: yes, match by description, cobalt glass is blue.",
+            "- [jar3] Kind: yes, match by name, it is a jar. Description: maybe, partial match by description, its colour isn't given.",
+            "- [jar4] Kind: yes, match by name, it is a jar. Description: no, not the description, it is glazed green, not blue.",
+            "- [hat1] Kind: no, not the kind, it is a hat, not a jar. Description: no, not the description, it is straw, not blue."
+          ]
+        },
+        {
+          "lesson": "A phrase that is a name alone: each thing judged for its kind, by name, by kind, related, borderline, or another kind (\"match by name\", \"match by kind\", \"related, but distinct\", \"borderline kind\", \"not the kind\"), and each with \"no describing words\".",
+          "things": [
+            "[sack1] Sack (a hessian sack, filled with grain).",
+            "[shovel1] Shovel (a broad shovel).",
+            "[grain1] Grain (dry grain).",
+            "[grain2] Grain (dry grain).",
+            "[barley1] Barley (a heap of barley).",
+            "[chaff1] Chaff (a heap of chaff)."
+          ],
+          "phrase": "grain",
+          "reply": [
+            "- [grain1] Kind: yes, match by name, it is grain. Description: yes, no describing words.",
+            "- [grain2] Kind: yes, match by name, it is grain. Description: yes, no describing words.",
+            "- [barley1] Kind: yes, match by kind, barley is a grain. Description: yes, no describing words.",
+            "- [sack1] Kind: no, related, but distinct, it holds grain, and is a sack, not grain. Description: yes, no describing words.",
+            "- [chaff1] Kind: maybe, borderline kind, it is like grain in coming from the ear, but differs in being the husk. Description: yes, no describing words.",
+            "- [shovel1] Kind: no, not the kind, it is a shovel, not grain. Description: yes, no describing words."
+          ]
+        },
+        {
+          "lesson": "When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged \"no\", and the reply ends \"- nothing else here.\"",
+          "things": [
+            "[poker1] Poker (an iron fire poker)."
+          ],
+          "phrase": "the crowbar",
+          "reply": [
+            "- [poker1] Kind: no, not the kind, it is a poker, not a crowbar. Description: yes, no describing words.",
+            "- nothing else here."
+          ]
+        }
+      ]
+    },
+    "class": {
+      "instruction": "The phrase gives a quality the thing must have, a use, or a kind, as \"something heavy\", \"something that could start the fire\" or \"a small crate\". Each thing's line is \"- [handle] verdict, template, reason\". Each thing that takes a \"yes\" template is \"yes\", however many there are. Each thing takes the first template, among those for what the phrase gives, whose condition holds.\nFor a quality:\n1. \"has the quality\", \"yes\": the scene says the thing has it, or an ordinary thing of its kind has it. Its reason: \"it is …\".\n2. \"lacks the quality\", \"no\": the scene says the thing lacks it, or an ordinary thing of its kind lacks it, or the quality doesn't fit a thing of its kind. Its reason: \"it is a …, not …\".\n3. \"quality not given\", \"maybe\": things of its kind differ in it, and the scene doesn't say which this one is. Its reason: \"a … may or may not be …, and the scene doesn't say\".\nFor a use:\n4. \"fit for the use\", \"yes\": the thing could be used that way, whether or not that is its usual use. Its reason: \"it could …\".\n5. \"unfit for the use\", \"no\": a thing of its kind could not be used that way, or the scene says this one could not. Its reason: \"a … could not …\".\n6. \"use depends\", \"maybe\": things of its kind differ in whether they could, and the scene doesn't say which this one is. Its reason: \"a … could … if …, and the scene doesn't say\".\nFor a kind, with any describing words: first \"match by kind\" (\"yes\": the thing is one of the kind), \"related, but distinct\" (\"no\": it holds, carries or covers a thing of the kind, or has one as a part), \"not the kind\" (\"no\": it is something else) and \"borderline kind\" (\"maybe\": it is like a thing of the kind in some ways that matter, and unlike it in others); then, for the describing words, \"match by description\" (\"yes\": the scene says it is as they describe), \"not the description\" (\"no\": the scene says otherwise) and \"partial match by description\" (\"maybe\": the scene leaves the detail open).",
+      "examples": [
+        {
+          "lesson": "A quality: each thing has it, lacks it, or the scene leaves it open, whatever its kind (\"has the quality\", \"lacks the quality\", \"quality not given\").",
+          "things": [
+            "[slate1] Slate (a flat roofing slate).",
+            "[hide1] Hide (a tanned hide).",
+            "[ball1] Ball (a leather ball)."
+          ],
+          "phrase": "something flat",
+          "reply": [
+            "- [slate1] yes, has the quality, it is flat.",
+            "- [hide1] maybe, quality not given, a hide may lie flat or be rolled, and the scene doesn't say.",
+            "- [ball1] no, lacks the quality, it is a ball, not flat."
+          ]
+        },
+        {
+          "lesson": "A use: the usual and the unusual alike, each thing judged on its own (\"fit for the use\", \"use depends\", \"unfit for the use\").",
+          "things": [
+            "[rug1] Rug (a faded rug).",
+            "[flint1] Flint (a flint and steel).",
+            "[lens1] Lens (a hand lens).",
+            "[bottle1] Bottle (a glass bottle).",
+            "[stone1] Stone (a smooth river stone)."
+          ],
+          "phrase": "something that could start the fire",
+          "reply": [
+            "- [flint1] yes, fit for the use, it could strike sparks into the fire.",
+            "- [lens1] yes, fit for the use, it could start a fire by focusing the sun.",
+            "- [bottle1] maybe, use depends, a bottle could focus the sun if its glass is clear, and the scene doesn't say.",
+            "- [stone1] no, unfit for the use, a smooth stone could not start a fire."
+          ]
+        },
+        {
+          "lesson": "When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged \"no\", and the reply ends \"- nothing else here.\"",
+          "things": [
+            "[chest1] Chest (a locked iron-bound chest).",
+            "[spade1] Spade (a garden spade) is held by you."
+          ],
+          "phrase": "something that could unlock the chest",
+          "reply": [
+            "- [spade1] no, unfit for the use, a spade could not turn a lock.",
+            "- nothing else here."
+          ]
+        }
+      ]
+    }
+  },
+  "labels": {
+    "phrase": "The phrase",
+    "tag": "How the phrase names a thing",
+    "part": "Its part in the act"
+  }
+}
