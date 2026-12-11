@@ -16,6 +16,12 @@ This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding
 - **The reader is in the pipeline** (built 2026-12-11, no deploy needed to read saved batches): `braceTexts.form: "twoField"`, [`twoFieldLines.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/twoFieldLines.ts), and `matchForm: "twoField"` on the suitability batch. It carries the converter's approved rules: Fm3b's table with Fm3e's borderline row and the BN rules for named ([Fm3e notes](oracleLoopDrafts/triage/Fm3e.notes.md)), and the Quality/Use table for class ([Fm3h notes](oracleLoopDrafts/triage/Fm3h.notes.md)). A template off its list is now a problem (the user, 2026-12-11), where the converter fell back to the field's own verdict; Fm3h had no such line. `Fm3h.texts.json` names its form. **Checked with no calls:** Fm3h's raw replies read as the converter's rewrites did, on every row (`twoFieldLines.test.ts`), and its suitability batches rewired onto the raw replies join to the same 30 / 32 / 3 / 0 (without `matchForm`, all 42 refused). The converters are retired as the base's reader; live runs need the user's deploy.
 - **Its numbers, reproducible from committed batches** (`triage-Fs2b2-Fm3h-1..4`, carrying the converter's rewritten match replies, so they join without `matchForm`), with no calls. From `lambda/ephemera/`:
   `npm run combine-triage -- batches/triage-B17d-{1,2,3,4}-r1-results.json --grounding batches/triage-Fs2b2-Fm3h-{1,2,3,4}-results.json --reach batches/triage-R6-{1,2,3,4}-results.json` (paths under `calibration/oraclePieces/triage/`).
+- **The live run on the reader** (r2, 2026-12-11) is committed as `triage-Fm3h-{1..4}-r2` and `triage-Fs2b2-Fm3h-{1..4}-r2`; the same join on the `-r2` grounding results gives 32 / 34 / 2 / 0.
+- **A new run, from the repo alone** (the user deploys first): the `-r2` payloads carry `braceTexts.form` and `matchForm`, so they are the templates. From `lambda/ephemera/`, per batch n, 30 s apart:
+  1. `npm run invoke-probe -- <dir>/triage-Fm3h-n.json <dir>/triage-Fm3h-n-results.json`, from a copy of `batches/triage-Fm3h-n-r2.json` (its `instructions` and `braceTexts` are `Fm3h.ask.txt` and `Fm3h.texts.json`; rebuild them from those if either changes).
+  2. `npm run replay-upstream -- batches/triage-Fs2b2-Fm3h-n-r2.json --from <dir>/triage-Fm3h-n-results.json --out <dir>/triage-Fs2b2-Fm3h-n.json`, then invoke that payload the same way.
+  3. Join as above on the new suitability results.
+  Name a committed repeat by its run, as `-r3`.
 
 **Where it stands, rejoined under today's rows (2026-12-11, the repo's `combine-triage`):**
 
@@ -36,12 +42,12 @@ Fm3g's and Fm3h's totals are the same under the code's fold as under FG-8's what
 - **T-28**: the knife is "no" for stirring. A judgment miss, on the booked added arm.
 
 **On the return (mine, for the user to order):**
-1. ~~The two-field reader~~ built 2026-12-11 and checked on the saved batches; a first live run of Fm3h on it, after the user's deploy.
+1. ~~The two-field reader~~ built 2026-12-11 and checked on the saved batches. ~~A first live run~~ done 2026-12-11 after the user's deploy: grounding 32/42, route 34/40, 0 wrong "Yes", refused T-35 and T-41 (results in the Fm3h notes). One run; repeats would confirm.
 2. Fm3h's two repeats, as Fm3g had.
 3. T-41's improvise path and T-35's diagnosis, if the harness work hasn't already closed them.
 4. The open arms, each its own row in Slice 4 or Booked: the added text's judgments, "empty" as a pending relation, the "partial match by kind" reorder, and the Use field untested.
 
-**The toolbench (scratchpad only, at risk):** the converters (`convertFm3h.mjs` and earlier, retired as the base's reader; their counted lists of disagreements and hedges are a reading tool the harness may want), the payload makers, the run scripts, the per-cell comparisons and the previews. Their jobs are the harness requirements on the oracleLoop booking. Committed and safe: every batch in `calibration/oraclePieces/triage/batches/`, every draft's ask, texts and notes, and `combine-triage`.
+**The toolbench (scratchpad only, at risk):** the converters (`convertFm3h.mjs` and earlier, retired as the base's reader; their counted lists of disagreements and hedges are a reading tool the harness may want), the payload makers, the run scripts, the per-cell comparisons and the previews. Their jobs are the harness requirements on the oracleLoop booking. Committed and safe: every batch in `calibration/oraclePieces/triage/batches/` (with r2's payloads as run templates), every draft's ask, texts and notes, `combine-triage`, `replay-upstream` and the two-field reader. Nothing the return needs is in the scratchpad.
 
 ## Why
 
