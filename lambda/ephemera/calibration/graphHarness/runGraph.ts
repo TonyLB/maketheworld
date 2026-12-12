@@ -41,6 +41,11 @@ export type RunGraphArgs = {
     probe?: Readonly<Record<NodeId, NodeConfigurations>>
     /** Render and compare, with model calls off; nothing is recorded. */
     dryRun?: boolean
+    /**
+     * A sample (GH-10): nothing is recorded, and the terminals are called afresh. `node` sends every other prompt slot's entry as a
+     * candidate, so only the terminals vary; `chain` sends none, so the whole chain runs live.
+     */
+    sample?: 'node' | 'chain'
     templates?: Readonly<Record<string, Template>>
 }
 
@@ -67,8 +72,28 @@ export type RunGraphReport =
 const chunks = <T>(items: readonly T[], size: number): T[][] =>
     Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, index * size + size))
 
+/**
+ * What an outcome consumed, its upstream entries named by the observation times the working set keeps: where an upstream code entry was
+ * recomputed unchanged, the run reported its new time, and the entry in the slot (the same output, the same contract) is the old one. A
+ * translation of which of two identical entries is named, never of what was read.
+ */
+const keptConsumed = (consumed: Entry['consumed'], kept: ReadonlyMap<string, string>): Entry['consumed'] =>
+    Object.fromEntries(Object.entries(consumed).map(([port, ref]) => {
+        const observedAt = 'entry' in ref ? kept.get(slotId(ref.entry)) : undefined
+        return [port, observedAt === undefined ? ref : { ...ref, observedAt }]
+    }))
+
+/**
+ * Whether a recomputed code entry is the one already in its slot: the same output (or refusal), code version, configuration, and the same
+ * things consumed. If so the run observed nothing new, and the recorded entry stays, with its observation time, so measurements and keeps
+ * that name it still resolve. The build is left out: a new deploy that gives the same output is the same observation.
+ */
+const sameObservation = (recorded: Entry, recomputed: Entry): boolean =>
+    canonicalJson([recorded.output, recorded.codeVersion ?? null, recorded.configuration, recorded.consumed])
+        === canonicalJson([recomputed.output, recomputed.codeVersion ?? null, recomputed.configuration, recomputed.consumed])
+
 /** An outcome as an entry for the working set, where it is one to record: a new call's or a code node's, done or refused. */
-const entryOf = (outcome: GraphRunResponse['outcomes'][string][number], slot: PlannedSlot, build: string): Entry | undefined => {
+const entryOf = (outcome: GraphRunResponse['outcomes'][string][number], slot: PlannedSlot, build: string, kept: ReadonlyMap<string, string>): Entry | undefined => {
     if (outcome.status !== 'done' && outcome.status !== 'refused') {
         return undefined
     }
@@ -81,7 +106,7 @@ const entryOf = (outcome: GraphRunResponse['outcomes'][string][number], slot: Pl
         kind: slot.kind,
         list: slot.list,
         output: outcome.status === 'done' ? { value: outcome.output } : { problems: outcome.problems },
-        consumed: outcome.consumed,
+        consumed: keptConsumed(outcome.consumed, kept),
         build,
         configuration: { ...(outcome.key.variant === undefined ? {} : { variant: outcome.key.variant }), hash: outcome.configHash },
         ...(outcome.codeVersion === undefined ? {} : { codeVersion: outcome.codeVersion }),
@@ -89,7 +114,7 @@ const entryOf = (outcome: GraphRunResponse['outcomes'][string][number], slot: Pl
     }
 }
 
-/** A run to the request's terminals, from the arm's records, in batches; recorded unless it is a probe run or a dry run. */
+/** A run to the request's terminals, from the arm's records, in batches; recorded unless it is a probe run, a dry run or a sample. */
 export const runGraph = async (args: RunGraphArgs): Promise<RunGraphReport> => {
     const templates = args.templates ?? graphTemplates
     const template = templates[args.template]
@@ -103,7 +128,9 @@ export const runGraph = async (args: RunGraphArgs): Promise<RunGraphReport> => {
     if ('refusals' in planned) {
         return planned
     }
-    const record = args.probe === undefined && !args.dryRun
+    const record = args.probe === undefined && !args.dryRun && args.sample === undefined
+    const offered = (slot: PlannedSlot): boolean =>
+        slot.kind === 'prompt' && args.sample !== 'chain' && !(args.sample === 'node' && args.request.terminals.includes(slot.key.node))
     const slots = new Map(planned.slots.map((slot) => [slotId(slot.key), slot]))
     const workingSet = store.workingSet(args.arm)
     const localVersions = Object.fromEntries(Object.keys(template.nodes).flatMap((node) => {
@@ -139,7 +166,7 @@ export const runGraph = async (args: RunGraphArgs): Promise<RunGraphReport> => {
                 }),
             )])),
             candidates: Object.fromEntries(inBatch.flatMap((slot) => {
-                const entry = slot.kind === 'prompt' ? workingSet.get(slotId(slot.key)) : undefined
+                const entry = offered(slot) ? workingSet.get(slotId(slot.key)) : undefined
                 return entry === undefined || !('value' in entry.output) ? [] : [[slotId(slot.key), { observedAt: entry.observedAt, output: entry.output.value }]]
             })),
             configurations,
@@ -167,20 +194,33 @@ export const runGraph = async (args: RunGraphArgs): Promise<RunGraphReport> => {
             warnings.add(`the deployed code versions differ from the working tree's (${differ.join('; ')}): deploy before trusting freshness`)
         }
         const counts: Record<string, number> = {}
+        const count = (label: string) => { counts[label] = (counts[label] ?? 0) + 1 }
+        // A code entry this run recomputed unchanged keeps the entry already in its slot, and its observation time: by slot id, the time
+        // kept. Outcomes come in plan order, each after what it reads, so a node's upstream is settled before the node is.
+        const kept = new Map<string, string>()
         Object.values(response.outcomes).flat().forEach((outcome) => {
             const label = outcome.status === 'done' || outcome.status === 'refused' ? `${outcome.status} ${outcome.origin}` : outcome.status
-            counts[label] = (counts[label] ?? 0) + 1
             const slot = slots.get(slotId(outcome.key))
             if (slot === undefined) {
+                count(label)
                 return
             }
             if (slot.kind === 'prompt') {
                 promptStanding.set(slotId(slot.key), outcome.status === 'stale' ? 'stale' : outcome.status === 'blocked' ? 'blocked' : 'fresh')
             }
-            const entry = record ? entryOf(outcome, slot, response.build) : undefined
-            if (entry !== undefined) {
-                store.writeEntry(args.arm, entry)
+            const entry = record ? entryOf(outcome, slot, response.build, kept) : undefined
+            if (entry === undefined) {
+                count(label)
+                return
             }
+            const recorded = workingSet.get(slotId(slot.key))
+            if (entry.kind === 'code' && recorded !== undefined && sameObservation(recorded, entry)) {
+                kept.set(slotId(slot.key), recorded.observedAt)
+                count(`${label} unchanged`)
+                return
+            }
+            count(label)
+            store.writeEntry(args.arm, entry)
         })
         if (record) {
             const mark = store.readBuildMark(args.arm)

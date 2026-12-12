@@ -104,6 +104,9 @@ export type Entry = {
     cost?: CallCost
 }
 
+/** Why something is kept (GH-8): a high-water mark, data not yet understood (with its open question), or something to roll back or forward to. */
+export type KeepKind = 'highWater' | 'openQuestion' | 'rollback'
+
 /** One verdict on one expectation: derived by a rubric, or recorded by hand. */
 export type Verdict = {
     combination: string
@@ -113,12 +116,16 @@ export type Verdict = {
     element?: number
     /** Sampling only. */
     sample?: number
-    outcome: 'right' | 'wrong' | 'ungraded' | 'noMatch' | 'severalMatches' | 'refused'
+    /** `noEntry`: the slot had no entry to grade (counted in a tally's `of`, so a run that never got there can't flatter a total). */
+    outcome: 'right' | 'wrong' | 'ungraded' | 'noMatch' | 'severalMatches' | 'refused' | 'noEntry'
     /** What the node gave, for reading a miss. */
     given?: unknown
+    /** The rubric's note (a `perHandle` miss, its tallied handles), or a `byHand` expectation's note, for reading. */
+    note?: string
     byHand?: { reader: 'user'; text: string }
 }
 
+/** A summary's counts; `noMatch`, `severalMatches` and `noEntry` count only in `of`. */
 export type Tally = { right: number; wrong: number; ungraded: number; refused: number; of: number }
 
 /**
@@ -134,6 +141,8 @@ export type Measurement = {
     samples?: number
     /** Sampling only: the node's own variance, or a chain's (GH-10). */
     extent?: 'node' | 'chain'
+    /** The template run, by its registered id. */
+    template?: string
     request: Omit<RunRequest, 'combinations'>
     combinations: readonly string[]
     build: string
@@ -142,8 +151,8 @@ export type Measurement = {
     verdicts: readonly Verdict[]
     /** By summary name: `grounding`, `route`, `wrongYes`, … */
     totals: Readonly<Record<string, Tally>>
-    /** A deliberate keep (GH-8). */
-    keep?: { reason: string }
+    /** A deliberate keep (GH-8): its reason and kind; its lineage is copied to the study's `archive/<id>/`. */
+    keep?: { reason: string; kind?: KeepKind }
 }
 
 /** The pin a golden or named input answers. */

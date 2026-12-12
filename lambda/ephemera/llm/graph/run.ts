@@ -10,7 +10,7 @@ import { novaModelToBedrockModelId } from '../novaModel'
 import { canonicalJson, configHash } from './canonical'
 import {
     callPrompt, promptOutputMatches, renderPrompt,
-    type AnyBodyNode, type Converse, type ConverseCost, type ListElement, type Listed, type NodeResult, type PromptConfigBase,
+    type AnyBodyNode, type Converse, type ConverseCost, type ListElement, type Listed, type NodeResult, type Of, type PromptConfigBase,
 } from './nodes'
 import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey, type Unpaired } from './slotsFor'
 import type { Template } from './template'
@@ -38,14 +38,17 @@ export type Provenance = {
     cost?: ConverseCost
 }
 
+/** A render a dry run found stale: the text the model would now be shown and its hash; for a list prompt, the element it is for. */
+export type StaleRender = { of?: Of; render: string; renderHash: string }
+
 /**
- * What became of one slot: its output, its refusal, stale (a dry run's prompt slot that would need a call), or blocked by the slots it reads
- * that refused, were blocked, or were stale.
+ * What became of one slot: its output, its refusal, stale (a dry run's prompt slot that would need a call, with the renders that would be
+ * sent: one, or a list prompt's changed elements'), or blocked by the slots it reads that refused, were blocked, or were stale.
  */
 export type SlotOutcome =
     | ({ key: SlotKey; status: 'done'; output: unknown } & Provenance)
     | ({ key: SlotKey; status: 'refused'; problems: string[] } & Provenance)
-    | { key: SlotKey; status: 'stale' }
+    | { key: SlotKey; status: 'stale'; renders: StaleRender[] }
     | { key: SlotKey; status: 'blocked'; by: SlotKey[] }
 
 /** A node's configuration for a run: its base (absent, the node's built-in one) and its named variants (GH-9). */
@@ -120,8 +123,11 @@ const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | u
     return { ms: 0, ...total('ms'), ...total('latencyMs'), ...total('inputTokens'), ...total('outputTokens') } as ConverseCost
 }
 
-/** One body run: its result, or `stale` (a dry run's prompt that would need a call); whether a recorded reply was reused; what it cost. */
-type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost }
+/**
+ * One body run: its result, or `stale` (a dry run's prompt that would need a call, with the renders it would send); whether a recorded
+ * reply was reused; what it cost.
+ */
+type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost; renders?: StaleRender[] }
 
 type RunContext = { converse: Converse; dryRun: boolean }
 
@@ -136,7 +142,7 @@ const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, cand
             return { result: { value: candidate }, reused: true }
         }
         if (context.dryRun) {
-            return { result: 'stale', reused: false }
+            return { result: 'stale', reused: false, renders: [{ render: rendered.render, renderHash: rendered.renderHash }] }
         }
         const called = await callPrompt(body, rendered, promptConfig, context.converse)
         return { result: called.result, reused: false, ...(called.cost === undefined ? {} : { cost: called.cost }) }
@@ -172,7 +178,8 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
     const cost = sumCost(runs.map((run) => ('cost' in run ? run.cost : undefined)))
     const withCost = cost === undefined ? {} : { cost }
     if (runs.some((run) => 'result' in run && run.result === 'stale')) {
-        return { result: 'stale', reused: false, ...withCost }
+        const renders = runs.flatMap((run) => ('renders' in run ? (run.renders ?? []).map((render) => ({ of: run.of, ...render })) : []))
+        return { result: 'stale', reused: false, renders, ...withCost }
     }
     const problems = runs.flatMap((run) => ('result' in run && run.result !== 'stale' && 'problems' in run.result
         ? run.result.problems.map((problem) => `${canonicalJson(run.of)}: ${problem}`)
@@ -272,7 +279,7 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
                 ...(run.cost === undefined ? {} : { cost: run.cost }),
             }
             const outcome: SlotOutcome = run.result === 'stale'
-                ? { key: slot.key, status: 'stale' }
+                ? { key: slot.key, status: 'stale', renders: run.renders ?? [] }
                 : 'problems' in run.result
                     ? { key: slot.key, status: 'refused', problems: run.result.problems, ...provenance }
                     : { key: slot.key, status: 'done', output: run.result.value, ...provenance }

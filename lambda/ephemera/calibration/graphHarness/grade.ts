@@ -1,0 +1,319 @@
+//
+// Grading (calibration/graphHarness/AGENT.md, "Grading"): a study's expectations applied to what a run recorded, leaving a measurement
+// (GH-1, GH-2, GH-10). Verdicts are derived: a matcher finds an expectation's element in a list node's output, and a named rubric judges it;
+// a hand rubric's are ungraded here. Totals are named summaries in code; each node's own tally sits beside them, never summed into the
+// whole-system ones. Graders run here, locally, over returned results: production runs the same graph and never grades.
+//
+import {
+    canonicalJson, shortHash, slotId, slotsFor,
+    type Listed, type NodeResult, type PlannedSlot, type RunRequest, type Template,
+} from '../../llm/graph'
+import { graphTemplates } from '../graphRun/templates'
+import { slotsContext, type StudyRecords } from './context'
+import { coverage } from './coverage'
+import type { Corpus, Entry, Expectation, Measurement, Tally, Verdict } from './records'
+import { genericRubrics, type Rubric } from './rubrics'
+import { runGraph, type GraphRunSend, type RunGraphReport } from './runGraph'
+import { recordStore, type RecordStore } from './store'
+
+/** A named total over a measurement's verdicts (`route`, `wrongYes`, …), given the expectations by id. */
+export type Summary = (verdicts: readonly Verdict[], expectations: ReadonlyMap<string, Expectation>) => Tally
+
+/** What a study grades with: its expectations (hand-written, in TypeScript), its own rubrics beside the generic ones, its named totals. */
+export type StudyGrading = {
+    expectations: readonly Expectation[]
+    rubrics?: Readonly<Record<string, Rubric>>
+    summaries?: Readonly<Record<string, Summary>>
+}
+
+/** A study as grading reads it: where its records are, its corpus, and how it grades. */
+export type GradedStudy = { root: string; corpus: Corpus } & StudyGrading
+
+/** One slot's output to grade: an entry's, or a sample's; when it was observed and, for a prompt node, its render's hash. */
+export type GradedOutput = { output: NodeResult<unknown>; observedAt: string; renderHash?: string }
+
+/** Counts verdicts into a tally: `noMatch`, `severalMatches` and `noEntry` count only in `of`. */
+export const tallyOf = (verdicts: readonly Verdict[]): Tally => ({
+    right: verdicts.filter(({ outcome }) => outcome === 'right').length,
+    wrong: verdicts.filter(({ outcome }) => outcome === 'wrong').length,
+    ungraded: verdicts.filter(({ outcome }) => outcome === 'ungraded').length,
+    refused: verdicts.filter(({ outcome }) => outcome === 'refused').length,
+    of: verdicts.length,
+})
+
+/** A summary over the verdicts of the expectations a test picks: how a study writes `route` (the join's) or a node's own tally. */
+export const summaryOver = (picks: (expectation: Expectation) => boolean): Summary => (verdicts, expectations) =>
+    tallyOf(verdicts.filter(({ expectation }) => { const found = expectations.get(expectation); return found !== undefined && picks(found) }))
+
+/** A field of an element read by a dotted path (`'of.part'`), as a matcher's `where` names it. */
+const readPath = (value: unknown, path: string): unknown =>
+    path.split('.').reduce<unknown>((at, field) => (typeof at === 'object' && at !== null ? (at as Record<string, unknown>)[field] : undefined), value)
+
+const renderHashOf = (output: NodeResult<unknown>): string | undefined => {
+    if (!('value' in output) || typeof output.value !== 'object' || output.value === null || Array.isArray(output.value)) {
+        return undefined
+    }
+    const { renderHash } = output.value as { renderHash?: unknown }
+    return typeof renderHash === 'string' ? renderHash : undefined
+}
+
+/** An entry as grading reads it. */
+export const gradedOutputOf = (entry: Entry): GradedOutput => {
+    const renderHash = renderHashOf(entry.output)
+    return { output: entry.output, observedAt: entry.observedAt, ...(renderHash === undefined ? {} : { renderHash }) }
+}
+
+/** One expectation applied to one output: a verdict, or several where an `each` matcher matched several elements. */
+const verdictsOn = (expectation: Expectation, rubric: Rubric | undefined, found: GradedOutput | undefined, sample: number | undefined): Verdict[] => {
+    const base = { combination: expectation.combination, expectation: expectation.id, version: expectation.version, ...(sample === undefined ? {} : { sample }) }
+    const noted = (note: string | undefined) => (note === undefined ? {} : { note })
+    if (rubric === undefined) {
+        return [{ ...base, outcome: 'ungraded', note: `no rubric named ${expectation.rubric.name}` }]
+    }
+    if (expectation.node === undefined) {
+        return [{ ...base, ...rubric(expectation.rubric.params, undefined), ...noted(expectation.note) }]
+    }
+    if (found === undefined) {
+        return [{ ...base, outcome: 'noEntry' }]
+    }
+    if ('problems' in found.output) {
+        return [{ ...base, outcome: 'refused', given: found.output.problems }]
+    }
+    const { value } = found.output
+    const judge = (given: unknown, element?: number): Verdict => {
+        const { outcome, note } = rubric(expectation.rubric.params, given)
+        return { ...base, ...(element === undefined ? {} : { element }), outcome, given, ...noted(note ?? (outcome === 'ungraded' ? expectation.note : undefined)) }
+    }
+    if (expectation.matcher === undefined) {
+        return [judge(value)]
+    }
+    if (!Array.isArray(value)) {
+        return [{ ...base, outcome: 'noMatch', given: value, note: 'the output is not a list' }]
+    }
+    const { where, cardinality } = expectation.matcher
+    const matches = (value as Listed<unknown>).flatMap((element, index) => (
+        !('absent' in element) && Object.entries(where).every(([path, wanted]) => canonicalJson(readPath(element, path)) === canonicalJson(wanted))
+            ? [{ element, index }]
+            : []
+    ))
+    if (matches.length === 0) {
+        return [{ ...base, outcome: 'noMatch', given: (value as Listed<unknown>).map(({ of }) => of) }]
+    }
+    if (cardinality === 'one' && matches.length > 1) {
+        return [{ ...base, outcome: 'severalMatches', given: matches.map(({ element }) => element.of) }]
+    }
+    return matches.map(({ element, index }) => judge((element as { value: unknown }).value, index))
+}
+
+export type Graded = {
+    verdicts: Verdict[]
+    /** Combination -> slot id -> the output graded. */
+    graded: Record<string, Record<string, { observedAt: string; renderHash?: string }>>
+    /** Expectations on a node the request doesn't reach, or in a combination it doesn't name: reported, not graded. */
+    unreached: string[]
+}
+
+/** The expectations of the request's combinations applied to the planned slots' outputs (`read`), one sample's or the recorded entries'. */
+export const gradeSlots = (
+    grading: StudyGrading, slots: readonly Pick<PlannedSlot, 'key'>[], combinations: readonly string[], read: (slot: Pick<PlannedSlot, 'key'>) => GradedOutput | undefined, sample?: number,
+): Graded => {
+    const rubrics = { ...genericRubrics, ...(grading.rubrics ?? {}) }
+    const graded: Graded['graded'] = {}
+    const unreached: string[] = []
+    const verdicts = grading.expectations.filter(({ combination }) => combinations.includes(combination)).flatMap((expectation) => {
+        const rubric = rubrics[expectation.rubric.name]
+        if (expectation.node === undefined) {
+            return verdictsOn(expectation, rubric, undefined, sample)
+        }
+        const slot = slots.find(({ key }) => key.node === expectation.node && key.combination === expectation.combination)
+        if (slot === undefined) {
+            unreached.push(`${expectation.id}: ${expectation.node} is not reached by the request in ${expectation.combination}`)
+            return []
+        }
+        const found = read(slot)
+        if (found !== undefined) {
+            graded[expectation.combination] = {
+                ...(graded[expectation.combination] ?? {}),
+                [slotId(slot.key)]: { observedAt: found.observedAt, ...(found.renderHash === undefined ? {} : { renderHash: found.renderHash }) },
+            }
+        }
+        return verdictsOn(expectation, rubric, found, sample)
+    })
+    return { verdicts, graded, unreached }
+}
+
+/** The totals: the study's named summaries, and each node's own tally beside them (`node:<id>`). */
+export const totalsOf = (grading: StudyGrading, verdicts: readonly Verdict[]): Record<string, Tally> => {
+    const byId = new Map(grading.expectations.map((expectation) => [expectation.id, expectation]))
+    const nodes = [...new Set(grading.expectations.flatMap(({ node }) => (node === undefined ? [] : [node])))]
+    return {
+        ...Object.fromEntries(Object.entries(grading.summaries ?? {}).map(([name, summary]) => [name, summary(verdicts, byId)])),
+        ...Object.fromEntries(nodes.flatMap((node) => {
+            const tally = summaryOver((expectation) => expectation.node === node)(verdicts, byId)
+            return tally.of === 0 ? [] : [[`node:${node}`, tally]]
+        })),
+    }
+}
+
+/** A measurement's id: when it was taken, compact, and its label where it has one. */
+export const measurementId = (takenAt: string, label?: string): string => {
+    const stamp = takenAt.replace(/[-:]/g, '').replace(/\.\d+/, '')
+    const slug = label === undefined ? '' : `-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+    return `${stamp}${slug}`
+}
+
+export type GradeArgs = {
+    study: GradedStudy
+    arm: string
+    template: string
+    request: RunRequest
+    label?: string
+    now?: () => string
+    templates?: Readonly<Record<string, Template>>
+}
+
+export type GradeReport = { refusals: string[] } | { measurement: Measurement; unreached: string[]; warnings: string[] }
+
+type Plan = { template: Template; store: RecordStore; records: StudyRecords; slots: PlannedSlot[] }
+
+const planOf = (args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' | 'templates'>): Plan | { refusals: string[] } => {
+    const templates = args.templates ?? graphTemplates
+    const template = templates[args.template]
+    if (template === undefined) {
+        return { refusals: [`template ${args.template} is not registered; one of: ${Object.keys(templates).join(', ')}`] }
+    }
+    const store = recordStore(args.study.root)
+    const records = { corpus: args.study.corpus, pins: store.pinIndex(), config: store.readArmConfig(args.arm) }
+    const planned = slotsFor(template, args.request, slotsContext(records))
+    return 'refusals' in planned ? planned : { template, store, records, slots: planned.slots }
+}
+
+export const measurementOf = (
+    args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' | 'label'>, takenAt: string, build: string, graded: Graded, sampling?: { samples: number; extent: 'node' | 'chain' },
+): Measurement => {
+    const { combinations, ...request } = args.request
+    return {
+        id: measurementId(takenAt, args.label),
+        arm: args.arm,
+        takenAt,
+        ...(args.label === undefined ? {} : { label: args.label }),
+        kind: sampling === undefined ? 'run' : 'sample',
+        ...(sampling === undefined ? {} : { samples: sampling.samples, extent: sampling.extent }),
+        template: args.template,
+        request,
+        combinations,
+        build,
+        graded: graded.graded,
+        verdicts: graded.verdicts,
+        totals: totalsOf(args.study, graded.verdicts),
+    }
+}
+
+/**
+ * The arm's recorded entries for the request graded against the study's expectations: a measurement, which the caller writes. Entries a
+ * lookup finds stale (a code node's, by contract or shape) are graded as recorded and named in the warnings; a run refreshes them.
+ */
+export const grade = (args: GradeArgs): GradeReport => {
+    const plan = planOf(args)
+    if ('refusals' in plan) {
+        return plan
+    }
+    const workingSet = plan.store.workingSet(args.arm)
+    const graded = gradeSlots(args.study, plan.slots, args.request.combinations, (slot) => {
+        const entry = workingSet.get(slotId(slot.key))
+        return entry === undefined ? undefined : gradedOutputOf(entry)
+    })
+    const report = coverage(plan.template, args.request, plan.records, workingSet)
+    const warnings = 'refusals' in report ? [] : report.slots
+        .filter(({ status }) => status === 'staleByContract' || status === 'staleByShape')
+        .map(({ readable, status, reasons }) => `${readable} is ${status} (${reasons.join('; ')}): graded as recorded; a run refreshes it`)
+    const takenAt = (args.now ?? (() => new Date().toISOString()))()
+    const build = plan.store.readBuildMark(args.arm)?.build ?? 'unknown'
+    return { measurement: measurementOf(args, takenAt, build, graded), unreached: graded.unreached, warnings }
+}
+
+export type SampleArgs = GradeArgs & {
+    send: GraphRunSend
+    times: number
+    /** `node`: every input held at its entry, so only the terminals vary; `chain`: the whole chain runs live (GH-10). */
+    extent: 'node' | 'chain'
+    perCall?: number
+}
+
+export type SampleReport = { refusals: string[] } | { measurement: Measurement; unreached: string[]; failures: string[] }
+
+/**
+ * Sampling (GH-10): the request run `times` more, recording nothing, each sample graded into one measurement and its outputs discarded. A
+ * slot a sample reused (an input held at its entry) is graded on that entry.
+ */
+export const sample = async (args: SampleArgs): Promise<SampleReport> => {
+    const plan = planOf(args)
+    if ('refusals' in plan) {
+        return plan
+    }
+    if (args.extent === 'node' && !plan.slots.some(({ kind, key }) => kind === 'prompt' && args.request.terminals.includes(key.node))) {
+        return { refusals: ['a node sample varies only the prompt nodes among its terminals, and there are none: name the prompt node to sample in the terminals'] }
+    }
+    const workingSet = plan.store.workingSet(args.arm)
+    const runs: { report: RunGraphReport; index: number }[] = []
+    for (let index = 0; index < args.times; index += 1) {
+        runs.push({
+            index,
+            report: await runGraph({
+                study: args.study, arm: args.arm, template: args.template, request: args.request, send: args.send, sample: args.extent,
+                ...(args.perCall === undefined ? {} : { perCall: args.perCall }),
+                ...(args.templates === undefined ? {} : { templates: args.templates }),
+            }),
+        })
+    }
+    const failures = runs.flatMap(({ report, index }) => ('refusals' in report
+        ? report.refusals.map((problem) => `sample ${index}: ${problem}`)
+        : report.batches.filter(({ status }) => status === 'failed').map(({ combinations, problems }) => `sample ${index}: ${combinations.join(',')} failed: ${(problems ?? []).join('; ')}`)))
+    const sampled = runs.map(({ report, index }) => {
+        const outcomes = 'refusals' in report ? [] : report.responses.flatMap(({ outcomes: byCombination }) => Object.values(byCombination).flat())
+        const byId = new Map(outcomes.map((outcome) => [slotId(outcome.key), outcome]))
+        return gradeSlots(args.study, plan.slots, args.request.combinations, (slot) => {
+            const outcome = byId.get(slotId(slot.key))
+            if (outcome === undefined || (outcome.status !== 'done' && outcome.status !== 'refused')) {
+                return undefined
+            }
+            if (outcome.status === 'refused') {
+                return { output: { problems: outcome.problems }, observedAt: outcome.observedAt }
+            }
+            if (outcome.origin === 'reused' || !('output' in outcome)) {
+                const entry = workingSet.get(slotId(slot.key))
+                return entry === undefined ? undefined : gradedOutputOf(entry)
+            }
+            const output = { value: outcome.output }
+            const renderHash = renderHashOf(output)
+            return { output, observedAt: outcome.observedAt, ...(renderHash === undefined ? {} : { renderHash }) }
+        }, index)
+    })
+    const graded: Graded = {
+        verdicts: sampled.flatMap(({ verdicts }) => verdicts),
+        graded: {},
+        unreached: sampled[0]?.unreached ?? [],
+    }
+    const takenAt = (args.now ?? (() => new Date().toISOString()))()
+    const builds = runs.flatMap(({ report }) => ('refusals' in report ? [] : report.responses.map(({ build }) => build)))
+    return {
+        measurement: measurementOf(args, takenAt, [...new Set(builds)].join(',') || 'unknown', graded, { samples: args.times, extent: args.extent }),
+        unreached: graded.unreached,
+        failures,
+    }
+}
+
+/** A measurement's verdicts that aren't right, as lines for reading. */
+export const missLines = (measurement: Measurement): string[] => measurement.verdicts
+    .filter(({ outcome }) => outcome !== 'right')
+    .map(({ combination, expectation, element, sample: index, outcome, given, note }) => [
+        `${combination} ${expectation}${element === undefined ? '' : ` [${element}]`}${index === undefined ? '' : ` (sample ${index})`}: ${outcome}`,
+        ...(given === undefined ? [] : [`given ${shortJson(given)}`]),
+        ...(note === undefined ? [] : [note]),
+    ].join('; '))
+
+/** A value as one line, cut short where it is long. */
+export const shortJson = (value: unknown, limit = 160): string => {
+    const text = JSON.stringify(value) ?? 'undefined'
+    return text.length <= limit ? text : `${text.slice(0, limit)}… (${shortHash(text)})`
+}

@@ -9,11 +9,11 @@ export {
 } from './nodes'
 export { defineTemplate, type Template, type TemplateEntry, type Wire } from './template'
 export {
-    canonicalShape, readableShape, readableSource, slotId, slotsFor, unpairedPins,
+    canonicalShape, overFor, readableShape, readableSource, slotId, slotsFor, unpairedPins,
     type NodeId, type Pin, type PlannedInput, type PlannedSlot, type Port, type Role, type RunRequest, type Shape, type SlotKey,
     type Over, type PinRecord, type SlotsContext, type Source, type Unpaired,
 } from './slotsFor'
 export {
     bedrockConverse, codeVersionOf, configurationFor, outcomeOf, runTemplate,
-    type Candidate, type ConsumedRef, type NodeConfigurations, type Origin, type Provenance, type RunOptions, type RunResult, type SlotOutcome,
+    type Candidate, type ConsumedRef, type NodeConfigurations, type Origin, type Provenance, type RunOptions, type RunResult, type SlotOutcome, type StaleRender,
 } from './run'

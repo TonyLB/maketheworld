@@ -23,6 +23,18 @@ export type GraphArgs = {
     probePath?: string
     dryRun: boolean
     outPath?: string
+    /** Every `--flag value` given, for a CLI's own flags (`--label`, `--sample`, `--node`, …). */
+    flags: Readonly<Record<string, string>>
+    /** Every switch given (`--dry-run`, `--no-write`). */
+    switches: readonly string[]
+}
+
+const SWITCHES = new Set(['--dry-run', '--no-write'])
+
+/** A command line's leading words, before its first flag: a CLI's own positional arguments after the study and arm (a view, its ids). */
+export const leadingWords = (argv: readonly string[]): { words: string[]; rest: string[] } => {
+    const first = argv.findIndex((arg) => arg.startsWith('--'))
+    return first === -1 ? { words: [...argv], rest: [] } : { words: argv.slice(0, first), rest: argv.slice(first) }
 }
 
 const list = (value: string | undefined): string[] => (value === undefined ? [] : value.split(',').map((item) => item.trim()).filter((item) => item.length > 0))
@@ -35,15 +47,17 @@ const pinOf = (node: string, value: string): Pin | string => {
     return named === null ? `--pins: ${node}=${value} must be ${node}=golden or ${node}=named:<name>` : { named: node, name: named[1] }
 }
 
-/** The arguments as a run over a study, or what is wrong with them. */
-export const parseGraphArgs = (argv: readonly string[], studies: Readonly<Record<string, Study>>): GraphArgs | { problems: string[] } => {
+/** The arguments as a run over a study, or what is wrong with them. `terminalsOptional` for a CLI that names its node otherwise (`--node`). */
+export const parseGraphArgs = (
+    argv: readonly string[], studies: Readonly<Record<string, Study>>, { terminalsOptional = false }: { terminalsOptional?: boolean } = {},
+): GraphArgs | { problems: string[] } => {
     const [studyId, arm, ...rest] = argv
     const flags = new Map<string, string>()
     const switches = new Set<string>()
     const problems: string[] = []
     for (let index = 0; index < rest.length; index += 1) {
         const flag = rest[index]
-        if (flag === '--dry-run') {
+        if (SWITCHES.has(flag)) {
             switches.add(flag)
         } else if (flag.startsWith('--') && index + 1 < rest.length) {
             flags.set(flag, rest[index + 1])
@@ -60,7 +74,7 @@ export const parseGraphArgs = (argv: readonly string[], studies: Readonly<Record
         problems.push('an arm is required')
     }
     const terminals = list(flags.get('--terminals'))
-    if (terminals.length === 0) {
+    if (terminals.length === 0 && !terminalsOptional) {
         problems.push('--terminals is required')
     }
     const template = flags.get('--template') ?? (study?.templates.length === 1 ? study.templates[0] : undefined)
@@ -105,6 +119,8 @@ export const parseGraphArgs = (argv: readonly string[], studies: Readonly<Record
         ...(flags.has('--probe') ? { probePath: flags.get('--probe') } : {}),
         dryRun: switches.has('--dry-run'),
         ...(flags.has('--out') ? { outPath: flags.get('--out') } : {}),
+        flags: Object.fromEntries(flags),
+        switches: [...switches],
     }
 }
 

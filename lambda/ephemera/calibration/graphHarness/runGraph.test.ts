@@ -64,9 +64,51 @@ describe('running a graph from the local side', () => {
         const second = lambda()
         const again = ok(await runGraph(args(second.send)))
         expect(second.prompts).toEqual([])
-        expect(again.batches.map(({ counts }) => counts)).toEqual([{ 'done reused': 1, 'done code': 1 }, { 'done reused': 1, 'done code': 1 }])
+        expect(again.batches.map(({ counts }) => counts)).toEqual([{ 'done reused': 1, 'done code unchanged': 1 }, { 'done reused': 1, 'done code unchanged': 1 }])
         expect(store.readEntry('base', echo!.key)?.observedAt).toBe(echo!.observedAt)
         expect(again.warnings).toEqual([])
+    })
+
+    describe('a code entry recomputed unchanged', () => {
+        // A chain of two code nodes below the prompt, so a kept entry's downstream must name the kept time, not the run's.
+        const shout = codeNode({ version: 1, run: ({ said }: { said: string }) => ({ value: `${said}!` }) })
+        const chain = (readVersion = 1) => defineTemplate<{ word: string }>()({
+            echo: smokeTemplate.nodes.echo,
+            readEcho: { ...smokeTemplate.nodes.readEcho, node: { ...smokeTemplate.nodes.readEcho.node, version: readVersion } },
+            shout: { node: shout, inputs: { said: { node: 'readEcho' } } },
+        })
+        const chainSend = (templates: Record<string, ReturnType<typeof chain>>): GraphRunSend => {
+            const converse: Converse = async ({ prompt }) => ({ reply: (/"(.*)"/.exec(prompt)?.[1] ?? '').toUpperCase() })
+            return async (payload) => handleGraphRun(JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, { converse, build: 'b1', templates })
+        }
+        const runChain = async (readVersion = 1) => {
+            const templates = { chain: chain(readVersion) }
+            return ok(await runGraph(args(chainSend(templates), { template: 'chain', templates, request: { terminals: ['shout'], combinations: ['S-1'] } })))
+        }
+        const snapshot = () => [...recordStore(root).workingSet('base').values()].map(({ key, observedAt, consumed }) => ({ node: key.node, observedAt, consumed }))
+
+        it('leaves the working set as it was: every entry, its observation time, and what its downstream names as consumed', async () => {
+            await runChain()
+            const before = snapshot()
+            const again = await runChain()
+            expect(again.batches[0].counts).toEqual({ 'done reused': 1, 'done code unchanged': 2 })
+            expect(snapshot()).toEqual(before)
+            const store = recordStore(root)
+            const report = coverage(chain(), { terminals: ['shout'], combinations: ['S-1'] }, { corpus: smokeCorpus, pins: store.pinIndex(), config: {} }, store.workingSet('base'))
+            expect('refusals' in report ? report.refusals : report.counts.slots).toMatchObject({ staleByShape: 0, staleByContract: 0 })
+        })
+
+        it('is written again where its contract changed, and so is everything below it, naming the new time', async () => {
+            await runChain()
+            const before = new Map(snapshot().map((entry) => [entry.node, entry]))
+            const again = await runChain(2)
+            expect(again.batches[0].counts).toEqual({ 'done reused': 1, 'done code': 2 })
+            const after = new Map(snapshot().map((entry) => [entry.node, entry]))
+            expect(after.get('echo')?.observedAt).toBe(before.get('echo')?.observedAt)
+            expect(after.get('readEcho')?.observedAt).not.toBe(before.get('readEcho')?.observedAt)
+            expect(after.get('shout')?.observedAt).not.toBe(before.get('shout')?.observedAt)
+            expect(after.get('shout')?.consumed).toMatchObject({ said: { observedAt: after.get('readEcho')?.observedAt } })
+        })
     })
 
     it('waits between invocations only where a gap is asked for', async () => {

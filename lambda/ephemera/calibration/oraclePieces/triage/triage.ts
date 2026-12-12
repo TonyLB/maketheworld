@@ -304,7 +304,7 @@ export const gradeTriage = async (reply: string, { inputs }: PieceCell<TriageInp
 }
 
 /** The groundings a row accepts, as the grade gives them. */
-export const acceptedGroundings = ({ grounded }: CorpusRow): string[] =>
+export const acceptedGroundings = ({ grounded }: Pick<CorpusRow, 'grounded'>): string[] =>
     grounded.map(({ says, improvise = [] }) => groundingText([says], improvise.map(({ handle }) => handle)))
 
 /**

@@ -1,0 +1,106 @@
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import type { Converse } from '../../llm/graph'
+import { handleGraphRun } from '../graphRun/handleGraphRun'
+import { smokeCorpus } from '../graphRun/smoke/corpus'
+import { compareMarkdown, ledgerMarkdown, previewMarkdown, previewRenders, tallyNode } from './read'
+import type { Corpus, Measurement, Verdict } from './records'
+import { runGraph, type GraphRunSend } from './runGraph'
+import { recordStore } from './store'
+
+const measurement = (id: string, takenAt: string, verdicts: Verdict[], overrides: Partial<Measurement> = {}): Measurement => ({
+    id, arm: 'base', takenAt, kind: 'run', request: { terminals: ['readEcho'] }, combinations: ['S-1', 'S-2'], build: 'b1', graded: {}, verdicts,
+    totals: { 'node:readEcho': { right: verdicts.filter(({ outcome }) => outcome === 'right').length, wrong: 0, ungraded: 0, refused: 0, of: verdicts.length } },
+    ...overrides,
+})
+const verdict = (combination: string, outcome: Verdict['outcome'], version = 1): Verdict => ({ combination, expectation: `${combination}:readEcho`, version, outcome })
+
+describe('the ledger', () => {
+    it('lists an arm\'s measurements oldest first, with their totals and keeps', () => {
+        const markdown = ledgerMarkdown([
+            measurement('m2', '2026-12-12T11:00:00Z', [verdict('S-1', 'right')], { label: 'draft 2', keep: { reason: 'high-water' } }),
+            measurement('m1', '2026-12-12T10:00:00Z', [verdict('S-1', 'wrong')], { kind: 'sample', samples: 3, extent: 'node' }),
+        ])
+        expect(markdown.split('\n')).toEqual([
+            '| id | label | taken | kind | build | totals | keep |',
+            '| --- | --- | --- | --- | --- | --- | --- |',
+            '| m1 |  | 2026-12-12T10:00:00Z | sample ×3 (node) | b1 | node:readEcho 0/1 |  |',
+            '| m2 | draft 2 | 2026-12-12T11:00:00Z | run | b1 | node:readEcho 1/1 | high-water |',
+        ])
+    })
+})
+
+describe('the per-cell comparison', () => {
+    it('shows only the cells that moved, marks another expectation version, and sets the totals side by side', () => {
+        const markdown = compareMarkdown([
+            measurement('m1', 't1', [verdict('S-1', 'right'), verdict('S-2', 'wrong'), verdict('S-3', 'right')], { label: 'before' }),
+            measurement('m2', 't2', [verdict('S-1', 'right'), verdict('S-2', 'right', 2)], { label: 'after' }),
+        ])
+        expect(markdown.split('\n')).toEqual([
+            '| combination | expectation | before | after |',
+            '| --- | --- | --- | --- |',
+            '| S-2 | S-2:readEcho | wrong | right (v2) |',
+            '| S-3 | S-3:readEcho | right | — |',
+            '',
+            '| total | before | after |',
+            '| --- | --- | --- |',
+            '| node:readEcho | 2/3 | 2/2 |',
+        ])
+    })
+
+    it('joins a sample\'s outcomes in one cell, and says so where nothing moved', () => {
+        const sampled = measurement('s', 't', [{ ...verdict('S-1', 'right'), sample: 0 }, { ...verdict('S-1', 'wrong'), sample: 1 }])
+        expect(compareMarkdown([sampled, sampled]).split('\n')[0]).toBe('No cell moved.')
+        expect(compareMarkdown([measurement('m', 't', [verdict('S-1', 'right')]), sampled])).toContain('| S-1 | S-1:readEcho | right | right,wrong |')
+    })
+})
+
+describe('over a recorded working set', () => {
+    let root: string
+    beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'graphRead-')) })
+    afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+    const send = (replies: Record<string, string>): GraphRunSend => {
+        const converse: Converse = async ({ prompt }) => ({ reply: replies[/"(.*)"/.exec(prompt)?.[1] ?? ''] ?? '' })
+        return async (payload) => handleGraphRun(JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, { converse, build: 'b1' })
+    }
+    const record = async (replies: Record<string, string>) => {
+        const report = await runGraph({ study: { root, corpus: smokeCorpus }, arm: 'base', template: 'smoke', request: { terminals: ['readEcho'], combinations: ['S-1', 'S-2'] }, send: send(replies) })
+        if ('refusals' in report) {
+            throw new Error(report.refusals.join('; '))
+        }
+    }
+
+    it('tallies a node\'s outputs across combinations, and its refusals by problem, most frequent first', async () => {
+        await record({ apple: 'APPLE', pear: '  ' })
+        expect(tallyNode(recordStore(root).workingSet('base').values(), 'readEcho')).toEqual([
+            { value: 'APPLE', count: 1, combinations: ['S-1'] },
+            { value: 'refused: the reply is empty', count: 1, combinations: ['S-2'] },
+        ])
+        expect(tallyNode(recordStore(root).workingSet('base').values(), 'echo', 'model')).toEqual([{ value: 'NovaMicro', count: 2, combinations: ['S-1', 'S-2'] }])
+    })
+
+    it('previews a fresh slot\'s recorded render, and a stale slot\'s new render beside the recorded one, with no call', async () => {
+        await record({ apple: 'APPLE', pear: 'PEAR' })
+        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, apple: { id: 'apple', kind: 'word', version: 2, content: 'plum' } } }
+        const report = await previewRenders({ study: { root, corpus: edited }, arm: 'base', template: 'smoke', request: { terminals: ['echo'], combinations: ['S-1', 'S-2'] } })
+        if ('refusals' in report) {
+            throw new Error(report.refusals.join('; '))
+        }
+        expect(report.problems).toEqual([])
+        expect(report.slots.map(({ combination, status, renders, recorded }) => ({ combination, status, renders, recorded }))).toEqual([
+            {
+                combination: 'S-1',
+                status: 'stale',
+                renders: [{ render: 'Reply with the word "plum" in capital letters, and nothing else.' }],
+                recorded: [{ render: 'Reply with the word "apple" in capital letters, and nothing else.' }],
+            },
+            { combination: 'S-2', status: 'fresh', renders: [], recorded: [{ render: 'Reply with the word "pear" in capital letters, and nothing else.' }] },
+        ])
+        const markdown = previewMarkdown(report.slots)
+        expect(markdown).toContain('### echo in S-1: stale')
+        expect(markdown).toContain('#### Would send')
+        expect(markdown).toContain('### echo in S-2: fresh')
+    })
+})

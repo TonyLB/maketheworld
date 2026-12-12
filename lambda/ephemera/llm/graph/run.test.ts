@@ -245,6 +245,20 @@ describe('the target executor: candidates, the dry run, provenance and the calib
         const noCandidates = ran(await runTemplate(template, request, { combinations, calibration: true, converse: none.converse, dryRun: true }))
         expect(none.calls).toEqual([])
         expect(noCandidates.outcomes['T-1'].map(({ key, status }) => `${key.node}:${status}`).slice(0, 3)).toEqual(['parse:stale', 'readParse:blocked', 'braces:blocked'])
+        expect(outcomeOf(noCandidates, 'T-1', 'parse')).toMatchObject({ renders: [{ render: 'PARSE pour tea into cup', renderHash: expect.any(String) }] })
+    })
+
+    it('gives a stale list prompt the renders of its changed elements alone, each with its element', async () => {
+        const candidates = candidatesOf(await first())
+        const matchId = Object.keys(candidates).find((id) => id.startsWith('match|')) as string
+        const [tea, cup] = candidates[matchId].output as Listed<PromptOutput<MatchForm>>
+        const tampered = { ...candidates, [matchId]: { ...candidates[matchId], output: [tea, { ...cup, value: { ...(cup as { value: PromptOutput<MatchForm> }).value, renderHash: 'old' } }] } }
+        const result = ran(await runTemplate(template, request, { combinations, calibration: true, converse: fakeModel().converse, candidates: tampered, dryRun: true }))
+        expect(outcomeOf(result, 'T-1', 'match')).toEqual({
+            key: expect.anything(),
+            status: 'stale',
+            renders: [{ of: { key: 'b1', words: 'into cup' }, render: 'MATCH twoField into cup IN cup,teapot', renderHash: expect.any(String) }],
+        })
     })
 
     it('records what each slot consumed, its code version and configuration hash', async () => {

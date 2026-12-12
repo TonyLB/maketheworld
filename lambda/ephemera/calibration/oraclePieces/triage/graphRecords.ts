@@ -6,7 +6,7 @@
 //
 // `branch.shown` and `branch.after` are the single call's verdicts, before and after the guard; their nodes (`readTriage`, `guard`) are
 // named provisionally, since no template of the single call exists yet (step 8 fixes them). The rubrics named (`acceptedGrounding`, `oneOf`,
-// `perHandle`, `byHand`) get their code with grading, the harness plan's step 5.
+// `perHandle`, `byHand`) are code: the generic ones in graphHarness/rubrics.ts, `acceptedGrounding` in graphRubrics.ts.
 //
 import type { Corpus, CorpusElement, Expectation } from '../../graphHarness/records'
 import { triageCorpus, type CorpusRow } from './corpus'

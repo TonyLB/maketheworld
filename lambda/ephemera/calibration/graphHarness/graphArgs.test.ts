@@ -1,5 +1,5 @@
 import type { InvokeCommand } from '@aws-sdk/client-lambda'
-import { lambdaSend, parseGraphArgs } from './graphArgs'
+import { lambdaSend, leadingWords, parseGraphArgs } from './graphArgs'
 import { studies } from './studies'
 
 describe('the graph CLIs\' arguments', () => {
@@ -38,5 +38,18 @@ describe('the lambda send', () => {
         expect(sent[0].input.FunctionName).toBe('fn')
         const failing = lambdaSend(async () => ({ FunctionError: 'Unhandled', Payload: new TextEncoder().encode('{"errorMessage":"Task timed out"}') }), 'fn')
         await expect(failing({ type: 'GraphRun', template: 'smoke', request: { terminals: [], combinations: [] }, roots: {} })).rejects.toThrow('Unhandled: {"errorMessage":"Task timed out"}')
+    })
+})
+
+describe('the graph CLIs\' own arguments', () => {
+    it('keep every flag and switch for the CLI that reads them, and may leave the terminals out', () => {
+        expect(parseGraphArgs(['smoke', 'base', '--node', 'readEcho', '--label', 'draft 1', '--no-write'], studies, { terminalsOptional: true })).toMatchObject({
+            request: { terminals: [] }, flags: { '--node': 'readEcho', '--label': 'draft 1' }, switches: ['--no-write'],
+        })
+    })
+
+    it('split a command line\'s leading words from its flags', () => {
+        expect(leadingWords(['smoke', 'base', 'compare', 'm1', 'm2', '--label', 'x'])).toEqual({ words: ['smoke', 'base', 'compare', 'm1', 'm2'], rest: ['--label', 'x'] })
+        expect(leadingWords(['smoke', 'base', 'ledger'])).toEqual({ words: ['smoke', 'base', 'ledger'], rest: [] })
     })
 })

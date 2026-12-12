@@ -195,6 +195,25 @@ const wireSource = (template: Template, request: RunRequest, wire: Wire): Source
     return { node: wire.node, ...(variant === undefined ? {} : { variant }), shape }
 }
 
+/**
+ * The list a list node's output is written over under a request (`Over`, the pairing check's record): its `over` port, the source that
+ * port reads in this run, and the versions of the goldens in it. What a golden or named input promoted from that node's entry records, so
+ * the pairing check can compare it with a later run's. Undefined for a node that is not a list.
+ */
+export const overFor = (template: Template, request: RunRequest, context: SlotsContext, node: NodeId, combination: string): Over | undefined => {
+    const entry = template.nodes[node]
+    if (entry === undefined || entry.node.kind !== 'list') {
+        return undefined
+    }
+    const port = entry.node.over
+    const source = wireSource(template, request, entry.inputs[port])
+    const goldenVersions = Object.fromEntries([...new Set(goldensIn(source))].flatMap((golden) => {
+        const version = context.pin(combination, { golden })?.version
+        return version === undefined ? [] : [[golden, version]]
+    }))
+    return { port, source, goldenVersions }
+}
+
 /** A pinned list's golden or named input whose recorded source list is not the one this run would read in its place. */
 export type Unpaired = { combination: string; node: NodeId; pin: Pin; over: Over; reads: Source; problem: string }
 

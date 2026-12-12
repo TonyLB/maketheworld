@@ -60,6 +60,7 @@ For one run request (`terminals`, `combinations`, `pins`, `variants`), which nod
   - It reports the pin where the source this run would give that port differs from the recorded one, goldens compared by version too, and the run reaches some node of that source: as a slot, or as a pin that something reads.
   - Example: a golden `readMatch` written over golden `readParse` v2, in a run where `buildGrounding` reads `readParse` v3.
   - Where nothing in the run reads any of that source, nothing is paired with the golden, and nothing is reported.
+  - **`overFor(template, request, context, node, combination)`** gives the `over` a list node's output is written over in a run: what a golden or named input promoted from its entry records (the harness's promotion), in the same form the check compares.
   - **Why it only warns:** structure cannot tell whether the lists will line up. Holding a golden match while a parse draft varies is a real test where the draft keeps its braces, and meaningless where it changes them, and only the data says which, per combination. So the refusal is the nodes' data check (`zipListed`, `zipWithItems`, above), per row. In production nothing is pinned, so this never arises.
   - The coverage report calls the same function, and reports these pins as `unpaired`.
 
@@ -97,6 +98,7 @@ The one executor, for production and the harness alike (GH-6). It executes `slot
 - It renders and compares with model calls off.
 - A fresh candidate is reused and flows on.
 - A prompt slot that would need a call is `stale`, and what reads it is blocked.
+- A `stale` outcome carries the `renders` it compared (`StaleRender`: the text and its hash): one, or a list prompt's changed elements', each with its `of`. The harness's render preview reads them.
 - Code slots run as usual.
 
 **Other behaviour:**

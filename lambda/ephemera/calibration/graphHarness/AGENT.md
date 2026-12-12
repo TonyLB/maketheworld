@@ -9,8 +9,12 @@
 - [`context.ts`](context.ts): `slotsContext`, the real `SlotsContext` over a study's records.
 - [`coverage.ts`](coverage.ts): `codeEntryStanding`, which judges whether a code entry is fresh, and `coverage`, the coverage report.
 - [`runGraph.ts`](runGraph.ts): the local side of a run: candidates, batches, recording, warnings.
+- [`rubrics.ts`](rubrics.ts) and [`grade.ts`](grade.ts): grading into measurements, and sampling.
+- [`read.ts`](read.ts): the reading tools (the ledger, comparison, tallies, render previews).
+- [`archive.ts`](archive.ts): keeping, releasing and re-grading.
+- [`promote.ts`](promote.ts): promotion to a golden or a named input.
 - [`studies.ts`](studies.ts): the studies the CLIs know.
-- [`graphArgs.ts`](graphArgs.ts), [`graphRunCli.ts`](graphRunCli.ts) and [`graphCoverageCli.ts`](graphCoverageCli.ts): the CLIs.
+- [`graphArgs.ts`](graphArgs.ts) and the `graph*Cli.ts` files: the CLIs.
 - The lambda side is [`../graphRun/`](../graphRun/): the `GraphRun` event ([calibration AGENT.md](../AGENT.md#graph-run)), the template registry, and the smoke study.
 - A study's split of its old corpus sits beside the study. Triage's is [`oraclePieces/triage/graphRecords.ts`](../oraclePieces/triage/graphRecords.ts).
 
@@ -99,20 +103,88 @@ arms/<arm>/measurements/<id>.json                           committed
 4. **Record after each batch:**
    - Each slot that ran becomes an entry, written into its slot: a new call's, or a code node's, done or refused (a refusal is an output).
    - A reused prompt slot's entry is left as it was.
+   - **A code entry recomputed unchanged is left as it was, too**, with its observation time: the same output (or refusal), code version, configuration and things consumed (the build aside). Code nodes always run (the cost rule), but a rerun that observes nothing new writes nothing, so measurements and keeps that name the entry still resolve; it is counted `unchanged`.
+     - Its downstream recorded the run's new time as what it consumed. Outcomes are recorded in plan order, each after what it reads, and each entry's consumed references are named by the time its slot kept, so the downstream entry is unchanged too where its own output is. This translates which of two identical entries is named, never what was read.
    - A blocked slot writes nothing.
    - A failed batch (a timeout, a refusal) is reported, and the batches before it stay recorded.
 5. **Warnings:**
    - **The deploy is behind or ahead:** the lambda's code versions differ from the working tree's.
    - **A missed bump (GH-9):** the arm's `workingSet/.build.json` holds the last build recorded from. A new build with no code version changed warns that a code node whose output could differ needs a bump. It warns only; nothing is marked stale.
 
-**Two runs record nothing:**
+**Three runs record nothing:**
 - **A probe run** (`probe`): its configurations override the arm's, which is the GH-9 experiment.
-- **A dry run** (`dryRun`): it gives `promptStanding` for the coverage report.
+- **A dry run** (`dryRun`): it gives `promptStanding` for the coverage report, and a stale prompt slot's renders for a preview.
+- **A sample** (`sample`, GH-10): the request run again, its outputs graded and then discarded (see Grading).
+
+## Grading (GH-1, GH-2, GH-10)
+
+**Verdicts are derived, locally.** Production runs the same graph and never grades, so graders run here, over what a run recorded.
+
+**Rubrics are named code** ([`rubrics.ts`](rubrics.ts)); the expectation holds the rubric's data. A rubric gives `right`, `wrong` or `ungraded`, with an optional note.
+- **`oneOf`:** the value is one of `values`, compared as canonical JSON.
+- **`perHandle`:** the value is a list of things judged (`{ handle, verdict }`). It is right where every listed handle was judged with an accepted verdict. A judged handle that isn't listed is tallied in the note, not graded.
+- **`byHand`:** never derived, so always `ungraded`; its note is shown for reading. Recording a hand verdict is booked on the plan's step 8.
+- **A study's own rubrics** sit beside these. Triage's `acceptedGrounding` is in [`oraclePieces/triage/graphRubrics.ts`](../oraclePieces/triage/graphRubrics.ts); it and `perHandle` meet real triage outputs in the plan's step 7.
+
+**Matchers** find an expectation's element in a list node's output:
+- `where` reads dotted paths from the element (`'of.part'`), and an absent element never matches.
+- **`one`:** several matches is `severalMatches`, a fault in the expectation.
+- **`each`:** the rubric applies to every match, and each gets its own verdict, with `element`.
+- No match is `noMatch`.
+
+**`grade({ study, arm, template, request })`** plans the request's slots with `slotsFor`, then applies each expectation of the request's combinations to its node's slot:
+- an entry whose output is `{ problems }` is `refused`;
+- a slot with no entry is **`noEntry`**, counted in a tally's `of`, so a run that never got there can't flatter a total;
+- an expectation on a node the request doesn't reach is reported as `unreached`, not graded;
+- an expectation with no node (a note on the combination) is graded by its rubric alone, in practice `byHand`.
+
+**The measurement** records the entries graded by reference (`graded`: slot id to observation time and render hash), the build, the template and request, every verdict, and the totals.
+- **Totals:** the study's named `summaries`, in code (`summaryOver(picks)` makes one), and each node's own tally beside them (`node:<id>`). Whole-system totals stay on the whole.
+- **Stale code entries** are graded as recorded and named in the warnings: a run refreshes them.
+
+**Sampling** (`sample`, GH-10): the request run `times` more on the lambda, recording nothing, each run graded into one measurement (`kind: 'sample'`, each verdict with its `sample`), and its outputs discarded.
+- **`extent: 'node'`** sends every prompt slot's entry as a candidate except the terminals', so only the prompt nodes named among the terminals vary. With none among them it is refused, since nothing would vary.
+- **`extent: 'chain'`** sends no candidates, so the whole chain runs live.
+- A slot a sample reused is graded on its entry.
+
+## Reading
+
+[`read.ts`](read.ts), behind `graph-read`; every view prints markdown.
+- **`ledger`:** an arm's measurements, oldest first: id, label, when, kind, build, totals and keep. Drafts' notes cite a measurement by its id.
+- **`compare <id> <id> …`:** for each combination, expectation and element, the outcome in each measurement, a sample's outcomes joined; only the rows that moved, then the totals side by side. A measurement graded under another version of an expectation than the first is marked with it (`right (v2)`).
+- **`tally <node> [--path p]`:** a node's outputs across the working set, each distinct value (at a path; each element's, for a list) with its count and combinations, and each refusal by its problem, most frequent first. A piece-specific tally is a study summary.
+- **`preview <node>`:** the render each of the node's slots would send now. A dry run in process, on the working tree's code: a fresh slot shows its recorded render, a stale one the new render beside the recorded one. `graph-coverage --dry-run` checks against the deployed code.
+
+## The archive (GH-8)
+
+Retention is by purpose. The working set is replaced run by run; a deliberate keep copies a measurement out to the study's committed `archive/`, with its whole lineage.
+
+```
+archive/<measurement id>/keep.json          the reason, the kind, when, the arm
+archive/<measurement id>/measurement.json   the measurement as kept
+archive/<measurement id>/entries.json       the graded entries and every entry they consumed, transitively
+archive/<measurement id>/pins.json          the golden versions and named inputs consumed
+archive/<measurement id>/elements.json      each corpus element consumed, as it was
+```
+
+- **`keep`** names its reason and its kind: `highWater`, `openQuestion` or `rollback`, GH-8's three. It walks `consumed` from each graded entry through upstream entries, golden versions, named inputs and elements, and marks the keep on the arm's measurement.
+- **A keep is refused where any of the lineage has left the working set**, naming what is gone: a replaced entry can't be reconstructed (GH-8's trade). A rerun that changes nothing leaves the entries in place (see Running), so only a real change takes a measurement's lineage away.
+- **`release`** deletes a keep and clears it from the measurement. Leaving the archive is deliberate too.
+- **`regrade`** grades a measurement's entries again under the study's current expectations ("the rows of the day"), from the working set where they are still there, else from the archive, into a new measurement labelled `regrade of …`. Entries found in neither are reported.
+- Branching an arm from the archive (GH-7) waits for the plan's step 7.
+
+## Promotion (GH-5)
+
+**`promote`** is the user's deliberate act: the entry in the slot a request plans for a node, its pins and variants picking the slot, written for each named combination as:
+- **a golden**, the node's next version, with `from` (the slot and observation time); or
+- **a named input** (`named`), with no claim that it is right.
+
+A code node's record carries the code version it was written under (`contract`), and a list node's the list it was written over (`over`, from the library's `overFor`), so the pairing check can compare it with a later run's. A refused entry, or a missing one, is refused, and nothing is written.
 
 ## Studies
 
-A study is its records root (relative to `lambda/ephemera/`), its corpus, and the templates its arms run ([`studies.ts`](studies.ts)).
-- **`smoke`** ([`../graphRun/smoke/`](../graphRun/smoke/)): one prompt node and its reader, over two words. It exists so the `GraphRun` event is run on the function before anything relies on it, and so reuse can be seen end to end. Its records go in `calibration/graphRun/smoke/records/`.
+A study is its records root (relative to `lambda/ephemera/`), its corpus, the templates its arms run, and how it grades: its expectations, its own rubrics and its named summaries ([`studies.ts`](studies.ts)).
+- **`smoke`** ([`../graphRun/smoke/`](../graphRun/smoke/)): one prompt node and its reader, over two words. It exists so the `GraphRun` event is run on the function before anything relies on it, and so reuse can be seen end to end. Its records go in `calibration/graphRun/smoke/records/`; its expectations ([`expectations.ts`](../graphRun/smoke/expectations.ts)) want the word in capitals.
 - Triage joins in the plan's step 7.
 
 ## The CLIs
@@ -126,16 +198,26 @@ AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-run -- 
 npm run graph-coverage -- <study> <arm> --terminals <node,…> […] [--dry-run]
 ```
 
+```
+npm run graph-grade -- <study> <arm> --terminals <node,…> […] [--label <text>] [--no-write]
+AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-grade -- … --sample <n> --extent node|chain
+npm run graph-read -- <study> <arm> ledger | compare <id> <id> … | tally <node> [--path <p>] | preview <node> […]
+npm run graph-keep -- <study> <arm> keep <id> --reason <text> --kind highWater|openQuestion|rollback | release <id> | regrade <id> [--label <text>] [--no-write]
+npm run graph-promote -- <study> <arm> --node <node> --combinations <id,…> [--pins …] [--variants …] [--named <name>] [--note <text>]
+```
+
 - `graph-run` prints each batch (its calls, and its slots counted by what became of them), then any `unpaired` pins and warnings. It exits 1 on a refusal or a failed batch. `--out` writes the responses.
 - `graph-coverage` prints the counts, then every pin and slot that is not valid or fresh, with its reasons. It invokes the lambda only for `--dry-run`.
+- `graph-grade` prints the totals, then every verdict that isn't right, with what was given, then unreached expectations and warnings; it writes the measurement unless `--no-write`. Only `--sample` invokes the lambda.
+- `graph-read`, `graph-keep` and `graph-promote` never invoke the lambda. `graph-promote` needs `--combinations`: promotion is never by default.
 
 ## Not yet here
 
-- **Step 5:** applying matchers and rubrics (grading); producing measurements; the archive and the keep command.
+- **Step 6:** the size sensor. **Step 7:** triage's study, and branching an arm from the archive. **Step 8:** recording a hand verdict.
 
 ## Tests
 
-From `lambda/ephemera/`: `npm run test -- --watchAll=false calibration/graphHarness calibration/graphRun calibration/oraclePieces/triage/graphRecords </dev/null`. The store tests write to a temporary directory. The `runGraph` tests route `send` through `handleGraphRun` in process, with a fake model call.
+From `lambda/ephemera/`: `npm run test -- --watchAll=false calibration/graphHarness calibration/graphRun calibration/oraclePieces/triage/graphR </dev/null` (the last matches `graphRecords` and `graphRubrics`). The store tests write to a temporary directory. The `runGraph` tests route `send` through `handleGraphRun` in process, with a fake model call.
 
 ## Navigation
 
