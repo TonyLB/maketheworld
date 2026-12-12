@@ -1,0 +1,155 @@
+//
+// The graph harness's three layers of record (calibration/graphHarness/AGENT.md; the model's "The three layers' records"): the corpus,
+// the expectations (goldens, named inputs, and matcher-and-rubric expectations), and the results (entries in slots, and measurements).
+// Local-side and harness-only: the graph library (llm/graph/) never imports this.
+//
+import type { NodeId, NodeResult, Over, Pin, Port, Role, RunRequest, SlotKey } from '../../llm/graph'
+import type { CallCost } from '../callCost'
+
+// --- The corpus (GH-11) ---
+
+/** A corpus element: a root input, of an open-ended kind (`scene`, `command`, …). The harness never looks inside its content. */
+export type CorpusElement = { id: string; kind: string; version: number; content: unknown }
+
+/** A combination: the full set of root inputs for one case, each role naming an element. */
+export type Combination = { id: string; roles: Readonly<Record<Role, string>> }
+
+export type Corpus = { elements: Readonly<Record<string, CorpusElement>>; combinations: Readonly<Record<string, Combination>> }
+
+// --- The expectations (GH-2, GH-3, GH-4, GH-5) ---
+
+/**
+ * A golden: what is right for a node's output in a combination, supplied as an input or graded against. One current per node and
+ * combination; older versions are history. A code node's golden records its code version, the contract it was written under (GH-3); a
+ * list's records the list it was written over (`over`, the pairing check).
+ */
+export type Golden = {
+    node: NodeId
+    combination: string
+    version: number
+    output: unknown
+    contract?: { codeVersion: number }
+    over?: Over
+    /** The entry it was promoted from, where it was (GH-5). */
+    from?: { slot: SlotKey; observedAt: string }
+    note?: string
+}
+
+/** A named input: a supplied output kept on purpose with no claim that it is right (a known failure, say). Never graded against. */
+export type NamedInput = {
+    node: NodeId
+    combination: string
+    name: string
+    output: unknown
+    contract?: { codeVersion: number }
+    over?: Over
+    note?: string
+}
+
+/** Finds an expectation's element in a list node's output, by field values read from the element alone (`'of.part'`). */
+export type Matcher = {
+    where: Readonly<Record<string, unknown>>
+    /** `one`: several matches is a fault in the expectation; `each`: the rubric applies to every match (finding 6). */
+    cardinality: 'one' | 'each'
+}
+
+/** A named rubric in code, with its data: a new kind of rubric is new code, a new expectation of an existing kind is data. */
+export type RubricRef = { name: string; params: unknown }
+
+/**
+ * An expectation: sparse, per node and combination; on a list node, found per element by a matcher. A `byHand` expectation with no node
+ * is a note on the combination as a whole, read by a person (today's `lookFor`).
+ */
+export type Expectation = {
+    id: string
+    node?: NodeId
+    combination: string
+    /** Bumped on every edit; verdicts are cached by it (GH-2). */
+    version: number
+    matcher?: Matcher
+    rubric: RubricRef
+    note?: string
+    /** Lineage: the case it came from. */
+    from?: string
+}
+
+// --- The results (GH-4, GH-7, GH-10) ---
+
+/** What an entry read, for the consumed-input check: a live upstream entry, a golden at its version, a named input, a corpus element. */
+export type ConsumedRef =
+    | { entry: SlotKey; observedAt: string }
+    | { golden: NodeId; version: number }
+    | { named: NodeId; name: string }
+    | { root: Role; element: string; version: number }
+
+/** The configuration an entry ran under: its variant, and a hash of the configuration (`configHash`). */
+export type ConfigRef = { variant?: string; hash: string }
+
+/**
+ * A result entry: one per slot, written by the local side from what a run returns, kept in the arm's ignored `workingSet/`. Its output is
+ * what the node gave: `{ value }` (a prompt node's `PromptOutput`, a list's `Listed` of its body's) or `{ problems }`, a refusal recorded
+ * as an output.
+ */
+export type Entry = {
+    key: SlotKey
+    /** When the lambda produced it; with the key, the entry's id. */
+    observedAt: string
+    kind: 'prompt' | 'code'
+    list: boolean
+    output: NodeResult<unknown>
+    consumed: Readonly<Record<Port, ConsumedRef>>
+    /** The deployed build's stamp (GH-9's sensor for a missed version bump). */
+    build: string
+    /** Code nodes: compared for freshness. Prompt nodes: kept for reading; their render check covers configuration. */
+    configuration: ConfigRef
+    /** Code nodes only (GH-9). */
+    codeVersion?: number
+    /** Prompt nodes only. */
+    cost?: CallCost
+}
+
+/** One verdict on one expectation: derived by a rubric, or recorded by hand. */
+export type Verdict = {
+    combination: string
+    expectation: string
+    version: number
+    /** A list node's element, as matched. */
+    element?: number
+    /** Sampling only. */
+    sample?: number
+    outcome: 'right' | 'wrong' | 'ungraded' | 'noMatch' | 'severalMatches' | 'refused'
+    /** What the node gave, for reading a miss. */
+    given?: unknown
+    byHand?: { reader: 'user'; text: string }
+}
+
+export type Tally = { right: number; wrong: number; ungraded: number; refused: number; of: number }
+
+/**
+ * What a graded run or a sampling leaves: grades and their provenance, by reference, not outputs (GH-8, GH-10). Committed in the arm's
+ * `measurements/`, pruned deliberately.
+ */
+export type Measurement = {
+    id: string
+    arm: string
+    takenAt: string
+    label?: string
+    kind: 'run' | 'sample'
+    samples?: number
+    /** Sampling only: the node's own variance, or a chain's (GH-10). */
+    extent?: 'node' | 'chain'
+    request: Omit<RunRequest, 'combinations'>
+    combinations: readonly string[]
+    build: string
+    /** Combination -> slot id -> the entry graded. */
+    graded: Readonly<Record<string, Readonly<Record<string, { observedAt: string; renderHash?: string }>>>>
+    verdicts: readonly Verdict[]
+    /** By summary name: `grounding`, `route`, `wrongYes`, … */
+    totals: Readonly<Record<string, Tally>>
+    /** A deliberate keep (GH-8). */
+    keep?: { reason: string }
+}
+
+/** The pin a golden or named input answers. */
+export const pinOf = (record: Golden | NamedInput): Pin =>
+    ('name' in record ? { named: record.node, name: record.name } : { golden: record.node })

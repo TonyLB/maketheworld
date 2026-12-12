@@ -1,4 +1,4 @@
-import { listed, listsAlign, mapListed, promptNode, runPromptNode, zipListed, type ConverseCall } from './nodes'
+import { listed, listsAlign, mapListed, promptNode, runPromptNode, zipListed, zipWithItems, type ConverseCall } from './nodes'
 
 const config = { model: 'Nova2Lite' as const, temperature: 0.1, maxTokens: 50 }
 
@@ -41,6 +41,17 @@ describe('lists', () => {
         const reordered = [{ of: { word: 'tea', key: 'b0' }, value: 1 }, { of: { word: 'cup', key: 'b1' }, value: 2 }]
         expect(listsAlign(words, reordered)).toBe(true)
         expect(zipListed(words, reordered, (a, b) => ('value' in a && 'value' in b ? `${a.value}${b.value}` : ''))).toEqual({ value: ['tea1', 'cup2'] })
-        expect(zipListed(words, [...reordered].reverse(), () => '')).toEqual({ problems: ['the two lists do not line up: their elements name different inputs'] })
+        expect(zipListed(words, [...reordered].reverse(), () => '')).toEqual({ problems: ['the two lists do not line up: element 0 is {"key":"b0","word":"tea"} against {"key":"b1","word":"cup"}'] })
+        expect(zipListed(words, reordered.slice(0, 1), () => '')).toEqual({ problems: ['the two lists do not line up: 2 elements against 1'] })
+    })
+
+    it('zip a list beside the items it came from, given the identity its producer declared, refused where the items changed', () => {
+        const identity = (word: string, index: number) => ({ key: `b${index}`, word })
+        const verdicts = listed(['tea', 'cup'], identity).map(({ of }) => ({ of, value: of.word === 'tea' ? 'yes' : 'no' }))
+        expect(zipWithItems(['tea', 'cup'], identity, verdicts, (word, element) => ('value' in element ? `${word}:${element.value}` : word)))
+            .toEqual({ value: ['tea:yes', 'cup:no'] })
+        expect(zipWithItems(['tea', 'saucer'], identity, verdicts, () => '')).toEqual({
+            problems: ['the two lists do not line up: element 1 is {"key":"b1","word":"saucer"} against {"key":"b1","word":"cup"}'],
+        })
     })
 })

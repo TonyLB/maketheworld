@@ -30,14 +30,36 @@ export const mapListed = <T, U>(list: Listed<T>, map: (value: T, of: Of) => U): 
 export const listsAlign = (a: Listed<unknown>, b: Listed<unknown>): boolean =>
     a.length === b.length && a.every((element, index) => canonicalJson(element.of) === canonicalJson(b[index].of))
 
-/** Two aligned lists read together, position by position; refused where they do not line up. */
+/** Where two lists stop lining up, for a refusal a reader can act on. */
+const misalignment = (a: Listed<unknown>, b: Listed<unknown>): string => {
+    const index = a.findIndex((element, at) => at >= b.length || canonicalJson(element.of) !== canonicalJson(b[at].of))
+    return index === -1 || index >= b.length
+        ? `the two lists do not line up: ${a.length} elements against ${b.length}`
+        : `the two lists do not line up: element ${index} is ${canonicalJson(a[index].of)} against ${canonicalJson(b[index].of)}`
+}
+
+/**
+ * Two lists read together, position by position, paired by `of`; refused where they do not line up. **The rule for nodes:** a node that
+ * reads two lists together pairs them with this (or `zipWithItems`), never by index alone. In production the lists come from one live
+ * chain and always line up; in a calibration run that holds one list to a golden while what it came from varies, this is the check that
+ * refuses the row whose lists no longer match (the pairing check in `slotsFor` only warns).
+ */
 export const zipListed = <A, B, U>(
     a: Listed<A>, b: Listed<B>, zip: (a: ListElement<A>, b: ListElement<B>) => U,
 ): NodeResult<U[]> => (
     listsAlign(a, b)
         ? { value: a.map((element, index) => zip(element, b[index])) }
-        : { problems: ['the two lists do not line up: their elements name different inputs'] }
+        : { problems: [misalignment(a, b)] }
 )
+
+/**
+ * A list read beside the plain items it came from (`buildGrounding` reading the parse's braces beside the fold's list), paired by `of`:
+ * the items are given the identity their list's producer declares (the same `identity` it passed to `listed`), and zipped as `zipListed`
+ * does, refused where they do not line up.
+ */
+export const zipWithItems = <T, B, U>(
+    items: readonly T[], identity: (item: T, index: number) => Of, list: Listed<B>, zip: (item: T, element: ListElement<B>) => U,
+): NodeResult<U[]> => zipListed(listed(items, identity), list, (element, paired) => zip((element as { value: T }).value, paired))
 
 /** A render built as two strings: the system instructions, and the user message. */
 export type RenderedParts = { system: string; user: string }

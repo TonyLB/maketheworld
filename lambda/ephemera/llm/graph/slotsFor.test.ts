@@ -37,7 +37,7 @@ const fm3h: Template = {
 
 const context = (overrides: Partial<SlotsContext> = {}): SlotsContext => ({
     roles: (combination) => (['T-10', 'T-11'].includes(combination) ? ['scene', 'command'] : undefined),
-    hasPin: (combination, pin) => combination === 'T-10' && 'golden' in pin && pin.golden === 'readParse',
+    pin: (combination, pin) => (combination === 'T-10' && 'golden' in pin && pin.golden === 'readParse' ? { version: 1 } : undefined),
     variants: { suitability: ['7c'] },
     ...overrides,
 })
@@ -127,7 +127,7 @@ describe('slotsFor, terminals and combinations', () => {
         const slots = planned(slotsFor(
             fm3h,
             { terminals: ['braces'], combinations: ['T-10'], pins: { readParse: { named: 'readParse', name: 'missed-brace' } } },
-            context({ hasPin: () => true }),
+            context({ pin: () => ({}) }),
         ))
         expect(readableShape(slots[0].shape)).toBe('parse <- named readParse:missed-brace')
     })
@@ -175,5 +175,50 @@ describe('slotsFor refusals, before any walk', () => {
         }
         expect(refusalsOf(slotsFor(cyclic, { terminals: ['a'], combinations: ['T-10'] }, context())))
             .toEqual(['b.other reads ghost, not in the template', 'the template has a cycle: a -> b -> a'])
+    })
+})
+
+describe('the pairing check: a pinned list\'s golden against the list the run reads beside it, reported, not refused', () => {
+    // A golden readMatch, written over match's list on golden readParse v2's braces.
+    const over = {
+        port: 'payload',
+        source: { node: 'match', shape: { brace: { node: 'braces', shape: { parse: { golden: 'readParse' } } } } },
+        goldenVersions: { readParse: 2 },
+    }
+    const pairing = (parseVersion: number) => context({
+        pin: (_, pin) => {
+            if ('golden' in pin && pin.golden === 'readParse') {
+                return { version: parseVersion }
+            }
+            return 'golden' in pin && pin.golden === 'readMatch' ? { version: 1, over } : undefined
+        },
+    })
+    const pins = { readParse: { golden: 'readParse' }, readMatch: { golden: 'readMatch' } }
+    const unpaired = (result: ReturnType<typeof slotsFor>) => {
+        if ('refusals' in result) {
+            throw new Error(result.refusals.join('; '))
+        }
+        return result.unpaired.map(({ problem }) => problem)
+    }
+
+    it('reports it where the run reads match over another version of the golden parse (buildGrounding reads match), and still plans the run', () => {
+        const result = slotsFor(fm3h, { terminals: ['join'], combinations: ['T-10'], pins }, pairing(3))
+        expect(unpaired(result)).toEqual([
+            'the golden for readMatch in T-10 was written over payload <- match (brace <- braces (parse <- golden readParse)) [readParse v2], and this run reads match (brace <- braces (parse <- golden readParse)) [readParse v3]',
+        ])
+        expect(planned(result).map(label)).toContain('join')
+    })
+
+    it('reports it where the run reads match over live parse: a parse draft tuned with match held, which the data shows lines up or not', () => {
+        const result = slotsFor(fm3h, { terminals: ['join'], combinations: ['T-10'], pins: { readMatch: { golden: 'readMatch' } } }, pairing(2))
+        expect(unpaired(result)[0]).toMatch(/and this run reads match \(brace <- braces \(parse <- readParse \(payload <- parse/)
+    })
+
+    it('reports nothing where the run reaches nothing of that source: to fold, neither match, braces nor the golden parse is read', () => {
+        expect(unpaired(slotsFor(fm3h, { terminals: ['fold'], combinations: ['T-10'], pins }, pairing(3)))).toEqual([])
+    })
+
+    it('reports nothing where the list read is the one it was written over, at the same versions', () => {
+        expect(unpaired(slotsFor(fm3h, { terminals: ['join'], combinations: ['T-10'], pins }, pairing(2)))).toEqual([])
     })
 })

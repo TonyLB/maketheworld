@@ -4,7 +4,7 @@
 // combination's roles, which pins exist, the arm's variants) asked of a context. It reads no records, judges no freshness, and runs nothing.
 //
 import { canonicalJson, shortHash } from './canonical'
-import type { Template } from './template'
+import type { Template, Wire } from './template'
 
 export type NodeId = string
 /** An input's name on its node. */
@@ -50,12 +50,21 @@ export type PlannedSlot = {
     shape: Shape
 }
 
+/**
+ * The list a list node's golden or named input was written over (the pairing check, GH-4): its `over` port, where that port's list came
+ * from, and the versions of the goldens in that source, since a shape names goldens without their versions.
+ */
+export type Over = { port: Port; source: Source; goldenVersions: Readonly<Record<NodeId, number>> }
+
+/** What a walk needs to know of a supplied output: a golden's version, and the list it was written over, where it is a list's. */
+export type PinRecord = { version?: number; over?: Over }
+
 /** The facts a walk needs that are in neither the template nor the request: the corpus's, the expectations' and the arm's. */
 export type SlotsContext = {
     /** A combination's roles; undefined for a combination that does not exist. */
     roles: (combination: string) => readonly Role[] | undefined
-    /** Whether a combination has the pinned golden or named input. */
-    hasPin: (combination: string, pin: Pin) => boolean
+    /** A combination's pinned golden or named input; undefined where it was never provided. */
+    pin: (combination: string, pin: Pin) => PinRecord | undefined
     /** The variants the arm holds, by node. */
     variants: Readonly<Record<NodeId, readonly string[]>>
 }
@@ -140,21 +149,110 @@ const refusals = (template: Template, request: RunRequest, context: SlotsContext
             return [
                 ...[...new Set(roleReads)].filter((role) => !roles.includes(role)).map((role) => `combination ${combination} has no ${role}`),
                 ...pins
-                    .filter(([id, pin]) => known(id) && !context.hasPin(combination, pin))
+                    .filter(([id, pin]) => known(id) && context.pin(combination, pin) === undefined)
                     .map(([id, pin]) => `combination ${combination} has no ${'golden' in pin ? 'golden' : `named input ${pin.name}`} for ${id}`),
             ]
         }),
     ]
 }
 
+/** The goldens a source reads, at any depth. */
+const goldensIn = (source: Source): NodeId[] => {
+    if ('golden' in source) {
+        return [source.golden]
+    }
+    if ('node' in source) {
+        return Object.values(source.shape).flatMap(goldensIn)
+    }
+    return []
+}
+
+/** The nodes a source names, at any depth: the live nodes, and the pinned nodes it stops at. */
+const nodesIn = (source: Source): NodeId[] => {
+    if ('golden' in source) {
+        return [source.golden]
+    }
+    if ('named' in source) {
+        return [source.named]
+    }
+    if ('node' in source) {
+        return [source.node, ...Object.values(source.shape).flatMap(nodesIn)]
+    }
+    return []
+}
+
+/** The source a wire gives under a request's pins and variants, whether or not the run reaches it: the walk's, without its slots. */
+const wireSource = (template: Template, request: RunRequest, wire: Wire): Source => {
+    if ('root' in wire) {
+        return { root: wire.root }
+    }
+    const pin = request.pins?.[wire.node]
+    if (pin !== undefined) {
+        return pin
+    }
+    const variant = request.variants?.[wire.node]
+    const shape = Object.fromEntries(Object.entries(template.nodes[wire.node].inputs).map(([port, input]) => [port, wireSource(template, request, input)]))
+    return { node: wire.node, ...(variant === undefined ? {} : { variant }), shape }
+}
+
+/** A pinned list's golden or named input whose recorded source list is not the one this run would read in its place. */
+export type Unpaired = { combination: string; node: NodeId; pin: Pin; over: Over; reads: Source; problem: string }
+
+/**
+ * The pairing check (GH-4), structural and reported, not refused: a list node's golden or named input is written over one list;
+ * supplied where the run reads its inputs from elsewhere, its elements may not line up with what the run reads beside it. For each pinned
+ * node whose record names the list it was written over: the source the template's wire on that port would give in this run, compared with
+ * the recorded one, goldens by version too. Where they differ, it is reported only if the run reaches some node of that source (as a slot,
+ * or a pin something reads): where nothing in the run reads any of it, nothing is paired with the golden.
+ *
+ * It is a warning because structure cannot tell whether the lists will line up: holding a golden match while a parse draft varies is a real
+ * test where the draft keeps its braces, and meaningless where it changes them, and only the data says which, per combination. The data
+ * check is the nodes': a node reading two lists together pairs them by `of` (`zipListed`, `zipWithItems`), refusing that row where they
+ * do not line up (the user, 2026-12-11). In production nothing is pinned, so this never arises.
+ */
+export const unpairedPins = (template: Template, request: RunRequest, context: SlotsContext, slots: readonly PlannedSlot[]): Unpaired[] =>
+    request.combinations.flatMap((combination) => {
+        const ofCombination = slots.filter(({ key }) => key.combination === combination)
+        const reached = new Set<NodeId>([
+            ...ofCombination.map(({ key }) => key.node),
+            ...ofCombination.flatMap(({ inputs }) => Object.values(inputs).flatMap((input) => ('golden' in input ? [input.golden] : 'named' in input ? [input.named] : []))),
+            ...request.terminals.filter((terminal) => request.pins?.[terminal] !== undefined),
+        ])
+        return Object.entries(request.pins ?? {}).flatMap(([id, pin]): Unpaired[] => {
+            const over = context.pin(combination, pin)?.over
+            if (over === undefined) {
+                return []
+            }
+            const wire = template.nodes[id].inputs[over.port]
+            if (wire === undefined) {
+                return [{ combination, node: id, pin, over, reads: over.source, problem: `${id} has no port ${over.port}` }]
+            }
+            const reads = wireSource(template, request, wire)
+            const versions = Object.fromEntries([...new Set(goldensIn(reads))].map((golden) => [golden, context.pin(combination, { golden })?.version]))
+            const same = canonicalJson(reads) === canonicalJson(over.source) && canonicalJson(versions) === canonicalJson(over.goldenVersions)
+            if (same || !nodesIn(reads).some((node) => reached.has(node))) {
+                return []
+            }
+            const versioned = (source: Source, of: Readonly<Record<NodeId, number | undefined>>) => {
+                const named = Object.entries(of).map(([golden, version]) => `${golden} v${version ?? '?'}`)
+                return `${readableSource(source)}${named.length === 0 ? '' : ` [${named.join(', ')}]`}`
+            }
+            return [{
+                combination, node: id, pin, over, reads,
+                problem: `the ${'golden' in pin ? 'golden' : `named input ${pin.name}`} for ${id} in ${combination} was written over ${over.port} <- ${versioned(over.source, over.goldenVersions)}, and this run reads ${versioned(reads, versions)}`,
+            }]
+        })
+    })
+
 /**
  * The slots a run fills, per combination, each after every slot it reads: an order to run in. A node reached by two paths, or needed by
- * two terminals, is one slot; a pinned node stops the walk and gets none. The refusals instead, where the request cannot be planned.
+ * two terminals, is one slot; a pinned node stops the walk and gets none. With them, the pins the pairing check reports (`unpaired`). The
+ * refusals instead, where the request cannot be planned.
  *
  * The roles check is over every root the template reads, not only the ones the walk reaches: a combination is the full set of root inputs
  * (GH-11).
  */
-export const slotsFor = (template: Template, request: RunRequest, context: SlotsContext): { slots: PlannedSlot[] } | { refusals: string[] } => {
+export const slotsFor = (template: Template, request: RunRequest, context: SlotsContext): { slots: PlannedSlot[]; unpaired: Unpaired[] } | { refusals: string[] } => {
     const refused = refusals(template, request, context)
     if (refused.length > 0) {
         return { refusals: refused }
@@ -189,5 +287,5 @@ export const slotsFor = (template: Template, request: RunRequest, context: Slots
         }
         request.terminals.forEach(visit)
     })
-    return { slots }
+    return { slots, unpaired: unpairedPins(template, request, context, slots) }
 }

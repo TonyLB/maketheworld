@@ -7,7 +7,7 @@ import { invokeBedrockConverseText } from '../invokeBedrockConverseText'
 import { novaModelToBedrockModelId } from '../novaModel'
 import { canonicalJson } from './canonical'
 import { runPromptNode, type AnyBodyNode, type Converse, type ListElement, type Listed, type NodeResult, type PromptConfigBase } from './nodes'
-import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey } from './slotsFor'
+import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey, type Unpaired } from './slotsFor'
 import type { Template } from './template'
 
 /** What became of one slot: its output, its refusal, or blocked by the slots it reads that refused or were blocked. */
@@ -30,7 +30,8 @@ export type RunOptions = {
     converse?: Converse
 }
 
-export type RunResult = { refusals: string[] } | { slots: PlannedSlot[]; outcomes: Record<string, SlotOutcome[]> }
+/** The plan, each combination's outcomes, and the pins the pairing check reported (`slotsFor`). */
+export type RunResult = { refusals: string[] } | { slots: PlannedSlot[]; unpaired: Unpaired[]; outcomes: Record<string, SlotOutcome[]> }
 
 const CONVERSE_TIMEOUT_MS = 60_000
 
@@ -72,22 +73,30 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
     return problems.length > 0 ? { problems } : { value: results as Listed<unknown> }
 }
 
-const configFor = (template: Template, slot: PlannedSlot, configurations: RunOptions['configurations']): unknown => {
-    const { node } = template.nodes[slot.key.node]
-    const configured = configurations?.[slot.key.node]
-    if (slot.key.variant !== undefined) {
-        return configured?.variants?.[slot.key.variant]
+/** The configuration a node runs under: its named variant's, where the run names one; else its base, or its built-in one (GH-9). */
+export const configurationFor = (template: Template, id: NodeId, variant: string | undefined, configurations: RunOptions['configurations']): unknown => {
+    const { node } = template.nodes[id]
+    const configured = configurations?.[id]
+    if (variant !== undefined) {
+        return configured?.variants?.[variant]
     }
     return configured?.base ?? (node.kind === 'list' ? node.body.config : node.config)
+}
+
+/** A code node's code version (GH-9), a list's its body's; undefined for a prompt node, whose render check needs none. */
+export const codeVersionOf = (template: Template, id: NodeId): number | undefined => {
+    const { node } = template.nodes[id]
+    const body = node.kind === 'list' ? node.body : node
+    return body.kind === 'code' ? body.version : undefined
 }
 
 /** A template run in memory to the request's terminals. The refusals instead, where `slotsFor` refuses the request. */
 export const runTemplate = async (template: Template, request: RunRequest, options: RunOptions): Promise<RunResult> => {
     const planned = slotsFor(template, request, {
         roles: (combination) => (combination in options.combinations ? Object.keys(options.combinations[combination]) : undefined),
-        hasPin: (combination, pin) => {
+        pin: (combination, pin) => {
             const node = 'golden' in pin ? pin.golden : pin.named
-            return options.pinned?.[combination]?.[node] !== undefined
+            return options.pinned?.[combination]?.[node] === undefined ? undefined : {}
         },
         variants: Object.fromEntries(Object.entries(options.configurations ?? {}).map(([node, { variants }]) => [node, Object.keys(variants ?? {})])),
     })
@@ -112,7 +121,7 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
             const by = read.flatMap(([port, outcome]) => (outcome?.status === 'done' ? [] : [(slot.inputs[port] as { slot: SlotKey }).slot]))
             const result: NodeResult<unknown> | undefined = by.length > 0
                 ? undefined
-                : await runSlot(template, slot, Object.fromEntries(read.map(([port, outcome]) => [port, (outcome as { output: unknown }).output])), configFor(template, slot, options.configurations), converse)
+                : await runSlot(template, slot, Object.fromEntries(read.map(([port, outcome]) => [port, (outcome as { output: unknown }).output])), configurationFor(template, slot.key.node, slot.key.variant, options.configurations), converse)
             const outcome: SlotOutcome = result === undefined
                 ? { key: slot.key, status: 'blocked', by }
                 : 'problems' in result ? { key: slot.key, status: 'refused', problems: result.problems } : { key: slot.key, status: 'done', output: result.value }
@@ -121,7 +130,7 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
         }
         return [combination, done]
     }))
-    return { slots: planned.slots, outcomes: Object.fromEntries(outcomes) }
+    return { slots: planned.slots, unpaired: planned.unpaired, outcomes: Object.fromEntries(outcomes) }
 }
 
 /** A combination's outcome for a node, the first slot of that node the run planned. */

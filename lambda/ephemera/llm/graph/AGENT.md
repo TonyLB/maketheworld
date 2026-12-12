@@ -30,7 +30,10 @@ It borrows from charcoal-client's [state-seeking machines](../../../../charcoal-
 A list passed between nodes is `Listed<T>`: each element `{ of, value }`, or `{ of, absent: true }`. `of` is the identity of the input element it came from, declared once by the node that starts the list (`listed(items, identity)`, as `braces` declares each brace's key and words) and copied unchanged onto every list computed from it, through lists of lists. A list node copies `of` itself; a code node that maps a list keeps it with `mapListed`.
 
 - **Absent** marks an element a list node's predicate (`when`) skipped, or whose input was absent, so every list stays aligned with the one it came from.
-- **Two lists line up** when their `of` sequences match (`listsAlign`); `zipListed` reads two lists together and refuses where they do not.
+- **Two lists line up** when their `of` sequences match (`listsAlign`).
+- **The rule for nodes: a node that reads two lists together pairs them by `of`, never by index alone.** It uses `zipListed` for two lists, or `zipWithItems` for a list beside the plain items it came from (`buildGrounding` reading the parse's braces beside the fold's list, given the identity `braces` declared). Both refuse where the lists do not line up, naming the first element that differs.
+  - In production every list comes from one live chain, so they always line up; a refusal there is a defect.
+  - In a calibration run that holds one list to a golden while what it came from varies, this is the check that refuses a row whose lists no longer match. The structural pairing check only warns (below).
 - So any reader of a list knows which element is which from the element alone.
 
 ## Tagged payloads
@@ -47,21 +50,26 @@ Where an edge's contract has variants, the producer tags its payload and the con
 
 ## `slotsFor`: the structural walk
 
-For one run request (`terminals`, `combinations`, `pins`, `variants`), which nodes run, for which combinations, under which slot keys, in what order. It reads the template and the request, and asks a `SlotsContext` for the facts neither holds: a combination's roles, whether a pin exists for a combination, and the variants the arm holds. It reads no records, judges no freshness, and runs nothing.
+For one run request (`terminals`, `combinations`, `pins`, `variants`), which nodes run, for which combinations, under which slot keys, in what order. It reads the template and the request, and asks a `SlotsContext` for the facts neither holds: a combination's roles; a pin's record for a combination (`pin`: undefined where never provided, else its version and, for a list's, the list it was written over); and the variants the arm holds. It reads no records itself, judges no freshness, and runs nothing. The real context, over a study's records, is the harness's ([`calibration/graphHarness/`](../../calibration/graphHarness/AGENT.md)).
 
 - **A slot key** is node + variant + combination + **shape**. A shape is each port's source, recursively back to the roots and pins: `{ root }`, `{ golden }`, `{ named, name }`, or `{ node, variant?, shape }`. Its canonical form (sorted-key JSON) is the key; `slotId` gives one string with a hash of it, and `readableShape` a form for people (`payload <- suitability@7c (brace <- matched (…))`).
 - **A variant upstream changes every shape below it**, so each downstream node gets its own slot. **A golden is named without its version**: a new version changes what downstream renders, and the rerun replaces the entry in the same slot. **A named input is named by its name.** Corpus elements are not in the shape: the combination is its own part of the key.
 - **The walk:** per combination, from each terminal, inputs first; a node reached by two paths, or needed by two terminals, is one slot; a pin stops the walk and gets no slot (a pinned terminal gives none). The list returned is already an order to run in. Each planned slot names each port's input as `{ slot }` (another planned slot) or the root or pin it reads.
 - **Refusals, before any walk, all reported together:** a terminal, pin, variant or wire naming a node not in the template; a pin naming a different node than the one it is on; a variant the arm does not hold; a combination that does not exist; a combination missing a role any node of the template reads; a pin a combination has no golden or named input for; a cycle.
-- **Not yet built:** the **pairing check** (a list node's golden written over one source list, paired in a shape with another, refused before any call) needs goldens' records, and lands with them (the harness plan's step 3).
+- **The pairing check** (`unpairedPins`), after the walk and before anything runs, **reported, not refused** (`slotsFor`'s and `runTemplate`'s `unpaired`; the user, 2026-12-11). A list node's golden or named input is written over one list, recorded as its `over`: the port, that port's source, and the versions of the goldens in it.
+  - It reports the pin where the source this run would give that port differs from the recorded one, goldens compared by version too, and the run reaches some node of that source: as a slot, or as a pin that something reads.
+  - Example: a golden `readMatch` written over golden `readParse` v2, in a run where `buildGrounding` reads `readParse` v3.
+  - Where nothing in the run reads any of that source, nothing is paired with the golden, and nothing is reported.
+  - **Why it only warns:** structure cannot tell whether the lists will line up. Holding a golden match while a parse draft varies is a real test where the draft keeps its braces, and meaningless where it changes them, and only the data says which, per combination. So the refusal is the nodes' data check (`zipListed`, `zipWithItems`, above), per row. In production nothing is pinned, so this never arises.
+  - The coverage report calls the same function, and reports these pins as `unpaired`.
 
 ## `runTemplate`: a whole template in memory
 
-Executes `slotsFor`'s plan in its order, per combination (combinations in parallel), and returns every slot's outcome labelled by its key: `done` with its output, `refused` with its problems, or `blocked` by the input slots that refused or were blocked.
+Executes `slotsFor`'s plan in its order, per combination (combinations in parallel), and returns every slot's outcome labelled by its key: `done` with its output, `refused` with its problems, or `blocked` by the input slots that refused or were blocked. Beside them, the pins the pairing check reported (`unpaired`).
 
 - **A refusal refuses the row, not the batch:** it blocks only what reads it, in its own combination. A code node's throw and a failed model call are refusals; a list element's refusal refuses the list, each problem prefixed by the element's `of`.
 - **Pinned outputs** are supplied by value (`pinned[combination][node]`) and never run.
-- **Configuration:** a node runs under its built-in configuration, or `configurations[node].base` where given, or the named variant's (`configurations[node].variants[name]`) where the request names one. These are what an arm's `config/` will hold.
+- **Configuration** (`configurationFor`): a node runs under its built-in configuration, or `configurations[node].base` where given, or the named variant's (`configurations[node].variants[name]`) where the request names one. These are what an arm's `config/` holds. `codeVersionOf` gives a code node's version, a list's its body's.
 - **The model call** is injected (`converse`), `bedrockConverse` by default; tests pass a fake.
 - It does **not** record, judge freshness, take candidates, or limit what it returns to the terminals: those are the target executor's, in the lambda (the harness plan's step 4).
 
