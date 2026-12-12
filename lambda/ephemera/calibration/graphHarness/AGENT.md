@@ -13,6 +13,7 @@
 - [`read.ts`](read.ts): the reading tools (the ledger, comparison, tallies, render previews).
 - [`archive.ts`](archive.ts): keeping, releasing and re-grading.
 - [`promote.ts`](promote.ts): promotion to a golden or a named input.
+- [`size.ts`](size.ts): the records' size, the sensor for retention.
 - [`studies.ts`](studies.ts): the studies the CLIs know.
 - [`graphArgs.ts`](graphArgs.ts) and the `graph*Cli.ts` files: the CLIs.
 - The lambda side is [`../graphRun/`](../graphRun/): the `GraphRun` event ([calibration AGENT.md](../AGENT.md#graph-run)), the template registry, and the smoke study.
@@ -181,6 +182,24 @@ archive/<measurement id>/elements.json      each corpus element consumed, as it 
 
 A code node's record carries the code version it was written under (`contract`), and a list node's the list it was written over (`over`, from the library's `overFor`), so the pairing check can compare it with a later run's. A refused entry, or a missing one, is refused, and nothing is written.
 
+## Size (GH-8)
+
+Retention works only through deliberate acts: keeping and releasing, pruning measurements, deleting an arm's set when it graduates, merging variants. [`size.ts`](size.ts) is the sensor that shows when one is being skipped. Each figure points at an act:
+
+| Figure | Where | The act it informs |
+| --- | --- | --- |
+| **Unreachable entries:** under a variant the arm's `config/` no longer has, or a node none of the study's templates has | working set | delete them: a merge or a template edit leaves them, since `writeEntry` replaces only within a slot |
+| **Unkept measurements**, and the oldest | `measurements/` | prune drafts' grades deliberately |
+| **Keeps**, open questions first, oldest first, each with its reason, age, entries and size | `archive/` | release one whose question has closed |
+| **Bytes duplicated across keeps:** the same entry (slot and observation time) copied into several | `archive/` | whether keeps should share entries rather than each copy them |
+
+- **Also shown:** each arm's working set by node; slot directories holding several shapes (often legitimate: a pinned upstream beside a live one); goldens, with older versions apart; named inputs by name.
+- **Committed and ignored are told apart** (GH-7): working sets are local and replaced; everything else stays in git's history.
+- **Bytes are raw sizes on disk** (pretty-printed JSON), not git's packed size, which is several times smaller.
+- **No setpoint yet:** only the smoke study has records. One is booked on the plan's step 7, from triage's real sizes.
+- **The acts are manual:** `release`, and deleting files. An actuator is booked on the plan's step 8, where the sensor shows an act being skipped.
+- **Seen when records grow:** `graph-run` (a run that records), `graph-grade` (when it writes), and `graph-keep keep` and `release` end with the study's one-line size (`sizeLine`).
+
 ## Studies
 
 A study is its records root (relative to `lambda/ephemera/`), its corpus, the templates its arms run, and how it grades: its expectations, its own rubrics and its named summaries ([`studies.ts`](studies.ts)).
@@ -204,16 +223,18 @@ AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-grade -
 npm run graph-read -- <study> <arm> ledger | compare <id> <id> … | tally <node> [--path <p>] | preview <node> […]
 npm run graph-keep -- <study> <arm> keep <id> --reason <text> --kind highWater|openQuestion|rollback | release <id> | regrade <id> [--label <text>] [--no-write]
 npm run graph-promote -- <study> <arm> --node <node> --combinations <id,…> [--pins …] [--variants …] [--named <name>] [--note <text>]
+npm run graph-size -- [<study> [<arm>]]
 ```
 
 - `graph-run` prints each batch (its calls, and its slots counted by what became of them), then any `unpaired` pins and warnings. It exits 1 on a refusal or a failed batch. `--out` writes the responses.
 - `graph-coverage` prints the counts, then every pin and slot that is not valid or fresh, with its reasons. It invokes the lambda only for `--dry-run`.
 - `graph-grade` prints the totals, then every verdict that isn't right, with what was given, then unreached expectations and warnings; it writes the measurement unless `--no-write`. Only `--sample` invokes the lambda.
-- `graph-read`, `graph-keep` and `graph-promote` never invoke the lambda. `graph-promote` needs `--combinations`: promotion is never by default.
+- `graph-size` prints the size report for every study, or one, or one arm (see Size).
+- `graph-read`, `graph-keep`, `graph-promote` and `graph-size` never invoke the lambda. `graph-promote` needs `--combinations`: promotion is never by default.
 
 ## Not yet here
 
-- **Step 6:** the size sensor. **Step 7:** triage's study, and branching an arm from the archive. **Step 8:** recording a hand verdict.
+- **Step 7:** triage's study, branching an arm from the archive, and a setpoint for the size. **Step 8:** recording a hand verdict, and an actuator for retention where the size shows one is needed.
 
 ## Tests
 

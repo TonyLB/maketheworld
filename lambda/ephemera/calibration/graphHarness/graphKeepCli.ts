@@ -14,6 +14,7 @@ import { keep, regrade, release } from './archive'
 import { leadingWords } from './graphArgs'
 import { missLines } from './grade'
 import type { KeepKind } from './records'
+import { footerFor } from './size'
 import { recordStore } from './store'
 import { studies } from './studies'
 
@@ -47,6 +48,7 @@ const main = (): number => {
             return 1
         }
         console.log(`kept ${id} (${kind}): ${result.lineage.entries.length} entries, ${result.lineage.pins.goldens.length} goldens, ${result.lineage.pins.named.length} named inputs, ${result.lineage.elements.length} elements`)
+        console.log(footerFor(studyId, study))
         return 0
     }
     if (action === 'release') {
@@ -56,6 +58,7 @@ const main = (): number => {
             return 1
         }
         console.log(`released ${id}`)
+        console.log(footerFor(studyId, study))
         return 0
     }
     if (action === 'regrade') {

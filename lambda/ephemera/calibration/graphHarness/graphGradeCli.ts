@@ -14,6 +14,7 @@ import { grade, missLines, sample } from './grade'
 import { GRAPH_ARGS_USAGE, lambdaSend, parseGraphArgs } from './graphArgs'
 import type { Measurement } from './records'
 import { recordStore } from './store'
+import { footerFor } from './size'
 import { studies } from './studies'
 
 const usage = `usage: npm run graph-grade -- ${GRAPH_ARGS_USAGE} [--label <text>] [--sample <n> --extent node|chain] [--no-write]`
@@ -68,6 +69,7 @@ const main = async (): Promise<number> => {
     if (!parsed.switches.includes('--no-write')) {
         recordStore(study.root).writeMeasurement(measurement)
         console.log(`measurement ${measurement.id} written`)
+        console.log(footerFor(parsed.studyId, study))
     }
     return 0
 }
