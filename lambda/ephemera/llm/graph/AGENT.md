@@ -1,0 +1,75 @@
+# Ephemera LLM graph library - AGENT
+
+`lambda/ephemera/llm/graph/` is a **dataflow graph of prompt and code nodes**: one generic engine, and each pipeline a declarative **template** of typed nodes and the edges between them. Development probes a run from any point A to any point B; production runs the same templates. It is the graph harness's library ([AGENT.graphHarness.planning.md](../../../../taskPlanning/lambda/ephemera/AGENT.graphHarness.planning.md), whose [model](../../../../taskPlanning/lambda/ephemera/AGENT.graphHarness.model.md) it implements).
+
+It borrows from charcoal-client's [state-seeking machines](../../../../charcoal-client/src/slices/stateSeekingMachine/documentation/README.md) the split between engine and template and the type inference (as `GraphFromNodes` infers a template's types from its nodes), not the executor: a state machine has one current state and one data bag, and this graph runs many nodes, each edge a typed handoff. For a linear chain of steps over one state object, [`../pipeline/`](../pipeline/AGENT.md) stays the lighter tool.
+
+**It stays usable in production:** it depends only on `llm/` transport and Node's `crypto`, never on calibration code. Recording, freshness and grading are the harness's, outside it.
+
+## Scope (key files)
+
+- [`nodes.ts`](nodes.ts): the node types, list helpers, and one prompt call (`runPromptNode`).
+- [`template.ts`](template.ts): `defineTemplate`, the typed wiring.
+- [`slotsFor.ts`](slotsFor.ts): the structural walk, slot keys and shapes.
+- [`run.ts`](run.ts): `runTemplate`, a whole template run in memory; `bedrockConverse`, the default model call.
+- [`canonical.ts`](canonical.ts): canonical JSON, by which shapes and `of` are compared.
+- [`index.ts`](index.ts): the public surface; import from here.
+
+## Node types
+
+**Two node types, prompt and code, and one wrapper, list.**
+
+- **Prompt node** (`promptNode`): renders its inputs under its configuration and makes one model call. Its output (`PromptOutput<Form>`) is the raw reply, never edited; the render, joined as one text; its delivery (`user`, or `system` where `render` returns `{ system, user }`); `renderHash`, a hash of what the model was shown, delivery included; the `form` tag (below); and the model and temperature. Its configuration extends `PromptConfigBase` (`model`, `temperature`, `maxTokens`; temperature 0.1 by convention, `DEFAULT_TEMPERATURE`). **It has no reader:** reading a reply is a separate code node, so a reader's change costs no model call and a refusal is a recorded output.
+- **Code node** (`codeNode`): a deterministic transform returning `{ value }` or `{ problems }`. It carries a **code version**, bumped by hand whenever its output could differ (type or behaviour); configuration alone misses a code edit.
+- **List node** (`list(body, over, when?)`): the body runs once per element of its `over` port's list, the other ports passed whole to each run; elements run in parallel. Its output is the whole list, one entry, never updated an element at a time.
+
+**The cost rule:** a code change never costs a model call unless it changes what a model is shown. Keeping readers out of prompt nodes is how.
+
+## Lists carry `of`
+
+A list passed between nodes is `Listed<T>`: each element `{ of, value }`, or `{ of, absent: true }`. `of` is the identity of the input element it came from, declared once by the node that starts the list (`listed(items, identity)`, as `braces` declares each brace's key and words) and copied unchanged onto every list computed from it, through lists of lists. A list node copies `of` itself; a code node that maps a list keeps it with `mapListed`.
+
+- **Absent** marks an element a list node's predicate (`when`) skipped, or whose input was absent, so every list stays aligned with the one it came from.
+- **Two lists line up** when their `of` sequences match (`listsAlign`); `zipListed` reads two lists together and refuses where they do not.
+- So any reader of a list knows which element is which from the element alone.
+
+## Tagged payloads
+
+Where an edge's contract has variants, the producer tags its payload and the consumer dispatches on the tag, so each fact is declared once, by the node whose configuration chooses it. A prompt node's `form(config)` gives its tag (`'twoField'`, say); its reader switches on `payload.form`. Because the tag is a union in the type, `defineTemplate` refuses a consumer that does not take every variant its producer can emit.
+
+## Templates
+
+`defineTemplate<Roles>()({ <id>: { node, inputs: { <port>: { node: <id> } | { root: <role> } } }, … })`. `Roles` types the corpus roles the template reads (`scene`, `command`).
+
+- **Type inference:** a node's input types come from its `run` or `render` parameter, its output from its return. Every edge is checked: a port fed by a node or role whose type it cannot take, a port left unwired, and a port the node does not have are type errors. A code node's output is read from the `{ value }` branch of what `run` returns, so a reader returning `cond ? { problems } : { value }` types as its value alone.
+- **Port order** in the wiring is the order the walk visits a node's inputs.
+- The type checks are proven in [`template.types.test.ts`](template.types.test.ts) (ts-jest type-checks tests; `tsc` does not see them).
+
+## `slotsFor`: the structural walk
+
+For one run request (`terminals`, `combinations`, `pins`, `variants`), which nodes run, for which combinations, under which slot keys, in what order. It reads the template and the request, and asks a `SlotsContext` for the facts neither holds: a combination's roles, whether a pin exists for a combination, and the variants the arm holds. It reads no records, judges no freshness, and runs nothing.
+
+- **A slot key** is node + variant + combination + **shape**. A shape is each port's source, recursively back to the roots and pins: `{ root }`, `{ golden }`, `{ named, name }`, or `{ node, variant?, shape }`. Its canonical form (sorted-key JSON) is the key; `slotId` gives one string with a hash of it, and `readableShape` a form for people (`payload <- suitability@7c (brace <- matched (…))`).
+- **A variant upstream changes every shape below it**, so each downstream node gets its own slot. **A golden is named without its version**: a new version changes what downstream renders, and the rerun replaces the entry in the same slot. **A named input is named by its name.** Corpus elements are not in the shape: the combination is its own part of the key.
+- **The walk:** per combination, from each terminal, inputs first; a node reached by two paths, or needed by two terminals, is one slot; a pin stops the walk and gets no slot (a pinned terminal gives none). The list returned is already an order to run in. Each planned slot names each port's input as `{ slot }` (another planned slot) or the root or pin it reads.
+- **Refusals, before any walk, all reported together:** a terminal, pin, variant or wire naming a node not in the template; a pin naming a different node than the one it is on; a variant the arm does not hold; a combination that does not exist; a combination missing a role any node of the template reads; a pin a combination has no golden or named input for; a cycle.
+- **Not yet built:** the **pairing check** (a list node's golden written over one source list, paired in a shape with another, refused before any call) needs goldens' records, and lands with them (the harness plan's step 3).
+
+## `runTemplate`: a whole template in memory
+
+Executes `slotsFor`'s plan in its order, per combination (combinations in parallel), and returns every slot's outcome labelled by its key: `done` with its output, `refused` with its problems, or `blocked` by the input slots that refused or were blocked.
+
+- **A refusal refuses the row, not the batch:** it blocks only what reads it, in its own combination. A code node's throw and a failed model call are refusals; a list element's refusal refuses the list, each problem prefixed by the element's `of`.
+- **Pinned outputs** are supplied by value (`pinned[combination][node]`) and never run.
+- **Configuration:** a node runs under its built-in configuration, or `configurations[node].base` where given, or the named variant's (`configurations[node].variants[name]`) where the request names one. These are what an arm's `config/` will hold.
+- **The model call** is injected (`converse`), `bedrockConverse` by default; tests pass a fake.
+- It does **not** record, judge freshness, take candidates, or limit what it returns to the terminals: those are the target executor's, in the lambda (the harness plan's step 4).
+
+## Tests
+
+From `lambda/ephemera/`: `npm run test -- --watchAll=false llm/graph </dev/null`. [`slotsFor.test.ts`](slotsFor.test.ts) holds the model's worked example (template Fm3h, T-10, to `join`: fifteen slots in order) as its fixture, which fixes Fm3h's port names.
+
+## Navigation
+
+- Parent: [`../AGENT.md`](../AGENT.md) (ephemera LLM utilities).
+- The plan it serves: [AGENT.graphHarness.planning.md](../../../../taskPlanning/lambda/ephemera/AGENT.graphHarness.planning.md).

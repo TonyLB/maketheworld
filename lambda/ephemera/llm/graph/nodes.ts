@@ -1,0 +1,180 @@
+//
+// The graph library's node types (llm/graph/AGENT.md): two node types, prompt and code, and one wrapper, list. A prompt node renders its
+// inputs and makes one model call; its reader is a separate code node. A code node is a deterministic transform. A list node runs its body
+// once per element of one input list, and its output is the whole list, each element naming the input element it came from (`of`).
+//
+import { canonicalJson, shortHash } from './canonical'
+import type { NovaModel } from '../novaModel'
+
+/** What a node gives: its value, or every problem that refused it. A refusal is an output, not a crash. */
+export type NodeResult<T> = { value: T } | { problems: string[] }
+
+/** A list element's identity, as the node that produced the list declares it, carried unchanged through every list computed from it. */
+export type Of = Readonly<Record<string, unknown>>
+
+/** One element of a list: its identity, and its value; or absent, where a list node's predicate skipped it or its input was absent. */
+export type ListElement<T> = { of: Of; value: T } | { of: Of; absent: true }
+
+/** A list as nodes pass it: elements in order, each naming the input element it came from. */
+export type Listed<T> = readonly ListElement<T>[]
+
+/** A list from plain items, each with the identity its producer declares: how a code node starts a list (`braces` over a parse). */
+export const listed = <T>(items: readonly T[], identity: (item: T, index: number) => Of): Listed<T> =>
+    items.map((item, index) => ({ of: identity(item, index), value: item }))
+
+/** A list mapped element by element, keeping each element's `of` and its absence. */
+export const mapListed = <T, U>(list: Listed<T>, map: (value: T, of: Of) => U): Listed<U> =>
+    list.map((element) => ('absent' in element ? element : { of: element.of, value: map(element.value, element.of) }))
+
+/** Whether two lists line up: the same `of` at every position. */
+export const listsAlign = (a: Listed<unknown>, b: Listed<unknown>): boolean =>
+    a.length === b.length && a.every((element, index) => canonicalJson(element.of) === canonicalJson(b[index].of))
+
+/** Two aligned lists read together, position by position; refused where they do not line up. */
+export const zipListed = <A, B, U>(
+    a: Listed<A>, b: Listed<B>, zip: (a: ListElement<A>, b: ListElement<B>) => U,
+): NodeResult<U[]> => (
+    listsAlign(a, b)
+        ? { value: a.map((element, index) => zip(element, b[index])) }
+        : { problems: ['the two lists do not line up: their elements name different inputs'] }
+)
+
+/** A render built as two strings: the system instructions, and the user message. */
+export type RenderedParts = { system: string; user: string }
+
+/** What every prompt node's configuration holds, beside its own texts and options (GH-9). */
+export type PromptConfigBase = { model: NovaModel; temperature: number; maxTokens: number }
+
+/** The temperature a prompt node runs at unless its configuration says otherwise (GH-9). */
+export const DEFAULT_TEMPERATURE = 0.1
+
+/**
+ * A prompt node's output: the raw reply, never edited; the render it was sent, joined as one text; how it was delivered; the hash of what
+ * the model was shown (delivery included), which a candidate carries to the lambda (GH-6); the reply-form variant its configuration teaches
+ * (the tag a reader dispatches on); and the model and temperature it ran with.
+ */
+export type PromptOutput<Form = undefined> = {
+    reply: string
+    render: string
+    delivery: 'user' | 'system'
+    renderHash: string
+    form: Form
+    model: NovaModel
+    temperature: number
+}
+
+/** A prompt node: its built-in configuration, how it renders its inputs, and the reply form its configuration teaches, where it has one. */
+export type PromptNode<Inputs, Config extends PromptConfigBase, Form> = {
+    kind: 'prompt'
+    config: Config
+    render: (inputs: Inputs, config: Config) => string | RenderedParts | Promise<string | RenderedParts>
+    form?: (config: Config) => Form
+}
+
+/** A code node: its code version (GH-9: bumped by hand whenever its output could differ), its built-in configuration, and its transform. */
+export type CodeNode<Inputs, Output, Config> = {
+    kind: 'code'
+    version: number
+    config: Config
+    run: (inputs: Inputs, config: Config) => NodeResult<Output> | Promise<NodeResult<Output>>
+}
+
+/** Any prompt or code node, its types erased. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyBodyNode = PromptNode<any, any, any> | CodeNode<any, any, any>
+
+/** A list node: its body, the input port whose list it runs over, and an optional predicate that skips an element (marked absent). */
+export type ListNode<Body extends AnyBodyNode, Over extends string> = {
+    kind: 'list'
+    body: Body
+    over: Over
+    when?: (element: BodyInputs<Body>[Over]) => boolean
+}
+
+/** Any node, its types erased. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyNode = AnyBodyNode | ListNode<any, any>
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type BodyInputs<N> = N extends PromptNode<infer I, any, any> ? I : N extends CodeNode<infer I, any, any> ? I : never
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type BodyOutput<N> = N extends PromptNode<any, any, infer F> ? PromptOutput<F> : N extends CodeNode<any, infer O, any> ? O : never
+
+/** A node's inputs, by port: a list node's `over` port takes a list of its body's input. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type InputsOf<N> = N extends ListNode<infer B, infer P>
+    ? Omit<BodyInputs<B>, P> & { [K in P]: Listed<BodyInputs<B>[P]> }
+    : BodyInputs<N>
+
+/** A node's output: a prompt node's `PromptOutput`, a code node's value, a list node's list of its body's. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type OutputOf<N> = N extends ListNode<infer B, any> ? Listed<BodyOutput<B>> : BodyOutput<N>
+
+/** A prompt node. Its inputs are inferred from `render`'s parameter, its form from `form`. */
+export const promptNode = <Inputs, Config extends PromptConfigBase, Form = undefined>(
+    definition: Omit<PromptNode<Inputs, Config, Form>, 'kind'>,
+): PromptNode<Inputs, Config, Form> => ({ kind: 'prompt', ...definition })
+
+/**
+ * The value type of what a `run` returns, read from its `{ value }` branch alone. Inferring it through `NodeResult<Output>` instead would
+ * take `undefined` in too: TypeScript writes a returned `cond ? { value } : { problems }` as a union whose `problems` branch has
+ * `value?: undefined`.
+ */
+type ResultValue<R> = Extract<Awaited<R>, { value: unknown }>['value']
+
+/** A code node. Its inputs and output are inferred from `run`. A node with no configuration leaves `config` out. */
+export const codeNode = <Inputs, R extends NodeResult<unknown> | Promise<NodeResult<unknown>>, Config = undefined>(
+    definition: { version: number; config?: Config; run: (inputs: Inputs, config: Config) => R },
+): CodeNode<Inputs, ResultValue<R>, Config> => ({
+    kind: 'code',
+    version: definition.version,
+    config: definition.config as Config,
+    run: definition.run as CodeNode<Inputs, ResultValue<R>, Config>['run'],
+})
+
+/** `list(node)`: the body run once per element of the `over` port's list, the other ports passed whole to each run. */
+export const list = <Body extends AnyBodyNode, Over extends Extract<keyof BodyInputs<Body>, string>>(
+    body: Body, over: Over, when?: (element: BodyInputs<Body>[Over]) => boolean,
+): ListNode<Body, Over> => (when === undefined ? { kind: 'list', body, over } : { kind: 'list', body, over, when })
+
+/** One model call as the library makes it: user delivery sends `prompt` alone; system delivery sends `system` beside it. */
+export type ConverseCall = { model: NovaModel; prompt: string; system?: string; temperature: number; maxTokens: number }
+
+/** The model call a run makes, injected: Bedrock by default (`run.ts`), a fake in tests. */
+export type Converse = (call: ConverseCall) => Promise<{ reply: string } | { error: string }>
+
+/** What a render sends: the joined text for reading, and the call's messages. */
+export const renderedCall = (rendered: string | RenderedParts): { render: string; delivery: 'user' | 'system'; prompt: string; system?: string } => (
+    typeof rendered === 'string'
+        ? { render: rendered, delivery: 'user', prompt: rendered }
+        : { render: `${rendered.system}\n\n${rendered.user}`, delivery: 'system', prompt: rendered.user, system: rendered.system }
+)
+
+/** A prompt node run once: rendered under its configuration, sent, and its reply kept raw. A failed call refuses the node. */
+export const runPromptNode = async <Inputs, Config extends PromptConfigBase, Form>(
+    node: PromptNode<Inputs, Config, Form>, inputs: Inputs, config: Config, converse: Converse,
+): Promise<NodeResult<PromptOutput<Form>>> => {
+    const sent = renderedCall(await node.render(inputs, config))
+    const reply = await converse({
+        model: config.model,
+        prompt: sent.prompt,
+        ...(sent.system === undefined ? {} : { system: sent.system }),
+        temperature: config.temperature,
+        maxTokens: config.maxTokens,
+    })
+    if ('error' in reply) {
+        return { problems: [`model call: ${reply.error}`] }
+    }
+    return {
+        value: {
+            reply: reply.reply,
+            render: sent.render,
+            delivery: sent.delivery,
+            renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt })),
+            form: (node.form === undefined ? undefined : node.form(config)) as Form,
+            model: config.model,
+            temperature: config.temperature,
+        },
+    }
+}

@@ -1,0 +1,189 @@
+import { codeNode, list, listed, mapListed, promptNode, zipListed, type Converse, type ConverseCall, type Listed, type PromptOutput } from './nodes'
+import { outcomeOf, runTemplate, type RunResult, type SlotOutcome } from './run'
+import { defineTemplate } from './template'
+
+// A small template of Fm3h's form: a prompt and its reader, a list started in code, a list prompt and its list reader, a predicate that
+// skips elements, a fold over two lists. The fake model answers from the prompt text alone.
+
+type Roles = { scene: readonly string[]; command: string }
+type MatchForm = 'twoField' | 'json'
+type Brace = { words: string; things: string[] }
+
+const base = { model: 'NovaMicro' as const, temperature: 0.1, maxTokens: 100 }
+
+const parse = promptNode({
+    config: base,
+    render: ({ command }: { scene: readonly string[]; command: string }) => `PARSE ${command}`,
+    form: () => 'json' as const,
+})
+const readParse = codeNode({
+    version: 1,
+    run: ({ payload }: { payload: PromptOutput<'json'> }) => {
+        const words = JSON.parse(payload.reply) as unknown
+        return Array.isArray(words) ? { value: words as string[] } : { problems: ['the parse is not a list'] }
+    },
+})
+const braces = codeNode({ version: 1, run: ({ parse: words }: { parse: string[] }) => ({ value: listed(words, (each, index) => ({ key: `b${index}`, words: each })) }) })
+const match = list(promptNode({
+    config: { ...base, form: 'twoField' as MatchForm },
+    render: ({ brace, scene }: { brace: string; scene: readonly string[] }, { form }) => `MATCH ${form} ${brace} IN ${scene.join(',')}`,
+    form: ({ form }) => form,
+}), 'brace')
+const readMatch = list(codeNode({
+    version: 1,
+    run: ({ payload }: { payload: PromptOutput<MatchForm> }) => ({
+        value: payload.form === 'twoField'
+            ? payload.reply.split(';').filter((line) => line.startsWith('yes:')).map((line) => line.slice(4))
+            : (JSON.parse(payload.reply) as { things: string[] }).things,
+    }),
+}), 'payload')
+const matched = codeNode({ version: 1, run: ({ entries }: { entries: Listed<string[]> }) => ({ value: mapListed(entries, (things, of): Brace => ({ words: String(of.words), things })) }) })
+const suitability = list(
+    promptNode({ config: base, render: ({ brace }: { brace: Brace }) => `SUITS ${brace.words}: ${brace.things.join(',')}` }),
+    'brace',
+    (brace) => brace.things.length > 0,
+)
+const readSuits = list(codeNode({ version: 1, run: ({ payload }: { payload: PromptOutput }) => ({ value: payload.reply }) }), 'payload')
+const fold = codeNode({
+    version: 1,
+    run: ({ entries, verdicts }: { entries: Listed<string[]>; verdicts: Listed<string> }) =>
+        zipListed(entries, verdicts, (entry, verdict) => ({
+            of: entry.of,
+            things: 'absent' in entry ? [] : entry.value,
+            verdict: 'absent' in verdict ? 'none asked' : verdict.value,
+        })),
+})
+
+const template = defineTemplate<Roles>()({
+    parse: { node: parse, inputs: { scene: { root: 'scene' }, command: { root: 'command' } } },
+    readParse: { node: readParse, inputs: { payload: { node: 'parse' } } },
+    braces: { node: braces, inputs: { parse: { node: 'readParse' } } },
+    match: { node: match, inputs: { brace: { node: 'braces' }, scene: { root: 'scene' } } },
+    readMatch: { node: readMatch, inputs: { payload: { node: 'match' } } },
+    matched: { node: matched, inputs: { entries: { node: 'readMatch' } } },
+    suitability: { node: suitability, inputs: { brace: { node: 'matched' } } },
+    readSuits: { node: readSuits, inputs: { payload: { node: 'suitability' } } },
+    fold: { node: fold, inputs: { entries: { node: 'readMatch' }, verdicts: { node: 'readSuits' } } },
+})
+
+const combinations = {
+    'T-1': { scene: ['cup', 'teapot'], command: 'pour tea into cup' },
+    'T-2': { scene: ['cup'], command: 'BAD' },
+}
+
+/** A fake model: parse lists the words of the command after `pour`; match says yes to things whose name is in the brace. */
+const fakeModel = () => {
+    const calls: ConverseCall[] = []
+    const converse: Converse = async (call) => {
+        calls.push(call)
+        const [verb, ...rest] = call.prompt.split(' ')
+        if (verb === 'PARSE') {
+            const command = rest.join(' ')
+            return { reply: command === 'BAD' ? '"not a list"' : JSON.stringify(['tea', 'into cup']) }
+        }
+        if (verb === 'MATCH') {
+            const [form, ...words] = rest
+            const [brace, scene] = words.join(' ').split(' IN ')
+            const things = scene.split(',').filter((thing) => brace.includes(thing))
+            return { reply: form === 'twoField' ? things.map((thing) => `yes:${thing}`).join(';') : JSON.stringify({ things }) }
+        }
+        if (verb === 'SUITS') {
+            return { reply: 'suits' }
+        }
+        return { error: `unexpected prompt ${call.prompt}` }
+    }
+    return { calls, converse }
+}
+
+const ran = (result: RunResult) => {
+    if ('refusals' in result) {
+        throw new Error(result.refusals.join('; '))
+    }
+    return result
+}
+
+const output = (outcome: SlotOutcome | undefined): unknown => (outcome?.status === 'done' ? outcome.output : outcome)
+
+describe('runTemplate, a whole template in memory', () => {
+    it('runs to the terminal, each output labelled by its slot key, `of` carried through a list of a list and a skipped element absent', async () => {
+        const { calls, converse } = fakeModel()
+        const result = ran(await runTemplate(template, { terminals: ['fold'], combinations: ['T-1'] }, { combinations, converse }))
+        expect(result.outcomes['T-1'].map(({ key, status }) => `${key.node}:${status}`)).toEqual([
+            'parse:done', 'readParse:done', 'braces:done', 'match:done', 'readMatch:done', 'matched:done', 'suitability:done', 'readSuits:done', 'fold:done',
+        ])
+        expect(result.outcomes['T-1'].map(({ key }) => key)).toEqual(result.slots.map(({ key }) => key))
+        expect(output(outcomeOf(result, 'T-1', 'fold'))).toEqual([
+            { of: { key: 'b0', words: 'tea' }, things: [], verdict: 'none asked' },
+            { of: { key: 'b1', words: 'into cup' }, things: ['cup'], verdict: 'suits' },
+        ])
+        expect(output(outcomeOf(result, 'T-1', 'readSuits'))).toEqual([
+            { of: { key: 'b0', words: 'tea' }, absent: true },
+            { of: { key: 'b1', words: 'into cup' }, value: 'suits' },
+        ])
+        expect(calls.map(({ prompt }) => prompt.split(' ')[0])).toEqual(['PARSE', 'MATCH', 'MATCH', 'SUITS'])
+    })
+
+    it('keeps the raw reply, the render, its hash and the form tag on a prompt node\'s output', async () => {
+        const result = ran(await runTemplate(template, { terminals: ['match'], combinations: ['T-1'] }, { combinations, converse: fakeModel().converse }))
+        const [first] = output(outcomeOf(result, 'T-1', 'match')) as Listed<PromptOutput<MatchForm>>
+        expect(first).toMatchObject({
+            of: { key: 'b0', words: 'tea' },
+            value: { reply: '', render: 'MATCH twoField tea IN cup,teapot', delivery: 'user', form: 'twoField', model: 'NovaMicro', temperature: 0.1 },
+        })
+        expect('value' in first && first.value.renderHash).toMatch(/^[0-9a-f]{16}$/)
+    })
+
+    it('runs a named variant under its configuration, and its reader dispatches on the tag it carries', async () => {
+        const { calls, converse } = fakeModel()
+        const result = ran(await runTemplate(
+            template,
+            { terminals: ['readMatch'], combinations: ['T-1'], variants: { match: 'json' } },
+            { combinations, converse, configurations: { match: { variants: { json: { ...base, form: 'json' } } } } },
+        ))
+        expect(outcomeOf(result, 'T-1', 'match')?.key.variant).toBe('json')
+        expect(calls[1].prompt).toBe('MATCH json tea IN cup,teapot')
+        expect(output(outcomeOf(result, 'T-1', 'readMatch'))).toEqual([
+            { of: { key: 'b0', words: 'tea' }, value: [] },
+            { of: { key: 'b1', words: 'into cup' }, value: ['cup'] },
+        ])
+    })
+
+    it('uses a pinned output and does not run it or what it reads', async () => {
+        const { calls, converse } = fakeModel()
+        const result = ran(await runTemplate(
+            template,
+            { terminals: ['braces'], combinations: ['T-1'], pins: { readParse: { golden: 'readParse' } } },
+            { combinations, converse, pinned: { 'T-1': { readParse: ['teapot'] } } },
+        ))
+        expect(calls).toEqual([])
+        expect(output(outcomeOf(result, 'T-1', 'braces'))).toEqual([{ of: { key: 'b0', words: 'teapot' }, value: 'teapot' }])
+    })
+
+    it('refuses the row, not the batch: a reader\'s refusal blocks what reads it in that combination only', async () => {
+        const result = ran(await runTemplate(template, { terminals: ['fold'], combinations: ['T-1', 'T-2'] }, { combinations, converse: fakeModel().converse }))
+        expect(result.outcomes['T-1'].every(({ status }) => status === 'done')).toBe(true)
+        expect(result.outcomes['T-2'].map(({ key, status }) => `${key.node}:${status}`)).toEqual([
+            'parse:done', 'readParse:refused', 'braces:blocked', 'match:blocked', 'readMatch:blocked', 'matched:blocked', 'suitability:blocked', 'readSuits:blocked', 'fold:blocked',
+        ])
+        expect(outcomeOf(result, 'T-2', 'readParse')).toMatchObject({ problems: ['the parse is not a list'] })
+        expect(outcomeOf(result, 'T-2', 'fold')).toMatchObject({ by: [{ node: 'readMatch' }, { node: 'readSuits' }] })
+    })
+
+    it('records a code node\'s throw and a failed model call as refusals, a list element\'s named by its `of`', async () => {
+        const throwing = defineTemplate<Roles>()({
+            parse: { node: parse, inputs: { scene: { root: 'scene' }, command: { root: 'command' } } },
+            readParse: { node: codeNode({ version: 1, run: (_: { payload: PromptOutput<'json'> }): { value: string[] } => { throw new Error('boom') } }), inputs: { payload: { node: 'parse' } } },
+        })
+        const thrown = ran(await runTemplate(throwing, { terminals: ['readParse'], combinations: ['T-1'] }, { combinations, converse: fakeModel().converse }))
+        expect(outcomeOf(thrown, 'T-1', 'readParse')).toMatchObject({ status: 'refused', problems: ['threw: boom'] })
+
+        const failing: Converse = async (call) => (call.prompt.startsWith('MATCH twoField into') ? { error: 'throttled' } : fakeModel().converse(call))
+        const failed = ran(await runTemplate(template, { terminals: ['match'], combinations: ['T-1'] }, { combinations, converse: failing }))
+        expect(outcomeOf(failed, 'T-1', 'match')).toMatchObject({ status: 'refused', problems: ['{"key":"b1","words":"into cup"}: model call: throttled'] })
+    })
+
+    it('returns slotsFor\'s refusals instead of running', async () => {
+        const result = await runTemplate(template, { terminals: ['fold'], combinations: ['T-9'], variants: { match: 'json' } }, { combinations, converse: fakeModel().converse })
+        expect(result).toEqual({ refusals: ['variant json of match is not in the arm\'s configuration', 'combination T-9 does not exist'] })
+    })
+})
