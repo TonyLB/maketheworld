@@ -28,7 +28,7 @@ type WireFor<Nodes extends Record<string, TemplateEntry>, Roles, T> =
 type CheckedNodes<Nodes extends Record<string, TemplateEntry>, Roles> = {
     [N in keyof Nodes]: {
         node: Nodes[N]['node']
-        inputs: { [P in keyof InputsOf<Nodes[N]['node']>]: WireFor<Nodes, Roles, InputsOf<Nodes[N]['node']>[P]> }
+        inputs: { [P in keyof InputsOf<Nodes[N]['node']>]-?: WireFor<Nodes, Roles, InputsOf<Nodes[N]['node']>[P]> }
             & { [P in Exclude<keyof Nodes[N]['inputs'], keyof InputsOf<Nodes[N]['node']>>]: never }
     }
 }

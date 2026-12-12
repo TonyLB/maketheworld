@@ -4,13 +4,15 @@
 //   npm run graph-keep -- <study> <arm> keep <measurement id> --reason <text> --kind highWater|openQuestion|rollback
 //   npm run graph-keep -- <study> <arm> release <measurement id>
 //   npm run graph-keep -- <study> <arm> regrade <measurement id> [--label <text>] [--no-write]
+//   npm run graph-keep -- <study> <new arm> branch <keep id>
 //
 // A keep copies the measurement and its whole lineage to the study's archive/, refused where any of it has left the working set (a later
 // run replaced it; a rerun that changed nothing leaves it). A regrade grades the same entries under today's expectations into a
-// new measurement, written unless --no-write; compare the two with graph-read compare.
+// new measurement, written unless --no-write; compare the two with graph-read compare. A branch starts a new arm from a keep: its working
+// set seeded from the keep's entries and its config/ from the keep's (GH-7), so nothing is rerun.
 //
 import { resolve } from 'path'
-import { keep, regrade, release } from './archive'
+import { branch, keep, regrade, release } from './archive'
 import { leadingWords } from './graphArgs'
 import { missLines } from './grade'
 import type { KeepKind } from './records'
@@ -22,6 +24,7 @@ const usage = [
     'usage: npm run graph-keep -- <study> <arm> keep <measurement id> --reason <text> --kind highWater|openQuestion|rollback',
     '       npm run graph-keep -- <study> <arm> release <measurement id>',
     '       npm run graph-keep -- <study> <arm> regrade <measurement id> [--label <text>] [--no-write]',
+    '       npm run graph-keep -- <study> <new arm> branch <keep id>',
 ].join('\n')
 
 const KINDS: readonly KeepKind[] = ['highWater', 'openQuestion', 'rollback']
@@ -75,6 +78,16 @@ const main = (): number => {
             recordStore(study.root).writeMeasurement(result.measurement)
             console.log(`measurement ${result.measurement.id} written`)
         }
+        return 0
+    }
+    if (action === 'branch') {
+        const result = branch({ root: study.root, keepId: id, arm })
+        if ('refusals' in result) {
+            console.error(`refused:\n${result.refusals.join('\n')}`)
+            return 1
+        }
+        console.log(`branched ${arm} from ${id}: ${result.branched.entries} entries, and its configurations`)
+        console.log(footerFor(studyId, study))
         return 0
     }
     console.error(`unknown action ${action}\n${usage}`)

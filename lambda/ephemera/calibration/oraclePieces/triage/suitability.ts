@@ -317,7 +317,7 @@ export const suitabilityContract: StageContract<SuitsInputs, Verdict[]> = {
 }
 
 /** The things-alone scene for a row: what the match's calls showed, so the merge checks the matched things against the whole scene. */
-const rowScene = withViewedScene(GROUNDING_ON_PARSE_VIEW.scene, (_cell: { inputs: TriageInputs }, _options: undefined, viewed) => thingsScene(shownScene(viewed)), prepareTriage)
+export const rowScene = withViewedScene(GROUNDING_ON_PARSE_VIEW.scene, (_cell: { inputs: TriageInputs }, _options: undefined, viewed) => thingsScene(shownScene(viewed)), prepareTriage)
 
 /**
  * The code node after the calls, the pipeline's join (FG-7): each brace's match entry folded with its suitability by its tag's rule, then

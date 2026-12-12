@@ -23,6 +23,24 @@ describe('a prompt node run once', () => {
         expect(hash(asParts)).not.toBe(hash(asOne))
         expect(hash(asOne)).toBe(hash(again))
     })
+
+    it('sends named instructions before the render, a blank line between, and keeps the render alone as its body', async () => {
+        const calls: ConverseCall[] = []
+        const reply = async (call: ConverseCall) => { calls.push(call); return { reply: 'no' } }
+        const withDraft = { ...config, draft: 'Judge it.' }
+        const asText = promptNode({ config: withDraft, render: ({ thing }: { thing: string }) => `Is ${thing} tea?`, instructions: ({ draft }) => draft })
+        const text = await runPromptNode(asText, { thing: 'cup' }, withDraft, reply)
+        const plain = await runPromptNode(promptNode({ config, render: () => 'Judge it.\n\nIs cup tea?' }), {}, config, reply)
+        expect(calls[0].prompt).toBe('Judge it.\n\nIs cup tea?')
+        expect(text).toMatchObject({ value: { render: 'Judge it.\n\nIs cup tea?', body: 'Is cup tea?' } })
+        expect('value' in text && 'value' in plain && text.value.renderHash).toBe('value' in plain && plain.value.renderHash)
+        expect(plain).not.toHaveProperty('value.body')
+
+        const asParts = promptNode({ config: withDraft, render: () => ({ system: 'You judge.', user: 'Is cup tea?' }), instructions: ({ draft }) => draft })
+        const parts = await runPromptNode(asParts, {}, withDraft, reply)
+        expect(calls[2]).toMatchObject({ system: 'Judge it.\n\nYou judge.', prompt: 'Is cup tea?' })
+        expect(parts).toMatchObject({ value: { body: 'You judge.\n\nIs cup tea?' } })
+    })
 })
 
 describe('lists', () => {

@@ -5,7 +5,7 @@ import type { Converse, PromptOutput } from '../../llm/graph'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeExpectations } from '../graphRun/smoke/expectations'
-import { keep, listKeeps, readLineage, regrade, release } from './archive'
+import { branch, keep, listKeeps, readLineage, regrade, release } from './archive'
 import { grade, type GradedStudy } from './grade'
 import type { Corpus, Expectation, Measurement } from './records'
 import { runGraph, type GraphRunSend } from './runGraph'
@@ -26,18 +26,19 @@ describe('the archive: keeping, releasing and re-grading', () => {
     const now = () => `2026-12-12T10:00:${String(clock++).padStart(2, '0')}.000Z`
     beforeEach(() => { clock = 0 })
 
-    const run = async (corpus: Corpus = smokeCorpus, pins?: Record<string, { golden: string }>) => {
+    const run = async (corpus: Corpus = smokeCorpus, pins?: Record<string, { golden: string }>, arm = 'base', replies: Record<string, string> = { apple: 'APPLE', pear: 'PEARL', plum: 'PLUM' }) => {
         const report = await runGraph({
-            study: study(corpus), arm: 'base', template: 'smoke',
+            study: study(corpus), arm, template: 'smoke',
             request: { terminals: ['readEcho'], combinations: ['S-1', 'S-2'], ...(pins === undefined ? {} : { pins }) },
-            send: send({ apple: 'APPLE', pear: 'PEARL', plum: 'PLUM' }),
+            send: send(replies),
         })
         if ('refusals' in report) {
             throw new Error(report.refusals.join('; '))
         }
+        return report
     }
-    const measured = (pins?: Record<string, { golden: string }>, label = 'draft 1'): Measurement => {
-        const report = grade({ study: study(), arm: 'base', template: 'smoke', request: { terminals: ['readEcho'], combinations: ['S-1', 'S-2'], ...(pins === undefined ? {} : { pins }) }, label, now })
+    const measured = (pins?: Record<string, { golden: string }>, label = 'draft 1', arm = 'base'): Measurement => {
+        const report = grade({ study: study(), arm, template: 'smoke', request: { terminals: ['readEcho'], combinations: ['S-1', 'S-2'], ...(pins === undefined ? {} : { pins }) }, label, now })
         if ('refusals' in report) {
             throw new Error(report.refusals.join('; '))
         }
@@ -129,5 +130,18 @@ describe('the archive: keeping, releasing and re-grading', () => {
         await run(edited)
         const result = regrade({ study: study(), arm: 'base', measurementId: measurement.id, now })
         expect('refusals' in result ? [] : result.unresolved).toEqual([expect.stringMatching(/^entry readEcho\|S-2\|.* is in neither the working set nor the archive$/)])
+    })
+
+    it('keeps the arm\'s configurations beside the lineage, and branches a new arm from them that reruns nothing and grades the same', async () => {
+        await run()
+        const measurement = measured()
+        keep({ study: study(), arm: 'base', measurementId: measurement.id, reason: 'branch point', kind: 'rollback', now })
+        expect(existsSync(join(root, 'archive', measurement.id, 'config.json'))).toBe(true)
+        expect(branch({ root, keepId: measurement.id, arm: 'fork' })).toEqual({ branched: { arm: 'fork', from: measurement.id, entries: 4 } })
+        const again = await run(smokeCorpus, undefined, 'fork', {})
+        expect(again.batches.map(({ counts }) => counts)).toEqual([{ 'done reused': 2, 'done code unchanged': 2 }])
+        expect(measured(undefined, 'branched', 'fork').totals).toEqual(measurement.totals)
+        expect(branch({ root, keepId: measurement.id, arm: 'fork' })).toEqual({ refusals: ['arm fork exists: branch into a new arm'] })
+        expect(branch({ root, keepId: 'nothing', arm: 'other' })).toEqual({ refusals: ['no keep nothing in the archive'] })
     })
 })

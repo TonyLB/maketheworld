@@ -12,7 +12,7 @@ import { graphTemplates } from '../graphRun/templates'
 import { slotsContext, type StudyRecords } from './context'
 import { coverage } from './coverage'
 import type { Corpus, Entry, Expectation, Measurement, Tally, Verdict } from './records'
-import { genericRubrics, type Rubric } from './rubrics'
+import { genericRubrics, readPath, type Rubric } from './rubrics'
 import { runGraph, type GraphRunSend, type RunGraphReport } from './runGraph'
 import { recordStore, type RecordStore } from './store'
 
@@ -45,9 +45,6 @@ export const tallyOf = (verdicts: readonly Verdict[]): Tally => ({
 export const summaryOver = (picks: (expectation: Expectation) => boolean): Summary => (verdicts, expectations) =>
     tallyOf(verdicts.filter(({ expectation }) => { const found = expectations.get(expectation); return found !== undefined && picks(found) }))
 
-/** A field of an element read by a dotted path (`'of.part'`), as a matcher's `where` names it. */
-const readPath = (value: unknown, path: string): unknown =>
-    path.split('.').reduce<unknown>((at, field) => (typeof at === 'object' && at !== null ? (at as Record<string, unknown>)[field] : undefined), value)
 
 const renderHashOf = (output: NodeResult<unknown>): string | undefined => {
     if (!('value' in output) || typeof output.value !== 'object' || output.value === null || Array.isArray(output.value)) {

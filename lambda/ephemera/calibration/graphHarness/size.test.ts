@@ -164,7 +164,7 @@ describe('graph-size\'s arguments', () => {
     })
 
     it('refuse an unknown study and extra words', () => {
-        expect(parseSizeArgs(['nope'], studies)).toEqual({ problems: ['the study must be one of: smoke'] })
+        expect(parseSizeArgs(['nope'], studies)).toEqual({ problems: ['the study must be one of: smoke, triage'] })
         expect(parseSizeArgs(['smoke', 'base', 'more'], studies)).toEqual({ problems: ['unexpected arguments more'] })
     })
 })

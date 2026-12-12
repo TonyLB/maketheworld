@@ -78,4 +78,22 @@ describe('defineTemplate checks every edge', () => {
         })
         expect(template.nodes).toBeDefined()
     })
+
+    it('wires an optional port as any other, and takes as optional only a port `run` declares optional', () => {
+        const join = codeNode({ version: 1, optional: ['words'], run: ({ words }: { words?: string[]; scene: readonly string[] }) => ({ value: words?.length ?? 0 }) })
+        const template = defineTemplate<Roles>()({
+            parse: { node: parse, inputs: { scene: { root: 'scene' }, command: { root: 'command' } } },
+            readParse: { node: readParse, inputs: { payload: { node: 'parse' } } },
+            join: { node: join, inputs: { words: { node: 'readParse' }, scene: { root: 'scene' } } },
+        })
+        // @ts-expect-error scene is required in run's parameter, so it can't be optional
+        codeNode({ version: 1, optional: ['scene'], run: ({ scene }: { words?: string[]; scene: readonly string[] }) => ({ value: scene.length }) })
+        const unwired = defineTemplate<Roles>()({
+            parse: { node: parse, inputs: { scene: { root: 'scene' }, command: { root: 'command' } } },
+            readParse: { node: readParse, inputs: { payload: { node: 'parse' } } },
+            // @ts-expect-error an optional port is still wired
+            join: { node: join, inputs: { scene: { root: 'scene' } } },
+        })
+        expect([template.nodes, unwired.nodes]).toBeDefined()
+    })
 })

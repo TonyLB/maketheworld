@@ -83,22 +83,37 @@ export type PromptOutput<Form = undefined> = {
     form: Form
     model: NovaModel
     temperature: number
+    /**
+     * Where the node names its instructions (`instructions`): the render without them, as `render` returned it (its joined text, under
+     * system delivery). What a downstream node reads of what was shown, where the instructions are no part of it.
+     */
+    body?: string
 }
 
-/** A prompt node: its built-in configuration, how it renders its inputs, and the reply form its configuration teaches, where it has one. */
+/**
+ * A prompt node: its built-in configuration, how it renders its inputs, and the reply form its configuration teaches, where it has one.
+ * Where it names its instructions, they are sent before the render, as calibration's piece probe sends a draft: before the text under
+ * user delivery, before its system part under system delivery, a blank line between; and the output keeps the render alone as `body`.
+ */
 export type PromptNode<Inputs, Config extends PromptConfigBase, Form> = {
     kind: 'prompt'
     config: Config
     render: (inputs: Inputs, config: Config) => string | RenderedParts | Promise<string | RenderedParts>
     form?: (config: Config) => Form
+    instructions?: (config: Config) => string
 }
 
-/** A code node: its code version (GH-9: bumped by hand whenever its output could differ), its built-in configuration, and its transform. */
+/**
+ * A code node: its code version (GH-9: bumped by hand whenever its output could differ), its built-in configuration, and its transform.
+ * Its **optional ports** take a missing input as `undefined`: where the slot feeding one refused or was blocked, the node runs anyway (a join
+ * that leaves out an arm with no answer). Every other port's missing input blocks it.
+ */
 export type CodeNode<Inputs, Output, Config> = {
     kind: 'code'
     version: number
     config: Config
     run: (inputs: Inputs, config: Config) => NodeResult<Output> | Promise<NodeResult<Output>>
+    optional?: readonly string[]
 }
 
 /** Any prompt or code node, its types erased. */
@@ -145,14 +160,21 @@ export const promptNode = <Inputs, Config extends PromptConfigBase, Form = undef
  */
 type ResultValue<R> = Extract<Awaited<R>, { value: unknown }>['value']
 
-/** A code node. Its inputs and output are inferred from `run`. A node with no configuration leaves `config` out. */
+/** The ports of a node's inputs that may be absent: those its `run` declares optional. */
+type OptionalPorts<Inputs> = { [P in keyof Inputs]-?: undefined extends Inputs[P] ? P : never }[keyof Inputs] & string
+
+/**
+ * A code node. Its inputs and output are inferred from `run`. A node with no configuration leaves `config` out. `optional` names the ports
+ * that take a missing input as `undefined`; each must be optional in `run`'s parameter.
+ */
 export const codeNode = <Inputs, R extends NodeResult<unknown> | Promise<NodeResult<unknown>>, Config = undefined>(
-    definition: { version: number; config?: Config; run: (inputs: Inputs, config: Config) => R },
+    definition: { version: number; config?: Config; run: (inputs: Inputs, config: Config) => R; optional?: readonly OptionalPorts<Inputs>[] },
 ): CodeNode<Inputs, ResultValue<R>, Config> => ({
     kind: 'code',
     version: definition.version,
     config: definition.config as Config,
     run: definition.run as CodeNode<Inputs, ResultValue<R>, Config>['run'],
+    ...(definition.optional === undefined ? {} : { optional: definition.optional }),
 })
 
 /** `list(node)`: the body run once per element of the `over` port's list, the other ports passed whole to each run. */
@@ -176,14 +198,28 @@ export const renderedCall = (rendered: string | RenderedParts): { render: string
         : { render: `${rendered.system}\n\n${rendered.user}`, delivery: 'system', prompt: rendered.user, system: rendered.system }
 )
 
-/** A prompt node's render under its configuration: what would be sent, and the hash of what the model would be shown (delivery included). */
-export type RenderedPrompt = ReturnType<typeof renderedCall> & { renderHash: string }
+/** A render with its instructions before it: before the text, or before the system part, a blank line between (the piece probe's `promptFor`). */
+const withInstructions = (instructions: string, rendered: string | RenderedParts): string | RenderedParts => (
+    typeof rendered === 'string' ? `${instructions}\n\n${rendered}` : { system: `${instructions}\n\n${rendered.system}`, user: rendered.user }
+)
+
+/**
+ * A prompt node's render under its configuration: what would be sent, and the hash of what the model would be shown (delivery included);
+ * where the node names its instructions, the render without them too (`body`).
+ */
+export type RenderedPrompt = ReturnType<typeof renderedCall> & { renderHash: string; body?: string }
 
 export const renderPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
     node: PromptNode<Inputs, Config, Form>, inputs: Inputs, config: Config,
 ): Promise<RenderedPrompt> => {
-    const sent = renderedCall(await node.render(inputs, config))
-    return { ...sent, renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt })) }
+    const rendered = await node.render(inputs, config)
+    const instructions = node.instructions?.(config)
+    const sent = renderedCall(instructions === undefined ? rendered : withInstructions(instructions, rendered))
+    return {
+        ...sent,
+        renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt })),
+        ...(instructions === undefined ? {} : { body: renderedCall(rendered).render }),
+    }
 }
 
 /**
@@ -223,6 +259,7 @@ export const callPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
                 form: (node.form === undefined ? undefined : node.form(config)) as Form,
                 model: config.model,
                 temperature: config.temperature,
+                ...(rendered.body === undefined ? {} : { body: rendered.body }),
             },
         },
         ...cost,

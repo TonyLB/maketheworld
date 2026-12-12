@@ -46,6 +46,11 @@ export type RunGraphArgs = {
      * candidate, so only the terminals vary; `chain` sends none, so the whole chain runs live.
      */
     sample?: 'node' | 'chain'
+    /**
+     * A refresh (GH-8's "rerun and replace"): no candidates are sent, so every prompt slot is called afresh and its entry replaced, as a
+     * repeat would not be (GH-10). Recorded, as a run is. Importing a batch is one.
+     */
+    refresh?: boolean
     templates?: Readonly<Record<string, Template>>
 }
 
@@ -130,7 +135,7 @@ export const runGraph = async (args: RunGraphArgs): Promise<RunGraphReport> => {
     }
     const record = args.probe === undefined && !args.dryRun && args.sample === undefined
     const offered = (slot: PlannedSlot): boolean =>
-        slot.kind === 'prompt' && args.sample !== 'chain' && !(args.sample === 'node' && args.request.terminals.includes(slot.key.node))
+        slot.kind === 'prompt' && !args.refresh && args.sample !== 'chain' && !(args.sample === 'node' && args.request.terminals.includes(slot.key.node))
     const slots = new Map(planned.slots.map((slot) => [slotId(slot.key), slot]))
     const workingSet = store.workingSet(args.arm)
     const localVersions = Object.fromEntries(Object.keys(template.nodes).flatMap((node) => {

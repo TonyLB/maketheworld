@@ -138,6 +138,17 @@ describe('running a graph from the local side', () => {
         expect(rebuilt.warnings).toEqual(['the deployed build changed (b1 to b2) and no code version did: if a code node\'s output could differ, bump its version (GH-9)'])
     })
 
+    it('calls every prompt slot afresh in a refresh, sending no candidates, and replaces its entry', async () => {
+        ok(await runGraph(args(lambda().send)))
+        const store = recordStore(root)
+        const before = [...store.workingSet('base').values()].find(({ key }) => key.node === 'echo' && key.combination === 'S-1')!
+        const later = lambda()
+        const report = ok(await runGraph(args(later.send, { refresh: true, request: { terminals: ['readEcho'], combinations: ['S-1'] } })))
+        expect(later.prompts).toHaveLength(1)
+        expect(report.batches[0].counts).toEqual({ 'done new': 1, 'done code': 1 })
+        expect(store.readEntry('base', before.key)?.observedAt).not.toBe(before.observedAt)
+    })
+
     it('records nothing for a probe run, which runs under its own configurations', async () => {
         const { prompts, send } = lambda()
         const probe = { echo: { base: { model: 'NovaMicro', temperature: 0.5, maxTokens: 16 } } }
@@ -169,7 +180,7 @@ describe('running a graph from the local side', () => {
     it('refuses before invoking anything where the walk is refused', async () => {
         const { prompts, send } = lambda()
         expect(await runGraph(args(send, { request: { terminals: ['readEcho'], combinations: ['S-9'] } }))).toEqual({ refusals: ['combination S-9 does not exist'] })
-        expect(await runGraph(args(send, { template: 'nope' }))).toEqual({ refusals: ['template nope is not registered; one of: smoke'] })
+        expect(await runGraph(args(send, { template: 'nope' }))).toEqual({ refusals: ['template nope is not registered; one of: smoke, triageFm3h, triageGs3B'] })
         expect(prompts).toEqual([])
     })
 })

@@ -23,6 +23,9 @@ const consumedText = (ref: ConsumedRef): string => {
     if ('entry' in ref) {
         return `entry ${slotId(ref.entry)} observed ${ref.observedAt}`
     }
+    if ('missing' in ref) {
+        return `nothing from ${slotId(ref.missing)}`
+    }
     if ('golden' in ref) {
         return `golden ${ref.golden} v${ref.version}`
     }
@@ -98,6 +101,10 @@ export const coverage = (
     const holds = (combination: string) => (ref: ConsumedRef): boolean => {
         if ('entry' in ref) {
             return entries.get(slotId(ref.entry))?.observedAt === ref.observedAt
+        }
+        if ('missing' in ref) {
+            // An optional port read nothing, its input blocked: it holds while that slot is still empty.
+            return entries.get(slotId(ref.missing)) === undefined
         }
         if ('golden' in ref) {
             const golden = pinRecord(records.pins, combination, { golden: ref.golden })

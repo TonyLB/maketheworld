@@ -16,7 +16,7 @@ describe('the graph CLIs\' arguments', () => {
 
     it('say everything that is wrong at once', () => {
         expect(parseGraphArgs(['nope', '--terminals'], studies)).toEqual({ problems: [
-            'the study must be one of: smoke',
+            'the study must be one of: smoke, triage',
             'an arm is required',
             '--terminals is required',
             '--template is required: the study runs none',

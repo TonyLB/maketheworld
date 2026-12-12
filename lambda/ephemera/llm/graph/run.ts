@@ -1,6 +1,6 @@
 //
 // The graph executor (llm/graph/AGENT.md): `slotsFor`'s plan executed in order, per combination, each output labelled by its slot key. A
-// node that refuses blocks what reads it in that combination only; other combinations run whole. The same code runs production and the
+// node that refuses blocks what reads it in that combination only (unless it reads it on an optional port); other combinations run whole. The same code runs production and the
 // harness (GH-6): production passes nothing but the roots and gets the terminals; the harness's calibration setting returns every slot with
 // what it consumed, and its candidates are recorded prompt outputs, reused where the render check finds them fresh (GH-4). Recording is
 // the local side's, never this module's.
@@ -15,9 +15,13 @@ import {
 import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey, type Unpaired } from './slotsFor'
 import type { Template } from './template'
 
-/** What a slot's output was computed from, port by port, for the consumed-input check (GH-4). */
+/**
+ * What a slot's output was computed from, port by port, for the consumed-input check (GH-4). `missing` is an optional port's input that
+ * was blocked, so it read nothing; a refused input is an entry, since a refusal is an output.
+ */
 export type ConsumedRef =
     | { entry: SlotKey; observedAt: string }
+    | { missing: SlotKey }
     | { golden: NodeId; version: number }
     | { named: NodeId; name: string }
     | { root: Role; element: string; version: number }
@@ -243,9 +247,14 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
         const byId = new Map<string, SlotOutcome>()
         const done: SlotOutcome[] = []
         for (const slot of planned.slots.filter(({ key }) => key.combination === combination)) {
+            const { node } = template.nodes[slot.key.node]
+            const optional: readonly string[] = node.kind === 'code' ? node.optional ?? [] : []
             const read = Object.entries(slot.inputs).map(([port, input]): [string, SlotOutcome | { status: 'done'; output: unknown } | undefined, ConsumedRef | undefined] => {
                 if ('slot' in input) {
                     const upstream = byId.get(slotId(input.slot))
+                    if (optional.includes(port) && (upstream?.status === 'refused' || upstream?.status === 'blocked')) {
+                        return [port, { status: 'done', output: undefined }, upstream.status === 'refused' ? { entry: input.slot, observedAt: upstream.observedAt } : { missing: input.slot }]
+                    }
                     return [port, upstream, upstream?.status === 'done' ? { entry: input.slot, observedAt: upstream.observedAt } : undefined]
                 }
                 if ('root' in input) {

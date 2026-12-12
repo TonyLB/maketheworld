@@ -183,6 +183,31 @@ describe('runTemplate, a whole template in memory', () => {
         expect(outcomeOf(failed, 'T-1', 'match')).toMatchObject({ status: 'refused', problems: ['{"key":"b1","words":"into cup"}: model call: throttled'] })
     })
 
+    it('runs a code node with a missing input on an optional port: refused or blocked upstream reads as undefined, recorded as consumed', async () => {
+        const join = codeNode({
+            version: 1,
+            optional: ['words', 'things'],
+            run: ({ words, things }: { words?: string[]; things?: Listed<string[]> }) => ({ value: `${words?.length ?? 'no'} words, ${things?.length ?? 'no'} braces` }),
+        })
+        const strict = codeNode({ version: 1, run: ({ words }: { words: string[] }) => ({ value: words.length }) })
+        const joined = defineTemplate<Roles>()({
+            parse: { node: parse, inputs: { scene: { root: 'scene' }, command: { root: 'command' } } },
+            readParse: { node: readParse, inputs: { payload: { node: 'parse' } } },
+            braces: { node: braces, inputs: { parse: { node: 'readParse' } } },
+            match: { node: match, inputs: { brace: { node: 'braces' }, scene: { root: 'scene' } } },
+            readMatch: { node: readMatch, inputs: { payload: { node: 'match' } } },
+            join: { node: join, inputs: { words: { node: 'readParse' }, things: { node: 'readMatch' } } },
+            strict: { node: strict, inputs: { words: { node: 'readParse' } } },
+        })
+        const result = ran(await runTemplate(joined, { terminals: ['join', 'strict'], combinations: ['T-1', 'T-2'] }, { combinations, calibration: true, converse: fakeModel().converse }))
+        expect(output(outcomeOf(result, 'T-1', 'join'))).toBe('2 words, 2 braces')
+        expect(output(outcomeOf(result, 'T-2', 'join'))).toBe('no words, no braces')
+        expect(outcomeOf(result, 'T-2', 'join')).toMatchObject({
+            consumed: { words: { entry: { node: 'readParse' }, observedAt: expect.any(String) }, things: { missing: { node: 'readMatch', combination: 'T-2' } } },
+        })
+        expect(outcomeOf(result, 'T-2', 'strict')).toMatchObject({ status: 'blocked', by: [{ node: 'readParse' }] })
+    })
+
     it('returns slotsFor\'s refusals instead of running', async () => {
         const result = await runTemplate(template, { terminals: ['fold'], combinations: ['T-9'], variants: { match: 'json' } }, { combinations, calibration: true, converse: fakeModel().converse })
         expect(result).toEqual({ refusals: ['variant json of match is not in the arm\'s configuration', 'combination T-9 does not exist'] })

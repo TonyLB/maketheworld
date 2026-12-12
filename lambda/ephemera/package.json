@@ -25,6 +25,7 @@
     "graph-keep": "esbuild calibration/graphHarness/graphKeepCli.ts --bundle --platform=node --log-level=warning | node -",
     "graph-promote": "esbuild calibration/graphHarness/graphPromoteCli.ts --bundle --platform=node --log-level=warning | node -",
     "graph-size": "esbuild calibration/graphHarness/graphSizeCli.ts --bundle --platform=node --log-level=warning | node -",
+    "graph-import": "esbuild calibration/oraclePieces/triage/graphImportCli.ts --bundle --platform=node --log-level=warning | node -",
     "plan-census": "esbuild calibration/imaginationPieces/planCensusCli.ts --bundle --platform=node --log-level=warning | node -"
   },
   "dependencies": {

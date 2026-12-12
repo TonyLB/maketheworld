@@ -3,17 +3,20 @@
 // is replaced run by run, and a deliberate keep copies a measurement out to the study's committed `archive/` with its whole lineage, every
 // entry it graded and everything those consumed (upstream entries, golden versions, named inputs, corpus elements), so nothing it points to
 // can change under it. A keep is one command with its reason; leaving the archive (`release`) is deliberate too. A kept result is re-graded
-// under the rows of the day (`regrade`), from the working set where its entries are still there, else from the archive.
+// under the rows of the day (`regrade`), from the working set where its entries are still there, else from the archive. A new arm is
+// branched from a keep (`branch`, GH-7): its working set seeded from the keep's entries, and its configuration from the keep's, so it starts
+// with no rerun.
 //
 //   archive/<measurement id>/keep.json          the reason, the kind, when, the arm
 //   archive/<measurement id>/measurement.json   the measurement as kept
 //   archive/<measurement id>/entries.json       the graded entries and every entry they consumed, transitively
 //   archive/<measurement id>/pins.json          the golden versions and named inputs consumed
 //   archive/<measurement id>/elements.json      each corpus element consumed, as it was at the version consumed
+//   archive/<measurement id>/config.json        the arm's configurations when kept, by node, which its entries ran under
 //
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { slotId } from '../../llm/graph'
+import { slotId, type NodeConfigurations } from '../../llm/graph'
 import { gradedOutputOf, gradeSlots, measurementOf, type GradedStudy } from './grade'
 import type { CorpusElement, Entry, Golden, KeepKind, Measurement, NamedInput } from './records'
 import { recordStore } from './store'
@@ -71,6 +74,8 @@ export const lineageOf = (study: GradedStudy, arm: string, measurement: Measurem
         Object.values(entry.consumed).forEach((ref) => {
             if ('entry' in ref) {
                 visit(slotId(ref.entry), ref.observedAt, combination)
+            } else if ('missing' in ref) {
+                // An optional port that read nothing: nothing to keep.
             } else if ('golden' in ref) {
                 const found = store.goldenHistory(ref.golden, combination).find(({ version }) => version === ref.version)
                 if (found === undefined) {
@@ -131,6 +136,7 @@ export const keep = (args: KeepArgs): { kept: Keep; lineage: Lineage } | { refus
     writeJson(join(directory, 'entries.json'), lineage.entries)
     writeJson(join(directory, 'pins.json'), lineage.pins)
     writeJson(join(directory, 'elements.json'), lineage.elements)
+    writeJson(join(directory, 'config.json'), store.readArmConfig(args.arm))
     store.writeMeasurement(marked)
     return { kept, lineage }
 }
@@ -198,4 +204,29 @@ export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolv
         graded,
     )
     return { measurement, unresolved, unreached: graded.unreached }
+}
+
+export type BranchArgs = { root: string; keepId: string; arm: string }
+
+/**
+ * A new arm branched from a keep (GH-7): every entry of the keep's lineage written into the new arm's working set, each in its slot, and the
+ * keep's configurations into its `config/`, so its entries are as fresh as they were when kept and nothing is rerun. Refused where the keep
+ * isn't there, holds no configurations (one kept before keeps copied them), or the arm exists.
+ */
+export const branch = (args: BranchArgs): { branched: { arm: string; from: string; entries: number } } | { refusals: string[] } => {
+    const directory = join(archiveRoot(args.root), args.keepId)
+    if (!existsSync(join(directory, 'keep.json'))) {
+        return { refusals: [`no keep ${args.keepId} in the archive`] }
+    }
+    if (!existsSync(join(directory, 'config.json'))) {
+        return { refusals: [`keep ${args.keepId} holds no configurations: keep its measurement again to branch from it`] }
+    }
+    if (existsSync(join(args.root, 'arms', args.arm))) {
+        return { refusals: [`arm ${args.arm} exists: branch into a new arm`] }
+    }
+    const store = recordStore(args.root)
+    const { entries } = readLineage(args.root, args.keepId)
+    Object.entries(readJson<Record<string, NodeConfigurations>>(join(directory, 'config.json'))).forEach(([node, configurations]) => store.writeArmConfig(args.arm, node, configurations))
+    entries.forEach((entry) => store.writeEntry(args.arm, entry))
+    return { branched: { arm: args.arm, from: args.keepId, entries: entries.length } }
 }

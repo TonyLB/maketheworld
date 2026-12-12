@@ -52,11 +52,11 @@ describe('triage\'s corpus as graph harness records', () => {
         const t10 = expectations.filter(({ combination }) => combination === 'T-10').map(({ id, node, matcher, rubric, note }) => ({ id, node, matcher, rubric, note }))
         expect(t10).toEqual([
             { id: 'T-10:buildGrounding', node: 'buildGrounding', rubric: { name: 'acceptedGrounding', params: { accepted: [{ says: 'pour [tea1 | tea2] from [cup1 | teapot1] into [cup1]' }] } } },
-            { id: 'T-10:readBranch', node: 'readBranch', rubric: { name: 'oneOf', params: { values: ['Yes'] } } },
+            { id: 'T-10:readBranch', node: 'readBranch', rubric: { name: 'oneOf', params: { values: ['Yes'], at: 'kind' } } },
             { id: 'T-10:readTriage', node: 'readTriage', rubric: { name: 'oneOf', params: { values: ['Defer'] } } },
             { id: 'T-10:guard', node: 'guard', rubric: { name: 'oneOf', params: { values: ['Defer'] } } },
-            { id: 'T-10:readReach', node: 'readReach', rubric: { name: 'oneOf', params: { values: ['may'] } } },
-            { id: 'T-10:join', node: 'join', rubric: { name: 'oneOf', params: { values: ['Defer'] } } },
+            { id: 'T-10:readReach', node: 'readReach', rubric: { name: 'oneOf', params: { values: ['may'], at: 'answer' } } },
+            { id: 'T-10:join', node: 'join', rubric: { name: 'oneOf', params: { values: ['Defer'], at: 'kind' } } },
             {
                 id: 'T-10:readSuits:vessel', node: 'readSuits', matcher: { where: { 'of.part': 'vessel' }, cardinality: 'each' },
                 rubric: { name: 'perHandle', params: { verdicts: { teapot1: ['yes'], cup1: ['yes', 'maybe'] } } },
