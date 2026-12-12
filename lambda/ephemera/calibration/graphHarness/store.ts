@@ -6,12 +6,16 @@
 //   expectations/named/<node>/<combination>/<name>.json        committed
 //   arms/<arm>/config/<node>.json                              committed: the node's base and variants (`NodeConfigurations`)
 //   arms/<arm>/workingSet/<node>[@variant]/<combination>/<shape hash>.json   ignored (`workingSet/`): one entry per slot
+//   arms/<arm>/workingSet/.build.json                          ignored: the build the working set was last recorded from
 //   arms/<arm>/measurements/<id>.json                          committed
 //
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
-import { canonicalJson, shortHash, slotId, type NodeConfigurations, type NodeId, type Pin, type SlotKey } from '../../llm/graph'
+import { canonicalJson, configHash, shortHash, slotId, type NodeConfigurations, type NodeId, type Pin, type SlotKey } from '../../llm/graph'
 import type { Entry, Golden, Measurement, NamedInput } from './records'
+
+/** The build a working set was recorded from, and the code versions it reported. */
+export type BuildMark = { build: string; codeVersions: Readonly<Record<string, number>> }
 
 /** The current goldens and every named input, loaded: what a walk's context and the coverage report look pins up in. */
 export type PinIndex = { goldens: readonly Golden[]; named: readonly NamedInput[] }
@@ -23,8 +27,8 @@ export const pinRecord = (index: PinIndex, combination: string, pin: Pin): Golde
         : index.named.find((named) => named.node === pin.named && named.combination === combination && named.name === pin.name)
 )
 
-/** A configuration's hash, as an entry records it (`ConfigRef`). */
-export const configHash = (configuration: unknown): string => shortHash(canonicalJson(configuration ?? null))
+/** A configuration's hash, as an entry records it (`ConfigRef`): the library's, so the lambda and the local side hash alike. */
+export { configHash }
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T
 
@@ -118,6 +122,14 @@ export const recordStore = (root: string) => {
                     jsonFiles(join(base, node, combination)).map((file) => readJson<Entry>(join(base, node, combination, file)))))
             return new Map(entries.map((entry) => [slotId(entry.key), entry]))
         },
+
+        /** The build the arm's working set was last recorded from, with its code versions: GH-9's sensor for a missed version bump. */
+        readBuildMark: (armName: string): BuildMark | undefined => {
+            const path = join(arm(armName), 'workingSet', '.build.json')
+            return existsSync(path) ? readJson<BuildMark>(path) : undefined
+        },
+
+        writeBuildMark: (armName: string, mark: BuildMark): void => writeJson(join(arm(armName), 'workingSet', '.build.json'), mark),
 
         writeMeasurement: (measurement: Measurement): void => writeJson(join(arm(measurement.arm), 'measurements', `${measurement.id}.json`), measurement),
 

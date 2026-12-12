@@ -1,19 +1,51 @@
 //
-// A whole template run in memory (llm/graph/AGENT.md): `slotsFor`'s plan executed in order, per combination, each output labelled by its
-// slot key. A node that refuses blocks what reads it in that combination only; other combinations run whole. Recording, freshness and
-// candidates are the target executor's (the graph harness plan's step 4), not this run's.
+// The graph executor (llm/graph/AGENT.md): `slotsFor`'s plan executed in order, per combination, each output labelled by its slot key. A
+// node that refuses blocks what reads it in that combination only; other combinations run whole. The same code runs production and the
+// harness (GH-6): production passes nothing but the roots and gets the terminals; the harness's calibration setting returns every slot with
+// what it consumed, and its candidates are recorded prompt outputs, reused where the render check finds them fresh (GH-4). Recording is
+// the local side's, never this module's.
 //
 import { invokeBedrockConverseText } from '../invokeBedrockConverseText'
 import { novaModelToBedrockModelId } from '../novaModel'
-import { canonicalJson } from './canonical'
-import { runPromptNode, type AnyBodyNode, type Converse, type ListElement, type Listed, type NodeResult, type PromptConfigBase } from './nodes'
+import { canonicalJson, configHash } from './canonical'
+import {
+    callPrompt, promptOutputMatches, renderPrompt,
+    type AnyBodyNode, type Converse, type ConverseCost, type ListElement, type Listed, type NodeResult, type PromptConfigBase,
+} from './nodes'
 import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey, type Unpaired } from './slotsFor'
 import type { Template } from './template'
 
-/** What became of one slot: its output, its refusal, or blocked by the slots it reads that refused or were blocked. */
+/** What a slot's output was computed from, port by port, for the consumed-input check (GH-4). */
+export type ConsumedRef =
+    | { entry: SlotKey; observedAt: string }
+    | { golden: NodeId; version: number }
+    | { named: NodeId; name: string }
+    | { root: Role; element: string; version: number }
+
+/** A recorded prompt output offered for reuse: the slot's entry, its output and when it was observed. */
+export type Candidate = { observedAt: string; output: unknown }
+
+/** What a run did for a slot that ran: a new model call, a recorded reply reused, or a code node run (code nodes always run). */
+export type Origin = 'new' | 'reused' | 'code'
+
+/** What a slot that ran carries beside its output: what it read, when, under which configuration and code version, and its calls' cost. */
+export type Provenance = {
+    origin: Origin
+    observedAt: string
+    consumed: Record<string, ConsumedRef>
+    configHash: string
+    codeVersion?: number
+    cost?: ConverseCost
+}
+
+/**
+ * What became of one slot: its output, its refusal, stale (a dry run's prompt slot that would need a call), or blocked by the slots it reads
+ * that refused, were blocked, or were stale.
+ */
 export type SlotOutcome =
-    | { key: SlotKey; status: 'done'; output: unknown }
-    | { key: SlotKey; status: 'refused'; problems: string[] }
+    | ({ key: SlotKey; status: 'done'; output: unknown } & Provenance)
+    | ({ key: SlotKey; status: 'refused'; problems: string[] } & Provenance)
+    | { key: SlotKey; status: 'stale' }
     | { key: SlotKey; status: 'blocked'; by: SlotKey[] }
 
 /** A node's configuration for a run: its base (absent, the node's built-in one) and its named variants (GH-9). */
@@ -22,21 +54,36 @@ export type NodeConfigurations = { base?: unknown; variants?: Readonly<Record<st
 export type RunOptions = {
     /** Each combination's root inputs, by role (GH-11). */
     combinations: Readonly<Record<string, Readonly<Record<Role, unknown>>>>
+    /** Each combination's corpus elements, by role, for what a slot consumed: which element, at which version. */
+    elements?: Readonly<Record<string, Readonly<Record<Role, { element: string; version: number }>>>>
     /** The values of pinned outputs, by combination and node. */
     pinned?: Readonly<Record<string, Readonly<Record<NodeId, unknown>>>>
+    /** The versions of pinned goldens, by combination and node. */
+    pinVersions?: Readonly<Record<string, Readonly<Record<NodeId, number>>>>
     /** Configurations that override the nodes' built-in ones: what an arm's `config/` holds. */
     configurations?: Readonly<Record<NodeId, NodeConfigurations>>
+    /** Recorded prompt outputs, by slot id (`slotId`): reused where their render still matches (GH-6). */
+    candidates?: Readonly<Record<string, Candidate>>
+    /** Render and compare, with model calls off: a prompt slot is reused where fresh, and `stale` where it would need a call. */
+    dryRun?: boolean
+    /** Return every slot, with what it consumed (GH-6's calibration setting); otherwise the terminals' alone, as production runs. */
+    calibration?: boolean
+    /** The most model calls the run may make; a call past it refuses its slot. Lists make the count unknowable before the run. */
+    maxCalls?: number
     /** The model call; Bedrock by default. */
     converse?: Converse
+    /** The time an output is observed at; now by default. */
+    now?: () => string
 }
 
-/** The plan, each combination's outcomes, and the pins the pairing check reported (`slotsFor`). */
+/** The plan, each combination's outcomes (every slot's, or the terminals'), and the pins the pairing check reported (`slotsFor`). */
 export type RunResult = { refusals: string[] } | { slots: PlannedSlot[]; unpaired: Unpaired[]; outcomes: Record<string, SlotOutcome[]> }
 
 const CONVERSE_TIMEOUT_MS = 60_000
 
-/** The Bedrock model call, through `invokeBedrockConverseText`. */
+/** The Bedrock model call, through `invokeBedrockConverseText`, with its cost. */
 export const bedrockConverse: Converse = async ({ model, prompt, system, temperature, maxTokens }) => {
+    const start = Date.now()
     const result = await invokeBedrockConverseText({
         modelId: novaModelToBedrockModelId(model),
         messages: [{ role: 'user', content: [{ text: prompt }] }],
@@ -45,32 +92,97 @@ export const bedrockConverse: Converse = async ({ model, prompt, system, tempera
         timeoutMs: CONVERSE_TIMEOUT_MS,
         ...(system === undefined ? {} : { system }),
     })
-    return result.success ? { reply: result.body } : { error: result.errorMessage }
-}
-
-const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, converse: Converse): Promise<NodeResult<unknown>> => {
-    try {
-        return body.kind === 'prompt' ? await runPromptNode(body, inputs, config as PromptConfigBase, converse) : await body.run(inputs, config)
-    } catch (error) {
-        return { problems: [`threw: ${error instanceof Error ? error.message : String(error)}`] }
+    const ms = Date.now() - start
+    if (!result.success) {
+        return { error: result.errorMessage, cost: { ms } }
+    }
+    return {
+        reply: result.body,
+        cost: {
+            ms,
+            ...(result.latencyMs === undefined ? {} : { latencyMs: result.latencyMs }),
+            ...(result.usage?.inputTokens === undefined ? {} : { inputTokens: result.usage.inputTokens }),
+            ...(result.usage?.outputTokens === undefined ? {} : { outputTokens: result.usage.outputTokens }),
+        },
     }
 }
 
-const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<string, unknown>, config: unknown, converse: Converse): Promise<NodeResult<unknown>> => {
+/** Several calls' cost as one: wall time, latency and tokens summed. */
+const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | undefined => {
+    const present = costs.filter((cost): cost is ConverseCost => cost !== undefined)
+    if (present.length === 0) {
+        return undefined
+    }
+    const total = (field: keyof ConverseCost) => {
+        const values = present.flatMap((cost) => (cost[field] === undefined ? [] : [cost[field] as number]))
+        return values.length === 0 ? {} : { [field]: values.reduce((sum, value) => sum + value, 0) }
+    }
+    return { ms: 0, ...total('ms'), ...total('latencyMs'), ...total('inputTokens'), ...total('outputTokens') } as ConverseCost
+}
+
+/** One body run: its result, or `stale` (a dry run's prompt that would need a call); whether a recorded reply was reused; what it cost. */
+type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost }
+
+type RunContext = { converse: Converse; dryRun: boolean }
+
+const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, candidate: unknown, context: RunContext): Promise<BodyRun> => {
+    try {
+        if (body.kind === 'code') {
+            return { result: await body.run(inputs, config), reused: false }
+        }
+        const promptConfig = config as PromptConfigBase
+        const rendered = await renderPrompt(body, inputs, promptConfig)
+        if (candidate !== undefined && promptOutputMatches(candidate, rendered, promptConfig)) {
+            return { result: { value: candidate }, reused: true }
+        }
+        if (context.dryRun) {
+            return { result: 'stale', reused: false }
+        }
+        const called = await callPrompt(body, rendered, promptConfig, context.converse)
+        return { result: called.result, reused: false, ...(called.cost === undefined ? {} : { cost: called.cost }) }
+    } catch (error) {
+        return { result: { problems: [`threw: ${error instanceof Error ? error.message : String(error)}`] }, reused: false }
+    }
+}
+
+/**
+ * A list's candidate element for an input element, found by `of`. A list prompt's elements are checked one by one: an element whose render
+ * matches reuses its reply, and only the changed ones cost calls (the cost rule); the entry is still the whole list.
+ */
+const candidateElement = (candidate: unknown, of: ListElement<unknown>['of']): unknown => {
+    if (!Array.isArray(candidate)) {
+        return undefined
+    }
+    const found = (candidate as Listed<unknown>).find((element) => canonicalJson(element.of) === canonicalJson(of))
+    return found === undefined || 'absent' in found ? undefined : found.value
+}
+
+const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<string, unknown>, config: unknown, candidate: unknown, context: RunContext): Promise<BodyRun> => {
     const { node } = template.nodes[slot.key.node]
     if (node.kind !== 'list') {
-        return runBody(node, inputs, config, converse)
+        return runBody(node, inputs, config, candidate, context)
     }
     const elements = inputs[node.over] as Listed<unknown>
-    const results = await Promise.all(elements.map(async (element): Promise<ListElement<unknown> | { of: ListElement<unknown>['of']; problems: string[] }> => {
+    const runs = await Promise.all(elements.map(async (element): Promise<{ of: ListElement<unknown>['of']; absent: true } | ({ of: ListElement<unknown>['of'] } & BodyRun)> => {
         if ('absent' in element || (node.when !== undefined && !node.when(element.value))) {
             return { of: element.of, absent: true }
         }
-        const result = await runBody(node.body, { ...inputs, [node.over]: element.value }, config, converse)
-        return 'problems' in result ? { of: element.of, problems: result.problems } : { of: element.of, value: result.value }
+        return { of: element.of, ...await runBody(node.body, { ...inputs, [node.over]: element.value }, config, candidateElement(candidate, element.of), context) }
     }))
-    const problems = results.flatMap((result) => ('problems' in result ? result.problems.map((problem) => `${canonicalJson(result.of)}: ${problem}`) : []))
-    return problems.length > 0 ? { problems } : { value: results as Listed<unknown> }
+    const cost = sumCost(runs.map((run) => ('cost' in run ? run.cost : undefined)))
+    const withCost = cost === undefined ? {} : { cost }
+    if (runs.some((run) => 'result' in run && run.result === 'stale')) {
+        return { result: 'stale', reused: false, ...withCost }
+    }
+    const problems = runs.flatMap((run) => ('result' in run && run.result !== 'stale' && 'problems' in run.result
+        ? run.result.problems.map((problem) => `${canonicalJson(run.of)}: ${problem}`)
+        : []))
+    if (problems.length > 0) {
+        return { result: { problems }, reused: false, ...withCost }
+    }
+    const value: Listed<unknown> = runs.map((run) => ('absent' in run ? run : { of: run.of, value: (run.result as { value: unknown }).value }))
+    const reused = candidate !== undefined && runs.every((run) => 'absent' in run || run.reused) && canonicalJson(value) === canonicalJson(candidate)
+    return { result: { value }, reused, ...withCost }
 }
 
 /** The configuration a node runs under: its named variant's, where the run names one; else its base, or its built-in one (GH-9). */
@@ -90,7 +202,22 @@ export const codeVersionOf = (template: Template, id: NodeId): number | undefine
     return body.kind === 'code' ? body.version : undefined
 }
 
-/** A template run in memory to the request's terminals. The refusals instead, where `slotsFor` refuses the request. */
+/** A model call wrapped to count: past the cap, a call is refused without being made. */
+const capped = (converse: Converse, maxCalls: number | undefined): Converse => {
+    let made = 0
+    return async (call) => {
+        if (maxCalls !== undefined && made >= maxCalls) {
+            return { error: `the run's call cap (${maxCalls}) is reached` }
+        }
+        made += 1
+        return converse(call)
+    }
+}
+
+/**
+ * A template run to the request's terminals. The refusals instead, where `slotsFor` refuses the request. Code slots always run (the cost
+ * rule); a prompt slot reuses its candidate where the render check finds it fresh, and otherwise calls, or in a dry run is `stale`.
+ */
 export const runTemplate = async (template: Template, request: RunRequest, options: RunOptions): Promise<RunResult> => {
     const planned = slotsFor(template, request, {
         roles: (combination) => (combination in options.combinations ? Object.keys(options.combinations[combination]) : undefined),
@@ -103,36 +230,60 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
     if ('refusals' in planned) {
         return planned
     }
-    const converse = options.converse ?? bedrockConverse
+    const context: RunContext = { converse: capped(options.converse ?? bedrockConverse, options.maxCalls), dryRun: options.dryRun ?? false }
+    const now = options.now ?? (() => new Date().toISOString())
     const outcomes = await Promise.all(request.combinations.map(async (combination): Promise<[string, SlotOutcome[]]> => {
         const byId = new Map<string, SlotOutcome>()
         const done: SlotOutcome[] = []
         for (const slot of planned.slots.filter(({ key }) => key.combination === combination)) {
-            const read = Object.entries(slot.inputs).map(([port, input]) => {
+            const read = Object.entries(slot.inputs).map(([port, input]): [string, SlotOutcome | { status: 'done'; output: unknown } | undefined, ConsumedRef | undefined] => {
                 if ('slot' in input) {
-                    return [port, byId.get(slotId(input.slot))] as const
+                    const upstream = byId.get(slotId(input.slot))
+                    return [port, upstream, upstream?.status === 'done' ? { entry: input.slot, observedAt: upstream.observedAt } : undefined]
                 }
                 if ('root' in input) {
-                    return [port, { status: 'done', output: options.combinations[combination][input.root] }] as const
+                    const element = options.elements?.[combination]?.[input.root]
+                    return [port, { status: 'done', output: options.combinations[combination][input.root] }, element === undefined ? undefined : { root: input.root, ...element }]
                 }
-                const node = 'golden' in input ? input.golden : input.named
-                return [port, { status: 'done', output: options.pinned?.[combination]?.[node] }] as const
+                if ('golden' in input) {
+                    const version = options.pinVersions?.[combination]?.[input.golden]
+                    return [port, { status: 'done', output: options.pinned?.[combination]?.[input.golden] }, version === undefined ? undefined : { golden: input.golden, version }]
+                }
+                return [port, { status: 'done', output: options.pinned?.[combination]?.[input.named] }, { named: input.named, name: input.name }]
             })
             const by = read.flatMap(([port, outcome]) => (outcome?.status === 'done' ? [] : [(slot.inputs[port] as { slot: SlotKey }).slot]))
-            const result: NodeResult<unknown> | undefined = by.length > 0
-                ? undefined
-                : await runSlot(template, slot, Object.fromEntries(read.map(([port, outcome]) => [port, (outcome as { output: unknown }).output])), configurationFor(template, slot.key.node, slot.key.variant, options.configurations), converse)
-            const outcome: SlotOutcome = result === undefined
-                ? { key: slot.key, status: 'blocked', by }
-                : 'problems' in result ? { key: slot.key, status: 'refused', problems: result.problems } : { key: slot.key, status: 'done', output: result.value }
+            if (by.length > 0) {
+                const blocked: SlotOutcome = { key: slot.key, status: 'blocked', by }
+                byId.set(slotId(slot.key), blocked)
+                done.push(blocked)
+                continue
+            }
+            const config = configurationFor(template, slot.key.node, slot.key.variant, options.configurations)
+            const candidate = slot.kind === 'prompt' ? options.candidates?.[slotId(slot.key)] : undefined
+            const inputs = Object.fromEntries(read.map(([port, outcome]) => [port, (outcome as { output: unknown }).output]))
+            const run = await runSlot(template, slot, inputs, config, candidate?.output, context)
+            const codeVersion = codeVersionOf(template, slot.key.node)
+            const provenance: Provenance = {
+                origin: slot.kind === 'code' ? 'code' : run.reused ? 'reused' : 'new',
+                observedAt: run.reused && candidate !== undefined ? candidate.observedAt : now(),
+                consumed: Object.fromEntries(read.flatMap(([port, , ref]) => (ref === undefined ? [] : [[port, ref]]))),
+                configHash: configHash(config),
+                ...(codeVersion === undefined ? {} : { codeVersion }),
+                ...(run.cost === undefined ? {} : { cost: run.cost }),
+            }
+            const outcome: SlotOutcome = run.result === 'stale'
+                ? { key: slot.key, status: 'stale' }
+                : 'problems' in run.result
+                    ? { key: slot.key, status: 'refused', problems: run.result.problems, ...provenance }
+                    : { key: slot.key, status: 'done', output: run.result.value, ...provenance }
             byId.set(slotId(slot.key), outcome)
             done.push(outcome)
         }
-        return [combination, done]
+        return [combination, options.calibration ? done : done.filter(({ key }) => request.terminals.includes(key.node))]
     }))
     return { slots: planned.slots, unpaired: planned.unpaired, outcomes: Object.fromEntries(outcomes) }
 }
 
-/** A combination's outcome for a node, the first slot of that node the run planned. */
+/** A combination's outcome for a node, the first slot of that node the run returned. */
 export const outcomeOf = (result: Extract<RunResult, { outcomes: unknown }>, combination: string, node: NodeId): SlotOutcome | undefined =>
     result.outcomes[combination]?.find(({ key }) => key.node === node)

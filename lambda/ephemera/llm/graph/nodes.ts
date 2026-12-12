@@ -163,8 +163,11 @@ export const list = <Body extends AnyBodyNode, Over extends Extract<keyof BodyIn
 /** One model call as the library makes it: user delivery sends `prompt` alone; system delivery sends `system` beside it. */
 export type ConverseCall = { model: NovaModel; prompt: string; system?: string; temperature: number; maxTokens: number }
 
+/** What one model call cost: its wall time, and Bedrock's own latency and tokens where it reported them. */
+export type ConverseCost = { ms: number; latencyMs?: number; inputTokens?: number; outputTokens?: number }
+
 /** The model call a run makes, injected: Bedrock by default (`run.ts`), a fake in tests. */
-export type Converse = (call: ConverseCall) => Promise<{ reply: string } | { error: string }>
+export type Converse = (call: ConverseCall) => Promise<({ reply: string } | { error: string }) & { cost?: ConverseCost }>
 
 /** What a render sends: the joined text for reading, and the call's messages. */
 export const renderedCall = (rendered: string | RenderedParts): { render: string; delivery: 'user' | 'system'; prompt: string; system?: string } => (
@@ -173,30 +176,60 @@ export const renderedCall = (rendered: string | RenderedParts): { render: string
         : { render: `${rendered.system}\n\n${rendered.user}`, delivery: 'system', prompt: rendered.user, system: rendered.system }
 )
 
-/** A prompt node run once: rendered under its configuration, sent, and its reply kept raw. A failed call refuses the node. */
-export const runPromptNode = async <Inputs, Config extends PromptConfigBase, Form>(
-    node: PromptNode<Inputs, Config, Form>, inputs: Inputs, config: Config, converse: Converse,
-): Promise<NodeResult<PromptOutput<Form>>> => {
+/** A prompt node's render under its configuration: what would be sent, and the hash of what the model would be shown (delivery included). */
+export type RenderedPrompt = ReturnType<typeof renderedCall> & { renderHash: string }
+
+export const renderPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
+    node: PromptNode<Inputs, Config, Form>, inputs: Inputs, config: Config,
+): Promise<RenderedPrompt> => {
     const sent = renderedCall(await node.render(inputs, config))
+    return { ...sent, renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt })) }
+}
+
+/**
+ * Whether a recorded prompt output is still what this render would give (GH-4's render check): the model would be shown the same text, with
+ * the same model and temperature. A reply can change only if one of those does.
+ */
+export const promptOutputMatches = (recorded: unknown, rendered: RenderedPrompt, config: PromptConfigBase): boolean => {
+    if (typeof recorded !== 'object' || recorded === null) {
+        return false
+    }
+    const { renderHash, model, temperature } = recorded as Partial<PromptOutput<unknown>>
+    return renderHash === rendered.renderHash && model === config.model && temperature === config.temperature
+}
+
+/** A rendered prompt sent, its reply kept raw, with what the call cost. A failed call refuses the node. */
+export const callPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
+    node: PromptNode<Inputs, Config, Form>, rendered: RenderedPrompt, config: Config, converse: Converse,
+): Promise<{ result: NodeResult<PromptOutput<Form>>; cost?: ConverseCost }> => {
     const reply = await converse({
         model: config.model,
-        prompt: sent.prompt,
-        ...(sent.system === undefined ? {} : { system: sent.system }),
+        prompt: rendered.prompt,
+        ...(rendered.system === undefined ? {} : { system: rendered.system }),
         temperature: config.temperature,
         maxTokens: config.maxTokens,
     })
+    const cost = reply.cost === undefined ? {} : { cost: reply.cost }
     if ('error' in reply) {
-        return { problems: [`model call: ${reply.error}`] }
+        return { result: { problems: [`model call: ${reply.error}`] }, ...cost }
     }
     return {
-        value: {
-            reply: reply.reply,
-            render: sent.render,
-            delivery: sent.delivery,
-            renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt })),
-            form: (node.form === undefined ? undefined : node.form(config)) as Form,
-            model: config.model,
-            temperature: config.temperature,
+        result: {
+            value: {
+                reply: reply.reply,
+                render: rendered.render,
+                delivery: rendered.delivery,
+                renderHash: rendered.renderHash,
+                form: (node.form === undefined ? undefined : node.form(config)) as Form,
+                model: config.model,
+                temperature: config.temperature,
+            },
         },
+        ...cost,
     }
 }
+
+/** A prompt node run once: rendered under its configuration, sent, and its reply kept raw. A failed call refuses the node. */
+export const runPromptNode = async <Inputs, Config extends PromptConfigBase, Form>(
+    node: PromptNode<Inputs, Config, Form>, inputs: Inputs, config: Config, converse: Converse,
+): Promise<NodeResult<PromptOutput<Form>>> => (await callPrompt(node, await renderPrompt(node, inputs, config), config, converse)).result

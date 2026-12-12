@@ -120,7 +120,7 @@ describe('graph harness records', () => {
             expect(report.slots[4].reasons[0]).toMatch(/^payload: entry match\|T-10\|.* no longer holds$/)
             expect(report.slots[5].reasons).toEqual([`configuration ${configHash(undefined)}, now ${configHash({ by: 'tag' })}`])
             expect(report.slots[1].readable).toBe('readParse in T-10: payload <- parse (scene, command)')
-            expect(report.counts.slots).toEqual({ noEntry: 1, fresh: 1, staleByContract: 2, staleByShape: 1, unchecked: 1 })
+            expect(report.counts.slots).toEqual({ noEntry: 1, fresh: 1, staleByContract: 2, staleByShape: 1, staleByRender: 0, unchecked: 1 })
         })
 
         it('still refuses what is malformed', () => {

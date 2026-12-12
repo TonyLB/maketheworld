@@ -3,7 +3,7 @@
 // the expectations (goldens, named inputs, and matcher-and-rubric expectations), and the results (entries in slots, and measurements).
 // Local-side and harness-only: the graph library (llm/graph/) never imports this.
 //
-import type { NodeId, NodeResult, Over, Pin, Port, Role, RunRequest, SlotKey } from '../../llm/graph'
+import type { ConsumedRef, NodeId, NodeResult, Over, Pin, Port, Role, RunRequest, SlotKey } from '../../llm/graph'
 import type { CallCost } from '../callCost'
 
 // --- The corpus (GH-11) ---
@@ -75,12 +75,8 @@ export type Expectation = {
 
 // --- The results (GH-4, GH-7, GH-10) ---
 
-/** What an entry read, for the consumed-input check: a live upstream entry, a golden at its version, a named input, a corpus element. */
-export type ConsumedRef =
-    | { entry: SlotKey; observedAt: string }
-    | { golden: NodeId; version: number }
-    | { named: NodeId; name: string }
-    | { root: Role; element: string; version: number }
+/** What an entry read, for the consumed-input check: the library's, since the run that produced it says (GH-6). */
+export type { ConsumedRef }
 
 /** The configuration an entry ran under: its variant, and a hash of the configuration (`configHash`). */
 export type ConfigRef = { variant?: string; hash: string }

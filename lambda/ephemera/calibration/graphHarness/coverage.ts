@@ -1,8 +1,9 @@
 //
 // Freshness of code entries, and the coverage report (calibration/graphHarness/AGENT.md). Because expectations are sparse, coverage is a
 // report, not an assumption: for a run request, which pins are provided and valid, stale by contract, never provided, or unpaired; and
-// which planned slots have a fresh entry, a stale one, or none. A prompt entry is reported `unchecked`: its freshness is the render check,
-// which runs in the lambda with the deployed code (GH-4, GH-6), the dry-run of the harness plan's step 4.
+// which planned slots have a fresh entry, a stale one, or none. A prompt entry's freshness is the render check, which runs in the lambda
+// with the deployed code (GH-4, GH-6): given a dry run's findings (`runGraph` with `dryRun`) it is `fresh` or `staleByRender`, and
+// without them `unchecked`.
 //
 import {
     codeVersionOf, configurationFor, readableShape, slotId, slotsFor,
@@ -10,6 +11,7 @@ import {
 } from '../../llm/graph'
 import { slotsContext, type StudyRecords } from './context'
 import type { ConsumedRef, Entry } from './records'
+import type { PromptStanding } from './runGraph'
 import { configHash, pinRecord } from './store'
 
 export type CodeStanding = { status: 'fresh' | 'staleByContract' | 'staleByShape'; reasons: string[] }
@@ -48,7 +50,7 @@ export const codeEntryStanding = (entry: Entry, current: CodeCurrent): CodeStand
 }
 
 export type PinStatus = 'valid' | 'staleByContract' | 'neverProvided' | 'unpaired'
-export type SlotStatus = 'noEntry' | 'fresh' | 'staleByContract' | 'staleByShape' | 'unchecked'
+export type SlotStatus = 'noEntry' | 'fresh' | 'staleByContract' | 'staleByShape' | 'staleByRender' | 'unchecked'
 
 export type PinStanding = { combination: string; node: string; pin: Pin; status: PinStatus; reasons: string[] }
 export type SlotStanding = { key: SlotKey; readable: string; status: SlotStatus; reasons: string[] }
@@ -71,6 +73,7 @@ const label = ({ node, variant, combination }: SlotKey) => `${node}${variant ===
  */
 export const coverage = (
     template: Template, request: RunRequest, records: StudyRecords, entries: ReadonlyMap<string, Entry>,
+    promptStanding?: ReadonlyMap<string, PromptStanding>,
 ): Coverage | { refusals: string[] } => {
     const context = slotsContext(records)
     // The walk with every pin taken as provided: a missing pin is reported below, not refused.
@@ -112,7 +115,14 @@ export const coverage = (
             return { key: slot.key, readable, status: 'noEntry', reasons: [] }
         }
         if (slot.kind === 'prompt') {
-            return { key: slot.key, readable, status: 'unchecked', reasons: [] }
+            const found = promptStanding?.get(slotId(slot.key))
+            if (found === 'fresh') {
+                return { key: slot.key, readable, status: 'fresh', reasons: [] }
+            }
+            if (found === 'stale') {
+                return { key: slot.key, readable, status: 'staleByRender', reasons: ['its render, model or temperature differs from what it was sent'] }
+            }
+            return { key: slot.key, readable, status: 'unchecked', reasons: found === 'blocked' ? ['a slot it reads is stale, so its render could not be checked'] : [] }
         }
         const standing = codeEntryStanding(entry, {
             codeVersion: codeVersionOf(template, slot.key.node),
@@ -126,7 +136,7 @@ export const coverage = (
         slots,
         counts: {
             pins: countOf<PinStatus>(['valid', 'staleByContract', 'neverProvided', 'unpaired'], pins),
-            slots: countOf<SlotStatus>(['noEntry', 'fresh', 'staleByContract', 'staleByShape', 'unchecked'], slots),
+            slots: countOf<SlotStatus>(['noEntry', 'fresh', 'staleByContract', 'staleByShape', 'staleByRender', 'unchecked'], slots),
         },
     }
 }

@@ -8,10 +8,10 @@ It borrows from charcoal-client's [state-seeking machines](../../../../charcoal-
 
 ## Scope (key files)
 
-- [`nodes.ts`](nodes.ts): the node types, list helpers, and one prompt call (`runPromptNode`).
+- [`nodes.ts`](nodes.ts): the node types, list helpers, and a prompt's render and call (`renderPrompt`, `promptOutputMatches`, `callPrompt`).
 - [`template.ts`](template.ts): `defineTemplate`, the typed wiring.
 - [`slotsFor.ts`](slotsFor.ts): the structural walk, slot keys and shapes.
-- [`run.ts`](run.ts): `runTemplate`, a whole template run in memory; `bedrockConverse`, the default model call.
+- [`run.ts`](run.ts): `runTemplate`, the executor (candidates, the dry run, the calibration setting); `bedrockConverse`, the default model call.
 - [`canonical.ts`](canonical.ts): canonical JSON, by which shapes and `of` are compared.
 - [`index.ts`](index.ts): the public surface; import from here.
 
@@ -63,15 +63,49 @@ For one run request (`terminals`, `combinations`, `pins`, `variants`), which nod
   - **Why it only warns:** structure cannot tell whether the lists will line up. Holding a golden match while a parse draft varies is a real test where the draft keeps its braces, and meaningless where it changes them, and only the data says which, per combination. So the refusal is the nodes' data check (`zipListed`, `zipWithItems`, above), per row. In production nothing is pinned, so this never arises.
   - The coverage report calls the same function, and reports these pins as `unpaired`.
 
-## `runTemplate`: a whole template in memory
+## `runTemplate`: the executor
 
-Executes `slotsFor`'s plan in its order, per combination (combinations in parallel), and returns every slot's outcome labelled by its key: `done` with its output, `refused` with its problems, or `blocked` by the input slots that refused or were blocked. Beside them, the pins the pairing check reported (`unpaired`).
+The one executor, for production and the harness alike (GH-6). It executes `slotsFor`'s plan in order, per combination (combinations in parallel), and labels each slot's outcome by its key. Beside the outcomes it returns the pins the pairing check reported (`unpaired`).
 
-- **A refusal refuses the row, not the batch:** it blocks only what reads it, in its own combination. A code node's throw and a failed model call are refusals; a list element's refusal refuses the list, each problem prefixed by the element's `of`.
+**Outcomes:**
+- `done`, with its output;
+- `refused`, with its problems;
+- `stale`: a dry run's prompt slot that would need a call;
+- `blocked`, by the input slots that refused, were blocked, or were stale.
+
+**What a run returns:**
+- **Production passes only the roots**, and gets the terminals' outcomes.
+- **The calibration setting** (`calibration: true`) returns every slot.
+
+**Each slot that ran carries its provenance:**
+- `origin`: `new` (a model call), `reused` (a candidate's reply), or `code` (code nodes always run, the cost rule);
+- `observedAt`: a reused output keeps its candidate's;
+- `consumed`, port by port: `{ entry: key, observedAt }` for an upstream slot, a golden and its version (`pinVersions`), a named input, or a root's element and version (`elements`);
+- `configHash`;
+- `codeVersion`, for code nodes;
+- `cost`, for new calls: wall time, plus Bedrock's latency and tokens where it reported them.
+
+**Candidates and the render check (GH-4):**
+- `candidates` are recorded prompt outputs, by slot id, each `{ observedAt, output }`.
+- A prompt slot renders under its configuration (`renderPrompt`) and compares the render with the candidate (`promptOutputMatches`): the same render hash, model and temperature.
+  - On a match it reuses the reply, with no call.
+  - Otherwise it calls (`callPrompt`).
+- **A list prompt is checked element by element, matched by `of`:** an element whose render matches reuses its reply, and only the changed ones cost calls. The entry is still the whole list. It is `reused` only if every element matched; otherwise it is `new`.
+- So an upstream change costs no call where it changes nothing a model is shown. For example, a reader that reads the same things from a new reply form leaves the next prompt's render, and its reply, as they were.
+
+**Dry run** (`dryRun: true`):
+- It renders and compares with model calls off.
+- A fresh candidate is reused and flows on.
+- A prompt slot that would need a call is `stale`, and what reads it is blocked.
+- Code slots run as usual.
+
+**Other behaviour:**
+- **A refusal refuses the row, not the batch:** it blocks only what reads it, in its own combination. A code node's throw and a failed model call are refusals. A list element's refusal refuses the list, each problem prefixed by the element's `of`.
 - **Pinned outputs** are supplied by value (`pinned[combination][node]`) and never run.
-- **Configuration** (`configurationFor`): a node runs under its built-in configuration, or `configurations[node].base` where given, or the named variant's (`configurations[node].variants[name]`) where the request names one. These are what an arm's `config/` holds. `codeVersionOf` gives a code node's version, a list's its body's.
-- **The model call** is injected (`converse`), `bedrockConverse` by default; tests pass a fake.
-- It does **not** record, judge freshness, take candidates, or limit what it returns to the terminals: those are the target executor's, in the lambda (the harness plan's step 4).
+- **Configuration** (`configurationFor`): a node runs under its built-in configuration, or `configurations[node].base` where given, or the named variant's (`configurations[node].variants[name]`) where the request names one. These are what an arm's `config/` holds. `codeVersionOf` gives a code node's version, a list's its body's. `configHash` hashes a configuration's canonical JSON.
+- **The call cap** (`maxCalls`): a call past it refuses its slot. Lists make the count unknowable before the run.
+- **The model call** is injected (`converse`), with `bedrockConverse` by default; tests pass a fake.
+- **It never records.** Recording and the local side's walk are the harness's ([`calibration/graphHarness/`](../../calibration/graphHarness/AGENT.md)). The calibration event that runs it in the lambda is `GraphRun` ([calibration AGENT.md](../../calibration/AGENT.md#graph-run)).
 
 ## Tests
 

@@ -24,3 +24,6 @@ export const canonicalJson = (value: unknown): string => JSON.stringify(sorted(v
 
 /** A short hash of a text: the first 16 hex digits of its SHA-256. */
 export const shortHash = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16)
+
+/** A node configuration's hash, as an entry records it: its canonical JSON, hashed. */
+export const configHash = (configuration: unknown): string => shortHash(canonicalJson(configuration ?? null))

@@ -523,6 +523,37 @@ It has one judge. With several, two things have no rule yet: which judge goes af
 
 **The trace** is the piece probe's record of each call, plus the piece, its request, whether it was mocked, the rendered text with its hash, and the plan after the hop as data.
 
+### Graph run
+
+`GraphRun` runs a registered graph template ([`graphRun/templates.ts`](graphRun/templates.ts)) in the lambda under the calibration setting. It uses the [graph library](../llm/graph/AGENT.md)'s executor, the same code production uses (GH-6). The harness's local side builds the payload, invokes, and records what returns ([`graphHarness/`](graphHarness/AGENT.md), `npm run graph-run`). The handler is [`graphRun/handleGraphRun.ts`](graphRun/handleGraphRun.ts).
+
+```json
+{ "type": "GraphRun", "template": "smoke", "request": { "terminals": ["readEcho"], "combinations": ["S-1"] },
+  "roots": { "S-1": { "word": { "element": "apple", "version": 1, "content": "apple" } } } }
+```
+
+**Optional fields:**
+- `pinned`: by combination and node, `{ output, version? }`;
+- `candidates`: by slot id, `{ observedAt, output }`, the recorded prompt outputs offered for reuse;
+- `configurations`: by node, `{ base?, variants? }`, the arm's `config/` or a probe's overrides;
+- `dryRun`.
+
+**Refusals, all before any call** (400, with `problems`):
+- an unknown template;
+- a malformed request, roots, pins, candidates or configurations;
+- more than **12 combinations** (`GRAPH_RUN_COMBINATION_CAP`), since the local side splits a run by combination;
+- anything `slotsFor` refuses.
+
+**The call cap** is 96 model calls an invocation (`GRAPH_RUN_CALL_CAP`); a call past it refuses its slot. A list makes the count unknowable in advance.
+
+**Returns:**
+- `build`: a hash of the running bundle, the sensor for a missed code-version bump (GH-9);
+- `codeVersions`: by code node;
+- `unpaired`: the pairing check's warnings;
+- `dryRun`;
+- `calls`: the model calls made;
+- `outcomes`: for each combination, every slot's outcome, with its provenance (`origin`, `observedAt`, `consumed`, `configHash`, `codeVersion`, `cost`). A reused output is left out, since the caller holds it.
+
 ### The action plan
 
 **The action plan** ([`oracleLoop/actionPlan.ts`](oracleLoop/actionPlan.ts), a Prototype) is a plan's steps with a path each and sub-items under them, which generating pieces add to through a change language merged in by code. `playByPlayContract` restates one step of it, and may expand it into sub-steps, and `consequencesContract` adds sub-items to one step of it. **A bridge state** (the user, 2026-11-18): the trial and the other judging pieces don't read it yet; they render from their own step shapes, which the trial's render pins hold, until they move onto the plan (booked in the [oracle loop plan](../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.oracleLoop.planning.md)'s Slice 4.5).

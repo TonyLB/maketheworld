@@ -1,0 +1,121 @@
+//
+// The graph harness CLIs' shared parts (calibration/graphHarness/AGENT.md, "The CLIs"): reading the arguments into a run request over a
+// study, and the invoke of EphemeraCalibrationFunction that `runGraph` is given as its `send`.
+//
+import { InvokeCommand, type InvokeCommandOutput } from '@aws-sdk/client-lambda'
+import type { Pin, RunRequest } from '../../llm/graph'
+import type { GraphRunSend } from './runGraph'
+import type { Study } from './studies'
+
+export const GRAPH_ARGS_USAGE = [
+    '<study> <arm> --terminals <node,…> [--template <id>] [--combinations <id,…>] [--pins <node=golden|node=named:name,…>]',
+    '[--variants <node=variant,…>] [--per-call <n>] [--gap <seconds>] [--probe <configurations.json>] [--dry-run] [--out <file.json>]',
+].join(' ')
+
+export type GraphArgs = {
+    studyId: string
+    study: Study
+    arm: string
+    template: string
+    request: RunRequest
+    perCall?: number
+    gapMs?: number
+    probePath?: string
+    dryRun: boolean
+    outPath?: string
+}
+
+const list = (value: string | undefined): string[] => (value === undefined ? [] : value.split(',').map((item) => item.trim()).filter((item) => item.length > 0))
+
+const pinOf = (node: string, value: string): Pin | string => {
+    if (value === 'golden') {
+        return { golden: node }
+    }
+    const named = /^named:(.+)$/.exec(value)
+    return named === null ? `--pins: ${node}=${value} must be ${node}=golden or ${node}=named:<name>` : { named: node, name: named[1] }
+}
+
+/** The arguments as a run over a study, or what is wrong with them. */
+export const parseGraphArgs = (argv: readonly string[], studies: Readonly<Record<string, Study>>): GraphArgs | { problems: string[] } => {
+    const [studyId, arm, ...rest] = argv
+    const flags = new Map<string, string>()
+    const switches = new Set<string>()
+    const problems: string[] = []
+    for (let index = 0; index < rest.length; index += 1) {
+        const flag = rest[index]
+        if (flag === '--dry-run') {
+            switches.add(flag)
+        } else if (flag.startsWith('--') && index + 1 < rest.length) {
+            flags.set(flag, rest[index + 1])
+            index += 1
+        } else {
+            problems.push(`unexpected argument ${flag}`)
+        }
+    }
+    const study = studyId === undefined ? undefined : studies[studyId]
+    if (study === undefined) {
+        problems.push(`the study must be one of: ${Object.keys(studies).join(', ')}`)
+    }
+    if (arm === undefined || arm.startsWith('--')) {
+        problems.push('an arm is required')
+    }
+    const terminals = list(flags.get('--terminals'))
+    if (terminals.length === 0) {
+        problems.push('--terminals is required')
+    }
+    const template = flags.get('--template') ?? (study?.templates.length === 1 ? study.templates[0] : undefined)
+    if (template === undefined) {
+        problems.push(`--template is required: the study runs ${study?.templates.join(', ') ?? 'none'}`)
+    }
+    const pins = Object.fromEntries(list(flags.get('--pins')).map((item) => {
+        const [node, value = ''] = item.split('=')
+        return [node, pinOf(node, value)] as const
+    }))
+    Object.values(pins).forEach((pin) => { if (typeof pin === 'string') { problems.push(pin) } })
+    const variants = Object.fromEntries(list(flags.get('--variants')).map((item) => item.split('=') as [string, string]))
+    const number = (flag: string) => (flags.has(flag) ? Number(flags.get(flag)) : undefined)
+    const perCall = number('--per-call')
+    const gap = number('--gap')
+    if (perCall !== undefined && !(Number.isInteger(perCall) && perCall > 0)) {
+        problems.push('--per-call must be a positive whole number')
+    }
+    if (gap !== undefined && !(gap >= 0)) {
+        problems.push('--gap must be a number of seconds')
+    }
+    if (flags.has('--probe') && !flags.has('--out')) {
+        problems.push('--probe records nothing, so it needs --out for the responses')
+    }
+    if (problems.length > 0 || study === undefined || template === undefined) {
+        return { problems }
+    }
+    const combinations = list(flags.get('--combinations'))
+    return {
+        studyId: studyId as string,
+        study,
+        arm: arm as string,
+        template,
+        request: {
+            terminals,
+            combinations: combinations.length > 0 ? combinations : Object.keys(study.corpus.combinations),
+            ...(Object.keys(pins).length === 0 ? {} : { pins: pins as Record<string, Pin> }),
+            ...(Object.keys(variants).length === 0 ? {} : { variants }),
+        },
+        ...(perCall === undefined ? {} : { perCall }),
+        ...(gap === undefined ? {} : { gapMs: gap * 1000 }),
+        ...(flags.has('--probe') ? { probePath: flags.get('--probe') } : {}),
+        dryRun: switches.has('--dry-run'),
+        ...(flags.has('--out') ? { outPath: flags.get('--out') } : {}),
+    }
+}
+
+/** `runGraph`'s `send` over EphemeraCalibrationFunction: the function's `{ statusCode, body }`, or a throw on a FunctionError (a timeout, say). */
+export const lambdaSend = (
+    send: (command: InvokeCommand) => Promise<Pick<InvokeCommandOutput, 'FunctionError' | 'Payload'>>, functionName: string,
+): GraphRunSend => async (payload) => {
+    const response = await send(new InvokeCommand({ FunctionName: functionName, Payload: new TextEncoder().encode(JSON.stringify(payload)) }))
+    const text = new TextDecoder().decode(response.Payload ?? new Uint8Array())
+    if (response.FunctionError) {
+        throw new Error(`${response.FunctionError}: ${text}`)
+    }
+    return JSON.parse(text) as { statusCode: number; body: string }
+}
