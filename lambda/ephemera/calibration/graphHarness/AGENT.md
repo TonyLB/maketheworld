@@ -10,7 +10,7 @@
 - [`coverage.ts`](coverage.ts): `codeEntryStanding`, which judges whether a code entry is fresh, and `coverage`, the coverage report.
 - [`runGraph.ts`](runGraph.ts): the local side of a run: candidates, batches, recording, warnings.
 - [`rubrics.ts`](rubrics.ts) and [`grade.ts`](grade.ts): grading into measurements, and sampling.
-- [`read.ts`](read.ts): the reading tools (the ledger, comparison, tallies, render previews).
+- [`read.ts`](read.ts): the reading tools (the ledger, comparison, tallies, render previews, and an entry's whole shape).
 - [`archive.ts`](archive.ts): keeping, releasing and re-grading.
 - [`promote.ts`](promote.ts): promotion to a golden or a named input.
 - [`size.ts`](size.ts): the records' size, the sensor for retention.
@@ -42,8 +42,9 @@
 
 ### Results
 
-- **An entry's output** is what its node gave: `{ value }` or `{ problems }`. A refusal is recorded as an output.
-- **`consumed`** names what the entry read: an upstream entry by its `observedAt`, a golden by version, a named input by name, an element by version.
+- **An entry's output** is what its node gave: `{ value }` or `{ problems }`. A refusal is recorded as an output. A prompt's output is recorded without its render (`RecordedPromptOutput`): `renderHash` identifies what was sent, and a render is rebuilt when it is read (the preview).
+- **`consumed`** names what the entry read: an upstream entry by its key and `observedAt`, a golden by version, a named input by name, an element by version.
+- **`shapeRecord`**, part of the key: the slot's shape one level deep, an upstream node by its shape id; its hash is `key.shape`. The whole shape is read by following the ids through the upstream entries (`shapeOf`), never copied into each entry. An overwrite keeps a slot's shape, so whatever entry is in an upstream slot holds the record referenced; a keep's lineage holds every upstream entry, so a kept entry's walk always completes.
 
 ### Measurements
 
@@ -57,7 +58,7 @@ A study's root holds what tools write. The hand-written layers are TypeScript mo
 expectations/goldens/<node>/<combination>/v<n>.json         committed; the highest n is current
 expectations/named/<node>/<combination>/<name>.json         committed
 arms/<arm>/config/<node>.json                               committed: the node's base and variants (NodeConfigurations)
-arms/<arm>/workingSet/<node>[@variant]/<combination>/<shape hash>.json   ignored: one entry per slot
+arms/<arm>/workingSet/<node>[@variant]/<combination>/<shape id>.json     ignored: one entry per slot
 arms/<arm>/measurements/<id>.json                           committed
 ```
 
@@ -114,7 +115,7 @@ arms/<arm>/measurements/<id>.json                           committed
 
 **Three runs record nothing:**
 - **A probe run** (`probe`): its configurations override the arm's, which is the GH-9 experiment.
-- **A dry run** (`dryRun`): it gives `promptStanding` for the coverage report, and a stale prompt slot's renders for a preview.
+- **A dry run** (`dryRun`): it gives `promptStanding` for the coverage report, and every prompt slot's renders, fresh or stale, for a preview.
 - **A sample** (`sample`, GH-10): the request run again, its outputs graded and then discarded (see Grading).
 
 ## Grading (GH-1, GH-2, GH-10)
@@ -154,7 +155,8 @@ arms/<arm>/measurements/<id>.json                           committed
 - **`ledger`:** an arm's measurements, oldest first: id, label, when, kind, build, totals and keep. Drafts' notes cite a measurement by its id.
 - **`compare <id> <id> …`:** for each combination, expectation and element, the outcome in each measurement, a sample's outcomes joined; only the rows that moved, then the totals side by side. A measurement graded under another version of an expectation than the first is marked with it (`right (v2)`).
 - **`tally <node> [--path p]`:** a node's outputs across the working set, each distinct value (at a path; each element's, for a list) with its count and combinations, and each refusal by its problem, most frequent first. A piece-specific tally is a study summary.
-- **`preview <node>`:** the render each of the node's slots would send now. A dry run in process, on the working tree's code: a fresh slot shows its recorded render, a stale one the new render beside the recorded one. `graph-coverage --dry-run` checks against the deployed code.
+- **`preview <node>`:** the render each of the node's slots would send now. A dry run in process, on the working tree's code: a fresh slot shows its render rebuilt, the text its reply was sent (the hashes match); a stale one the render it would send, beside the hash its entry records, since no text is recorded. `graph-coverage --dry-run` checks against the deployed code. Once a node's builder code changes, its old renders can't be rebuilt.
+- **`shape <node>`:** each distinct shape among the node's entries, once: its id, the combinations recorded under it, and its readable form, read through the upstream entries' records (`shapeOf`, `shapesOfNode`). An upstream slot with no entry (one blocked, stranded by a template edit, or swept) is named under "Not followed". A flat search of the working set finds one level of the graph; deeper questions go through this view.
 
 ## The archive (GH-8)
 
@@ -220,7 +222,7 @@ npm run graph-coverage -- <study> <arm> --terminals <node,…> […] [--dry-run]
 ```
 npm run graph-grade -- <study> <arm> --terminals <node,…> […] [--label <text>] [--no-write]
 AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-grade -- … --sample <n> --extent node|chain
-npm run graph-read -- <study> <arm> ledger | compare <id> <id> … | tally <node> [--path <p>] | preview <node> […]
+npm run graph-read -- <study> <arm> ledger | compare <id> <id> … | tally <node> [--path <p>] | preview <node> […] | shape <node>
 npm run graph-keep -- <study> <arm> keep <id> --reason <text> --kind highWater|openQuestion|rollback | release <id> | regrade <id> [--label <text>] [--no-write]
 npm run graph-promote -- <study> <arm> --node <node> --combinations <id,…> [--pins …] [--variants …] [--named <name>] [--note <text>]
 npm run graph-size -- [<study> [<arm>]]

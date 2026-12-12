@@ -63,7 +63,7 @@ describe('the GraphRun event', () => {
             type: 'GraphRun', template: 'nope', request: { terminals: 'readEcho' }, roots: { 'S-1': { word: 'apple' } }, candidates: { x: {} }, dryRun: 'yes',
         }, { converse }))
         expect(refused.problems).toEqual([
-            'template must be one of: smoke',
+            'template must be one of: smoke, triageFm3h, triageGs3B',
             'request must be { terminals: string[], combinations: string[], pins?, variants? }',
             'roots must map each combination to its roles, each { element, version, content }',
             'candidates must map a slot id to { observedAt, output }',

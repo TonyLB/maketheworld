@@ -1,9 +1,13 @@
 //
 // The reading tools (calibration/graphHarness/AGENT.md, "Reading"): what the focused-grounding cycle rebuilt by hand for each draft, now
 // over the harness's records. The ledger of an arm's measurements, which drafts' notes cite by id; the per-cell comparison of measurements;
-// a node's outputs tallied across combinations; and the render a prompt slot would send now.
+// a node's outputs tallied across combinations; the render a prompt slot would send now; and an entry's whole shape, read through the
+// upstream entries' one-level records.
 //
-import { canonicalJson, slotId, type Listed, type PromptOutput, type RunRequest, type Template } from '../../llm/graph'
+import {
+    canonicalJson, readableShape, slotId,
+    type Listed, type PromptRender, type RecordedPromptOutput, type RunRequest, type Shape, type SlotKey, type Source, type Template,
+} from '../../llm/graph'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
 import type { Corpus, Entry, Measurement } from './records'
 import { runGraph } from './runGraph'
@@ -116,20 +120,23 @@ export type PreviewedSlot = {
     combination: string
     readable: string
     status: 'fresh' | 'stale' | 'blocked' | 'refused'
-    /** The renders it would send now: a stale slot's, one per element for a list prompt's changed elements. */
-    renders: { of?: unknown; render: string }[]
-    /** The render its entry was sent, where it has an entry (one per element for a list). */
-    recorded: { of?: unknown; render: string }[]
+    /**
+     * The renders the slot gives now, with their hashes: a fresh slot's, the text its recorded reply was sent (the hashes match); a stale
+     * slot's, what it would send, one per element for a list prompt's changed elements.
+     */
+    renders: { of?: unknown; render: string; renderHash: string }[]
+    /** The render hashes its entry records (one per element for a list): no text is recorded, so a stale slot's old text is not shown. */
+    recorded: { of?: unknown; renderHash: string }[]
 }
 
-const recordedRenders = (entry: Entry | undefined): PreviewedSlot['recorded'] => {
+const recordedHashes = (entry: Entry | undefined): PreviewedSlot['recorded'] => {
     if (entry === undefined || !('value' in entry.output)) {
         return []
     }
     if (entry.list) {
-        return (entry.output.value as Listed<PromptOutput<unknown>>).flatMap((element) => ('absent' in element ? [] : [{ of: element.of, render: element.value.render }]))
+        return (entry.output.value as Listed<RecordedPromptOutput<unknown>>).flatMap((element) => ('absent' in element ? [] : [{ of: element.of, renderHash: element.value.renderHash }]))
     }
-    return [{ render: (entry.output.value as PromptOutput<unknown>).render }]
+    return [{ renderHash: (entry.output.value as RecordedPromptOutput<unknown>).renderHash }]
 }
 
 export type PreviewArgs = {
@@ -143,8 +150,8 @@ export type PreviewArgs = {
 
 /**
  * The renders the request's terminal prompt slots would send now: a dry run in process, on the working tree's code (not the deployed
- * code, which `graph-coverage --dry-run` checks), with the arm's entries as candidates. A fresh slot shows its recorded render; a stale one
- * the new render beside the recorded one.
+ * code, which `graph-coverage --dry-run` checks), with the arm's entries as candidates. A fresh slot shows its render rebuilt, the text
+ * its reply was sent; a stale one the render it would send, beside the hash its entry records.
  */
 export const previewRenders = async (args: PreviewArgs): Promise<{ refusals: string[] } | { slots: PreviewedSlot[]; problems: string[] }> => {
     const report = await runGraph({
@@ -164,24 +171,84 @@ export const previewRenders = async (args: PreviewArgs): Promise<{ refusals: str
         .map((outcome): PreviewedSlot => {
             const entry = workingSet.get(slotId(outcome.key))
             const readable = `${outcome.key.node}${outcome.key.variant === undefined ? '' : `@${outcome.key.variant}`} in ${outcome.key.combination}`
-            const base = { combination: outcome.key.combination, readable, recorded: recordedRenders(entry) }
+            const base = { combination: outcome.key.combination, readable, recorded: recordedHashes(entry) }
+            const renders = (found: readonly PromptRender[] | undefined) => (found ?? []).map(({ of, render, renderHash }) => (of === undefined ? { render, renderHash } : { of, render, renderHash }))
             if (outcome.status === 'stale') {
-                return { ...base, status: 'stale', renders: outcome.renders.map(({ of, render }) => (of === undefined ? { render } : { of, render })) }
+                return { ...base, status: 'stale', renders: renders(outcome.renders) }
             }
-            return { ...base, status: outcome.status === 'done' ? 'fresh' : outcome.status, renders: [] }
+            if (outcome.status === 'done') {
+                return { ...base, status: 'fresh', renders: renders(outcome.renders) }
+            }
+            return { ...base, status: outcome.status, renders: [] }
         })
     const problems = report.batches.flatMap(({ status, combinations, problems: found }) => (status === 'failed' ? [`${combinations.join(',')}: ${(found ?? []).join('; ')}`] : []))
     return { slots, problems }
 }
 
-/** A preview as markdown: each slot's standing, then the render it would send, or the recorded render where it is fresh. */
+/** A preview as markdown: each slot's standing, then the render it would send, or for a fresh slot the render its reply was sent. */
 export const previewMarkdown = (slots: readonly PreviewedSlot[]): string => slots.flatMap(({ readable, status, renders, recorded }) => {
-    const block = (title: string, items: PreviewedSlot['renders']) => items.flatMap(({ of, render }) => [
-        `#### ${title}${of === undefined ? '' : ` ${canonicalJson(of)}`}`, '', '```', render, '```', '',
+    const block = (title: string, items: PreviewedSlot['renders']) => items.flatMap(({ of, render, renderHash }) => [
+        `#### ${title}${of === undefined ? '' : ` ${canonicalJson(of)}`} (${renderHash})`, '', '```', render, '```', '',
     ])
+    const hashes = recorded.map(({ of, renderHash }) => `${of === undefined ? '' : `${canonicalJson(of)} `}${renderHash}`).join(', ')
     return [
         `### ${readable}: ${status}`,
         '',
-        ...(status === 'stale' ? [...block('Would send', renders), ...block('Recorded', recorded)] : block('Recorded', recorded)),
+        ...(status === 'stale'
+            ? [...block('Would send', renders), `Recorded: ${hashes === '' ? 'no entry' : hashes} (its text is not recorded)`, '']
+            : block('Sent', renders)),
     ]
 }).join('\n')
+
+/**
+ * An entry's whole shape, read by following its one-level record's ids through the upstream entries, each of which holds its own record
+ * (an overwrite never changes a slot's shape, so whatever entry is in the slot now has the record referenced). An upstream slot with no
+ * entry to look in (stranded by a template edit, or swept) is named in `unresolved`, its shape left empty.
+ */
+export const shapeOf = (entry: Pick<Entry, 'key' | 'shapeRecord'>, lookup: (id: string) => Entry | undefined): { shape: Shape; unresolved: string[] } => {
+    const unresolved: string[] = []
+    const walk = (of: Pick<Entry, 'key' | 'shapeRecord'>): Shape => Object.fromEntries(Object.entries(of.shapeRecord).map(([port, source]): [string, Source] => {
+        if (!('node' in source)) {
+            return [port, source]
+        }
+        const key: SlotKey = { node: source.node, ...(source.variant === undefined ? {} : { variant: source.variant }), combination: of.key.combination, shape: source.shape }
+        const upstream = lookup(slotId(key))
+        if (upstream === undefined) {
+            unresolved.push(slotId(key))
+        }
+        return [port, { node: source.node, ...(source.variant === undefined ? {} : { variant: source.variant }), shape: upstream === undefined ? {} : walk(upstream) }]
+    }))
+    return { shape: walk(entry), unresolved }
+}
+
+export type NodeShape = { variant?: string; shape: string; readable: string; combinations: string[]; unresolved: string[] }
+
+/**
+ * A node's entries grouped by shape: each distinct shape once, readable (from an entry whose upstream could all be followed, where one
+ * could), with the combinations recorded under it and every upstream slot that could not be followed.
+ */
+export const shapesOfNode = (entries: ReadonlyMap<string, Entry>, node: string): NodeShape[] => {
+    const groups = new Map<string, { first: Entry; walked: { entry: Entry; shape: Shape; unresolved: string[] }[] }>()
+    ;[...entries.values()].filter(({ key }) => key.node === node).forEach((entry) => {
+        const id = `${entry.key.variant ?? ''}|${entry.key.shape}`
+        const group = groups.get(id) ?? { first: entry, walked: [] }
+        group.walked.push({ entry, ...shapeOf(entry, (slot) => entries.get(slot)) })
+        groups.set(id, group)
+    })
+    return [...groups.values()].map(({ first, walked }): NodeShape => ({
+        ...(first.key.variant === undefined ? {} : { variant: first.key.variant }),
+        shape: first.key.shape,
+        readable: readableShape((walked.find(({ unresolved }) => unresolved.length === 0) ?? walked[0]).shape),
+        combinations: walked.map(({ entry }) => entry.key.combination),
+        unresolved: walked.flatMap(({ unresolved }) => unresolved),
+    })).sort((a, b) => b.combinations.length - a.combinations.length)
+}
+
+/** A node's shapes as markdown: each with its id, the combinations under it, its readable form, and what could not be followed. */
+export const shapesMarkdown = (node: string, shapes: readonly NodeShape[]): string => shapes.flatMap(({ variant, shape, readable, combinations, unresolved }) => [
+    `### ${node}${variant === undefined ? '' : `@${variant}`} ${shape} (${combinations.length}: ${combinations.join(', ')})`,
+    '',
+    readable,
+    ...(unresolved.length === 0 ? [] : ['', `Not followed, no entry: ${unresolved.join(', ')}`]),
+    '',
+]).join('\n')

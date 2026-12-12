@@ -3,7 +3,7 @@
 // the expectations (goldens, named inputs, and matcher-and-rubric expectations), and the results (entries in slots, and measurements).
 // Local-side and harness-only: the graph library (llm/graph/) never imports this.
 //
-import type { ConsumedRef, NodeId, NodeResult, Over, Pin, Port, Role, RunRequest, SlotKey } from '../../llm/graph'
+import type { ConsumedRef, NodeId, NodeResult, Over, Pin, Port, Role, RunRequest, ShapeRecord, SlotKey } from '../../llm/graph'
 import type { CallCost } from '../callCost'
 
 // --- The corpus (GH-11) ---
@@ -87,7 +87,13 @@ export type ConfigRef = { variant?: string; hash: string }
  * as an output.
  */
 export type Entry = {
+    /** The slot: node, variant, combination, and its shape's id. */
     key: SlotKey
+    /**
+     * The slot's shape one level deep, part of the key: each port's source, an upstream node's shape by id. The whole shape is read by
+     * following those ids through the upstream entries (`shapeOf`); its hash is `key.shape`.
+     */
+    shapeRecord: ShapeRecord
     /** When the lambda produced it; with the key, the entry's id. */
     observedAt: string
     kind: 'prompt' | 'code'

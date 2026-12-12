@@ -5,10 +5,11 @@ import type { SlotKey } from '../../llm/graph'
 import type { Entry, Measurement } from './records'
 import { configHash, pinRecord, recordStore } from './store'
 
-const key = (overrides: Partial<SlotKey> = {}): SlotKey => ({ node: 'readParse', combination: 'T-10', shape: '{"payload":{"node":"parse"}}', ...overrides })
+const key = (overrides: Partial<SlotKey> = {}): SlotKey => ({ node: 'readParse', combination: 'T-10', shape: 'a1b2c3d4e5f60718', ...overrides })
 
 const entry = (observedAt: string, overrides: Partial<Entry> = {}): Entry => ({
     key: key(),
+    shapeRecord: { payload: { node: 'parse', shape: '0000000000000000' } },
     observedAt,
     kind: 'code',
     list: false,

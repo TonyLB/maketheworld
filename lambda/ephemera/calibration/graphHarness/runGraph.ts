@@ -107,6 +107,7 @@ const entryOf = (outcome: GraphRunResponse['outcomes'][string][number], slot: Pl
     }
     return {
         key: outcome.key,
+        shapeRecord: slot.record,
         observedAt: outcome.observedAt,
         kind: slot.kind,
         list: slot.list,

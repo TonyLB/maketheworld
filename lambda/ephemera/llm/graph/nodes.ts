@@ -71,18 +71,27 @@ export type PromptConfigBase = { model: NovaModel; temperature: number; maxToken
 export const DEFAULT_TEMPERATURE = 0.1
 
 /**
- * A prompt node's output: the raw reply, never edited; the render it was sent, joined as one text; how it was delivered; the hash of what
- * the model was shown (delivery included), which a candidate carries to the lambda (GH-6); the reply-form variant its configuration teaches
- * (the tag a reader dispatches on); and the model and temperature it ran with.
+ * A prompt node's output as recorded: the raw reply, never edited; how it was delivered; the hash of what the model was shown (delivery
+ * included), which identifies the prompt, and which a candidate carries to the lambda (GH-6); the reply-form variant its configuration
+ * teaches (the tag a reader dispatches on); and the model and temperature it ran with. The text sent is not recorded: it is rebuilt from
+ * the inputs and configuration, and `renderHash` says whether a rebuild is what was sent.
  */
-export type PromptOutput<Form = undefined> = {
+export type RecordedPromptOutput<Form = undefined> = {
     reply: string
-    render: string
     delivery: 'user' | 'system'
     renderHash: string
     form: Form
     model: NovaModel
     temperature: number
+}
+
+/**
+ * A prompt node's output during a run, as the nodes downstream read it: the recorded output with the render it was sent, joined as one
+ * text. The run builds every prompt's render, for its call or for the render check of a recorded reply, so a reader that checks quotes
+ * against what the model was shown has it; `recordedOutput` drops it before the output leaves the run.
+ */
+export type PromptOutput<Form = undefined> = RecordedPromptOutput<Form> & {
+    render: string
     /**
      * Where the node names its instructions (`instructions`): the render without them, as `render` returned it (its joined text, under
      * system delivery). What a downstream node reads of what was shown, where the instructions are no part of it.
@@ -90,10 +99,24 @@ export type PromptOutput<Form = undefined> = {
     body?: string
 }
 
+/** A prompt output as recorded: its render (and body) dropped. */
+export const recordedPromptOutput = <Form>(output: PromptOutput<Form>): RecordedPromptOutput<Form> => {
+    const { render: _render, body: _body, ...recorded } = output
+    return recorded
+}
+
+/** A recorded prompt output with its render put back, from this run's render of it (the render check found them the same). */
+export const shownPromptOutput = <Form>(recorded: RecordedPromptOutput<Form>, rendered: RenderedPrompt): PromptOutput<Form> => ({
+    ...recorded,
+    render: rendered.render,
+    ...(rendered.body === undefined ? {} : { body: rendered.body }),
+})
+
 /**
  * A prompt node: its built-in configuration, how it renders its inputs, and the reply form its configuration teaches, where it has one.
  * Where it names its instructions, they are sent before the render, as calibration's piece probe sends a draft: before the text under
- * user delivery, before its system part under system delivery, a blank line between; and the output keeps the render alone as `body`.
+ * user delivery, before its system part under system delivery, a blank line between; and the output keeps the render alone as `body`
+ * for the run.
  */
 export type PromptNode<Inputs, Config extends PromptConfigBase, Form> = {
     kind: 'prompt'
@@ -230,7 +253,7 @@ export const promptOutputMatches = (recorded: unknown, rendered: RenderedPrompt,
     if (typeof recorded !== 'object' || recorded === null) {
         return false
     }
-    const { renderHash, model, temperature } = recorded as Partial<PromptOutput<unknown>>
+    const { renderHash, model, temperature } = recorded as Partial<RecordedPromptOutput<unknown>>
     return renderHash === rendered.renderHash && model === config.model && temperature === config.temperature
 }
 

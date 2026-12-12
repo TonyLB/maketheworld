@@ -98,7 +98,7 @@ describe('graph harness records', () => {
             }
             const slotOf = (node: string) => planned.slots.find(({ key }) => key.node === node) as PlannedSlot
             const entry = (node: string, overrides: Partial<Entry>): Entry => ({
-                key: slotOf(node).key, observedAt: `${node}-1`, kind: slotOf(node).kind, list: slotOf(node).list, output: { value: null },
+                key: slotOf(node).key, shapeRecord: slotOf(node).record, observedAt: `${node}-1`, kind: slotOf(node).kind, list: slotOf(node).list, output: { value: null },
                 consumed: {}, build: 'b1', configuration: { hash: configHash(undefined) }, ...overrides,
             })
             const upstream = (node: string, observedAt = `${node}-1`) => ({ entry: slotOf(node).key, observedAt })
@@ -131,7 +131,7 @@ describe('graph harness records', () => {
 
 describe('code-entry freshness', () => {
     const base: Entry = {
-        key: { node: 'join', combination: 'T-10', shape: '{}' }, observedAt: 'now', kind: 'code', list: false, output: { value: 'Defer' },
+        key: { node: 'join', combination: 'T-10', shape: '0000000000000000' }, shapeRecord: {}, observedAt: 'now', kind: 'code', list: false, output: { value: 'Defer' },
         consumed: { scene: { root: 'scene', element: 'teaTable', version: 1 }, grounding: { golden: 'buildGrounding', version: 3 } },
         build: 'b1', configuration: { hash: 'h' }, codeVersion: 4,
     }

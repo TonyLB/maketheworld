@@ -5,13 +5,13 @@
 //   expectations/goldens/<node>/<combination>/v<n>.json        committed; one current (the highest n), the rest history
 //   expectations/named/<node>/<combination>/<name>.json        committed
 //   arms/<arm>/config/<node>.json                              committed: the node's base and variants (`NodeConfigurations`)
-//   arms/<arm>/workingSet/<node>[@variant]/<combination>/<shape hash>.json   ignored (`workingSet/`): one entry per slot
+//   arms/<arm>/workingSet/<node>[@variant]/<combination>/<shape id>.json     ignored (`workingSet/`): one entry per slot
 //   arms/<arm>/workingSet/.build.json                          ignored: the build the working set was last recorded from
 //   arms/<arm>/measurements/<id>.json                          committed
 //
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
-import { canonicalJson, configHash, shortHash, slotId, type NodeConfigurations, type NodeId, type Pin, type SlotKey } from '../../llm/graph'
+import { canonicalJson, configHash, slotId, type NodeConfigurations, type NodeId, type Pin, type SlotKey } from '../../llm/graph'
 import type { Entry, Golden, Measurement, NamedInput } from './records'
 
 /** The build a working set was recorded from, and the code versions it reported. */
@@ -50,7 +50,7 @@ export const recordStore = (root: string) => {
     const namedDirectory = (node: NodeId, combination: string) => join(root, 'expectations', 'named', node, combination)
     const arm = (name: string) => join(root, 'arms', name)
     const entryPath = (armName: string, key: SlotKey) => join(
-        arm(armName), 'workingSet', `${key.node}${key.variant === undefined ? '' : `@${key.variant}`}`, key.combination, `${shortHash(key.shape)}.json`,
+        arm(armName), 'workingSet', `${key.node}${key.variant === undefined ? '' : `@${key.variant}`}`, key.combination, `${key.shape}.json`,
     )
 
     const goldenHistory = (node: NodeId, combination: string): Golden[] =>

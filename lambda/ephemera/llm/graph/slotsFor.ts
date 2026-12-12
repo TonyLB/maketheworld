@@ -35,8 +35,27 @@ export type Source =
 /** A node's shape: each of its ports' sources, recursively back to the roots and pins. */
 export type Shape = { [port: Port]: Source }
 
-/** A slot's key: node + variant + combination + shape, the shape in canonical form. */
-export type SlotKey = { node: NodeId; variant?: string; combination: string; shape: string }
+/**
+ * A shape's id: the hash of its one-level record (`ShapeRecord`), which names each upstream node's shape by its id in turn, so the id stands
+ * for the whole tree above the node, and two shapes are one exactly when their ids are equal.
+ */
+export type ShapeId = string
+
+/** Where one input comes from, one level deep: an upstream node named with its variant and its shape's id, not its shape. */
+export type ShapeSource =
+    | { root: Role }
+    | { golden: NodeId }
+    | { named: NodeId; name: string }
+    | { node: NodeId; variant?: string; shape: ShapeId }
+
+/**
+ * A node's shape one level deep: each of its ports' sources, an upstream node's shape by id. What an entry records of its shape; the whole
+ * shape is read by following the ids through the upstream entries (each holds its own record), never copied into each entry.
+ */
+export type ShapeRecord = { [port: Port]: ShapeSource }
+
+/** A slot's key: node + variant + combination + shape, the shape by its id. */
+export type SlotKey = { node: NodeId; variant?: string; combination: string; shape: ShapeId }
 
 /** Where a planned slot's port reads from: another planned slot, or a root or pin. */
 export type PlannedInput = { slot: SlotKey } | { root: Role } | { golden: NodeId } | { named: NodeId; name: string }
@@ -48,6 +67,8 @@ export type PlannedSlot = {
     inputs: Record<Port, PlannedInput>
     /** The shape the key was computed from, for reading. */
     shape: Shape
+    /** The shape one level deep, whose hash is the key's shape id: what the slot's entry records. */
+    record: ShapeRecord
 }
 
 /**
@@ -69,12 +90,18 @@ export type SlotsContext = {
     variants: Readonly<Record<NodeId, readonly string[]>>
 }
 
-/** A shape in canonical form: JSON with every object's keys sorted. Two shapes are one key exactly when these are equal. */
-export const canonicalShape = (shape: Shape): string => canonicalJson(shape)
+/** A shape one level deep: each upstream node's shape replaced by its id. */
+export const shapeRecordOf = (shape: Shape): ShapeRecord =>
+    Object.fromEntries(Object.entries(shape).map(([port, source]): [Port, ShapeSource] => (
+        'node' in source ? [port, { node: source.node, ...(source.variant === undefined ? {} : { variant: source.variant }), shape: shapeId(source.shape) }] : [port, source]
+    )))
 
-/** A slot key as one string, for labelling outputs: node, variant, combination and the shape's hash. */
+/** A shape's id: the hash of its record in canonical form (JSON with every object's keys sorted). */
+export const shapeId = (shape: Shape): ShapeId => shortHash(canonicalJson(shapeRecordOf(shape)))
+
+/** A slot key as one string, for labelling outputs: node, variant, combination and the shape's id. */
 export const slotId = ({ node, variant, combination, shape }: SlotKey): string =>
-    `${node}${variant === undefined ? '' : `@${variant}`}|${combination}|${shortHash(shape)}`
+    `${node}${variant === undefined ? '' : `@${variant}`}|${combination}|${shape}`
 
 /** A source for people: `golden readParse`, `named-B:missed-brace`, or a node with its shape in brackets. */
 export const readableSource = (source: Source): string => {
@@ -298,8 +325,9 @@ export const slotsFor = (template: Template, request: RunRequest, context: Slots
             })
             const shape: Shape = Object.fromEntries(ports.map(([port, { source }]) => [port, source]))
             const variant = variants[id]
-            const key: SlotKey = { node: id, ...(variant === undefined ? {} : { variant }), combination, shape: canonicalShape(shape) }
-            slots.push({ key, ...nodeKind(template, id), inputs: Object.fromEntries(ports.map(([port, { input }]) => [port, input])), shape })
+            const record = shapeRecordOf(shape)
+            const key: SlotKey = { node: id, ...(variant === undefined ? {} : { variant }), combination, shape: shortHash(canonicalJson(record)) }
+            slots.push({ key, ...nodeKind(template, id), inputs: Object.fromEntries(ports.map(([port, { input }]) => [port, input])), shape, record })
             const result = { source: { node: id, ...(variant === undefined ? {} : { variant }), shape }, input: { slot: key } }
             visited.set(id, result)
             return result

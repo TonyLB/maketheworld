@@ -124,14 +124,49 @@ describe('runTemplate, a whole template in memory', () => {
         expect(calls.map(({ prompt }) => prompt.split(' ')[0])).toEqual(['PARSE', 'MATCH', 'MATCH', 'SUITS'])
     })
 
-    it('keeps the raw reply, the render, its hash and the form tag on a prompt node\'s output', async () => {
+    it('returns a prompt node\'s raw reply, its render\'s hash and the form tag, and not the render, which lives only during the run', async () => {
         const result = ran(await runTemplate(template, { terminals: ['match'], combinations: ['T-1'] }, { combinations, calibration: true, converse: fakeModel().converse }))
         const [first] = output(outcomeOf(result, 'T-1', 'match')) as Listed<PromptOutput<MatchForm>>
-        expect(first).toMatchObject({
-            of: { key: 'b0', words: 'tea' },
-            value: { reply: '', render: 'MATCH twoField tea IN cup,teapot', delivery: 'user', form: 'twoField', model: 'NovaMicro', temperature: 0.1 },
-        })
+        expect(first).toMatchObject({ of: { key: 'b0', words: 'tea' }, value: { reply: '', delivery: 'user', form: 'twoField', model: 'NovaMicro', temperature: 0.1 } })
         expect('value' in first && first.value.renderHash).toMatch(/^[0-9a-f]{16}$/)
+        expect('value' in first && 'render' in first.value).toBe(false)
+    })
+
+    describe('the render, for the readers downstream', () => {
+        const shown = promptNode({ config: base, render: ({ command }: { command: string }) => `SAY ${command}`, instructions: () => 'RULES' })
+        const seen = codeNode({ version: 1, run: ({ payload }: { payload: PromptOutput }) => ({ value: `${payload.render} / ${payload.body ?? ''}` }) })
+        const reading = defineTemplate<Roles>()({
+            shown: { node: shown, inputs: { command: { root: 'command' } } },
+            seen: { node: seen, inputs: { payload: { node: 'shown' } } },
+        })
+        const request = { terminals: ['seen'], combinations: ['T-1'] }
+        const answering = () => {
+            const calls: ConverseCall[] = []
+            const converse: Converse = async (call) => {
+                calls.push(call)
+                return { reply: 'ok' }
+            }
+            return { calls, converse }
+        }
+
+        it('gives a reader the render and body of a new call', async () => {
+            const result = ran(await runTemplate(reading, request, { combinations, calibration: true, converse: answering().converse }))
+            expect(output(outcomeOf(result, 'T-1', 'seen'))).toBe('RULES\n\nSAY pour tea into cup / SAY pour tea into cup')
+            expect(output(outcomeOf(result, 'T-1', 'shown'))).not.toHaveProperty('render')
+            expect(output(outcomeOf(result, 'T-1', 'shown'))).not.toHaveProperty('body')
+        })
+
+        it('gives a reader the render and body of a reused reply, rebuilt by the render check, and a dry run returns a fresh slot\'s render', async () => {
+            const first = ran(await runTemplate(reading, request, { combinations, calibration: true, converse: answering().converse }))
+            const recorded = outcomeOf(first, 'T-1', 'shown') as Extract<SlotOutcome, { status: 'done' }>
+            const candidates = { [slotId(recorded.key)]: { observedAt: recorded.observedAt, output: recorded.output } }
+            const { calls, converse } = answering()
+            const again = ran(await runTemplate(reading, request, { combinations, calibration: true, converse, candidates }))
+            expect(calls).toEqual([])
+            expect(output(outcomeOf(again, 'T-1', 'seen'))).toBe('RULES\n\nSAY pour tea into cup / SAY pour tea into cup')
+            const dry = ran(await runTemplate(reading, request, { combinations, calibration: true, converse, candidates, dryRun: true }))
+            expect(outcomeOf(dry, 'T-1', 'shown')).toMatchObject({ status: 'done', origin: 'reused', renders: [{ render: 'RULES\n\nSAY pour tea into cup', renderHash: recorded.output && (recorded.output as PromptOutput).renderHash }] })
+        })
     })
 
     it('runs a named variant under its configuration, and its reader dispatches on the tag it carries', async () => {

@@ -1,5 +1,6 @@
 import { codeNode, list, promptNode } from './nodes'
-import { canonicalShape, readableShape, slotsFor, type PlannedSlot, type SlotsContext } from './slotsFor'
+import { canonicalJson, shortHash } from './canonical'
+import { readableShape, shapeId, shapeRecordOf, slotsFor, type PlannedSlot, type SlotsContext } from './slotsFor'
 import type { Template } from './template'
 
 // Template Fm3h as the model drew it (AGENT.graphHarness.model.md, "A worked example"), with stub bodies: only the wiring matters to the
@@ -97,7 +98,8 @@ describe('slotsFor, the model\'s worked example: Fm3h, T-10, to join', () => {
         const braces = pinned.find(({ key }) => key.node === 'braces')
         expect(readableShape(braces?.shape ?? {})).toBe('parse <- golden readParse')
         expect(braces?.inputs).toEqual({ parse: { golden: 'readParse' } })
-        expect(braces?.key.shape).toBe('{"parse":{"golden":"readParse"}}')
+        expect(braces?.record).toEqual({ parse: { golden: 'readParse' } })
+        expect(braces?.key.shape).toBe(shortHash('{"parse":{"golden":"readParse"}}'))
         const keys = (of: PlannedSlot[]) => new Map(of.map((slot) => [slot.key.node, slot.key.shape]))
         const live = keys(slots)
         const onGolden = keys(pinned)
@@ -133,10 +135,37 @@ describe('slotsFor, terminals and combinations', () => {
     })
 })
 
-describe('canonical shapes', () => {
-    it('are the same text whatever the key order', () => {
-        expect(canonicalShape({ b: { root: 'scene' }, a: { node: 'x', shape: { z: { root: 'command' }, y: { golden: 'g' } } } }))
-            .toBe(canonicalShape({ a: { shape: { y: { golden: 'g' }, z: { root: 'command' } }, node: 'x' }, b: { root: 'scene' } }))
+describe('shape records and ids', () => {
+    const slots = planned(slotsFor(fm3h, { terminals: ['join'], combinations: ['T-10'] }, context()))
+    const byNode = (of: PlannedSlot[]) => new Map(of.map((slot) => [slot.key.node, slot]))
+
+    it('record one level: an upstream node by its shape id, never its shape', () => {
+        const join = byNode(slots).get('join')
+        const readBranch = byNode(slots).get('readBranch')
+        expect(join?.record.branch).toEqual({ node: 'readBranch', shape: readBranch?.key.shape })
+        expect(join?.record.scene).toEqual({ root: 'scene' })
+        expect(JSON.stringify(join?.record)).not.toContain('"payload"')
+    })
+
+    it('give each slot the hash of its record as its key\'s shape, the same as the id of its full shape', () => {
+        slots.forEach((slot) => {
+            expect(slot.key.shape).toBe(shortHash(canonicalJson(slot.record)))
+            expect(slot.key.shape).toBe(shapeId(slot.shape))
+            expect(slot.record).toEqual(shapeRecordOf(slot.shape))
+        })
+    })
+
+    it('are the same whatever the key order', () => {
+        expect(shapeId({ b: { root: 'scene' }, a: { node: 'x', shape: { z: { root: 'command' }, y: { golden: 'g' } } } }))
+            .toBe(shapeId({ a: { shape: { y: { golden: 'g' }, z: { root: 'command' } }, node: 'x' }, b: { root: 'scene' } }))
+    })
+
+    it('change all the way down under a variant upstream, though the nodes below it are wired the same; a node beside it keeps its id', () => {
+        const onVariant = byNode(planned(slotsFor(fm3h, { terminals: ['join'], combinations: ['T-10'], variants: { suitability: '7c' } }, context())))
+        const base = byNode(slots)
+        ;['readSuits', 'fold', 'buildGrounding', 'join'].forEach((node) => expect(onVariant.get(node)?.key.shape).not.toBe(base.get(node)?.key.shape))
+        ;['parse', 'match', 'readMatch', 'readBranch', 'readReach'].forEach((node) => expect(onVariant.get(node)?.key.shape).toBe(base.get(node)?.key.shape))
+        expect(Object.keys(onVariant.get('fold')?.record ?? {})).toEqual(Object.keys(base.get('fold')?.record ?? {}))
     })
 })
 

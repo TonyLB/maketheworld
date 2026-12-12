@@ -3,14 +3,16 @@
 // node that refuses blocks what reads it in that combination only (unless it reads it on an optional port); other combinations run whole. The same code runs production and the
 // harness (GH-6): production passes nothing but the roots and gets the terminals; the harness's calibration setting returns every slot with
 // what it consumed, and its candidates are recorded prompt outputs, reused where the render check finds them fresh (GH-4). Recording is
-// the local side's, never this module's.
+// the local side's, never this module's; a prompt's render lives only during the run, for the readers downstream, and is dropped from
+// what the run returns.
 //
 import { invokeBedrockConverseText } from '../invokeBedrockConverseText'
 import { novaModelToBedrockModelId } from '../novaModel'
 import { canonicalJson, configHash } from './canonical'
 import {
-    callPrompt, promptOutputMatches, renderPrompt,
-    type AnyBodyNode, type Converse, type ConverseCost, type ListElement, type Listed, type NodeResult, type Of, type PromptConfigBase,
+    callPrompt, promptOutputMatches, recordedPromptOutput, renderPrompt, shownPromptOutput,
+    type AnyBodyNode, type Converse, type ConverseCost, type ListElement, type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput,
+    type RecordedPromptOutput,
 } from './nodes'
 import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey, type Unpaired } from './slotsFor'
 import type { Template } from './template'
@@ -42,17 +44,18 @@ export type Provenance = {
     cost?: ConverseCost
 }
 
-/** A render a dry run found stale: the text the model would now be shown and its hash; for a list prompt, the element it is for. */
-export type StaleRender = { of?: Of; render: string; renderHash: string }
+/** A render a dry run gives: the text the model would now be shown and its hash; for a list prompt, the element it is for. */
+export type PromptRender = { of?: Of; render: string; renderHash: string }
 
 /**
  * What became of one slot: its output, its refusal, stale (a dry run's prompt slot that would need a call, with the renders that would be
- * sent: one, or a list prompt's changed elements'), or blocked by the slots it reads that refused, were blocked, or were stale.
+ * sent: one, or a list prompt's changed elements'), or blocked by the slots it reads that refused, were blocked, or were stale. A dry run's
+ * fresh prompt slot carries its renders too (each element's, for a list), the text its recorded reply was sent, since none is recorded.
  */
 export type SlotOutcome =
-    | ({ key: SlotKey; status: 'done'; output: unknown } & Provenance)
+    | ({ key: SlotKey; status: 'done'; output: unknown; renders?: PromptRender[] } & Provenance)
     | ({ key: SlotKey; status: 'refused'; problems: string[] } & Provenance)
-    | { key: SlotKey; status: 'stale'; renders: StaleRender[] }
+    | { key: SlotKey; status: 'stale'; renders: PromptRender[] }
     | { key: SlotKey; status: 'blocked'; by: SlotKey[] }
 
 /** A node's configuration for a run: its base (absent, the node's built-in one) and its named variants (GH-9). */
@@ -128,10 +131,10 @@ const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | u
 }
 
 /**
- * One body run: its result, or `stale` (a dry run's prompt that would need a call, with the renders it would send); whether a recorded
- * reply was reused; what it cost.
+ * One body run: its result, or `stale` (a dry run's prompt that would need a call); whether a recorded reply was reused; what it cost; in a
+ * dry run, a prompt's render, fresh or stale.
  */
-type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost; renders?: StaleRender[] }
+type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost; renders?: PromptRender[] }
 
 type RunContext = { converse: Converse; dryRun: boolean }
 
@@ -142,11 +145,12 @@ const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, cand
         }
         const promptConfig = config as PromptConfigBase
         const rendered = await renderPrompt(body, inputs, promptConfig)
+        const renders = context.dryRun ? { renders: [{ render: rendered.render, renderHash: rendered.renderHash }] } : {}
         if (candidate !== undefined && promptOutputMatches(candidate, rendered, promptConfig)) {
-            return { result: { value: candidate }, reused: true }
+            return { result: { value: shownPromptOutput(candidate as RecordedPromptOutput<unknown>, rendered) }, reused: true, ...renders }
         }
         if (context.dryRun) {
-            return { result: 'stale', reused: false, renders: [{ render: rendered.render, renderHash: rendered.renderHash }] }
+            return { result: 'stale', reused: false, ...renders }
         }
         const called = await callPrompt(body, rendered, promptConfig, context.converse)
         return { result: called.result, reused: false, ...(called.cost === undefined ? {} : { cost: called.cost }) }
@@ -181,9 +185,11 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
     }))
     const cost = sumCost(runs.map((run) => ('cost' in run ? run.cost : undefined)))
     const withCost = cost === undefined ? {} : { cost }
-    if (runs.some((run) => 'result' in run && run.result === 'stale')) {
-        const renders = runs.flatMap((run) => ('renders' in run ? (run.renders ?? []).map((render) => ({ of: run.of, ...render })) : []))
-        return { result: 'stale', reused: false, renders, ...withCost }
+    const stale = runs.some((run) => 'result' in run && run.result === 'stale')
+    const renders = runs.flatMap((run) => ('renders' in run && (!stale || run.result === 'stale') ? (run.renders ?? []).map((render) => ({ of: run.of, ...render })) : []))
+    const withRenders = context.dryRun ? { renders } : {}
+    if (stale) {
+        return { result: 'stale', reused: false, ...withRenders, ...withCost }
     }
     const problems = runs.flatMap((run) => ('result' in run && run.result !== 'stale' && 'problems' in run.result
         ? run.result.problems.map((problem) => `${canonicalJson(run.of)}: ${problem}`)
@@ -192,8 +198,20 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
         return { result: { problems }, reused: false, ...withCost }
     }
     const value: Listed<unknown> = runs.map((run) => ('absent' in run ? run : { of: run.of, value: (run.result as { value: unknown }).value }))
-    const reused = candidate !== undefined && runs.every((run) => 'absent' in run || run.reused) && canonicalJson(value) === canonicalJson(candidate)
-    return { result: { value }, reused, ...withCost }
+    const reused = candidate !== undefined && runs.every((run) => 'absent' in run || run.reused)
+        && canonicalJson(recordedOutput(node.body.kind, true, value)) === canonicalJson(candidate)
+    return { result: { value }, reused, ...withRenders, ...withCost }
+}
+
+/** A slot's output as it leaves the run: a prompt's (each element's, for a list) with its render dropped (`recordedPromptOutput`). */
+export const recordedOutput = (kind: 'prompt' | 'code', list: boolean, output: unknown): unknown => {
+    if (kind === 'code') {
+        return output
+    }
+    if (!list) {
+        return recordedPromptOutput(output as PromptOutput<unknown>)
+    }
+    return (output as Listed<PromptOutput<unknown>>).map((element) => ('absent' in element ? element : { of: element.of, value: recordedPromptOutput(element.value) }))
 }
 
 /** The configuration a node runs under: its named variant's, where the run names one; else its base, or its built-in one (GH-9). */
@@ -291,9 +309,9 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
                 ? { key: slot.key, status: 'stale', renders: run.renders ?? [] }
                 : 'problems' in run.result
                     ? { key: slot.key, status: 'refused', problems: run.result.problems, ...provenance }
-                    : { key: slot.key, status: 'done', output: run.result.value, ...provenance }
+                    : { key: slot.key, status: 'done', output: run.result.value, ...provenance, ...(run.renders === undefined ? {} : { renders: run.renders }) }
             byId.set(slotId(slot.key), outcome)
-            done.push(outcome)
+            done.push(outcome.status === 'done' ? { ...outcome, output: recordedOutput(slot.kind, slot.list, outcome.output) } : outcome)
         }
         return [combination, options.calibration ? done : done.filter(({ key }) => request.terminals.includes(key.node))]
     }))

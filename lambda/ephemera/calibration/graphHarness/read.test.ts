@@ -1,10 +1,10 @@
-import { mkdtempSync, rmSync } from 'fs'
+import { mkdtempSync, rmSync, unlinkSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import type { Converse } from '../../llm/graph'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
-import { compareMarkdown, ledgerMarkdown, previewMarkdown, previewRenders, tallyNode } from './read'
+import { compareMarkdown, ledgerMarkdown, previewMarkdown, previewRenders, shapesMarkdown, shapesOfNode, tallyNode } from './read'
 import type { Corpus, Measurement, Verdict } from './records'
 import { runGraph, type GraphRunSend } from './runGraph'
 import { recordStore } from './store'
@@ -81,26 +81,51 @@ describe('over a recorded working set', () => {
         expect(tallyNode(recordStore(root).workingSet('base').values(), 'echo', 'model')).toEqual([{ value: 'NovaMicro', count: 2, combinations: ['S-1', 'S-2'] }])
     })
 
-    it('previews a fresh slot\'s recorded render, and a stale slot\'s new render beside the recorded one, with no call', async () => {
+    it('reads a node\'s whole shape through the upstream entries\' records, each distinct shape once, naming an upstream it cannot follow', async () => {
         await record({ apple: 'APPLE', pear: 'PEAR' })
+        const store = recordStore(root)
+        const shapes = shapesOfNode(store.workingSet('base'), 'readEcho')
+        expect(shapes).toEqual([{ shape: expect.stringMatching(/^[0-9a-f]{16}$/), readable: 'payload <- echo (word)', combinations: ['S-1', 'S-2'], unresolved: [] }])
+        expect(shapesMarkdown('readEcho', shapes)).toContain(`### readEcho ${shapes[0].shape} (2: S-1, S-2)`)
+        const echo = [...store.workingSet('base').values()].find(({ key }) => key.node === 'echo' && key.combination === 'S-1')
+        unlinkSync(join(root, 'arms', 'base', 'workingSet', 'echo', 'S-1', `${echo?.key.shape ?? ''}.json`))
+        const after = shapesOfNode(store.workingSet('base'), 'readEcho')
+        expect(after.map(({ combinations, unresolved }) => ({ combinations, unresolved }))).toEqual([
+            { combinations: ['S-1', 'S-2'], unresolved: [expect.stringMatching(/^echo\|S-1\|/)] },
+        ])
+    })
+
+    it('previews a fresh slot\'s render rebuilt, and a stale slot\'s new render beside the hash its entry records, with no call', async () => {
+        await record({ apple: 'APPLE', pear: 'PEAR' })
+        const recorded = (combination: string) => {
+            const entry = [...recordStore(root).workingSet('base').values()].find(({ key }) => key.node === 'echo' && key.combination === combination)
+            return (entry?.output as { value: { renderHash: string } }).value.renderHash
+        }
         const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, apple: { id: 'apple', kind: 'word', version: 2, content: 'plum' } } }
         const report = await previewRenders({ study: { root, corpus: edited }, arm: 'base', template: 'smoke', request: { terminals: ['echo'], combinations: ['S-1', 'S-2'] } })
         if ('refusals' in report) {
             throw new Error(report.refusals.join('; '))
         }
         expect(report.problems).toEqual([])
-        expect(report.slots.map(({ combination, status, renders, recorded }) => ({ combination, status, renders, recorded }))).toEqual([
+        expect(report.slots.map(({ combination, status, renders, recorded: hashes }) => ({ combination, status, renders, recorded: hashes }))).toEqual([
             {
                 combination: 'S-1',
                 status: 'stale',
-                renders: [{ render: 'Reply with the word "plum" in capital letters, and nothing else.' }],
-                recorded: [{ render: 'Reply with the word "apple" in capital letters, and nothing else.' }],
+                renders: [{ render: 'Reply with the word "plum" in capital letters, and nothing else.', renderHash: expect.not.stringMatching(recorded('S-1')) }],
+                recorded: [{ renderHash: recorded('S-1') }],
             },
-            { combination: 'S-2', status: 'fresh', renders: [], recorded: [{ render: 'Reply with the word "pear" in capital letters, and nothing else.' }] },
+            {
+                combination: 'S-2',
+                status: 'fresh',
+                renders: [{ render: 'Reply with the word "pear" in capital letters, and nothing else.', renderHash: recorded('S-2') }],
+                recorded: [{ renderHash: recorded('S-2') }],
+            },
         ])
         const markdown = previewMarkdown(report.slots)
         expect(markdown).toContain('### echo in S-1: stale')
         expect(markdown).toContain('#### Would send')
+        expect(markdown).toContain('(its text is not recorded)')
+        expect(markdown).toContain('#### Sent')
         expect(markdown).toContain('### echo in S-2: fresh')
     })
 })
