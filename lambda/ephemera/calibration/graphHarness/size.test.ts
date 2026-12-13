@@ -1,6 +1,7 @@
-import { mkdtempSync, rmSync, statSync } from 'fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { gzipSync } from 'zlib'
 import type { Converse, PromptOutput } from '../../llm/graph'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
@@ -9,7 +10,8 @@ import { keep } from './archive'
 import { grade, type GradedStudy } from './grade'
 import type { Measurement } from './records'
 import { runGraph, type GraphRunSend } from './runGraph'
-import { onlyArm, parseSizeArgs, readableBytes, recordSizes, sizeLine, sizeMarkdown } from './size'
+import { graphTemplates } from '../graphRun/templates'
+import { onlyArm, packedEstimate, parseSizeArgs, readableBytes, recordSizes, sizeLine, sizeMarkdown } from './size'
 import { recordStore } from './store'
 import { studies } from './studies'
 
@@ -60,7 +62,7 @@ describe('the records\' size', () => {
         expect(workingSet.byNode.echo.files).toBe(2)
         expect(workingSet.bytes).toBe(workingSet.byNode.echo.bytes + workingSet.byNode.readEcho.bytes + bytesOf('arms', 'base', 'workingSet', '.build.json'))
         expect(size.ignored).toEqual({ files: 5, bytes: workingSet.bytes })
-        expect(size.committed).toEqual({ files: 0, bytes: 0 })
+        expect(size.committed).toEqual({ files: 0, bytes: 0, estimate: 0 })
         expect(workingSet.unreachable).toEqual([])
         expect(workingSet.severalShapes).toEqual([])
     })
@@ -177,12 +179,44 @@ describe('the records\' size', () => {
         kept(measured('draft 1'), 'openQuestion', 'why PEARL?')
         measured('draft 2')
         const size = recordSizes('smoke', study())
-        expect(sizeLine(size)).toBe(`records (smoke): working sets ${readableBytes(size.ignored.bytes)} in 1 arm, 1 unreachable entry; 2 measurements (1 unkept); archive ${readableBytes(size.archive.bytes)} in 1 keep (1 open); committed ${readableBytes(size.committed.bytes)}`)
+        expect(sizeLine(size)).toBe(`records (smoke): working sets ${readableBytes(size.ignored.bytes)} in 1 arm, 1 unreachable entry; 2 measurements (1 unkept); archive ${readableBytes(size.archive.bytes)} in 1 keep (1 open); committed ${readableBytes(size.committed.bytes)} (≈${readableBytes(size.committed.estimate)} packed)`)
         const markdown = sizeMarkdown([size])
         expect(markdown).toContain('- unreachable: base/workingSet/ghost')
         expect(markdown).toContain('| openQuestion |')
         expect(markdown).not.toContain('## All studies')
         expect(sizeMarkdown([size, { ...size, study: 'other' }])).toContain('## All studies')
+    })
+
+    describe('the packed estimate and the setpoints', () => {
+        const gzipped = (directory: string) => readdirSync(directory).reduce((sum, file) => sum + gzipSync(readFileSync(join(directory, file)), { level: 9 }).length, 0)
+
+        it('estimates a keep, and the committed records, by their files\' gzip sizes, working sets left out', async () => {
+            await run()
+            kept(measured('draft 1'), 'highWater', 'the best')
+            const size = recordSizes('smoke', study())
+            const [{ id, estimate }] = size.archive.keeps
+            expect(estimate).toBe(gzipped(join(root, 'archive', id)))
+            expect(estimate).toBeLessThan(size.archive.keeps[0].bytes)
+            expect(size.committed.estimate).toBe(packedEstimate(root))
+            expect(size.committed.estimate).toBe(gzipped(join(root, 'archive', id)) + gzipped(join(root, 'arms', 'base', 'measurements')))
+            expect(size.overSetpoint).toEqual([])
+            expect(sizeLine(size)).not.toContain('over setpoint')
+            expect(sizeMarkdown([size])).toContain(`| ${readableBytes(estimate)} | the best |`)
+        })
+
+        it('names each keep and study over its setpoint, with the act it calls for', async () => {
+            await run()
+            kept(measured('draft 1'), 'highWater', 'the best')
+            const size = recordSizes('smoke', study(), graphTemplates, { keep: 10, study: 10 })
+            const [{ id }] = size.archive.keeps
+            expect(size.overSetpoint.map(({ what, setpoint }) => ({ what, setpoint }))).toEqual([{ what: `keep ${id}`, setpoint: 10 }, { what: 'study smoke', setpoint: 10 }])
+            expect(size.overSetpoint[0].act).toMatch(/^before committing it/)
+            expect(size.overSetpoint[1].act).toMatch(/^release keeps/)
+            expect(sizeLine(size)).toMatch(new RegExp(`; over setpoint: keep ${id}, study smoke$`))
+            const markdown = sizeMarkdown([size])
+            expect(markdown).toContain('**Over setpoint:**')
+            expect(markdown).toContain(`- keep ${id}: ≈`)
+        })
     })
 
     it('narrows to one arm', async () => {

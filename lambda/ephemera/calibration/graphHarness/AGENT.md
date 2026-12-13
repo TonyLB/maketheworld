@@ -198,8 +198,16 @@ Retention works only through deliberate acts: keeping and releasing, pruning mea
 
 - **Also shown:** each arm's working set by node; slot directories holding several shapes (often legitimate: a pinned upstream beside a live one); goldens, with older versions apart; named inputs by name.
 - **Committed and ignored are told apart** (GH-7): working sets are local and replaced; everything else stays in git's history.
-- **Bytes are raw sizes on disk** (pretty-printed JSON), not git's packed size, which is several times smaller.
-- **No setpoint yet:** only the smoke study has records. One is booked on the plan's step 7, from triage's real sizes.
+- **Bytes are raw sizes on disk** (pretty-printed JSON), not git's packed size, which is 10 to 25 times smaller for these records; the packed estimate below stands in for it.
+- **The packed estimate:** committed records also carry an estimate of what git keeps: each file's gzip size at level 9, summed, working sets left out (`packedEstimate`). It is close for a keep alone (triage's r1: 87 KiB estimated, 95 KiB packed by `git gc --aggressive`) and an upper bound for related keeps, since gzip reads file by file and git's packing shares across them (r2: 87 KiB estimated, +32 KiB packed after r1; the study 287 KiB estimated, 166 KiB packed). Shown per keep, for the study's committed records, and in `sizeLine` ("committed 4.2 MB (≈287 KB packed)").
+- **The setpoints** (`SIZE_SETPOINTS`, on the estimate; values approved by the user, 2026-12-12, from triage's first keeps), each with its act:
+
+  | Setpoint | The act it calls for |
+  | --- | --- |
+  | **A keep over 150 KiB** | before committing it, find why it is large (copies, a wider lineage than meant, a node storing bulk): compact, or keep less |
+  | **A study's committed records over 1 MiB** | release keeps whose question has closed, and prune unkept measurements |
+
+  Crossing one warns, in the report's "Over setpoint" and at the end of `sizeLine`, so `graph-keep keep` shows it while the keep is still uncommitted; it refuses nothing, since whether a large keep is worth it is a deliberate act.
 - **The acts are manual:** `release`, and deleting files. An actuator is booked on the plan's step 8, where the sensor shows an act being skipped.
 - **How copies are found:** every part of the upstream outputs (the whole, each field, each element, down) at or above `COPY_THRESHOLD`, 64 bytes of compact JSON, is hashed by its canonical JSON; the entry's own output is walked from the top, and a part found is counted whole, in compact bytes, and not looked into. A list's `of` is left out, whichever node gives the list: it is the library's identity, carried on purpose. Only upstream entries are sources: a value rebuilt from the roots (triage's `inputs`) is derived, not copied, and goldens and named inputs are not compared yet. An output that equals its input because the node changed nothing (triage's `fold` where suitability moved no verdict) is counted too: the sensor sees bytes, not intent.
 - **Seen when records grow:** `graph-run` (a run that records), `graph-grade` (when it writes), and `graph-keep keep` and `release` end with the study's one-line size (`sizeLine`), which names the copies' bytes when there are any.
