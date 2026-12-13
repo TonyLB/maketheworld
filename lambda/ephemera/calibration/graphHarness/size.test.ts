@@ -88,6 +88,46 @@ describe('the records\' size', () => {
         expect(recordSizes('smoke', study()).arms[0].workingSet.severalShapes).toEqual([{ directory: 'echo/S-1', files: 2 }])
     })
 
+    describe('copies', () => {
+        const long = (letter: string) => letter.repeat(80)
+        /** The S-1 echo entry given `upstream` as its output, and its readEcho entry given `downstream`, reading it. */
+        const wrote = async ({ upstream, downstream }: { upstream: unknown; downstream: unknown }) => {
+            const store = recordStore(root)
+            await run()
+            const entries = [...store.workingSet('base').values()].filter(({ key }) => key.combination === 'S-1')
+            const echo = entries.find(({ key }) => key.node === 'echo')!
+            const readEcho = entries.find(({ key }) => key.node === 'readEcho')!
+            store.writeEntry('base', { ...echo, output: { value: upstream } })
+            store.writeEntry('base', { ...readEcho, output: { value: downstream }, consumed: { payload: { entry: echo.key, observedAt: echo.observedAt } } })
+            return recordSizes('smoke', study())
+        }
+
+        it('names a part of an output equal to a part of an upstream output it read, by path and source, outermost first, largest first', async () => {
+            const size = await wrote({
+                upstream: { text: long('x'), small: 'ab', items: [{ a: long('y') }] },
+                downstream: { kept: long('x'), small: 'ab', fresh: long('z'), list: [{ a: long('y') }, { b: long('w') }], whole: { text: long('x'), small: 'ab', items: [{ a: long('y') }] } },
+            })
+            const bytes = (value: unknown) => JSON.stringify(value).length
+            expect(size.arms[0].workingSet.copies).toEqual([
+                { node: 'readEcho', path: '.whole', from: 'echo', count: 1, bytes: bytes({ items: [{ a: long('y') }], small: 'ab', text: long('x') }) },
+                { node: 'readEcho', path: '.list[]', from: 'echo', count: 1, bytes: bytes({ a: long('y') }) },
+                { node: 'readEcho', path: '.kept', from: 'echo', count: 1, bytes: bytes(long('x')) },
+            ])
+            expect(sizeLine(size)).toContain(`, copies ${readableBytes(bytes({ items: [{ a: long('y') }], small: 'ab', text: long('x') }) + bytes(long('x')) + bytes({ a: long('y') }))};`)
+            expect(sizeMarkdown([size])).toContain('- copy: base readEcho .kept, from echo: 1 part, ')
+        })
+
+        it('reports nothing for an output computed from its inputs, nor for a list\'s identities, whichever node gives the list', async () => {
+            const of = { key: '1', words: long('v') }
+            const size = await wrote({
+                upstream: [{ of, value: { text: long('x') } }],
+                downstream: [{ of, value: { length: 80, upper: long('X') } }],
+            })
+            expect(size.arms[0].workingSet.copies).toEqual([])
+            expect(sizeLine(size)).not.toContain('copies')
+        })
+    })
+
     it('counts measurements kept and unkept, with the oldest unkept, as committed', async () => {
         await run()
         const first = measured('draft 1')

@@ -10,6 +10,10 @@
 // Each reader beside a list (`readMatch`, `readSuits`) is a code node over two lists paired by `of` (the library's rule for nodes reading
 // two lists), not a list node as the model drew it: a reply is read with its brace's words, and a list body sees only its own element.
 //
+// A node's output holds what it computed (the harness plan's 7e2): a list's element carries only what is its own (a brace's place, the
+// things it matched), and what every element shares (parse's reading, the match's entries, the roots) reaches a list body or a reader
+// on its own port, whole. The piece code's bundles (`BraceInputs`, `SuitsInputs`) are built inside the node that calls it, never output.
+//
 // `join` takes its three arms on optional ports: an arm that refused, or was never asked, is left out, so the join says whether that
 // matters (calibration AGENT.md, "The join of the three").
 //
@@ -115,8 +119,8 @@ export const readReach = codeNode({
 
 // --- the braces, the match and suitability over them ---
 
-/** One brace of parse's sentence: the row's inputs, parse's reading, and which brace. */
-export type BraceElement = { inputs: TriageInputs; parse: TriageParse; brace: number }
+/** One brace of parse's sentence: its place in parse's braces, from 0. */
+export type BraceElement = number
 
 /** A brace's identity on every list computed from parse's braces: its key (its place, from 1), tag, words, and part where parse wrote one. */
 export const braceOf = (parsed: TriageParse, brace: number): Of => {
@@ -126,24 +130,26 @@ export const braceOf = (parsed: TriageParse, brace: number): Of => {
 
 /** The braces of parse's sentence, a list started here; a sentence with none refuses the row, as the fan-outs refused it. */
 export const braces = codeNode({
-    version: 1,
-    run: ({ parse: parsed, scene, command }: { parse: TriageParse } & RootPorts): NodeResult<Listed<BraceElement>> => {
+    version: 2,
+    run: ({ parse: parsed }: { parse: TriageParse }): NodeResult<Listed<BraceElement>> => {
         if (parsed.braces.length === 0) {
             return { problems: ['triageParse\'s "In full:" holds no brace'] }
         }
-        const inputs = triageInputsOf(scene, command)
-        return { value: listed(parsed.braces.map((_, brace): BraceElement => ({ inputs, parse: parsed, brace })), (_, brace) => braceOf(parsed, brace)) }
+        return { value: listed(parsed.braces.map((_, brace): BraceElement => brace), (_, brace) => braceOf(parsed, brace)) }
     },
 })
+
+/** What a brace's call and its reader share: parse's reading, beside the roots. */
+type BracePorts = { parse: TriageParse } & RootPorts
 
 export type MatchConfig = DraftConfig & { braceTexts?: BraceTexts; scene?: GroundingOnParseScene; sentence?: false; placement?: BracePlacement }
 
 /** The call for one brace (Gs3B's grounding on parse, Fm3h's match): the sentence as the fan-out wrote it, rendered by the piece's render. */
 const matchCall = promptNode({
     config: draft(TRIAGE_MAX_TOKENS) as MatchConfig,
-    render: ({ brace: { inputs, parse: parsed, brace } }: { brace: BraceElement }, { braceTexts, scene, sentence, placement }: MatchConfig) => renderBrace(
+    render: ({ brace, parse: parsed, scene: row, command }: { brace: BraceElement } & BracePorts, { braceTexts, scene, sentence, placement }: MatchConfig) => renderBrace(
         {
-            inputs, parse: parsed, brace, sentence: judgedSentence(parsed, brace, braceTexts?.labels === undefined ? 'tagged' : 'bare'),
+            inputs: triageInputsOf(row, command), parse: parsed, brace, sentence: judgedSentence(parsed, brace, braceTexts?.labels === undefined ? 'tagged' : 'bare'),
             ...(braceTexts?.form === undefined ? {} : { form: braceTexts.form }),
         },
         {
@@ -175,34 +181,47 @@ const readPaired = <A, B, T>(a: Listed<A>, b: Listed<B>, read: (a: A, b: B) => N
 
 /** Each brace's reply read by the form its payload is tagged with (`twoField`, or the items with Suits lines), with the brace's words. */
 export const readMatch = codeNode({
-    version: 1,
-    run: ({ braces: each, payload }: { braces: Listed<BraceElement>; payload: Listed<PromptOutput<MatchForm | undefined>> }) => readPaired(
-        each, payload,
-        ({ inputs, parse: parsed, brace }, { reply, form }) => braceContract.parse(reply, { input: { inputs, parse: parsed, brace, sentence: '', ...(form === undefined ? {} : { form }) }, rendered: '' }),
-    ),
+    version: 2,
+    run: ({ braces: each, payload, parse: parsed, scene, command }: { braces: Listed<BraceElement>; payload: Listed<PromptOutput<MatchForm | undefined>> } & BracePorts) => {
+        const inputs = triageInputsOf(scene, command)
+        return readPaired(
+            each, payload,
+            (brace, { reply, form }) => braceContract.parse(reply, { input: { inputs, parse: parsed, brace, sentence: '', ...(form === undefined ? {} : { form }) }, rendered: '' }),
+        )
+    },
 })
 
-/** A brace for suitability: the row's reading (every brace's match entry), the brace, and the things it matched "yes" or "maybe". */
-export type SuitsElement = Omit<SuitsInputs, 'form'>
+/** A brace for suitability: its place, and the things it matched "yes" or "maybe", in the match's order. */
+export type SuitsElement = Pick<SuitsInputs, 'brace' | 'matched'>
 
-/** Per brace, the things matched (`matchedThings`), beside the row's reading; a brace that matched nothing gets no suitability call. */
+/** Every brace's match entry, as suitability reads them; `matched` has refused a row where any is absent. */
+const presentEntries = (entries: Listed<NamedEntry>): NamedEntry[] => entries.flatMap((element) => ('absent' in element ? [] : [element.value]))
+
+/** Per brace, the things matched (`matchedThings`); a brace that matched nothing gets no suitability call. */
 export const matched = codeNode({
-    version: 1,
+    version: 2,
     run: ({ braces: each, entries }: { braces: Listed<BraceElement>; entries: Listed<NamedEntry> }): NodeResult<Listed<SuitsElement>> => {
-        const all = entries.flatMap((element) => ('absent' in element ? [] : [element.value]))
-        if (all.length !== entries.length) {
+        if (presentEntries(entries).length !== entries.length) {
             return { problems: ['a brace has no match entry'] }
         }
-        return readPaired(each, entries, ({ inputs, parse: parsed, brace }, entry): NodeResult<SuitsElement> => ({ value: { inputs, parse: parsed, entries: all, brace, matched: matchedThings(entry) } }))
+        return readPaired(each, entries, (brace, entry): NodeResult<SuitsElement> => ({ value: { brace, matched: matchedThings(entry) } }))
     },
+})
+
+/** What a brace's suitability call and its reader share: parse's reading and every brace's match entry, beside the roots. */
+type SuitsPorts = { parse: TriageParse; entries: Listed<NamedEntry> } & RootPorts
+
+/** The piece's inputs for one brace, built from the brace and the shared ports. */
+const suitsInputsOf = ({ brace, matched: things }: SuitsElement, { parse: parsed, entries, scene, command }: SuitsPorts): Omit<SuitsInputs, 'form'> => ({
+    inputs: triageInputsOf(scene, command), parse: parsed, entries: presentEntries(entries), brace, matched: things,
 })
 
 export type SuitsConfig = DraftConfig & { texts: SuitsTexts; phrase?: SuitsPhrase; show?: SuitsShow; scene?: GroundingOnParseScene; others?: SuitsOthers }
 
 const suitsCall = promptNode({
     config: { ...draft(TRIAGE_MAX_TOKENS), texts: { parts: { target: '', tool: '', vessel: '', place: '' } } } as SuitsConfig,
-    render: ({ brace }: { brace: SuitsElement }, { texts, phrase, show, scene, others }: SuitsConfig) => renderSuitability(
-        { ...brace, ...(texts.form === undefined ? {} : { form: texts.form }) },
+    render: ({ brace, ...shared }: { brace: SuitsElement } & SuitsPorts, { texts, phrase, show, scene, others }: SuitsConfig) => renderSuitability(
+        { ...suitsInputsOf(brace, shared), ...(texts.form === undefined ? {} : { form: texts.form }) },
         {
             upstream: {}, texts, ...(phrase === undefined ? {} : { phrase }), ...(show === undefined ? {} : { show }),
             ...(scene === undefined ? {} : { scene }), ...(others === undefined ? {} : { others }),
@@ -216,10 +235,10 @@ export const suitability = list(suitsCall, 'brace', ({ matched: things }) => thi
 
 /** Each suitability reply read by its tagged form against the things its call listed; a brace with no call is absent. */
 export const readSuits = codeNode({
-    version: 1,
-    run: ({ brace, payload }: { brace: Listed<SuitsElement>; payload: Listed<PromptOutput<SuitsForm | undefined>> }): NodeResult<Listed<Verdict[]>> => readPaired(
+    version: 2,
+    run: ({ brace, payload, ...shared }: { brace: Listed<SuitsElement>; payload: Listed<PromptOutput<SuitsForm | undefined>> } & SuitsPorts): NodeResult<Listed<Verdict[]>> => readPaired(
         brace, payload,
-        (sub, { reply, form }) => suitabilityContract.parse(reply, { input: { ...sub, ...(form === undefined ? {} : { form }) }, rendered: '' }),
+        (sub, { reply, form }) => suitabilityContract.parse(reply, { input: { ...suitsInputsOf(sub, shared), ...(form === undefined ? {} : { form }) }, rendered: '' }),
     ),
 })
 

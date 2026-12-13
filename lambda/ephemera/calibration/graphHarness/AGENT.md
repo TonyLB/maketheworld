@@ -194,13 +194,15 @@ Retention works only through deliberate acts: keeping and releasing, pruning mea
 | **Unkept measurements**, and the oldest | `measurements/` | prune drafts' grades deliberately |
 | **Keeps**, open questions first, oldest first, each with its reason, age, entries and size | `archive/` | release one whose question has closed |
 | **Bytes duplicated across keeps:** the same entry (slot and observation time) copied into several | `archive/` | whether keeps should share entries rather than each copy them |
+| **Copies:** a part of an entry's output equal to a part of an upstream entry's output it read (by `consumed`), by node, path and source | working set | carry the value on a port instead of in the output (a node outputs what it computed; [the library's rule](../../llm/graph/AGENT.md#node-types)) |
 
 - **Also shown:** each arm's working set by node; slot directories holding several shapes (often legitimate: a pinned upstream beside a live one); goldens, with older versions apart; named inputs by name.
 - **Committed and ignored are told apart** (GH-7): working sets are local and replaced; everything else stays in git's history.
 - **Bytes are raw sizes on disk** (pretty-printed JSON), not git's packed size, which is several times smaller.
 - **No setpoint yet:** only the smoke study has records. One is booked on the plan's step 7, from triage's real sizes.
 - **The acts are manual:** `release`, and deleting files. An actuator is booked on the plan's step 8, where the sensor shows an act being skipped.
-- **Seen when records grow:** `graph-run` (a run that records), `graph-grade` (when it writes), and `graph-keep keep` and `release` end with the study's one-line size (`sizeLine`).
+- **How copies are found:** every part of the upstream outputs (the whole, each field, each element, down) at or above `COPY_THRESHOLD`, 64 bytes of compact JSON, is hashed by its canonical JSON; the entry's own output is walked from the top, and a part found is counted whole, in compact bytes, and not looked into. A list's `of` is left out, whichever node gives the list: it is the library's identity, carried on purpose. Only upstream entries are sources: a value rebuilt from the roots (triage's `inputs`) is derived, not copied, and goldens and named inputs are not compared yet. An output that equals its input because the node changed nothing (triage's `fold` where suitability moved no verdict) is counted too: the sensor sees bytes, not intent.
+- **Seen when records grow:** `graph-run` (a run that records), `graph-grade` (when it writes), and `graph-keep keep` and `release` end with the study's one-line size (`sizeLine`), which names the copies' bytes when there are any.
 
 ## Studies
 

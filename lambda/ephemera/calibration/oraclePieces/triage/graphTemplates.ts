@@ -14,7 +14,7 @@ const roots = { scene: { root: 'scene' }, command: { root: 'command' } } as cons
 const shared = {
     parse: { node: parse, inputs: roots },
     readParse: { node: readParse, inputs: { payload: { node: 'parse' }, ...roots } },
-    braces: { node: braces, inputs: { parse: { node: 'readParse' }, ...roots } },
+    braces: { node: braces, inputs: { parse: { node: 'readParse' } } },
     branch: { node: branch, inputs: roots },
     readBranch: { node: readBranch, inputs: { payload: { node: 'branch' }, ...roots } },
     reach: { node: reach, inputs: roots },
@@ -24,18 +24,18 @@ const shared = {
 
 export const triageFm3hTemplate = defineTemplate<TriageRoles>()({
     ...shared,
-    match: { node: match, inputs: { brace: { node: 'braces' } } },
-    readMatch: { node: readMatch, inputs: { braces: { node: 'braces' }, payload: { node: 'match' } } },
+    match: { node: match, inputs: { brace: { node: 'braces' }, parse: { node: 'readParse' }, ...roots } },
+    readMatch: { node: readMatch, inputs: { braces: { node: 'braces' }, payload: { node: 'match' }, parse: { node: 'readParse' }, ...roots } },
     matched: { node: matched, inputs: { braces: { node: 'braces' }, entries: { node: 'readMatch' } } },
-    suitability: { node: suitability, inputs: { brace: { node: 'matched' } } },
-    readSuits: { node: readSuits, inputs: { brace: { node: 'matched' }, payload: { node: 'suitability' } } },
+    suitability: { node: suitability, inputs: { brace: { node: 'matched' }, parse: { node: 'readParse' }, entries: { node: 'readMatch' }, ...roots } },
+    readSuits: { node: readSuits, inputs: { brace: { node: 'matched' }, payload: { node: 'suitability' }, parse: { node: 'readParse' }, entries: { node: 'readMatch' }, ...roots } },
     fold: { node: fold, inputs: { entries: { node: 'readMatch' }, verdicts: { node: 'readSuits' } } },
     buildGrounding: { node: buildGroundingFolded, inputs: { parse: { node: 'readParse' }, entries: { node: 'fold' }, shown: { node: 'suitability' }, ...roots } },
 })
 
 export const triageGs3BTemplate = defineTemplate<TriageRoles>()({
     ...shared,
-    groundingOnParse: { node: match, inputs: { brace: { node: 'braces' } } },
-    readGrounding: { node: readMatch, inputs: { braces: { node: 'braces' }, payload: { node: 'groundingOnParse' } } },
+    groundingOnParse: { node: match, inputs: { brace: { node: 'braces' }, parse: { node: 'readParse' }, ...roots } },
+    readGrounding: { node: readMatch, inputs: { braces: { node: 'braces' }, payload: { node: 'groundingOnParse' }, parse: { node: 'readParse' }, ...roots } },
     buildGrounding: { node: buildGroundingOnMatch, inputs: { parse: { node: 'readParse' }, entries: { node: 'readGrounding' }, shown: { node: 'groundingOnParse' }, ...roots } },
 })

@@ -8,22 +8,32 @@
 //   unkept measurements          drafts' grades, pruned deliberately: "keep b, c and f, drop the others"
 //   open-question keeps          oldest first: release one whose question has closed
 //   bytes duplicated in keeps    the same entry copied into several keeps: whether the archive should share entries
+//   copies in the working set    a part of an entry's output equal to a part of an upstream entry's it read: carry it on a port instead
 //
 // Bytes are files' sizes on disk (pretty-printed JSON), not git's packed sizes. Committed and ignored are told apart (GH-7): working sets
-// are local and replaced, everything else stays in git's history.
+// are local and replaced, everything else stays in git's history. Copies are counted in compact JSON's bytes, the part as its own value.
 //
 import { existsSync, readdirSync, statSync } from 'fs'
 import { join } from 'path'
-import { slotId, type Template } from '../../llm/graph'
+import { canonicalJson, slotId, type Template } from '../../llm/graph'
 import { graphTemplates } from '../graphRun/templates'
 import { listKeeps, readLineage } from './archive'
-import type { KeepKind } from './records'
+import type { Entry, KeepKind } from './records'
 import { recordStore } from './store'
 import type { Study } from './studies'
 
 export type FileTally = { files: number; bytes: number }
 
 export type UnreachableEntries = FileTally & { directory: string; reason: string }
+
+/**
+ * Parts of entries' outputs equal to a part of an upstream entry's output they read (by `consumed`), by node and path: a value carried
+ * forward rather than computed, which a port would deliver without storing it again. `bytes` are compact JSON's, summed over `count` parts.
+ */
+export type CopiedPart = { node: string; path: string; from: string; count: number; bytes: number }
+
+/** The smallest part counted as a copy, in compact JSON's bytes: below it, short words and small numbers would match by chance. */
+export const COPY_THRESHOLD = 64
 
 export type ArmSize = {
     arm: string
@@ -33,6 +43,7 @@ export type ArmSize = {
         unreachable: readonly UnreachableEntries[]
         /** `<node>[@variant]/<combination>` directories holding more than one entry: often legitimate (a pinned upstream beside a live one). */
         severalShapes: readonly { directory: string; files: number }[]
+        copies: readonly CopiedPart[]
     }
     /** Committed. */
     measurements: FileTally & { kept: number; unkept: number; oldestUnkept?: { id: string; takenAt: string } }
@@ -73,6 +84,84 @@ const tallyOf = (path: string): FileTally => {
 
 const filesIn = (path: string): string[] => (existsSync(path) ? readdirSync(path).filter((name) => name.endsWith('.json')) : [])
 
+/** Every part of a value at or above the threshold, as canonical JSON, each named by the node it came from (the first, where several). */
+const partsOf = (value: unknown, from: string, into: Map<string, string>): void => {
+    const text = canonicalJson(value)
+    if (text === undefined || text.length < COPY_THRESHOLD) {
+        return
+    }
+    if (!into.has(text)) {
+        into.set(text, from)
+    }
+    if (Array.isArray(value)) {
+        value.forEach((item) => partsOf(item, from, into))
+    } else if (value !== null && typeof value === 'object') {
+        Object.values(value).forEach((item) => partsOf(item, from, into))
+    }
+}
+
+/** The parts of a value found among the sources, outermost first: a part found is counted whole and not looked into. */
+const copiesIn = (value: unknown, path: string, sources: ReadonlyMap<string, string>): { path: string; from: string; bytes: number }[] => {
+    const text = canonicalJson(value)
+    if (text === undefined || text.length < COPY_THRESHOLD) {
+        return []
+    }
+    const from = sources.get(text)
+    if (from !== undefined) {
+        return [{ path: path === '' ? '(the whole output)' : path, from, bytes: text.length }]
+    }
+    if (Array.isArray(value)) {
+        return value.flatMap((item) => copiesIn(item, `${path}[]`, sources))
+    }
+    if (value !== null && typeof value === 'object') {
+        return Object.entries(value).flatMap(([key, item]) => copiesIn(item, `${path}.${key}`, sources))
+    }
+    return []
+}
+
+/** Whether a value is a list as the library carries it: elements each with an `of`, and a value or `absent`. */
+const isListed = (value: unknown): value is { of: unknown; value?: unknown }[] => Array.isArray(value) && value.length > 0 && value.every((element) => (
+    element !== null && typeof element === 'object' && 'of' in element && ('value' in element || 'absent' in element)
+))
+
+/**
+ * An entry's output value, any list in it (a list node's, or a code node's that reads or starts one) without its elements' `of`, the
+ * library's identity, carried on purpose; undefined for a refusal.
+ */
+const outputValue = (entry: Entry): unknown => {
+    if (!('value' in entry.output)) {
+        return undefined
+    }
+    const { value } = entry.output
+    return isListed(value) ? value.map((element) => ('value' in element ? { value: element.value } : null)) : value
+}
+
+/** The working set's copies: each entry's output against the outputs of the upstream entries it consumed. */
+const copiesOf = (entries: ReadonlyMap<string, Entry>): CopiedPart[] => {
+    const tallies = [...entries.values()].flatMap((entry) => {
+        const value = outputValue(entry)
+        if (value === undefined) {
+            return []
+        }
+        const sources = new Map<string, string>()
+        Object.values(entry.consumed).forEach((ref) => {
+            const upstream = 'entry' in ref ? entries.get(slotId(ref.entry)) : undefined
+            const upstreamValue = upstream === undefined ? undefined : outputValue(upstream)
+            if (upstream !== undefined && upstreamValue !== undefined) {
+                partsOf(upstreamValue, upstream.key.variant === undefined ? upstream.key.node : `${upstream.key.node}@${upstream.key.variant}`, sources)
+            }
+        })
+        const node = entry.key.variant === undefined ? entry.key.node : `${entry.key.node}@${entry.key.variant}`
+        return copiesIn(value, '', sources).map((copy) => ({ node, ...copy }))
+    })
+    const byPart = tallies.reduce<Map<string, CopiedPart>>((sum, { node, path, from, bytes }) => {
+        const key = `${node} ${path} ${from}`
+        const found = sum.get(key)
+        return new Map(sum).set(key, { node, path, from, count: (found?.count ?? 0) + 1, bytes: (found?.bytes ?? 0) + bytes })
+    }, new Map())
+    return [...byPart.values()].sort((a, b) => b.bytes - a.bytes)
+}
+
 const armSize = (root: string, arm: string, templateNodes: ReadonlySet<string>): ArmSize => {
     const store = recordStore(root)
     const base = join(root, 'arms', arm, 'workingSet')
@@ -99,7 +188,7 @@ const armSize = (root: string, arm: string, templateNodes: ReadonlySet<string>):
     const unkept = measurements.filter(({ keep }) => keep === undefined).sort((a, b) => a.takenAt.localeCompare(b.takenAt))
     return {
         arm,
-        workingSet: { ...tallyOf(base), byNode, unreachable, severalShapes },
+        workingSet: { ...tallyOf(base), byNode, unreachable, severalShapes, copies: copiesOf(store.workingSet(arm)) },
         measurements: {
             ...tallyOf(join(root, 'arms', arm, 'measurements')),
             kept: measurements.length - unkept.length,
@@ -177,13 +266,18 @@ export const readableBytes = (bytes: number): string => (
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
+/** The bytes of copies across a study's working sets. */
+export const copiedBytes = (size: StudySize): number =>
+    size.arms.reduce((sum, { workingSet }) => sum + workingSet.copies.reduce((inner, { bytes }) => inner + bytes, 0), 0)
+
 /** One line: what a CLI that wrote records prints after, so growth is seen at the moment it happens. */
 export const sizeLine = (size: StudySize): string => {
     const unreachable = size.arms.reduce((sum, { workingSet }) => sum + workingSet.unreachable.reduce((inner, { files }) => inner + files, 0), 0)
     const measurements = size.arms.reduce((sum, { measurements: { kept, unkept } }) => ({ kept: sum.kept + kept, unkept: sum.unkept + unkept }), { kept: 0, unkept: 0 })
     const openQuestions = size.archive.keeps.filter(({ kind }) => kind === 'openQuestion').length
+    const copied = copiedBytes(size)
     return [
-        `records (${size.study}): working sets ${readableBytes(size.ignored.bytes)} in ${plural(size.arms.length, 'arm')}${unreachable === 0 ? '' : `, ${plural(unreachable, 'unreachable entry', 'unreachable entries')}`}`,
+        `records (${size.study}): working sets ${readableBytes(size.ignored.bytes)} in ${plural(size.arms.length, 'arm')}${unreachable === 0 ? '' : `, ${plural(unreachable, 'unreachable entry', 'unreachable entries')}`}${copied === 0 ? '' : `, copies ${readableBytes(copied)}`}`,
         `${plural(measurements.kept + measurements.unkept, 'measurement')} (${measurements.unkept} unkept)`,
         `archive ${readableBytes(size.archive.bytes)} in ${plural(size.archive.keeps.length, 'keep')}${openQuestions === 0 ? '' : ` (${openQuestions} open)`}`,
         `committed ${readableBytes(size.committed.bytes)}`,
@@ -210,6 +304,7 @@ export const sizeMarkdown = (sizes: readonly StudySize[]): string => {
             }
             workingSet.unreachable.forEach(({ directory, reason, files, bytes }) => lines.push(`- unreachable: ${arm}/workingSet/${directory}, ${tallyCell({ files, bytes })}: ${reason}`))
             workingSet.severalShapes.forEach(({ directory, files }) => lines.push(`- several shapes: ${arm}/workingSet/${directory} holds ${files} entries`))
+            workingSet.copies.forEach(({ node, path, from, count, bytes }) => lines.push(`- copy: ${arm} ${node} ${path}, from ${from}: ${plural(count, 'part')}, ${readableBytes(bytes)} (compact)`))
         })
         lines.push('', `**Archive:** ${tallyCell(size.archive)} in ${plural(size.archive.keeps.length, 'keep')}; duplicated across keeps ${tallyCell(size.archive.duplicated)}.`)
         if (size.archive.keeps.length > 0) {
