@@ -1,0 +1,7 @@
+{
+  "id": "20261213T134902Z-g60-run-1-of-3-g60",
+  "arm": "g60",
+  "reason": "G60, the prompt to beat (the triage plan's), its base run (2026-12-06), joined with B17d r1 and R6. One keep of three runs: the spread over the three (grounding 29 each, route 33, 32, 31; the rows that moved, T-18, T-29, T-31, T-33, T-38, T-39) is in G60's notes, and a fresh spread comes from graph-grade --sample, not kept reruns. Imported from batches that recorded the instructions' hash but not the render's: each reply is paired with the render as of 2026-12-13, as combine-triage read it, so a rerun may differ from the record where the render changed since the run",
+  "kind": "rollback",
+  "keptAt": "2026-12-13T14:05:58.451Z"
+}

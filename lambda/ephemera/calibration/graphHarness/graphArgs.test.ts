@@ -47,7 +47,7 @@ describe('graph-arm\'s arguments', () => {
         ] })
         expect(parseArmCommand(['smoke', 'base', 'draft', 'echo', 'D1', '--keep', 'x'], studies)).toEqual({ problems: ['unexpected argument --keep', 'unexpected argument x'] })
         expect(parseArmCommand(['triage', 'fm3h', 'merge', 'match'], studies)).toEqual({ problems: [
-            '--template is required: the study runs triageFm3h, triageGs3B', 'merge needs a node and a variant',
+            '--template is required: the study runs triageFm3h, triageGs3B, triageGrounding', 'merge needs a node and a variant',
         ] })
         expect(parseArmCommand(['smoke', 'base', 'prune', '--dry-run'], studies)).toEqual({ problems: ['--terminals is required'] })
     })

@@ -1,5 +1,5 @@
 //
-// The graph harness's acceptance check (the graph harness plan's step 7): triage's committed batches, imported into the harness's records
+// The graph harness's acceptance check (the graph harness plan's steps 7 and 8c): triage's committed batches, imported into the harness's records
 // with no model call (`importByReplay`, whose model is the record), reproduce their recorded marks through the library, and agree row by row
 // with `combine-triage` on the same batches: the grounding's verdict, the route, and suitability's grade.
 //
@@ -34,8 +34,9 @@ const bodyOf = (file: string): Body => {
 
 /** `combine-triage`'s pairs on a recipe's batches, as its CLI reads them. */
 const combined = async (name: string): Promise<CombinedPair[]> => {
-    const { batches } = TRIAGE_RECIPES[name]
-    const groundingFiles = batches.suitability ?? batches.match
+    const recipe = TRIAGE_RECIPES[name]
+    const { batches } = recipe
+    const groundingFiles = recipe.template === 'triageGrounding' ? recipe.batches.grounding : recipe.batches.suitability ?? recipe.batches.match
     const groundings = groundingFiles.map(bodyOf)
     const reaches = batches.reach.map(bodyOf)
     return combineTriage(
@@ -50,6 +51,12 @@ const MARKS = {
     'fm3h-r1': { grounding: 30, route: 32, noGrounding: 3 },
     'fm3h-r2': { grounding: 32, route: 34, noGrounding: 2 },
     gs3b: { grounding: 30, route: 36, noGrounding: 0 },
+    // The grounding alone (step 8c), each joined with B17d r1 and R6 as every run since J1: G60's three runs (restated 2026-12-08 on the
+    // revised rows, 29 / 33, 29 / 32, 29 / 31) and G41, the grounding high-water.
+    g60: { grounding: 29, route: 33, noGrounding: 1 },
+    g60c2: { grounding: 29, route: 32, noGrounding: 2 },
+    g60c3: { grounding: 29, route: 31, noGrounding: 2 },
+    g41: { grounding: 33, route: 34, noGrounding: 1 },
 } as const
 
 describe('triage\'s committed batches through the graph harness', () => {
@@ -95,7 +102,8 @@ describe('triage\'s committed batches through the graph harness', () => {
             const [built] = on(cell, 'buildGrounding')
             const oldRight = !('problems' in grounding) && acceptedGroundings(triageCorpus[cell]).includes(groundingOf(grounding.plan))
             expect(`${cell} ${built.outcome === 'right'}`).toBe(`${cell} ${oldRight}`)
-            expect(`${cell} ${built.outcome === 'noEntry'}`).toBe(`${cell} ${'problems' in grounding}`)
+            // No grounding: the builder never ran (an upstream refused: `noEntry`), or it ran and refused the reply (`refused`).
+            expect(`${cell} ${built.outcome === 'noEntry' || built.outcome === 'refused'}`).toBe(`${cell} ${'problems' in grounding}`)
             const [routed] = on(cell, 'join')
             if (routed !== undefined) {
                 expect(`${cell} ${String((routed.given as { kind?: string }).kind)}`).toBe(`${cell} ${String(joined?.kind)}`)
@@ -103,7 +111,7 @@ describe('triage\'s committed batches through the graph harness', () => {
         })
 
         // Suitability's grade, row by row: right where no verdict is wrong, as perHandle's verdicts on readSuits say.
-        if (recipe.batches.suitability !== undefined) {
+        if (recipe.template !== 'triageGrounding' && recipe.batches.suitability !== undefined) {
             const rows = await Promise.all(recipe.batches.suitability.flatMap((file) => {
                 const { options, read } = bodyOf(file)
                 return read.map(async ({ cell, calls = [] }) => ({ cell, grade: await gradeFannedRow(registeredTriageSuitability, cell, options, 1, calls) }))

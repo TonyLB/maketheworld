@@ -25,7 +25,7 @@ import { planSteps } from '../../oracleLoop/actionPlan'
 import { fixtureScene } from '../../pieceProbe/viewedRender'
 import { renderTriageBranch, TRIAGE_BRANCH_MAX_TOKENS, triageBranchContract, type TriageBranchOptions, type TriageBranchVerdict } from './branch'
 import type { ReachKind } from './corpus'
-import type { TriageGrounding } from './grounding'
+import { fixtureHandles, renderTriageGrounding, triageGroundingContractOn, type TriageGrounding } from './grounding'
 import type { NamedEntry, Verdict } from './groundingLines'
 import {
     braceContract, groundingFromEntries, judgedSentence, keyOf, renderBrace,
@@ -296,6 +296,23 @@ export const buildGroundingOnMatch = codeNode({
         }
         return groundingFromEntries({ parse: parsed, inputs: triageInputsOf(scene, command) }, entriesOf(entries), [first, ...rest])
     },
+})
+
+/**
+ * The grounding alone (`triageGrounding`, the G series: G41, G60): one call per row over the scene without its securing, the whole step
+ * grounded at once, with no parse and no fan. Template `triageGrounding`.
+ */
+export const grounding = promptNode({
+    config: draft(TRIAGE_MAX_TOKENS),
+    render: ({ scene, command }: RootPorts) => renderTriageGrounding({ inputs: triageInputsOf(scene, command) }),
+    instructions,
+})
+
+/** The grounding alone's reply, read by its contract on what it was shown, the full scene's handles known, as `combine-triage` read it. */
+export const buildGroundingAlone = codeNode({
+    version: 1,
+    run: async ({ payload, scene, command }: { payload: PromptOutput } & RootPorts): Promise<NodeResult<TriageGrounding>> =>
+        triageGroundingContractOn(await fixtureHandles(scene.fixture)).parse(payload.reply, { input: triageInputsOf(scene, command), rendered: payload.body ?? payload.render }),
 })
 
 /** The join of the three (calibration AGENT.md, "The join of the three"): an arm with no answer left out, so the join says whether that matters. */

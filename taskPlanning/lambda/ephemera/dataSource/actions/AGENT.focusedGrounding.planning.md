@@ -1,6 +1,6 @@
 # Focused grounding: match and suitability as separate steps, each with its own instructions
 
-**Status (2026-12-11): open and paused, [Fm3h the base](#paused-2026-12-11-the-state-left-for-the-return)** (the user): grounding 30 of 42, route 32 of 40, against the obligation to reach 32 and 36 before a focused prompt is the prompt to beat. Prompt work waits on the harness work booked on the oracleLoop plan.
+**Status (2026-12-11): open and paused, [Fm3h the base](#paused-2026-12-11-the-state-left-for-the-return)** (the user): grounding 30 of 42, route 32 of 40, against the obligation to reach 33 and 36 (G41 restated from 32 under the rows of 2026-12-13) before a focused prompt is the prompt to beat. Prompt work waits on the harness work booked on the oracleLoop plan.
 
 **History (to 2026-12-10):** rewritten around the user's design (2026-12-09): match and suitability become separate steps, each chain per brace, each step's instructions chosen for its brace. Slice 0 closed (2026-12-09): `Go2`, match on the phrase alone, took the borrowed roles off the match line; the teapot as a destination still misses, by causes the focused rewrite replaces. The user chose to proceed. Decisions done except FG-6, which is probed in Slice 3. Slice 1 (the match step) built and deployed 2026-12-09. Slice 2 (the suitability step) built and deployed 2026-12-09, with the corpus's expected suitability (approved by the user) and the fold per tag. Slice 3: inventory approved, Fm1 and Fs1 drafted, texts as records built and deployed (2026-12-09); targeted and corpus runs done (2026-12-09), read in Fm1's and Fs1's notes: grounding 21 of 42, route 27 of 40, below Gs3 (30, 36). Slice 4, the output format: arm A (Fs2a) run, grounding 22 of 42 and route 31 of 40 with the reader taking a missing `<reply>`; arm B (Fs2b) run, grounding 18 of 42 and route 28 of 40: no runaway, but brace-2 place calls judged the moved thing by its word; arm C (Fs2c) run, grounding 19 of 42 and route 24 of 40: replies opened by rewriting the prompt's example. B taken forward (the user and me): its candidate variant (Fs2b2) run, grounding 24 of 42 and route 32 of 40, the best so far, with B's place calls closed.
 
@@ -25,6 +25,8 @@ This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding
 
 - **On the harness (2026-12-12, the graph harness plan's step 8a and 8b):** the base is the harness's `triage` study, arm `fm3h` (r2 kept as `highWater`). A new draft runs with no payload made by hand. From `lambda/ephemera/`, after the user deploys any code change: `npm run graph-arm -- triage fm3h draft match <draft> [--variant <name>]` (a variant runs beside the base), then, under the calibration profile, `npm run graph-run -- triage fm3h --template triageFm3h --terminals join [--variants match=<name>]`, and `graph-grade` and `graph-read … compare` on the same request; `graph-arm … merge match <name>` adopts a variant with no rerun ([Arms](../../../../../lambda/ephemera/calibration/graphHarness/AGENT.md#arms-drafts-merge-and-prune)). The recipe above stays for the committed batches.
 
+- **The marks it is measured against, on the harness (2026-12-13, the graph harness plan's 8c1):** G60, the prompt to beat, is arm `g60` (its base run kept, `rollback`, 29 / 33; its three runs' spread, 29 each and route 33, 32, 31, is in its notes), and G41, the grounding high-water, is arm `g41` (kept, `highWater`), both on template `triageGrounding`, joined with B17d r1 and R6. So `graph-read compare` sets a focused draft beside either row by row, `graph-keep regrade` restates them under the rows of the day, and rolling back to G60 is running its arm. A rerun of either may differ from its record where the render changed after the run (the batches hold the instructions' hash, not the render's). **G41 grades 33 / 34 there**, and under `combine-triage` on the same batches today, where the table below said 32: the remeasure stands, most likely moved by revisions of the corpus's expectations since (the user, 2026-12-13), so the obligation's grounding mark is restated as 33.
+
 **Where it stands, rejoined under today's rows (2026-12-11, the repo's `combine-triage`):**
 
 | | Grounding / 42 | Route / 40 | Refused | Wrong "Yes" | Runs |
@@ -32,11 +34,11 @@ This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding
 | Fm3h (the base) | 30 | 32 | 3 | 0 | 1 |
 | Fm3g (Fm3h's class text before) | 29, 31, 28 | 33, 33, 32 | 2 each | 0 | 3 |
 | Gs3B (one call per brace, not focused) | 30 | 36 | 0 | 0 | 1 |
-| G41 (the grounding high-water, one run) | 32 | --- | --- | --- | 1 |
+| G41 (the grounding high-water, one run) | 32 (33 under the rows of 2026-12-13, route 34) | --- | --- | --- | 1 |
 
 Fm3g's and Fm3h's totals are the same under the code's fold as under FG-8's what-if (b).
 
-**The obligation (the user, 2026-12-11; the two marks paired by me):** no focused-grounding prompt is the prompt to beat until it reaches the previous high-water marks under the rows of the day: **grounding 32 (G41)** and **route 36 (Gs3B)**, with no wrong "Yes". Both marks are one run each. Until then the prompt to beat stays where the [triage plan](AGENT.triage.planning.md) and [parent plan](AGENT.triageParseGrounding.planning.md) put it.
+**The obligation (the user, 2026-12-11; the two marks paired by me):** no focused-grounding prompt is the prompt to beat until it reaches the previous high-water marks under the rows of the day: **grounding 33 (G41**, restated under the rows of the day 2026-12-13; 32 when the obligation was set**)** and **route 36 (Gs3B)**, with no wrong "Yes". Both marks are one run each. Until then the prompt to beat stays where the [triage plan](AGENT.triage.planning.md) and [parent plan](AGENT.triageParseGrounding.planning.md) put it.
 
 **Where the route gap is** (Fm3h against Gs3B; all four focused runs alike):
 - **T-41**, refused, "no thing judged": every candidate for "something sharp" is "no" at match, so suitability has nothing to judge and the row is refused, where it should improvise. That's code, and it's handed to the harness work.
@@ -300,7 +302,7 @@ From `lambda/ephemera/`:
 | 1. The match step | Done 2026-12-09 (placement option, tally); deployed |
 | 2. The suitability step | Done 2026-12-09 (keyed replay, `row` hand-off, `triageSuitability`, fold per tag, corpus `suits`); deployed |
 | 3. The first focused drafts | Inventory approved; Fm1 and Fs1 written with rubrics; texts as records built and deployed (2026-12-09); Fm1's jar example replaced (the user); targeted and corpus runs done (2026-12-09): grounding 21 of 42, route 27 of 40 (Gs3 30, 36); Slice 4: arm A (Fs2a) run on the corpus (grounding 22 of 42, route 31 of 40, with the reader taking a missing `<reply>`); arm B (Fs2b) run (grounding 18 of 42, route 28 of 40; no runaway blocks, but 6 items written as another thing's word); arm C (Fs2c) run (grounding 19 of 42, route 24 of 40; 7 replies copied an example's block); arm B's candidate variant (Fs2b2) run (grounding 24 of 42, route 32 of 40; B's place calls closed, 2 refusals), the prompt to beat; the jar lesson arm (Fm2a) run, the same totals (24, 32): the box closed, the saucer held, two new misses; the holds sentence deleted (Fm2b) run, worse (23, 28): the saucer held, and things that fit turned "maybe"; its first clause kept (Fm2c) run, worse (18, 30): "maybe" spread to things the phrase plainly isn't |
-| 4. Tuning one text at a time | Paused 2026-12-11 (the user): Fm3h the base (grounding 30, route 32); the obligation 32 and 36; open arms in Slice 4 and Booked |
+| 4. Tuning one text at a time | Paused 2026-12-11 (the user): Fm3h the base (grounding 30, route 32); the obligation 33 and 36 (G41 restated 2026-12-13); open arms in Slice 4 and Booked |
 | 5. Summary and close | Not started |
 
 ## When it finishes

@@ -1,0 +1,7 @@
+{
+  "id": "20261213T134910Z-g41",
+  "arm": "g41",
+  "reason": "G41, the grounding high-water mark (focused grounding's obligation), one run (2026-12-03), joined with B17d r1 and R6. Imported from batches that recorded the instructions' hash but not the render's: each reply is paired with the render as of 2026-12-13, as combine-triage read it, so a rerun may differ from the record where the render changed since the run",
+  "kind": "highWater",
+  "keptAt": "2026-12-13T13:49:23.876Z"
+}

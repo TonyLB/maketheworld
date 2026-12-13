@@ -27,7 +27,7 @@ export const studies: Readonly<Record<string, Study>> = {
     triage: {
         root: 'calibration/oraclePieces/triage/records',
         ...triageRecords(),
-        templates: ['triageFm3h', 'triageGs3B'],
+        templates: ['triageFm3h', 'triageGs3B', 'triageGrounding'],
         rubrics: triageRubrics,
         summaries: triageSummaries,
         drafts: { dir: TRIAGE_DRAFTS, configFor: triageDraftConfig },

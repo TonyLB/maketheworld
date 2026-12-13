@@ -17,7 +17,7 @@ export const draftTexts = <T>(dir: string, draft: string): T => JSON.parse(readF
 
 /** The prompt nodes of triage's templates, and the field each one's draft texts go to, where it takes them. */
 const PROMPT_NODES: Readonly<Record<NodeId, 'braceTexts' | 'texts' | undefined>> = {
-    parse: undefined, branch: undefined, reach: undefined, match: 'braceTexts', groundingOnParse: 'braceTexts', suitability: 'texts',
+    parse: undefined, branch: undefined, reach: undefined, grounding: undefined, match: 'braceTexts', groundingOnParse: 'braceTexts', suitability: 'texts',
 }
 
 /**

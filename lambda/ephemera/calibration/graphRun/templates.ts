@@ -3,11 +3,12 @@
 // (`slotsFor`), so both read this one registry, and the walks cannot drift.
 //
 import type { Template } from '../../llm/graph'
-import { triageFm3hTemplate, triageGs3BTemplate } from '../oraclePieces/triage/graphTemplates'
+import { triageFm3hTemplate, triageGroundingTemplate, triageGs3BTemplate } from '../oraclePieces/triage/graphTemplates'
 import { smokeTemplate } from './smoke/template'
 
 export const graphTemplates: Readonly<Record<string, Template>> = {
     smoke: smokeTemplate,
     triageFm3h: triageFm3hTemplate,
     triageGs3B: triageGs3BTemplate,
+    triageGrounding: triageGroundingTemplate,
 }

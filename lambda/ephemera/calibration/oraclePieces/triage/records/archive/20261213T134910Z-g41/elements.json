@@ -1,0 +1,326 @@
+[
+  {
+    "id": "teaTable",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "teaTable"
+    }
+  },
+  {
+    "id": "T-1",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the cup"
+  },
+  {
+    "id": "T-2",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the table"
+  },
+  {
+    "id": "T-3",
+    "kind": "command",
+    "version": 1,
+    "content": "slide the saucer a little way across the table"
+  },
+  {
+    "id": "T-4",
+    "kind": "command",
+    "version": 1,
+    "content": "put the cup on the table"
+  },
+  {
+    "id": "T-5",
+    "kind": "command",
+    "version": 1,
+    "content": "put the table in the cup"
+  },
+  {
+    "id": "teaTableCupOnFloor",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "teaTableCupOnFloor"
+    }
+  },
+  {
+    "id": "T-6",
+    "kind": "command",
+    "version": 1,
+    "content": "put the table in the cup"
+  },
+  {
+    "id": "T-7",
+    "kind": "command",
+    "version": 1,
+    "content": "hammer the table into the cup"
+  },
+  {
+    "id": "tavern",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "tavern"
+    }
+  },
+  {
+    "id": "T-8",
+    "kind": "command",
+    "version": 1,
+    "content": "put the table in the cup"
+  },
+  {
+    "id": "T-9",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the teapot"
+  },
+  {
+    "id": "T-10",
+    "kind": "command",
+    "version": 1,
+    "content": "pour tea into the cup"
+  },
+  {
+    "id": "T-11",
+    "kind": "command",
+    "version": 1,
+    "content": "pour tea from the teapot"
+  },
+  {
+    "id": "teaTableChained",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "teaTableChained"
+    }
+  },
+  {
+    "id": "T-12",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the table"
+  },
+  {
+    "id": "T-13",
+    "kind": "command",
+    "version": 1,
+    "content": "pry the teapot off the table with a screwdriver"
+  },
+  {
+    "id": "T-14",
+    "kind": "command",
+    "version": 1,
+    "content": "wipe the table with a cloth"
+  },
+  {
+    "id": "T-15",
+    "kind": "command",
+    "version": 1,
+    "content": "wipe the table with the cloth I'm holding"
+  },
+  {
+    "id": "T-16",
+    "kind": "command",
+    "version": 1,
+    "content": "tip the table"
+  },
+  {
+    "id": "T-17",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the cup"
+  },
+  {
+    "id": "T-18",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the candle"
+  },
+  {
+    "id": "T-19",
+    "kind": "command",
+    "version": 1,
+    "content": "put the hammer on the table"
+  },
+  {
+    "id": "T-20",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the table"
+  },
+  {
+    "id": "T-21",
+    "kind": "command",
+    "version": 1,
+    "content": "light the candle"
+  },
+  {
+    "id": "T-22",
+    "kind": "command",
+    "version": 1,
+    "content": "trim the wick of the candle with something sharp"
+  },
+  {
+    "id": "twoCups",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "twoCups"
+    }
+  },
+  {
+    "id": "T-23",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the china cup"
+  },
+  {
+    "id": "T-24",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the cup"
+  },
+  {
+    "id": "T-25",
+    "kind": "command",
+    "version": 1,
+    "content": "pour tea"
+  },
+  {
+    "id": "T-26",
+    "kind": "command",
+    "version": 1,
+    "content": "smash the saucer"
+  },
+  {
+    "id": "tavernRope",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "tavernRope"
+    }
+  },
+  {
+    "id": "T-27",
+    "kind": "command",
+    "version": 1,
+    "content": "cut the rope"
+  },
+  {
+    "id": "sideboard",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "sideboard"
+    }
+  },
+  {
+    "id": "T-28",
+    "kind": "command",
+    "version": 1,
+    "content": "stir the coffee"
+  },
+  {
+    "id": "T-29",
+    "kind": "command",
+    "version": 1,
+    "content": "pour the coffee into the cup"
+  },
+  {
+    "id": "T-30",
+    "kind": "command",
+    "version": 1,
+    "content": "smash the saucer with the hammer"
+  },
+  {
+    "id": "T-31",
+    "kind": "command",
+    "version": 1,
+    "content": "pour tea from the teapot into the cup"
+  },
+  {
+    "id": "T-32",
+    "kind": "command",
+    "version": 1,
+    "content": "slide the saucer off the table"
+  },
+  {
+    "id": "T-33",
+    "kind": "command",
+    "version": 1,
+    "content": "toss the spoon into the mug"
+  },
+  {
+    "id": "T-34",
+    "kind": "command",
+    "version": 1,
+    "content": "balance the saucer on the teapot's lid"
+  },
+  {
+    "id": "T-35",
+    "kind": "command",
+    "version": 1,
+    "content": "whip the saucer out from under the cup, leaving the cup standing"
+  },
+  {
+    "id": "T-36",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up the light"
+  },
+  {
+    "id": "T-37",
+    "kind": "command",
+    "version": 1,
+    "content": "pick up a piece of cutlery"
+  },
+  {
+    "id": "T-38",
+    "kind": "command",
+    "version": 1,
+    "content": "sip the drink"
+  },
+  {
+    "id": "T-39",
+    "kind": "command",
+    "version": 1,
+    "content": "pour the coffee into something empty"
+  },
+  {
+    "id": "T-40",
+    "kind": "command",
+    "version": 1,
+    "content": "cut the candle with something sharp"
+  },
+  {
+    "id": "tavernMallet",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "tavernMallet"
+    }
+  },
+  {
+    "id": "T-41",
+    "kind": "command",
+    "version": 1,
+    "content": "trim the wick of the candle with something sharp"
+  },
+  {
+    "id": "tavernRopeMallet",
+    "kind": "scene",
+    "version": 1,
+    "content": {
+      "fixture": "tavernRopeMallet"
+    }
+  },
+  {
+    "id": "T-42",
+    "kind": "command",
+    "version": 1,
+    "content": "cut the rope"
+  }
+]

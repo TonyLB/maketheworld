@@ -180,7 +180,7 @@ describe('running a graph from the local side', () => {
     it('refuses before invoking anything where the walk is refused', async () => {
         const { prompts, send } = lambda()
         expect(await runGraph(args(send, { request: { terminals: ['readEcho'], combinations: ['S-9'] } }))).toEqual({ refusals: ['combination S-9 does not exist'] })
-        expect(await runGraph(args(send, { template: 'nope' }))).toEqual({ refusals: ['template nope is not registered; one of: smoke, triageFm3h, triageGs3B'] })
+        expect(await runGraph(args(send, { template: 'nope' }))).toEqual({ refusals: ['template nope is not registered; one of: smoke, triageFm3h, triageGs3B, triageGrounding'] })
         expect(prompts).toEqual([])
     })
 })
