@@ -9,7 +9,7 @@
 //   arms/<arm>/workingSet/.build.json                          ignored: the build the working set was last recorded from
 //   arms/<arm>/measurements/<id>.json                          committed
 //
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import { canonicalJson, configHash, slotId, type NodeConfigurations, type NodeId, type Pin, type SlotKey } from '../../llm/graph'
 import type { Entry, Golden, Measurement, NamedInput } from './records'
@@ -113,6 +113,9 @@ export const recordStore = (root: string) => {
 
         /** An entry written into its slot, replacing the one there: a slot holds one entry (GH-4). */
         writeEntry: (armName: string, entry: Entry): void => writeJson(entryPath(armName, entry.key), entry),
+
+        /** A slot emptied: its entry deleted, where it has one (a prune, a merge's move). */
+        deleteEntry: (armName: string, key: SlotKey): void => rmSync(entryPath(armName, key), { force: true }),
 
         /** Every entry in an arm's working set, by slot id. */
         workingSet: (armName: string): Map<string, Entry> => {

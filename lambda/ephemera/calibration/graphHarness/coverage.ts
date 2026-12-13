@@ -52,6 +52,28 @@ export const codeEntryStanding = (entry: Entry, current: CodeCurrent): CodeStand
     return { status, reasons: [...contract, ...shape] }
 }
 
+/**
+ * Whether a thing an entry consumed still holds, in a combination: the upstream slot still holds the entry it read, an optional port's
+ * empty slot is still empty, the golden is at the version it read, the named input is there, the element is at the version it read.
+ */
+export const consumedHolds = (records: Pick<StudyRecords, 'corpus' | 'pins'>, entries: ReadonlyMap<string, Entry>) => (combination: string) => (ref: ConsumedRef): boolean => {
+    if ('entry' in ref) {
+        return entries.get(slotId(ref.entry))?.observedAt === ref.observedAt
+    }
+    if ('missing' in ref) {
+        // An optional port read nothing, its input blocked: it holds while that slot is still empty.
+        return entries.get(slotId(ref.missing)) === undefined
+    }
+    if ('golden' in ref) {
+        const golden = pinRecord(records.pins, combination, { golden: ref.golden })
+        return golden !== undefined && 'version' in golden && golden.version === ref.version
+    }
+    if ('named' in ref) {
+        return pinRecord(records.pins, combination, ref) !== undefined
+    }
+    return records.corpus.combinations[combination]?.roles[ref.root] === ref.element && records.corpus.elements[ref.element]?.version === ref.version
+}
+
 export type PinStatus = 'valid' | 'staleByContract' | 'neverProvided' | 'unpaired'
 export type SlotStatus = 'noEntry' | 'fresh' | 'staleByContract' | 'staleByShape' | 'staleByRender' | 'unchecked'
 
@@ -98,23 +120,7 @@ export const coverage = (
         const problems = unpaired.filter((found) => found.combination === combination && found.node === node).map(({ problem }) => problem)
         return { combination, node, pin, status: problems.length > 0 ? 'unpaired' : 'valid', reasons: problems }
     }))
-    const holds = (combination: string) => (ref: ConsumedRef): boolean => {
-        if ('entry' in ref) {
-            return entries.get(slotId(ref.entry))?.observedAt === ref.observedAt
-        }
-        if ('missing' in ref) {
-            // An optional port read nothing, its input blocked: it holds while that slot is still empty.
-            return entries.get(slotId(ref.missing)) === undefined
-        }
-        if ('golden' in ref) {
-            const golden = pinRecord(records.pins, combination, { golden: ref.golden })
-            return golden !== undefined && 'version' in golden && golden.version === ref.version
-        }
-        if ('named' in ref) {
-            return pinRecord(records.pins, combination, ref) !== undefined
-        }
-        return records.corpus.combinations[combination]?.roles[ref.root] === ref.element && records.corpus.elements[ref.element]?.version === ref.version
-    }
+    const holds = consumedHolds(records, entries)
     const slots = planned.slots.map((slot: PlannedSlot): SlotStanding => {
         const readable = `${label(slot.key)}: ${readableShape(slot.shape)}`
         const entry = entries.get(slotId(slot.key))

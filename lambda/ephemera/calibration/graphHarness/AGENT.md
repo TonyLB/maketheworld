@@ -14,11 +14,12 @@
 - [`read.ts`](read.ts): the reading tools (the ledger, comparison, tallies, render previews, and an entry's whole shape).
 - [`archive.ts`](archive.ts): keeping, releasing and re-grading.
 - [`promote.ts`](promote.ts): promotion to a golden or a named input.
+- [`workingSet.ts`](workingSet.ts): edits to an arm: a draft into a node's configuration, the merge of a variant, and prune.
 - [`size.ts`](size.ts): the records' size, the sensor for retention.
 - [`studies.ts`](studies.ts): the studies the CLIs know.
 - [`graphArgs.ts`](graphArgs.ts) and the `graph*Cli.ts` files: the CLIs.
 - The lambda side is [`../graphRun/`](../graphRun/): the `GraphRun` event ([calibration AGENT.md](../AGENT.md#graph-run)), the template registry, and the smoke study.
-- A study's own files sit beside the study. Triage's are in [`oraclePieces/triage/`](../oraclePieces/triage/): `graphRecords.ts` (its corpus split into records), `graphRubrics.ts`, `graphNodes.ts` and `graphTemplates.ts`, and `graphImport.ts` with its CLI (see Studies).
+- A study's own files sit beside the study. Triage's are in [`oraclePieces/triage/`](../oraclePieces/triage/): `graphRecords.ts` (its corpus split into records), `graphRubrics.ts`, `graphNodes.ts` and `graphTemplates.ts`, `graphImport.ts` with its CLI, and `graphDrafts.ts`, its drafts as configurations (see Studies).
 
 ## The three layers
 
@@ -197,6 +198,32 @@ archive/<measurement id>/config.json        the arm's configurations when kept, 
 
 A code node's record carries the code version it was written under (`contract`), and a list node's the list it was written over (`over`, from the library's `overFor`), so the pairing check can compare it with a later run's. A refused entry, or a missing one, is refused, and nothing is written.
 
+## Arms: drafts, merge and prune
+
+[`workingSet.ts`](workingSet.ts), behind `graph-arm`. An arm's `config/` holds each node's base and variants; these are the edits to it, and to the working set they leave behind (GH-4's "Variants and the merge", GH-8).
+
+**A draft** (`draftIntoArm`) writes a node's base, or a named variant, from a study's draft files (the study's `drafts`: its folder, and what a draft makes of the node's current base). The harness never looks inside a configuration.
+- **Into the base** is GH-9's new instructions: the render check stales the node's entries, and the next run overwrites them in their slots.
+- **Into a variant** is a draft beside the base: a run names it (`--variants match=7c`) and gets slots of its own, below it too, so the base's entries stay.
+- `setNodeConfiguration` does the write, keeping the node's other configurations, and gives the configuration hashes before and after.
+- Refused for a study with no drafts, a node in none of its templates, or what the study refuses (triage: a code node, a node the arm has no base for yet, a draft's missing files).
+
+**The merge** (`merge`) adopts a variant as the node's base:
+1. **Config:** the variant's configuration becomes the base. The variant goes, and so do its siblings, unless named to keep.
+2. **The move:** every entry under `node@variant` moves into the unlabelled slot, and every entry below it is relabelled. Its shape record names the moved entry instead, its shape id is recomputed from the record, and its `consumed` names the moved entries. This repeats until nothing changes, since an entry reading two moved ones is right only once both are renamed. A moved entry replaces the base's entry in its slot. Nothing is rerun: the merged configuration is the base's now, so a prompt entry renders the text it was sent, and a code entry carries the base's configuration hash.
+3. **The sweep:** everything that names a dropped variant, at any depth (prune's unreachable and stranded rules, below), and the stale code entries of the merged node and the nodes below it.
+
+**Prune** (`prune`) deletes the entries that can't be used again, until none is left, since removing one can strand what read it:
+- **unreachable:** under a variant the arm's config no longer has, or a node in none of the study's templates (the size sensor's rule, `unreachableReason`), or reading such a variant one level up;
+- **stranded:** something it consumed sits in a slot now empty;
+- **stale code entries:** stale by contract or by shape (`codeEntryStanding`);
+- **stale prompt entries:** only given a dry run's findings (`--dry-run`, as `graph-coverage`'s), since the render check is the lambda's. Without one, prompt entries are kept and counted as unchecked.
+
+**Both:**
+- **Refused while an unkept measurement names an entry they would remove or move,** unless forced. Keep the measurement first (`graph-keep keep`); a kept one's lineage is in the archive already.
+- **They need the arm's template** (`--template`, where the study has several): an arm doesn't record it, and one node id can be different code in two templates (triage's `buildGrounding`).
+- **They write unless `--no-write`**, which reports what they would do.
+
 ## Size (GH-8)
 
 Retention works only through deliberate acts: keeping and releasing, pruning measurements, deleting an arm's set when it graduates, merging variants. [`size.ts`](size.ts) is the sensor that shows when one is being skipped. Each figure points at an act:
@@ -221,7 +248,7 @@ Retention works only through deliberate acts: keeping and releasing, pruning mea
   | **A study's committed records over 1 MiB** | release keeps whose question has closed, and prune unkept measurements |
 
   Crossing one warns, in the report's "Over setpoint" and at the end of `sizeLine`, so `graph-keep keep` shows it while the keep is still uncommitted; it refuses nothing, since whether a large keep is worth it is a deliberate act.
-- **The acts are manual:** `release`, and deleting files. An actuator is booked on the plan's step 8, where the sensor shows an act being skipped.
+- **The acts:** `release`, by hand; unreachable entries swept by `graph-arm prune` (and by a merge's sweep), by the same rule as the sensor's (`unreachableReason`). Pruning measurements and deleting an arm's set are still by hand.
 - **How copies are found:** every part of the upstream outputs (the whole, each field, each element, down) at or above `COPY_THRESHOLD`, 64 bytes of compact JSON, is hashed by its canonical JSON; the entry's own output is walked from the top, and a part found is counted whole, in compact bytes, and not looked into. A list's `of` is left out, whichever node gives the list: it is the library's identity, carried on purpose. Only upstream entries are sources: a value rebuilt from the roots (triage's `inputs`) is derived, not copied, and goldens and named inputs are not compared yet. An output that equals its input because the node changed nothing (triage's `fold` where suitability moved no verdict) is counted too: the sensor sees bytes, not intent.
 - **Seen when records grow:** `graph-run` (a run that records), `graph-grade` (when it writes), and `graph-keep keep` and `release` end with the study's one-line size (`sizeLine`), which names the copies' bytes when there are any.
 
@@ -229,7 +256,7 @@ Retention works only through deliberate acts: keeping and releasing, pruning mea
 
 A study is its records root (relative to `lambda/ephemera/`), its corpus, the templates its arms run, and how it grades: its expectations, its own rubrics and its named summaries ([`studies.ts`](studies.ts)).
 - **`smoke`** ([`../graphRun/smoke/`](../graphRun/smoke/)): one prompt node and its reader, over two words. It exists so the `GraphRun` event is run on the function before anything relies on it, and so reuse can be seen end to end. Its records go in `calibration/graphRun/smoke/records/`; its expectations ([`expectations.ts`](../graphRun/smoke/expectations.ts)) want the word in capitals.
-- **`triage`** (`calibration/oraclePieces/triage/records/`): the triage piece's 42 rows, split from `corpus.ts` into scene and command elements and combinations ([`graphRecords.ts`](../oraclePieces/triage/graphRecords.ts)), over two templates ([`graphTemplates.ts`](../oraclePieces/triage/graphTemplates.ts)): `triageFm3h` (match each brace, judge suitability of the things matched, fold the two) and `triageGs3B` (one call per brace for both). They share parse, the braces, branch, reach and the join; their nodes wrap the old pieces' code ([`graphNodes.ts`](../oraclePieces/triage/graphNodes.ts)), so a run shows Micro what a probe showed it. Its summaries are `grounding` (every row), `route` (the rows with one) and `wrongYes`. Arms `fm3h` and `gs3b`, each a template (GH-8's variants rule); its keeps are r1 (`rollback`, the converter-era base), r2 and Gs3B (`highWater`), imported from the committed batches (see Importing).
+- **`triage`** (`calibration/oraclePieces/triage/records/`): the triage piece's 42 rows, split from `corpus.ts` into scene and command elements and combinations ([`graphRecords.ts`](../oraclePieces/triage/graphRecords.ts)), over two templates ([`graphTemplates.ts`](../oraclePieces/triage/graphTemplates.ts)): `triageFm3h` (match each brace, judge suitability of the things matched, fold the two) and `triageGs3B` (one call per brace for both). They share parse, the braces, branch, reach and the join; their nodes wrap the old pieces' code ([`graphNodes.ts`](../oraclePieces/triage/graphNodes.ts)), so a run shows Micro what a probe showed it. Its summaries are `grounding` (every row), `route` (the rows with one) and `wrongYes`. Arms `fm3h` and `gs3b`, each a template (GH-8's variants rule); its keeps are r1 (`rollback`, the converter-era base), r2 and Gs3B (`highWater`), imported from the committed batches (see Importing). Its drafts ([`graphDrafts.ts`](../oraclePieces/triage/graphDrafts.ts)) are the oracleLoop drafts folder's: `<draft>.ask.txt` for every prompt node, and `<draft>.texts.json` for `match`, `groundingOnParse` and `suitability`, over the node's current base. Instructions that differ from the base's only by trailing whitespace keep the base's: some batches sent a draft without its final newline (B17d's, R6's), and a newline would cost every slot a call.
 
 ## The CLIs
 
@@ -251,6 +278,10 @@ npm run graph-keep -- <study> <new arm> branch <keep id>
 npm run graph-import -- triage <recipe>
 npm run graph-promote -- <study> <arm> --node <node> --combinations <id,…> [--pins …] [--variants …] [--named <name>] [--note <text>]
 npm run graph-size -- [<study> [<arm>]]
+npm run graph-arm -- <study> <arm> draft <node> <draft> [--variant <name>]
+npm run graph-arm -- <study> <arm> merge <node> <variant> [--template <id>] [--keep <variant,…>] [--no-write] [--force]
+npm run graph-arm -- <study> <arm> prune [--template <id>] [--no-write] [--force]
+AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-arm -- <study> <arm> prune --dry-run --terminals <node,…> […]
 ```
 
 - `graph-run` prints each batch (its calls, and its slots counted by what became of them), then any `unpaired` pins and warnings. It exits 1 on a refusal or a failed batch. `--out` writes the responses.
@@ -258,15 +289,16 @@ npm run graph-size -- [<study> [<arm>]]
 - `graph-grade` prints the totals, then every verdict that isn't right, with what was given, then unreached expectations and warnings; it writes the measurement unless `--no-write`. Only `--sample` invokes the lambda.
 - `graph-size` prints the size report for every study, or one, or one arm (see Size).
 - `graph-import` prints the slots counted by what became of them, or every miss, and then the size line; it exits 1 on a miss, writing nothing.
-- `graph-read`, `graph-keep`, `graph-promote`, `graph-size` and `graph-import` never invoke the lambda. `graph-promote` needs `--combinations`: promotion is never by default.
+- `graph-arm draft` prints the node, base or variant, and its configuration hash before and after ("unchanged" where they are equal). `merge` and `prune` print what they moved and removed, each removal with its reason, and the size line; they exit 1 when refused for a measurement.
+- `graph-read`, `graph-keep`, `graph-promote`, `graph-size`, `graph-import`, and `graph-arm` but for `prune --dry-run`, never invoke the lambda. `graph-promote` needs `--combinations`: promotion is never by default.
 
 ## Not yet here
 
-- **Step 8:** recording a hand verdict; an actuator for retention where the size shows one is needed; merging and pruning variants; moving triage's corpus source to the records, with the tools that read it.
+- **Step 8, from 8c:** triage's old tools retired (its single call as a template, the corpus source moved to the records, `combine-triage` and `replay-upstream` retired); the piece probe onto the library, with recording a hand verdict; the composition probe. Pruning measurements and deleting an arm's set stay manual until the size shows those acts being skipped.
 
 ## Tests
 
-From `lambda/ephemera/`: `npm run test -- --watchAll=false calibration/graphHarness calibration/graphRun calibration/oraclePieces/triage/graph </dev/null` (the last matches triage's `graphRecords`, `graphRubrics` and `graphAcceptance` tests; the acceptance test imports the three recipes with no call). The store tests write to a temporary directory. The `runGraph` tests route `send` through `handleGraphRun` in process, with a fake model call.
+From `lambda/ephemera/`: `npm run test -- --watchAll=false calibration/graphHarness calibration/graphRun calibration/oraclePieces/triage/graph </dev/null` (the last matches triage's `graphRecords`, `graphRubrics`, `graphAcceptance` and `graphArm` tests; the acceptance test imports the three recipes with no call, and `graphArm` runs a match variant from the record, merges it, and grades r2's marks again). The store tests write to a temporary directory. The `runGraph` tests route `send` through `handleGraphRun` in process, with a fake model call.
 
 ## Navigation
 

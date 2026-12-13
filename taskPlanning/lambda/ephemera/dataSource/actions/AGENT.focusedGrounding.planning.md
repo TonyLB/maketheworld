@@ -23,6 +23,8 @@ This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding
   3. Join as above on the new suitability results.
   Name a committed repeat by its run, as `-r3`.
 
+- **On the harness (2026-12-12, the graph harness plan's step 8a and 8b):** the base is the harness's `triage` study, arm `fm3h` (r2 kept as `highWater`). A new draft runs with no payload made by hand. From `lambda/ephemera/`, after the user deploys any code change: `npm run graph-arm -- triage fm3h draft match <draft> [--variant <name>]` (a variant runs beside the base), then, under the calibration profile, `npm run graph-run -- triage fm3h --template triageFm3h --terminals join [--variants match=<name>]`, and `graph-grade` and `graph-read … compare` on the same request; `graph-arm … merge match <name>` adopts a variant with no rerun ([Arms](../../../../../lambda/ephemera/calibration/graphHarness/AGENT.md#arms-drafts-merge-and-prune)). The recipe above stays for the committed batches.
+
 **Where it stands, rejoined under today's rows (2026-12-11, the repo's `combine-triage`):**
 
 | | Grounding / 42 | Route / 40 | Refused | Wrong "Yes" | Runs |
@@ -44,7 +46,7 @@ Fm3g's and Fm3h's totals are the same under the code's fold as under FG-8's what
 **On the return (mine, for the user to order):**
 1. ~~The two-field reader~~ built 2026-12-11 and checked on the saved batches. ~~A first live run~~ done 2026-12-11 after the user's deploy: grounding 32/42, route 34/40, 0 wrong "Yes", refused T-35 and T-41 (results in the Fm3h notes). One run; repeats would confirm.
 2. Fm3h's two repeats, as Fm3g had.
-3. T-41's improvise path and T-35's diagnosis, if the harness work hasn't already closed them.
+3. T-41's improvise path and T-35's diagnosis. T-41 is re-booked here from the graph harness, open, not done (agreed by the user 2026-12-13, its step 8f): the harness gives the tools to address it, an edit to a node (`fold` or `buildGrounding`) under the harness, and the improvise design is this plan's.
 4. The open arms, each its own row in Slice 4 or Booked: the added text's judgments, "empty" as a pending relation, the "partial match by kind" reorder, and the Use field untested.
 
 **The toolbench (scratchpad only, at risk):** the converters (`convertFm3h.mjs` and earlier, retired as the base's reader; their counted lists of disagreements and hedges are a reading tool the harness may want), the payload makers, the run scripts, the per-cell comparisons and the previews. Their jobs are the harness requirements on the oracleLoop booking. Committed and safe: every batch in `calibration/oraclePieces/triage/batches/` (with r2's payloads as run templates), every draft's ask, texts and notes, `combine-triage`, `replay-upstream` and the two-field reader. Nothing the return needs is in the scratchpad.

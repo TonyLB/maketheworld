@@ -19,7 +19,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
 import { join } from 'path'
 import { gzipSync } from 'zlib'
-import { canonicalJson, slotId, type Template } from '../../llm/graph'
+import { canonicalJson, slotId, type NodeConfigurations, type Template } from '../../llm/graph'
 import { graphTemplates } from '../graphRun/templates'
 import { listKeeps, readLineage } from './archive'
 import type { Entry, KeepKind } from './records'
@@ -193,6 +193,26 @@ const copiesOf = (entries: ReadonlyMap<string, Entry>): CopiedPart[] => {
     return [...byPart.values()].sort((a, b) => b.bytes - a.bytes)
 }
 
+/**
+ * Why a node's entries under a variant can never be reached again, or undefined where they can: the node is in none of the study's
+ * templates, or the variant is not in the arm's config for it. Shared by the sensor (here) and the actuator (`prune`), so they can't drift.
+ */
+export const unreachableReason = (
+    node: string, variant: string | undefined, config: Readonly<Record<string, NodeConfigurations>>, templateNodes: ReadonlySet<string>,
+): string | undefined => {
+    if (!templateNodes.has(node)) {
+        return `${node} is in none of the study's templates`
+    }
+    if (variant !== undefined && config[node]?.variants?.[variant] === undefined) {
+        return `variant ${variant} is not in the arm's config for ${node}`
+    }
+    return undefined
+}
+
+/** Every node of a study's templates. */
+export const studyTemplateNodes = (study: Pick<Study, 'templates'>, templates: Readonly<Record<string, Template>> = graphTemplates): Set<string> =>
+    new Set(study.templates.flatMap((id) => Object.keys(templates[id]?.nodes ?? {})))
+
 const armSize = (root: string, arm: string, templateNodes: ReadonlySet<string>): ArmSize => {
     const store = recordStore(root)
     const base = join(root, 'arms', arm, 'workingSet')
@@ -202,13 +222,8 @@ const armSize = (root: string, arm: string, templateNodes: ReadonlySet<string>):
         return { name, node, variant, tally: tallyOf(join(base, name)) }
     })
     const unreachable = directories.flatMap(({ name, node, variant, tally }): UnreachableEntries[] => {
-        if (!templateNodes.has(node)) {
-            return [{ directory: name, reason: `${node} is in none of the study's templates`, ...tally }]
-        }
-        if (variant !== undefined && config[node]?.variants?.[variant] === undefined) {
-            return [{ directory: name, reason: `variant ${variant} is not in the arm's config for ${node}`, ...tally }]
-        }
-        return []
+        const reason = unreachableReason(node, variant, config, templateNodes)
+        return reason === undefined ? [] : [{ directory: name, reason, ...tally }]
     })
     const severalShapes = directories.flatMap(({ name }) => subdirectories(join(base, name)).flatMap((combination) => {
         const files = filesIn(join(base, name, combination)).length
@@ -278,7 +293,7 @@ const expectationsSize = (root: string): StudySize['expectations'] => {
 export const recordSizes = (
     studyId: string, study: Pick<Study, 'root' | 'templates'>, templates: Readonly<Record<string, Template>> = graphTemplates, setpoints: SizeSetpoints = SIZE_SETPOINTS,
 ): StudySize => {
-    const templateNodes = new Set(study.templates.flatMap((id) => Object.keys(templates[id]?.nodes ?? {})))
+    const templateNodes = studyTemplateNodes(study, templates)
     const arms = subdirectories(join(study.root, 'arms')).sort().map((arm) => armSize(study.root, arm, templateNodes))
     const ignored = arms.reduce((sum, { workingSet }) => add(sum, workingSet), NONE)
     const whole = tallyOf(study.root)

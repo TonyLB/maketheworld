@@ -5,11 +5,22 @@
 //
 import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeExpectations } from '../graphRun/smoke/expectations'
+import { TRIAGE_DRAFTS, triageDraftConfig } from '../oraclePieces/triage/graphDrafts'
 import { triageRecords } from '../oraclePieces/triage/graphRecords'
 import { triageRubrics, triageSummaries } from '../oraclePieces/triage/graphRubrics'
+import type { NodeId } from '../../llm/graph'
 import type { GradedStudy } from './grade'
 
-export type Study = GradedStudy & { templates: readonly string[] }
+/**
+ * How a study's drafts become node configurations (`graph-arm draft`): its drafts folder, relative to lambda/ephemera, and what a draft
+ * makes of a node's current base. The harness never looks inside a configuration; the study knows its draft files.
+ */
+export type StudyDrafts = {
+    dir: string
+    configFor: (node: NodeId, draft: string, current: unknown, dir: string) => { config: unknown } | { problems: string[] }
+}
+
+export type Study = GradedStudy & { templates: readonly string[]; drafts?: StudyDrafts }
 
 export const studies: Readonly<Record<string, Study>> = {
     smoke: { root: 'calibration/graphRun/smoke/records', corpus: smokeCorpus, templates: ['smoke'], expectations: smokeExpectations },
@@ -19,5 +30,6 @@ export const studies: Readonly<Record<string, Study>> = {
         templates: ['triageFm3h', 'triageGs3B'],
         rubrics: triageRubrics,
         summaries: triageSummaries,
+        drafts: { dir: TRIAGE_DRAFTS, configFor: triageDraftConfig },
     },
 }

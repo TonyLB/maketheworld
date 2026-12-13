@@ -7,7 +7,7 @@
 // Paths are relative to lambda/ephemera, where the CLIs and the tests run.
 //
 import { readFileSync } from 'fs'
-import { join, resolve } from 'path'
+import { join } from 'path'
 import type { NodeConfigurations } from '../../../llm/graph'
 import type { NovaModel } from '../../../llm/novaModel'
 import { plannedRow, type AnyFannedPiece } from '../../pieceProbe/fannedPiece'
@@ -21,10 +21,10 @@ import { renderTriageParse } from './parse'
 import { renderTriageReach, TRIAGE_REACH_MAX_TOKENS, type TriageReachOptions } from './reach'
 import { parseSuitabilityOptions, registeredTriageSuitability, type SuitsTexts } from './suitability'
 import { TRIAGE_MAX_TOKENS, triageCells } from './triage'
+import { draftInstructions, draftTexts, TRIAGE_DRAFTS } from './graphDrafts'
 import { canonicalJson } from '../../../llm/graph'
 
 export const TRIAGE_BATCHES = 'calibration/oraclePieces/triage/batches'
-export const TRIAGE_DRAFTS = '../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/triage'
 
 /** A recipe: the arm and template it imports into, and the batches and drafts it reads, by node. */
 export type TriageRecipe = {
@@ -94,7 +94,7 @@ const DEFAULT_DIRS: TriageImportDirs = { batches: TRIAGE_BATCHES, drafts: TRIAGE
  * whose hash is the one the batch recorded; refused where neither is.
  */
 const instructionsFor = (dirs: TriageImportDirs, draft: string, recorded: ResultsBody['instructions']): string => {
-    const text = readFileSync(resolve(dirs.drafts, `${draft}.ask.txt`), 'utf8')
+    const text = draftInstructions(dirs.drafts, draft)
     const found = [text, text.trimEnd()].find((candidate) => textHash(candidate) === recorded.hash)
     if (found === undefined) {
         throw new Error(`${draft}.ask.txt is not the instructions the batch recorded (hash ${recorded.hash}, ${recorded.chars} chars)`)
@@ -102,7 +102,7 @@ const instructionsFor = (dirs: TriageImportDirs, draft: string, recorded: Result
     return found
 }
 
-const draftJson = <T>(dirs: TriageImportDirs, draft: string): T => JSON.parse(readFileSync(resolve(dirs.drafts, `${draft}.texts.json`), 'utf8')) as T
+const draftJson = <T>(dirs: TriageImportDirs, draft: string): T => draftTexts<T>(dirs.drafts, draft)
 
 /** The one value every batch of a node agrees on, or a refusal naming the node. */
 const agreed = <T>(node: string, values: readonly T[]): T => {

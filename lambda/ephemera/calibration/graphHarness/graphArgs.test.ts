@@ -1,5 +1,5 @@
 import type { InvokeCommand } from '@aws-sdk/client-lambda'
-import { lambdaSend, leadingWords, parseGraphArgs } from './graphArgs'
+import { lambdaSend, leadingWords, parseArmCommand, parseGraphArgs } from './graphArgs'
 import { studies } from './studies'
 
 describe('the graph CLIs\' arguments', () => {
@@ -26,6 +26,30 @@ describe('the graph CLIs\' arguments', () => {
             '--per-call must be a positive whole number',
             '--probe records nothing, so it needs --out for the responses',
         ] })
+    })
+})
+
+describe('graph-arm\'s arguments', () => {
+    it('read a draft, a merge and a prune; a merge and a prune write unless --no-write', () => {
+        expect(parseArmCommand(['triage', 'fm3h', 'draft', 'match', 'Fm3i', '--variant', 'i'], studies)).toMatchObject({ action: 'draft', studyId: 'triage', arm: 'fm3h', node: 'match', draft: 'Fm3i', variant: 'i' })
+        expect(parseArmCommand(['triage', 'fm3h', 'draft', 'match', 'Fm3i'], studies)).not.toHaveProperty('variant')
+        expect(parseArmCommand(['triage', 'fm3h', 'merge', 'match', 'i', '--template', 'triageFm3h', '--keep', 'j,k', '--force'], studies)).toMatchObject({
+            action: 'merge', node: 'match', variant: 'i', keep: ['j', 'k'], write: true, force: true, args: { arm: 'fm3h', template: 'triageFm3h' },
+        })
+        expect(parseArmCommand(['smoke', 'base', 'prune', '--no-write'], studies)).toMatchObject({ action: 'prune', write: false, force: false, args: { template: 'smoke', dryRun: false } })
+        expect(parseArmCommand(['smoke', 'base', 'prune', '--dry-run', '--terminals', 'readEcho'], studies)).toMatchObject({ action: 'prune', args: { dryRun: true, request: { terminals: ['readEcho'] } } })
+    })
+
+    it('say what is wrong', () => {
+        expect(parseArmCommand(['smoke', 'base'], studies)).toEqual({ problems: ['an action is required: draft, merge or prune'] })
+        expect(parseArmCommand(['nope', 'base', 'draft', 'echo', '--variant'], studies)).toEqual({ problems: [
+            'the study must be one of: smoke, triage', 'draft needs a node and a draft', '--variant needs a name',
+        ] })
+        expect(parseArmCommand(['smoke', 'base', 'draft', 'echo', 'D1', '--keep', 'x'], studies)).toEqual({ problems: ['unexpected argument --keep', 'unexpected argument x'] })
+        expect(parseArmCommand(['triage', 'fm3h', 'merge', 'match'], studies)).toEqual({ problems: [
+            '--template is required: the study runs triageFm3h, triageGs3B', 'merge needs a node and a variant',
+        ] })
+        expect(parseArmCommand(['smoke', 'base', 'prune', '--dry-run'], studies)).toEqual({ problems: ['--terminals is required'] })
     })
 })
 

@@ -25,11 +25,11 @@ export type GraphArgs = {
     outPath?: string
     /** Every `--flag value` given, for a CLI's own flags (`--label`, `--sample`, `--node`, …). */
     flags: Readonly<Record<string, string>>
-    /** Every switch given (`--dry-run`, `--no-write`). */
+    /** Every switch given (`--dry-run`, `--no-write`, `--force`). */
     switches: readonly string[]
 }
 
-const SWITCHES = new Set(['--dry-run', '--no-write'])
+const SWITCHES = new Set(['--dry-run', '--no-write', '--force'])
 
 /** A command line's leading words, before its first flag: a CLI's own positional arguments after the study and arm (a view, its ids). */
 export const leadingWords = (argv: readonly string[]): { words: string[]; rest: string[] } => {
@@ -134,4 +134,61 @@ export const lambdaSend = (
         throw new Error(`${response.FunctionError}: ${text}`)
     }
     return JSON.parse(text) as { statusCode: number; body: string }
+}
+
+export const GRAPH_ARM_USAGE = [
+    'usage: npm run graph-arm -- <study> <arm> draft <node> <draft> [--variant <name>]',
+    '       npm run graph-arm -- <study> <arm> merge <node> <variant> [--template <id>] [--keep <variant,…>] [--no-write] [--force]',
+    '       npm run graph-arm -- <study> <arm> prune [--template <id>] [--no-write] [--force]',
+    '       AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-arm -- <study> <arm> prune --dry-run --terminals <node,…> [--template <id>] [--combinations …] [--pins …] [--variants …] [--no-write] [--force]',
+].join('\n')
+
+/** An edit to an arm (`graph-arm`): a draft into a node, a merge of a variant, or a prune. */
+export type ArmCommand =
+    | { action: 'draft'; studyId: string; study: Study; arm: string; node: string; draft: string; variant?: string }
+    | { action: 'merge'; args: GraphArgs; node: string; variant: string; keep: string[]; write: boolean; force: boolean }
+    | { action: 'prune'; args: GraphArgs; write: boolean; force: boolean }
+
+/** `graph-arm`'s arguments, or what is wrong with them. A merge or a prune names the arm's template; a prune's `--dry-run` a request too. */
+export const parseArmCommand = (argv: readonly string[], studies: Readonly<Record<string, Study>>): ArmCommand | { problems: string[] } => {
+    const { words, rest } = leadingWords(argv)
+    const [studyId, arm, action, ...positional] = words
+    if (action === 'draft') {
+        const [node, draft, ...extra] = positional
+        const study = studyId === undefined ? undefined : studies[studyId]
+        const variantAt = rest.indexOf('--variant')
+        const variant = variantAt === -1 ? undefined : rest[variantAt + 1]
+        const problems = [
+            ...(study === undefined ? [`the study must be one of: ${Object.keys(studies).join(', ')}`] : []),
+            ...(arm === undefined ? ['an arm is required'] : []),
+            ...(node === undefined || draft === undefined ? ['draft needs a node and a draft'] : []),
+            ...extra.map((word) => `unexpected argument ${word}`),
+            ...rest.filter((_, index) => variantAt === -1 || (index !== variantAt && index !== variantAt + 1)).map((flag) => `unexpected argument ${flag}`),
+            ...(variantAt !== -1 && (variant === undefined || variant.startsWith('--')) ? ['--variant needs a name'] : []),
+        ]
+        if (problems.length > 0 || study === undefined) {
+            return { problems }
+        }
+        return { action, studyId: studyId as string, study, arm: arm as string, node: node as string, draft: draft as string, ...(variant === undefined ? {} : { variant }) }
+    }
+    if (action !== 'merge' && action !== 'prune') {
+        return { problems: [action === undefined ? 'an action is required: draft, merge or prune' : `unknown action ${action}: draft, merge or prune`] }
+    }
+    const dryRun = rest.includes('--dry-run')
+    const parsed = parseGraphArgs([studyId ?? '', arm ?? '--', ...rest], studies, { terminalsOptional: action === 'merge' || !dryRun })
+    const extra = action === 'merge' ? positional.slice(2) : positional
+    const problems = [
+        ...('problems' in parsed ? parsed.problems : []),
+        ...(action === 'merge' && positional.length < 2 ? ['merge needs a node and a variant'] : []),
+        ...extra.map((word) => `unexpected argument ${word}`),
+        ...(action === 'merge' && dryRun ? ['--dry-run is for a prune'] : []),
+    ]
+    if (problems.length > 0 || 'problems' in parsed) {
+        return { problems }
+    }
+    const write = !parsed.switches.includes('--no-write')
+    const force = parsed.switches.includes('--force')
+    return action === 'merge'
+        ? { action, args: parsed, node: positional[0], variant: positional[1], keep: list(parsed.flags['--keep']), write, force }
+        : { action, args: parsed, write, force }
 }
