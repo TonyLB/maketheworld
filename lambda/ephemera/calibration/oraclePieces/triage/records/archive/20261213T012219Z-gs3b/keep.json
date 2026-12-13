@@ -1,0 +1,7 @@
+{
+  "id": "20261213T012219Z-gs3b",
+  "arm": "gs3b",
+  "reason": "Gs3B: one call per brace, high-water on route",
+  "kind": "highWater",
+  "keptAt": "2026-12-13T01:22:20.560Z"
+}
