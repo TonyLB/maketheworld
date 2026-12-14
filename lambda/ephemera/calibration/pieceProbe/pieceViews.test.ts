@@ -22,6 +22,7 @@ import { gs3bSuitabilityOptions } from '../oraclePieces/triage/suitabilityFixtur
 import { cellRenders } from './fannedPiece'
 import { registerPiece, type PieceView, type RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
+import { unregisteredTriagePieces } from '../oraclePieces/triage/unregisteredPieces'
 import {
     explicitScene, isArmOf, JUDGE_OR_EXPLICIT, judgeScene, SCENE_SHOWS, sceneRendererOf, SECURINGS, type SceneView, type SceneWording,
 } from './sceneRenders'
@@ -52,7 +53,8 @@ jest.mock('./viewedRender', () => {
     return { ...actual, fixtureScene: jest.fn(actual.fixtureScene), withViewedScene: recording }
 })
 
-const registered: [string, RegisteredPiece][] = Object.entries(pieces).flatMap(([name, entry]): [string, RegisteredPiece][] => (
+// The registry's pieces, and triage's out of it that the graph's nodes still render and read through (`unregisteredPieces.ts`, 2026-12-14).
+const registered: [string, RegisteredPiece][] = Object.entries({ ...pieces, ...unregisteredTriagePieces }).flatMap(([name, entry]): [string, RegisteredPiece][] => (
     entry.kind === 'family' ? Object.entries(entry.stages).map(([stage, piece]): [string, RegisteredPiece] => [`${name}/${stage}`, piece]) : [[name, entry]]
 ))
 
@@ -442,7 +444,7 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
     const merging = mergingOf(registered)
 
     it('has pieces that merge, so the checks below run', () => {
-        expect(merging.map(([id]) => id)).toEqual(expect.arrayContaining(['playByPlay', 'consequences', 'triage']))
+        expect(merging.map(([id]) => id)).toEqual(expect.arrayContaining(['playByPlay', 'consequences', 'triageGrounding']))
     })
 
     it.each(merging)('%s has cells with a plan and a target, so the checks run over something', (_, __, ___, cells) => {
@@ -482,8 +484,8 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
             expect(mirrorProblems(view, merges)).toEqual([])
         })
 
-        it('binds the pieces that merge today: playByPlay and triage overwrite steps and intents, triage improvised things, consequences possibilities', () => {
-            expect(Object.fromEntries(merging.map(([id, , merges]) => [id, alterable(merges)]))).toMatchObject({ playByPlay: ['step', 'intent'], consequences: ['possibility'], triage: ['step', 'intent', 'improvise'] })
+        it('binds the pieces that merge today: playByPlay and triage\'s grounding overwrite steps and intents, the grounding improvised things, consequences possibilities', () => {
+            expect(Object.fromEntries(merging.map(([id, , merges]) => [id, alterable(merges)]))).toMatchObject({ playByPlay: ['step', 'intent'], consequences: ['possibility'], triageGrounding: ['step', 'intent', 'improvise'] })
         })
 
         it('catches a checker that can\'t see what it confirms', () => {
@@ -547,9 +549,9 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
         })
 
         it('catches a merge that would: another gloss for a confirmed thing it can\'t see improvised', () => {
-            const [, view, merges, cells] = merging.find(([id]) => id === 'triage') ?? []
+            const [, view, merges, cells] = merging.find(([id]) => id === 'triageGrounding') ?? []
             if (view === undefined || merges === undefined || cells === undefined) {
-                throw new Error('triage merges')
+                throw new Error('triageGrounding merges')
             }
             const { improvise: _, ...reads } = view.reads
             expect(hiddenRefusals({ reads }, merges, cells.slice(0, 1))).toEqual(['pick-up-cup, every kind confirmed, another gloss for the hidden thing: refused on the full plan only'])

@@ -12,6 +12,7 @@ import { graphTemplates } from '../graphRun/templates'
 import { slotsContext, type StudyRecords } from './context'
 import { coverage } from './coverage'
 import type { Corpus, Entry, Expectation, Measurement, Tally, Verdict } from './records'
+import { notProvidedBy, type Readouts } from './readouts'
 import { genericRubrics, readPath, type Rubric } from './rubrics'
 import { runGraph, type GraphRunSend, type RunGraphReport } from './runGraph'
 import { recordStore, type RecordStore } from './store'
@@ -24,6 +25,8 @@ export type StudyGrading = {
     expectations: readonly Expectation[]
     rubrics?: Readonly<Record<string, Rubric>>
     summaries?: Readonly<Record<string, Summary>>
+    /** The nodes it judges a graph by (`readouts.ts`): an expectation on an optional one the template lacks is not provided, not unreached. */
+    readouts?: Readouts
 }
 
 /** A study as grading reads it: where its records are, its corpus, and how it grades. */
@@ -110,22 +113,30 @@ export type Graded = {
     unfilled: Record<string, SlotKey[]>
     /** Expectations on a node the request doesn't reach, or in a combination it doesn't name: reported, not graded. */
     unreached: string[]
+    /** Expectations on an optional readout the template lacks (`readouts.ts`), by readout: the count, reported, not graded. */
+    notProvided: Record<string, number>
 }
 
 /** The expectations of the request's combinations applied to the planned slots' outputs (`read`), one sample's or the recorded entries'. */
 export const gradeSlots = (
     grading: StudyGrading, slots: readonly Pick<PlannedSlot, 'key'>[], combinations: readonly string[], read: (slot: Pick<PlannedSlot, 'key'>) => GradedOutput | undefined, sample?: number,
+    template?: Pick<Template, 'nodes'>,
 ): Graded => {
     const rubrics = { ...genericRubrics, ...(grading.rubrics ?? {}) }
     const graded: Graded['graded'] = {}
     const unfilled: Graded['unfilled'] = {}
     const unreached: string[] = []
+    const notProvided: Record<string, number> = {}
     const verdicts = grading.expectations.filter(({ combination }) => combinations.includes(combination)).flatMap((expectation) => {
         const rubric = rubrics[expectation.rubric.name]
         if (expectation.node === undefined) {
             return verdictsOn(expectation, rubric, undefined, sample)
         }
         const slot = slots.find(({ key }) => key.node === expectation.node && key.combination === expectation.combination)
+        if (slot === undefined && notProvidedBy(grading.readouts, template, expectation.node)) {
+            notProvided[expectation.node] = (notProvided[expectation.node] ?? 0) + 1
+            return []
+        }
         if (slot === undefined) {
             unreached.push(`${expectation.id}: ${expectation.node} is not reached by the request in ${expectation.combination}`)
             return []
@@ -141,7 +152,7 @@ export const gradeSlots = (
         }
         return verdictsOn(expectation, rubric, found, sample)
     })
-    return { verdicts, graded, unfilled, unreached }
+    return { verdicts, graded, unfilled, unreached, notProvided }
 }
 
 /** The totals: the study's named summaries, and each node's own tally beside them (`node:<id>`). */
@@ -174,7 +185,7 @@ export type GradeArgs = {
     templates?: Readonly<Record<string, Template>>
 }
 
-export type GradeReport = { refusals: string[] } | { measurement: Measurement; unreached: string[]; warnings: string[] }
+export type GradeReport = { refusals: string[] } | { measurement: Measurement; unreached: string[]; notProvided: Record<string, number>; warnings: string[] }
 
 type Plan = { template: Template; store: RecordStore; records: StudyRecords; slots: PlannedSlot[] }
 
@@ -225,14 +236,14 @@ export const grade = (args: GradeArgs): GradeReport => {
     const graded = gradeSlots(args.study, plan.slots, args.request.combinations, (slot) => {
         const entry = workingSet.get(slotId(slot.key))
         return entry === undefined ? undefined : gradedOutputOf(entry)
-    })
+    }, undefined, plan.template)
     const report = coverage(plan.template, args.request, plan.records, workingSet)
     const warnings = 'refusals' in report ? [] : report.slots
         .filter(({ status }) => status === 'staleByContract' || status === 'staleByShape')
         .map(({ readable, status, reasons }) => `${readable} is ${status} (${reasons.join('; ')}): graded as recorded; a run refreshes it`)
     const takenAt = (args.now ?? (() => new Date().toISOString()))()
     const build = plan.store.readBuildMark(args.arm)?.build ?? 'unknown'
-    return { measurement: measurementOf(args, takenAt, build, graded), unreached: graded.unreached, warnings }
+    return { measurement: measurementOf(args, takenAt, build, graded), unreached: graded.unreached, notProvided: graded.notProvided, warnings }
 }
 
 export type SampleArgs = GradeArgs & {
@@ -243,7 +254,7 @@ export type SampleArgs = GradeArgs & {
     perCall?: number
 }
 
-export type SampleReport = { refusals: string[] } | { measurement: Measurement; unreached: string[]; failures: string[] }
+export type SampleReport = { refusals: string[] } | { measurement: Measurement; unreached: string[]; notProvided: Record<string, number>; failures: string[] }
 
 /**
  * Sampling (GH-10): the request run `times` more, recording nothing, each sample graded into one measurement and its outputs discarded. A
@@ -290,22 +301,28 @@ export const sample = async (args: SampleArgs): Promise<SampleReport> => {
             const output = { value: outcome.output }
             const renderHash = renderHashOf(output)
             return { output, observedAt: outcome.observedAt, ...(renderHash === undefined ? {} : { renderHash }) }
-        }, index)
+        }, index, plan.template)
     })
     const graded: Graded = {
         verdicts: sampled.flatMap(({ verdicts }) => verdicts),
         graded: {},
         unfilled: {},
         unreached: sampled[0]?.unreached ?? [],
+        notProvided: sampled[0]?.notProvided ?? {},
     }
     const takenAt = (args.now ?? (() => new Date().toISOString()))()
     const builds = runs.flatMap(({ report }) => ('refusals' in report ? [] : report.responses.map(({ build }) => build)))
     return {
         measurement: measurementOf(args, takenAt, [...new Set(builds)].join(',') || 'unknown', graded, { samples: args.times, extent: args.extent }),
         unreached: graded.unreached,
+        notProvided: graded.notProvided,
         failures,
     }
 }
+
+/** The expectations not provided, a line per readout: an optional readout the template lacks, so nothing is wrong. */
+export const notProvidedLines = (notProvided: Readonly<Record<string, number>>, template: string): string[] => Object.entries(notProvided)
+    .map(([node, count]) => `not provided by ${template}: ${node} (${count} expectation${count === 1 ? '' : 's'}, an optional readout)`)
 
 /** A measurement's verdicts that aren't right, as lines for reading. */
 export const missLines = (measurement: Measurement): string[] => measurement.verdicts

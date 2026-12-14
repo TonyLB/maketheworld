@@ -1,6 +1,7 @@
 //
 // Prints the plans a batch's replies build, for reading against its rubric: `playByPlay`'s plans, or the plans `consequences`' changes
-// merge into (`plansText`), or triage's verdicts, groundings and plans, with what it improvised. The piece is the response's own `piece`. From lambda/ephemera:
+// merge into (`plansText`). The piece is the response's own `piece`. Triage's single call was read here until it was retired (2026-12-14).
+// From lambda/ephemera:
 //
 //   npm run read-plans -- <results.json>
 //
@@ -8,10 +9,9 @@ import { readFileSync } from 'fs'
 import { consequencesPlansText } from './consequences'
 import { playByPlayPlansText } from './playByPlay'
 import type { PlansRead } from './plansText'
-import { triagePlansText } from '../oraclePieces/triage/triage'
 
 const PLANS_TEXT: Record<string, (read: PlansRead, options?: unknown) => Promise<string>> = {
-    playByPlay: playByPlayPlansText, consequences: consequencesPlansText, triage: triagePlansText,
+    playByPlay: playByPlayPlansText, consequences: consequencesPlansText,
 }
 
 const [resultsPath] = process.argv.slice(2)

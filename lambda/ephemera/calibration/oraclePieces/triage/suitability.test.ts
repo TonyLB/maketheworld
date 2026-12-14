@@ -1,5 +1,4 @@
 import { fannedQuestion, fannedResult, gradeFannedRow, plannedRow, type AnyFannedPiece } from '../../pieceProbe/fannedPiece'
-import { combineTriage } from './combine'
 import { triageCorpus } from './corpus'
 import { fixtureHandles, triageGroundingCells } from './grounding'
 import type { NamedEntry, Verdict } from './groundingLines'
@@ -320,12 +319,6 @@ describe('triageSuitability (AGENT.focusedGrounding.planning.md, Slice 2)', () =
             expect(gradeSuitability(result([]), cell)).toMatchObject({ aspects: { grounding: groundingOf(result([]).plan) } })
         })
     })
-
-    it('is joined as a grounding piece, read again from its saved replies and its batch\'s options', async () => {
-        const row = { cell: 'T-28', repeat: 1, options: optionsFor(), calls: [{ key: '1', answer: '- [coffee1] yes, coffee.' }, { key: '2', answer: '- [spoon1] yes, stirs.\n- [fork1] no, tines.' }] }
-        const pairs = await combineTriage([{ cell: 'T-28', repeat: 1, answer: '```json\n{ "kind": "Yes" }\n```' }], [row], 'triageSuitability')
-        expect('plan' in pairs[0].grounding && pairs[0].grounding.plan.steps[0].says).toBe('stir [coffee1] with [spoon1]')
-    })
 })
 
 describe('the corpus\'s expected suitability (approved by the user, 2026-12-09)', () => {
@@ -336,7 +329,7 @@ describe('the corpus\'s expected suitability (approved by the user, 2026-12-09)'
     afterEach(() => jest.restoreAllMocks())
 
     it('names only things in its row\'s scene', async () => {
-        const strays = await Promise.all(Object.entries(triageCorpus).map(async ([id, { fixture, suits }]) => {
+        const strays = await Promise.all(Object.entries(triageCorpus).map(async ([id, { fixture, expect: { readSuits: suits } }]) => {
             const handles = await fixtureHandles(fixture)
             return Object.values(suits ?? {}).flatMap((things) => Object.keys(things ?? {})).filter((handle) => !handles.includes(handle)).map((handle) => `${id}: ${handle}`)
         }))

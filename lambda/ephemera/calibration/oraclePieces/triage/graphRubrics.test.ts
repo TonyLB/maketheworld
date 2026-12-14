@@ -5,7 +5,7 @@ import { acceptedGrounding, triageRubrics } from './graphRubrics'
 const planSaying = (says: string): ActionPlan => ({ steps: [{ says }] }) as unknown as ActionPlan
 
 describe('triage\'s graph rubrics', () => {
-    const accepted = triageCorpus['T-10'].grounded
+    const accepted = triageCorpus['T-10'].expect.buildGrounding
 
     it('acceptedGrounding: right where the plan\'s grounding is one the row accepts', () => {
         expect(acceptedGrounding({ accepted }, { plan: planSaying('pour [tea1 | tea2] from [cup1 | teapot1] into [cup1]') })).toEqual({ outcome: 'right' })

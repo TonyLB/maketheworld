@@ -4,8 +4,9 @@
 // named totals).
 //
 import { smokeCorpus } from '../graphRun/smoke/corpus'
-import { smokeExpectations } from '../graphRun/smoke/expectations'
+import { smokeExpectations, smokeReadouts } from '../graphRun/smoke/expectations'
 import { TRIAGE_DRAFTS, triageDraftConfig } from '../oraclePieces/triage/graphDrafts'
+import { triageReadouts } from '../oraclePieces/triage/graphReadouts'
 import { triageRecords } from '../oraclePieces/triage/graphRecords'
 import { triageRubrics, triageSummaries } from '../oraclePieces/triage/graphRubrics'
 import type { NodeId } from '../../llm/graph'
@@ -24,10 +25,11 @@ export type StudyDrafts = {
 export type Study = GradedStudy & { templates: readonly string[]; drafts?: StudyDrafts }
 
 export const studies: Readonly<Record<string, Study>> = {
-    smoke: { root: 'calibration/graphRun/smoke/records', corpus: smokeCorpus, expectations: smokeExpectations, templates: ['smoke'] },
+    smoke: { root: 'calibration/graphRun/smoke/records', corpus: smokeCorpus, expectations: smokeExpectations, readouts: smokeReadouts, templates: ['smoke'] },
     triage: {
         root: 'calibration/oraclePieces/triage/records',
         ...versioned(triageRecords()),
+        readouts: triageReadouts,
         templates: ['triageFm3h', 'triageGs3B', 'triageGrounding'],
         rubrics: triageRubrics,
         summaries: triageSummaries,

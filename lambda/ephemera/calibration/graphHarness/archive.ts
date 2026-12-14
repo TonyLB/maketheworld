@@ -19,6 +19,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { slotId, type NodeConfigurations, type SlotKey } from '../../llm/graph'
+import { graphTemplates } from '../graphRun/templates'
 import { gradedOutputOf, gradeSlots, measurementOf, type GradedStudy } from './grade'
 import type { CorpusElement, Entry, Expectation, Golden, KeepKind, Measurement, NamedInput } from './records'
 import { recordStore } from './store'
@@ -193,7 +194,7 @@ const keyOfSlotId = (id: string): SlotKey => {
  * (`unfilled`) is `noEntry` again, and so is one whose entry is in neither place (reported, too), so the totals count what the original
  * counted (2026-12-14). A new measurement, labelled as a regrade, for the caller to write and compare.
  */
-export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolved: string[]; unreached: string[] } | { refusals: string[] } => {
+export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolved: string[]; unreached: string[]; notProvided: Record<string, number> } | { refusals: string[] } => {
     const store = recordStore(args.study.root)
     const kept = existsSync(join(archiveRoot(args.study.root), args.measurementId, 'measurement.json'))
         ? readJson<Measurement>(join(archiveRoot(args.study.root), args.measurementId, 'measurement.json'))
@@ -222,7 +223,7 @@ export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolv
     const graded = gradeSlots(args.study, slots, original.combinations, (slot) => {
         const entry = byId.get(slotId(slot.key))
         return entry === undefined ? undefined : gradedOutputOf(entry)
-    })
+    }, undefined, original.template === undefined ? undefined : graphTemplates[original.template])
     const takenAt = (args.now ?? (() => new Date().toISOString()))()
     const measurement = measurementOf(
         {
@@ -236,7 +237,7 @@ export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolv
         original.build,
         graded,
     )
-    return { measurement, unresolved, unreached: graded.unreached }
+    return { measurement, unresolved, unreached: graded.unreached, notProvided: graded.notProvided }
 }
 
 export type BranchArgs = { root: string; keepId: string; arm: string }

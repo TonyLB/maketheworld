@@ -131,7 +131,7 @@ type GroundingsAccepted = readonly string[]
 
 /** Triage's cells, each expecting the row's accepted groundings, on every row: a "No" or an open branch is no reason to leave a grounding ungraded. */
 export const triageGroundingCells: Record<string, PieceCell<TriageInputs, GroundingsAccepted>> = Object.fromEntries(
-    Object.entries(triageCells).map(([id, { expected: _, expectedAspects: __, ...cell }]) => [id, { ...cell, expected: acceptedGroundings(triageCorpus[id]) }]),
+    Object.entries(triageCells).map(([id, { expected: _, expectedAspects: __, ...cell }]) => [id, { ...cell, expected: acceptedGroundings(triageCorpus[id].expect.buildGrounding) }]),
 )
 
 /** One arm, the explicit render: with the securing omitted, there is nothing for a securing wording to say. */

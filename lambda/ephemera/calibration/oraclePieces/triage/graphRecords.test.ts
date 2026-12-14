@@ -1,21 +1,19 @@
 import type { AuthoredCorpus, AuthoredExpectation } from '../../graphHarness/versions'
-import { triageCorpus, type CorpusRow } from './corpus'
+import { triageCorpus, type CorpusRow, type TriageExpect } from './corpus'
 import { triageRecords } from './graphRecords'
 
 const { corpus, expectations } = triageRecords()
 
-/**
- * The rows as the records hold them: the single call's `shown` and `after` dropped (it is retired, the user, 2026-12-13; the fields go
- * with `combine-triage` in the harness plan's 8c3), and the branch alone's verdicts given as a list, `shown` where a row names none.
- */
-type GradedRow = Omit<CorpusRow, 'branch'> & { branch?: { alone: readonly string[] } }
+/** The rows as the records hold them: the branch's verdicts always a list. */
+type GradedExpect = Omit<TriageExpect, 'readBranch'> & { readBranch?: readonly string[] }
+type GradedRow = Omit<CorpusRow, 'expect'> & { expect: GradedExpect }
 
 const graded = (row: CorpusRow): GradedRow => {
-    const { branch, ...rest } = row
-    return branch === undefined ? rest : { ...rest, branch: { alone: [branch.alone ?? branch.shown].flat() } }
+    const { readBranch, ...rest } = row.expect
+    return { ...row, expect: readBranch === undefined ? rest : { ...rest, readBranch: [readBranch].flat() } }
 }
 
-/** A row rebuilt from the records alone: the proof that the split loses nothing the graph grades. */
+/** A row rebuilt from the records alone: the proof that the split loses nothing. */
 const rebuilt = (records: { corpus: AuthoredCorpus; expectations: readonly AuthoredExpectation[] }, id: string): GradedRow => {
     const { roles } = records.corpus.combinations[id]
     const scene = records.corpus.elements[roles.scene].content as { fixture: string }
@@ -28,20 +26,22 @@ const rebuilt = (records: { corpus: AuthoredCorpus; expectations: readonly Autho
     return {
         fixture: scene.fixture,
         command: records.corpus.elements[roles.command].content as string,
-        grounded: (find('buildGrounding')?.rubric.params as { accepted: CorpusRow['grounded'] }).accepted,
-        ...(alone === undefined ? {} : { branch: { alone } }),
-        ...(values('readReach') === undefined ? {} : { reach: values('readReach')?.[0] as CorpusRow['reach'] }),
-        ...(values('join') === undefined ? {} : { route: values('join')?.[0] as CorpusRow['route'] }),
-        ...(suits.length === 0 ? {} : {
-            suits: Object.fromEntries(suits.map(({ matcher, rubric }) => [matcher?.where['of.part'], (rubric.params as { verdicts: unknown }).verdicts])),
-        }),
+        expect: {
+            buildGrounding: (find('buildGrounding')?.rubric.params as { accepted: TriageExpect['buildGrounding'] }).accepted,
+            ...(alone === undefined ? {} : { readBranch: alone }),
+            ...(values('readReach') === undefined ? {} : { readReach: values('readReach')?.[0] as TriageExpect['readReach'] }),
+            ...(values('join') === undefined ? {} : { join: values('join')?.[0] as TriageExpect['join'] }),
+            ...(suits.length === 0 ? {} : {
+                readSuits: Object.fromEntries(suits.map(({ matcher, rubric }) => [matcher?.where['of.part'], (rubric.params as { verdicts: unknown }).verdicts])),
+            }),
+        },
         from: byHand.from as string,
         lookFor: byHand.note as string,
     }
 }
 
 describe('triage\'s corpus as graph harness records', () => {
-    it('loses nothing the graph grades: every row rebuilds from its records', () => {
+    it('loses nothing: every row rebuilds from its records', () => {
         expect(Object.keys(triageCorpus)).toHaveLength(42)
         Object.entries(triageCorpus).forEach(([id, row]) => expect([id, rebuilt({ corpus, expectations }, id)]).toEqual([id, graded(row)]))
     })

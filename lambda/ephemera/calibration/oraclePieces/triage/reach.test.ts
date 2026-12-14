@@ -1,4 +1,5 @@
-import { renderTriage, triageCells } from './triage'
+import { triageCells } from './triage'
+import { renderTriage } from './singleCallReply'
 import { triageCorpus } from './corpus'
 import { gradeTriageReach, groundedHandles, renderTriageReach, triageReach, triageReachCells, triageReachContract, triageReachGradedCells } from './reach'
 
@@ -99,7 +100,7 @@ describe('triage\'s reach alone', () => {
                 const { rendered } = await shownOf(id)
                 const named = groundedHandles(triageCorpus[id])
                 const things = [...rendered.matchAll(/\[([a-z]+[0-9]+)\]/g)].map(([, handle]) => handle).filter((handle, at, all) => all.indexOf(handle) === at)
-                const affects = triageCorpus[id].reach === 'may' ? things.filter((handle) => !named.includes(handle)).slice(0, 1) : named.filter((handle) => things.includes(handle))
+                const affects = triageCorpus[id].expect.readReach === 'may' ? things.filter((handle) => !named.includes(handle)).slice(0, 1) : named.filter((handle) => things.includes(handle))
                 const grade = gradeTriageReach(fenced({ affects: affects.map((handle) => `[${handle}]`) }), triageReachCells[id], rendered)
                 return 'answer' in grade && grade.answer === triageReachCells[id].expected ? [] : [id]
             }))).flat()
@@ -111,7 +112,7 @@ describe('triage\'s reach alone', () => {
                 const { rendered } = await shownOf(id)
                 const named = groundedHandles(triageCorpus[id])
                 const things = [...rendered.matchAll(/\[([a-z]+[0-9]+)\]/g)].map(([, handle]) => handle).filter((handle, at, all) => all.indexOf(handle) === at)
-                const affects = triageCorpus[id].reach === 'may'
+                const affects = triageCorpus[id].expect.readReach === 'may'
                     ? Object.fromEntries(things.filter((handle) => !named.includes(handle)).slice(0, 1).map((handle) => [`[${handle}]`, 'additional']))
                     : Object.fromEntries(things.map((handle) => [`[${handle}]`, named.includes(handle) ? 'inherent' : 'stable']))
                 const grade = gradeTriageReach(fenced({ affects }), triageReachCells[id], rendered)
@@ -125,7 +126,7 @@ describe('triage\'s reach alone', () => {
         it('are triage\'s, with its inputs, each expecting the row\'s reach and no aspect', () => {
             expect(Object.entries(triageReachCells).map(([id, { inputs }]) => [id, inputs])).toEqual(Object.entries(triageCells).map(([id, { inputs }]) => [id, inputs]))
             expect(Object.values(triageReachCells).filter((cell) => 'expectedAspects' in cell)).toEqual([])
-            expect(Object.entries(triageReachCells).filter(([id, { expected }]) => expected !== triageCorpus[id].reach)).toEqual([])
+            expect(Object.entries(triageReachCells).filter(([id, { expected }]) => expected !== triageCorpus[id].expect.readReach)).toEqual([])
         })
 
         it('leave the acts that can\'t be done ungraded, to tally when a payload names them, and grade the rest', () => {

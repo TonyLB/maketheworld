@@ -10,7 +10,7 @@
 import { resolve } from 'path'
 import { LambdaClient } from '@aws-sdk/client-lambda'
 import { lambdaClientConfig } from '../invokeProbe'
-import { grade, missLines, sample } from './grade'
+import { grade, missLines, notProvidedLines, sample } from './grade'
 import { GRAPH_ARGS_USAGE, lambdaSend, parseGraphArgs } from './graphArgs'
 import type { Measurement } from './records'
 import { recordStore } from './store'
@@ -52,7 +52,7 @@ const main = async (): Promise<number> => {
             return 1
         }
         measurement = report.measurement
-        notes = [...report.unreached.map((line) => `unreached: ${line}`), ...report.failures.map((line) => `failed: ${line}`)]
+        notes = [...report.unreached.map((line) => `unreached: ${line}`), ...notProvidedLines(report.notProvided, base.template), ...report.failures.map((line) => `failed: ${line}`)]
     } else {
         const report = grade(base)
         if ('refusals' in report) {
@@ -60,7 +60,7 @@ const main = async (): Promise<number> => {
             return 1
         }
         measurement = report.measurement
-        notes = [...report.unreached.map((line) => `unreached: ${line}`), ...report.warnings.map((line) => `warning: ${line}`)]
+        notes = [...report.unreached.map((line) => `unreached: ${line}`), ...notProvidedLines(report.notProvided, base.template), ...report.warnings.map((line) => `warning: ${line}`)]
     }
     Object.entries(measurement.totals).forEach(([name, { right, wrong, ungraded, refused, of }]) =>
         console.log(`${name}: ${right}/${of} right (${wrong} wrong, ${refused} refused, ${ungraded} ungraded)`))

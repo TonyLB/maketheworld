@@ -1,11 +1,15 @@
 import type { SceneEntry, SceneHandle, SceneModel, SceneRelation, SceneRelationTarget } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import { planSteps, type ActionPlan } from '../../oracleLoop/actionPlan'
-import { planFromCommand, renderTriage, triageContract, type TriageAnswer, type TriageKindWithoutReach } from './triage'
+import { planFromCommand } from './triage'
+import { renderTriage, triageContract, type TriageAnswer } from './singleCallReply'
 import { triageCorpus, type CorpusGrounding, type CorpusRow } from './corpus'
-import { ambiguityDefers, guarded, improvisedDefers, involvedHandles, saysHandles, securedEnds, securingDefers } from './guard'
+import { involvedHandles, namesAmbiguous, namesImprovised, namesSecured, saysHandles, securedEnds } from './guard'
 
-/** A reply to the command, as the contract reads it. */
+// The guard's conditions, which the join applies (`join.ts`). Until 2026-12-14 the single call's guard applied them to its answer, and
+// these tests read its outcome; they read the conditions now, and what each kind of verdict makes of them is the join's (`join.test.ts`).
+
+/** A reply to the command, as the single call read it (`singleCallReply.ts`): a plan and what its match found, for the conditions to read. */
 const answerTo = async (fixture: string, command: string | ActionPlan, reply: object): Promise<TriageAnswer> => {
     const plan = typeof command === 'string' ? planFromCommand(command) : command
     const inputs = { fixture, plan, target: planSteps(plan)[0].path }
@@ -21,9 +25,14 @@ const cloth = { handle: 'cloth1', gloss: 'a cloth suitable for cleaning' }
 const screwdriver = { handle: 'screwdriver1', gloss: 'a screwdriver' }
 const blade = { handle: 'blade1', gloss: 'something sharp' }
 const hearth = { handle: 'hearth1', gloss: 'the hearth, burning' }
-const hammer = { handle: 'hammer1', gloss: 'a hammer' }
 
-describe('what code makes of triage\'s answer', () => {
+/** All three conditions, as the join reads them. */
+const conditions = async (fixture: string, answer: TriageAnswer) => ({
+    improvised: namesImprovised(answer), ambiguous: namesAmbiguous(answer), secured: namesSecured(answer, await fixtureScene(fixture)),
+})
+const none = { improvised: false, ambiguous: false, secured: false }
+
+describe('the guard\'s conditions', () => {
     beforeEach(() => {
         jest.spyOn(console, 'log').mockImplementation(() => {})
         jest.spyOn(console, 'info').mockImplementation(() => {})
@@ -40,42 +49,35 @@ describe('what code makes of triage\'s answer', () => {
         })
     })
 
-    describe('a "Yes" whose step names an improvised thing', () => {
+    describe('a step that names an improvised thing', () => {
         it.each<[string, string, string, object, string]>([
             ['a tool the player named', 'teaTable', 'pry the teapot off the table with a screwdriver', screwdriver, 'pry [teapot1] off [table1] with [screwdriver1]'],
             ['a cloth the player named', 'teaTable', 'wipe the table with a cloth', cloth, 'wipe [table1] with [cloth1]'],
             ['a tool named by its type', 'tavern', 'trim the wick of the candle with something sharp', blade, 'trim the wick of [candle1] with [blade1]'],
             ['a thing established with no handle', 'tavern', 'light the candle', hearth, 'light [candle1] from [hearth1]'],
             ['one written bare', 'teaTable', 'wipe the table with a cloth', cloth, 'wipe table1 with cloth1'],
-        ])('is a "Defer" with the same plan: %s', async (_, fixture, command, improvised, says) => {
-            const answer = await answerTo(fixture, command, { improvise: [improvised], says, kind: 'Yes' })
-            expect(answer.kind).toBe('Yes')
-            expect(improvisedDefers(answer)).toEqual({ kind: 'Defer', plan: answer.plan })
+        ])('names one: %s', async (_, fixture, command, improvised, says) => {
+            expect(namesImprovised(await answerTo(fixture, command, { improvise: [improvised], says, kind: 'Yes' }))).toBe(true)
         })
 
-        it('is one where its plan already held the thing, as well as where its reply improvised it', async () => {
+        it('names one its plan already held, as well as one its reply improvised', async () => {
             const { plan: held } = await answerTo('teaTable', 'wipe the table', { improvise: [cloth], says: 'wipe [table1]', kind: 'Yes' })
-            const answer = await answerTo('teaTable', held, { says: 'wipe [table1] with [cloth1]', kind: 'Yes' })
-            expect(improvisedDefers(answer)).toEqual({ kind: 'Defer', plan: answer.plan })
+            expect(namesImprovised(await answerTo('teaTable', held, { says: 'wipe [table1] with [cloth1]', kind: 'Yes' }))).toBe(true)
         })
     })
 
-    describe('any other answer is as it was', () => {
+    describe('a step that names none', () => {
         const wipe = { improvise: [cloth], says: 'wipe [table1]', kind: 'Yes' }
 
         it.each<[string, string, string, object]>([
-            ['a "Yes" whose things are all in the scene', 'teaTable', 'pick up the cup', { says: 'pick up [cup1]', kind: 'Yes' }],
-            ['a "Yes" whose improvised thing nothing names', 'teaTable', 'wipe the table', wipe],
+            ['its things all in the scene', 'teaTable', 'pick up the cup', { says: 'pick up [cup1]', kind: 'Yes' }],
+            ['its improvised thing named nowhere', 'teaTable', 'wipe the table', wipe],
             ['one named in the intent alone', 'teaTable', 'wipe the table', { ...wipe, intent: '[cloth1] takes up the spill' }],
             ['one named in a sub-step alone', 'teaTable', 'wipe the table', { ...wipe, steps: [{ says: 'fold [cloth1]' }, { says: 'rub [table1]' }] }],
             ['one named in a consequence alone', 'teaTable', 'wipe the table', { ...wipe, consequences: [{ says: '[cloth1] is wet' }] }],
-            ['a "Yes" that names nothing', 'twoCups', 'pick up the cup', { says: 'pick up the cup', kind: 'Yes' }],
-            ['a "No" that names an improvised thing', 'teaTableCupOnFloor', 'hammer the table into the cup',
-                { improvise: [hammer], says: 'hammer [table1] into [cup1] with [hammer1]', kind: 'No', reason: '[table1] is larger than [cup1]' }],
-            ['a "Defer" that names one', 'teaTable', 'wipe the table with a cloth', { improvise: [cloth], says: 'wipe [table1] with [cloth1]', kind: 'Defer' }],
+            ['a step that names nothing', 'twoCups', 'pick up the cup', { says: 'pick up the cup', kind: 'Yes' }],
         ])('%s', async (_, fixture, command, reply) => {
-            const answer = await answerTo(fixture, command, reply)
-            expect(improvisedDefers(answer)).toBe(answer)
+            expect(namesImprovised(await answerTo(fixture, command, reply))).toBe(false)
         })
     })
 
@@ -88,32 +90,31 @@ describe('what code makes of triage\'s answer', () => {
         it.each<[string, string, string, object]>([
             ['a glued teapot the step leaves in words', 'teaTable', 'pick up the teapot', { match: { inScene: ['[teapot1]'] }, says: 'pick up the teapot', kind: 'Yes' }],
             ['a glued teapot\'s pour, the step naming no handle', 'teaTable', 'pour tea into the cup', { match: { inScene: ['[tea2]', '[teapot1]', '[cup1]'] }, says: 'pour tea into the cup', kind: 'Yes' }],
-            ['a chained table, and a "No"', 'teaTableChained', 'pick up the table', { match: { inScene: ['[table1]'] }, says: 'pick up the table', kind: 'No', reason: 'it is chained' }],
-        ])('lets the securing rule see %s', async (_, fixture, command, reply) => {
+            ['a chained table', 'teaTableChained', 'pick up the table', { match: { inScene: ['[table1]'] }, says: 'pick up the table', kind: 'No', reason: 'it is chained' }],
+        ])('lets the securing condition see %s', async (_, fixture, command, reply) => {
             const answer = await answerTo(fixture, command, reply)
             expect(saysHandles(answer.plan)).toEqual([])
-            expect(guarded(answer, await fixtureScene(fixture))).toEqual({ kind: 'Defer', plan: answer.plan, involved: answer.involved })
+            expect(namesSecured(answer, await fixtureScene(fixture))).toBe(true)
         })
 
-        it('defers a "Yes" whose match improvises a thing its step leaves out, or makes an ambiguous reference', async () => {
+        it('names an improvised thing its step leaves out, or an ambiguous reference', async () => {
             const improvised = await answerTo('teaTable', 'wipe the table', { match: { inScene: ['[table1]'], improvised: [cloth] }, says: 'wipe [table1]', kind: 'Yes' })
-            expect(improvisedDefers(improvised)).toEqual({ kind: 'Defer', plan: improvised.plan, involved: improvised.involved })
+            expect(namesImprovised(improvised)).toBe(true)
             const ambiguous = await answerTo('twoCups', 'pick up the cup', { match: { inScene: ['[cup1 | cup2]'] }, says: 'pick up the cup', kind: 'Yes' })
-            expect(ambiguityDefers(ambiguous)).toEqual({ kind: 'Defer', plan: ambiguous.plan, involved: ambiguous.involved })
+            expect(namesAmbiguous(ambiguous)).toBe(true)
         })
 
-        it('leaves an answer whose match finds nothing the rules read as it was', async () => {
+        it('meets no condition where it finds nothing they read', async () => {
             const answer = await answerTo('twoCups', 'pick up the cup', { match: { inScene: ['[cup2]'] }, says: 'pick up the cup', kind: 'Yes' })
-            expect(guarded(answer, await fixtureScene('twoCups'))).toBe(answer)
+            expect(await conditions('twoCups', answer)).toEqual(none)
         })
     })
 
     describe('a step that names a mixed reference, a thing the words might mean or something improvised (the user, 2026-12-08)', () => {
-        it('makes a "Yes" a "Defer" on both rules, each alone', async () => {
+        it('meets both the improvised and the ambiguous condition, each alone', async () => {
             const answer = await answerTo('tavern', 'trim the wick of the candle with something sharp', { improvise: [blade], says: 'trim the wick of [candle1] with [hammer1 | blade1]', kind: 'Yes' })
-            expect(answer.kind).toBe('Yes')
-            expect(improvisedDefers(answer)).toEqual({ kind: 'Defer', plan: answer.plan })
-            expect(ambiguityDefers(answer)).toEqual({ kind: 'Defer', plan: answer.plan })
+            expect(namesImprovised(answer)).toBe(true)
+            expect(namesAmbiguous(answer)).toBe(true)
         })
     })
 
@@ -121,28 +122,21 @@ describe('what code makes of triage\'s answer', () => {
         it.each<[string, string, string, object]>([
             ['two cups', 'twoCups', 'pick up the cup', { says: 'pick up [cup1 | cup2]', kind: 'Yes' }],
             ['two teas, beside a thing named plainly', 'teaTable', 'pour tea into the cup', { says: 'pour [tea1 | tea2] into [cup1]', kind: 'Yes' }],
-        ])('makes a "Yes" a "Defer" with the same plan: %s', async (_, fixture, command, reply) => {
-            const answer = await answerTo(fixture, command, reply)
-            expect(answer.kind).toBe('Yes')
-            expect(ambiguityDefers(answer)).toEqual({ kind: 'Defer', plan: answer.plan })
-            expect(guarded(answer, await fixtureScene(fixture))).toEqual({ kind: 'Defer', plan: answer.plan })
+        ])('makes an ambiguous reference: %s', async (_, fixture, command, reply) => {
+            expect(namesAmbiguous(await answerTo(fixture, command, reply))).toBe(true)
         })
 
         it.each<[string, object]>([
-            ['a "No"', { says: 'put [table1] in [cup1 | cup2]', kind: 'No', reason: 'the table is larger than either cup' }],
-            ['a "Defer"', { says: 'put [table1] in [cup1 | cup2]', kind: 'Defer' }],
-            ['a "Yes" that makes one in its intent alone', { says: 'pick up [table1]', intent: '[cup1 | cup2] rides along', kind: 'Yes' }],
-            ['a "Yes" that makes one in a sub-step alone', { says: 'pick up [table1]', steps: [{ says: 'steady [cup1 | cup2]' }, { says: 'lift [table1]' }], kind: 'Yes' }],
-        ])('leaves any other answer as it was: %s', async (_, reply) => {
-            const answer = await answerTo('twoCups', 'put the table in the cup', reply)
-            expect(ambiguityDefers(answer)).toBe(answer)
+            ['one in its intent alone', { says: 'pick up [table1]', intent: '[cup1 | cup2] rides along', kind: 'Yes' }],
+            ['one in a sub-step alone', { says: 'pick up [table1]', steps: [{ says: 'steady [cup1 | cup2]' }, { says: 'lift [table1]' }], kind: 'Yes' }],
+        ])('makes none where the step itself names: %s', async (_, reply) => {
+            expect(namesAmbiguous(await answerTo('twoCups', 'put the table in the cup', reply))).toBe(false)
         })
 
-        it('has every side read by the securing rule', async () => {
-            const scene = await fixtureScene('teaTable')
+        it('has every side read by the securing condition', async () => {
             const answer = await answerTo('teaTable', 'pick up the pot', { says: 'pick up [cup1 | teapot1]', kind: 'No', reason: 'it is too hot' })
             expect(saysHandles(answer.plan)).toEqual(['cup1', 'teapot1'])
-            expect(securingDefers(answer, scene)).toEqual({ kind: 'Defer', plan: answer.plan })
+            expect(namesSecured(answer, await fixtureScene('teaTable'))).toBe(true)
         })
     })
 
@@ -182,44 +176,23 @@ describe('what code makes of triage\'s answer', () => {
     describe('the corpus, as grounded', () => {
         /** The rows a securing touches, in every one of their groundings. */
         const TOUCHED = ['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-25', 'T-31', 'T-34']
-        const groundings = Object.entries(triageCorpus).flatMap(([id, row]) => row.grounded.map((grounding): [string, string, CorpusRow, CorpusGrounding] => [id, grounding.says, row, grounding]))
-        const asKind = ({ fixture, command }: CorpusRow, { says, improvise }: CorpusGrounding, kind: TriageKindWithoutReach): Promise<TriageAnswer> => (
-            answerTo(fixture, command, { says, kind, ...(improvise === undefined ? {} : { improvise }), ...(kind === 'No' ? { reason: 'it can\'t be done' } : {}) })
+        const groundings = Object.entries(triageCorpus).flatMap(([id, row]) => row.expect.buildGrounding.map((grounding): [string, string, CorpusRow, CorpusGrounding] => [id, grounding.says, row, grounding]))
+        const grounded = ({ fixture, command }: CorpusRow, { says, improvise }: CorpusGrounding): Promise<TriageAnswer> => (
+            answerTo(fixture, command, { says, kind: 'Yes', ...(improvise === undefined ? {} : { improvise }) })
         )
 
-        it.each(groundings.flatMap(([id, says, row, grounding]) => (row.branch === undefined ? [] : [[id, says, row.branch, row, grounding] as const])))(
-            '%s, "%s", has its branch after the guard', async (_id, _says, { shown, after }, row, grounding) => {
-                const answer = await asKind(row, grounding, shown)
-                const outcome = guarded(answer, await fixtureScene(row.fixture))
-                expect(outcome).toEqual({ kind: after, plan: answer.plan, ...(answer.kind === 'No' && after === 'No' ? { reason: answer.reason } : {}) })
-            },
-        )
-
-        it.each(groundings)('%s, "%s": a securing it touches defers a "Yes" and a "No", and nothing else does', async (id, _says, row, grounding) => {
-            const scene = await fixtureScene(row.fixture)
-            const [yes, no, defer] = await Promise.all((['Yes', 'No', 'Defer'] as const).map((kind) => asKind(row, grounding, kind)))
-            expect(securingDefers(defer, scene)).toBe(defer)
-            if (TOUCHED.includes(id)) {
-                expect(securingDefers(yes, scene)).toEqual({ kind: 'Defer', plan: yes.plan })
-                expect(securingDefers(no, scene)).toEqual({ kind: 'Defer', plan: no.plan })
-                expect(guarded(no, scene)).toEqual({ kind: 'Defer', plan: no.plan })
-            }
-            else {
-                expect(securingDefers(yes, scene)).toBe(yes)
-                expect(securingDefers(no, scene)).toBe(no)
-            }
+        it.each(groundings)('%s, "%s": names a secured thing just where a securing touches the row', async (id, _says, row, grounding) => {
+            expect(namesSecured(await grounded(row, grounding), await fixtureScene(row.fixture))).toBe(TOUCHED.includes(id))
         })
 
-        it('as a "Yes", an open row is deferred where its step names what it improvises, and stands where it doesn\'t', async () => {
+        it('on an open row, meets a condition where its step names what it improvises, and none where it doesn\'t', async () => {
             const row = triageCorpus['T-21']
-            const scene = await fixtureScene(row.fixture)
-            expect(await Promise.all(row.grounded.map(async (grounding) => guarded(await asKind(row, grounding, 'Yes'), scene).kind))).toEqual(['Defer', 'Yes'])
+            expect(await Promise.all(row.expect.buildGrounding.map(async (grounding) => conditions(row.fixture, await grounded(row, grounding))))).toEqual([{ ...none, improvised: true }, none])
         })
 
         it('holds no handle but the step\'s own, so a glued source left out of it is missed', async () => {
-            const scene = await fixtureScene('teaTable')
             const missed = await answerTo('teaTable', 'pour tea into the cup', { says: 'pour [tea2] into [cup1]', steps: [{ says: 'lift [teapot1]' }, { says: 'tip [teapot1] over [cup1]' }], kind: 'Yes' })
-            expect(guarded(missed, scene)).toBe(missed)
+            expect(await conditions('teaTable', missed)).toEqual(none)
         })
     })
 })

@@ -6,19 +6,19 @@
 //
 import { readPath, type Rubric } from '../../graphHarness/rubrics'
 import { summaryOver, tallyOf, type Summary } from '../../graphHarness/grade'
-import type { CorpusRow } from './corpus'
+import type { TriageExpect } from './corpus'
 import type { TriageGrounding } from './grounding'
 import { acceptedGroundings, groundingOf } from './triage'
 
 /** `acceptedGrounding`: right where the grounding's plan, in the grade's form (`groundingOf`), is one the row accepts (`accepted`). */
 export const acceptedGrounding: Rubric = (params, value) => {
-    const { accepted } = params as { accepted: CorpusRow['grounded'] }
+    const { accepted } = params as { accepted: TriageExpect['buildGrounding'] }
     const plan = (value as Partial<TriageGrounding> | undefined)?.plan
     if (plan === undefined) {
         return { outcome: 'wrong', note: 'no plan to read a grounding from' }
     }
     const given = groundingOf(plan)
-    const accepts = acceptedGroundings({ grounded: accepted })
+    const accepts = acceptedGroundings(accepted)
     return accepts.includes(given) ? { outcome: 'right' } : { outcome: 'wrong', note: `${given}; accepted ${accepts.join(' or ')}` }
 }
 

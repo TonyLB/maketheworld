@@ -1,4 +1,6 @@
-import { renderTriage, triageCells } from './triage'
+import { triageCells } from './triage'
+import { triageCorpus } from './corpus'
+import { renderTriage } from './singleCallReply'
 import { gradeTriageBranch, readEnding, renderTriageBranch, spreadKind, triageBranch, triageBranchCells, triageBranchContract, triageBranchReading } from './branch'
 
 const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
@@ -110,11 +112,10 @@ describe('triage\'s branch alone', () => {
         expect(Object.entries(triageBranchCells).map(([id, { inputs }]) => [id, inputs])).toEqual(Object.entries(triageCells).map(([id, { inputs }]) => [id, inputs]))
     })
 
-    it('expects the branch alone: as shown, but "Yes" where the "Defer" is the guard\'s (what the scene lacks, which thing is meant, or a securing) or reach\'s (something beyond the aim), and either where the guard defers on every grounding', () => {
-        const differs = Object.keys(triageCells).filter((id) => triageBranchCells[id].expected !== triageCells[id].expected)
-        expect(differs).toEqual(['T-9', 'T-10', 'T-11', 'T-12', 'T-13', 'T-14', 'T-16', 'T-22', 'T-24', 'T-25', 'T-26', 'T-27', 'T-29', 'T-30', 'T-31', 'T-36', 'T-37', 'T-38', 'T-39', 'T-41', 'T-42'])
-        const either = ['T-22', 'T-27', 'T-41', 'T-42']
-        expect(differs.map((id) => [triageCells[id].expected, triageBranchCells[id].expected])).toEqual(differs.map((id) => ['Defer', either.includes(id) ? ['Yes', 'Defer'] : 'Yes']))
+    it('expects the row\'s branch alone: "Yes" where a "Defer" is the guard\'s or reach\'s, either where the guard defers on every grounding, and nothing on an open row', () => {
+        expect(Object.keys(triageCells).filter((id) => JSON.stringify(triageBranchCells[id].expected) !== JSON.stringify(triageCorpus[id].expect.readBranch))).toEqual([])
+        expect(Object.keys(triageCells).filter((id) => Array.isArray(triageBranchCells[id].expected))).toEqual(['T-22', 'T-27', 'T-41', 'T-42'])
+        expect(Object.keys(triageCells).filter((id) => triageBranchCells[id].expected === undefined)).toEqual(['T-15', 'T-21'])
     })
 
     describe('its wording', () => {

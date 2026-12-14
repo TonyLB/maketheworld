@@ -14,7 +14,7 @@
 import { resolve } from 'path'
 import { branch, keep, regrade, release } from './archive'
 import { leadingWords } from './graphArgs'
-import { missLines } from './grade'
+import { missLines, notProvidedLines } from './grade'
 import type { KeepKind } from './records'
 import { footerFor } from './size'
 import { recordStore } from './store'
@@ -74,6 +74,7 @@ const main = (): number => {
         missLines(result.measurement).forEach((line) => console.log(line))
         result.unresolved.forEach((line) => console.log(`unresolved: ${line}`))
         result.unreached.forEach((line) => console.log(`unreached: ${line}`))
+        notProvidedLines(result.notProvided, result.measurement.template ?? '').forEach((line) => console.log(line))
         if (!rest.includes('--no-write')) {
             recordStore(study.root).writeMeasurement(result.measurement)
             console.log(`measurement ${result.measurement.id} written`)

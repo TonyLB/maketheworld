@@ -177,14 +177,11 @@ export const gradeTriageBranch = (reply: string, { inputs }: PieceCell<TriageInp
     return 'problems' in parsed ? { malformed: parsed.problems.join('; ') } : { answer: parsed.value.kind, aspects: { said: parsed.value.outlet ?? parsed.value.kind } }
 }
 
-/**
- * Triage's cells, each expecting the row's branch alone (`alone`, where it differs from the branch as shown: a "Defer" that is the guard's on
- * the grounding; a list where either kind is right), and no aspect: the kind after the guard and the grounding are the combination's.
- */
+/** Triage's cells, each expecting the row's branch alone (a list where either kind is right), and no aspect; an open row expects nothing. */
 export const triageBranchCells: Record<string, PieceCell<TriageInputs, CellExpected>> = Object.fromEntries(
-    Object.entries(triageCells).map(([id, { expectedAspects: _, ...cell }]) => {
-        const alone = triageCorpus[id]?.branch?.alone
-        return [id, alone === undefined ? cell : { ...cell, expected: alone }]
+    Object.entries(triageCells).map(([id, cell]) => {
+        const branch = triageCorpus[id]?.expect.readBranch
+        return [id, branch === undefined ? cell : { ...cell, expected: branch }]
     }),
 )
 
