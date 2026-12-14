@@ -1,8 +1,8 @@
 //
 // Grades an arm's recorded results for a run request into a measurement (calibration/graphHarness/AGENT.md, "Grading"). From lambda/ephemera:
 //
-//   npm run graph-grade -- <study> <arm> --terminals <node,…> [--combinations …] [--pins …] [--variants …] [--label <text>] [--no-write]
-//   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-grade -- … --sample <n> --extent node|chain
+//   npm run calibration -- graph-grade <study> <arm> --terminals <node,…> [--combinations …] [--pins …] [--variants …] [--label <text>] [--no-write]
+//   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-grade … --sample <n> --extent node|chain
 //
 // Prints the totals, then every verdict that is not right, with what was given; writes the measurement to the arm's measurements/ unless
 // --no-write. A sample (GH-10) runs the request <n> more times on the lambda, recording nothing, and grades each run.
@@ -17,10 +17,10 @@ import { recordStore } from './store'
 import { footerFor } from './size'
 import { studies } from './studies'
 
-const usage = `usage: npm run graph-grade -- ${GRAPH_ARGS_USAGE} [--label <text>] [--sample <n> --extent node|chain] [--no-write]`
+const usage = `usage: npm run calibration -- graph-grade ${GRAPH_ARGS_USAGE} [--label <text>] [--sample <n> --extent node|chain] [--no-write]`
 
-const main = async (): Promise<number> => {
-    const parsed = parseGraphArgs(process.argv.slice(2), studies)
+export const main = async (args: readonly string[]): Promise<number> => {
+    const parsed = parseGraphArgs(args, studies)
     if ('problems' in parsed) {
         console.error(`${parsed.problems.join('\n')}\n${usage}`)
         return 1
@@ -73,8 +73,3 @@ const main = async (): Promise<number> => {
     }
     return 0
 }
-
-main().then((code) => process.exit(code)).catch((error: unknown) => {
-    console.error(error instanceof Error ? `${error.name}: ${error.message}` : String(error))
-    process.exit(1)
-})

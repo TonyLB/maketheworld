@@ -1,11 +1,11 @@
 //
 // The reading tools over an arm's records (calibration/graphHarness/AGENT.md, "Reading"). From lambda/ephemera:
 //
-//   npm run graph-read -- <study> <arm> ledger
-//   npm run graph-read -- <study> <arm> compare <measurement id> <measurement id> …
-//   npm run graph-read -- <study> <arm> tally <node> [--path <field.path>]
-//   npm run graph-read -- <study> <arm> preview <node> [--combinations …] [--pins …] [--variants …]
-//   npm run graph-read -- <study> <arm> shape <node>
+//   npm run calibration -- graph-read <study> <arm> ledger
+//   npm run calibration -- graph-read <study> <arm> compare <measurement id> <measurement id> …
+//   npm run calibration -- graph-read <study> <arm> tally <node> [--path <field.path>]
+//   npm run calibration -- graph-read <study> <arm> preview <node> [--combinations …] [--pins …] [--variants …]
+//   npm run calibration -- graph-read <study> <arm> shape <node>
 //
 // Every view prints markdown. Measurements are found in the arm's measurements/, or in the archive where they were kept. A preview is a
 // dry run in process, on the working tree's code; `graph-coverage --dry-run` checks against the deployed code. A shape view reads a node's
@@ -20,15 +20,15 @@ import { recordStore } from './store'
 import { studies } from './studies'
 
 const usage = [
-    'usage: npm run graph-read -- <study> <arm> ledger',
-    '       npm run graph-read -- <study> <arm> compare <measurement id> <measurement id> …',
-    '       npm run graph-read -- <study> <arm> tally <node> [--path <field.path>]',
-    '       npm run graph-read -- <study> <arm> preview <node> [--combinations …] [--pins …] [--variants …]',
-    '       npm run graph-read -- <study> <arm> shape <node>',
+    'usage: npm run calibration -- graph-read <study> <arm> ledger',
+    '       npm run calibration -- graph-read <study> <arm> compare <measurement id> <measurement id> …',
+    '       npm run calibration -- graph-read <study> <arm> tally <node> [--path <field.path>]',
+    '       npm run calibration -- graph-read <study> <arm> preview <node> [--combinations …] [--pins …] [--variants …]',
+    '       npm run calibration -- graph-read <study> <arm> shape <node>',
 ].join('\n')
 
-const main = async (): Promise<number> => {
-    const { words, rest } = leadingWords(process.argv.slice(2))
+export const main = async (args: readonly string[]): Promise<number> => {
+    const { words, rest } = leadingWords(args)
     const [studyId, arm, view, ...ids] = words
     const study = studyId === undefined ? undefined : studies[studyId]
     if (study === undefined || arm === undefined || view === undefined) {
@@ -83,8 +83,3 @@ const main = async (): Promise<number> => {
     console.error(`unknown view ${view}, or its arguments are wrong\n${usage}`)
     return 1
 }
-
-main().then((code) => process.exit(code)).catch((error: unknown) => {
-    console.error(error instanceof Error ? `${error.name}: ${error.message}` : String(error))
-    process.exit(1)
-})

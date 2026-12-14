@@ -1,5 +1,5 @@
 //
-// Runs one calibration payload on EphemeraCalibrationFunction and saves the response: the module behind `npm run invoke-probe`
+// Runs one calibration payload on EphemeraCalibrationFunction and saves the response: the module behind `npm run calibration -- invoke-probe`
 // (invokeProbeCli.ts). The client's `send` is passed in, so tests need no AWS.
 //
 import { readFileSync, writeFileSync } from 'fs'

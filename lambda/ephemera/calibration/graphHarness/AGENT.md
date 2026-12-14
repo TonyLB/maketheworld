@@ -19,7 +19,7 @@
 - [`size.ts`](size.ts): the records' size, the sensor for retention.
 - [`readouts.ts`](readouts.ts): a study's readouts, the nodes it judges a graph by, and its expectations made from rows keyed by them.
 - [`studies.ts`](studies.ts): the studies the CLIs know.
-- [`graphArgs.ts`](graphArgs.ts) and the `graph*Cli.ts` files: the CLIs.
+- [`graphArgs.ts`](graphArgs.ts) and the `graph*Cli.ts` files: the CLIs, each a `main(args)` in calibration's [command table](../AGENT.md#commands).
 - The lambda side is [`../graphRun/`](../graphRun/): the `GraphRun` event ([calibration AGENT.md](../AGENT.md#graph-run)), the template registry, and the smoke study.
 - A study's own files sit beside the study. Triage's are in [`oraclePieces/triage/`](../oraclePieces/triage/): `graphRecords.ts` (its corpus split into records), `graphRubrics.ts`, `graphNodes.ts` and `graphTemplates.ts`, `graphImport.ts` with its CLI, and `graphDrafts.ts`, its drafts as configurations (see Studies).
 
@@ -285,28 +285,28 @@ A study is its records root (relative to `lambda/ephemera/`), its corpus, the te
 
 ## The CLIs
 
-From `lambda/ephemera/`, under the calibration profile:
+From `lambda/ephemera/`, under the calibration profile. Each is a command of the one `calibration` script (calibration's [Commands](../AGENT.md#commands)):
 
 ```
-AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-run -- <study> <arm> --terminals <node,…> \
+AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-run <study> <arm> --terminals <node,…> \
   [--template <id>] [--combinations <id,…>] [--pins <node=golden|node=named:name,…>] [--variants <node=variant,…>] \
   [--per-call <n>] [--gap <seconds>] [--probe <configurations.json> --out <file.json>] [--dry-run]
-npm run graph-coverage -- <study> <arm> --terminals <node,…> […] [--dry-run]
+npm run calibration -- graph-coverage <study> <arm> --terminals <node,…> […] [--dry-run]
 ```
 
 ```
-npm run graph-grade -- <study> <arm> --terminals <node,…> […] [--label <text>] [--no-write]
-AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-grade -- … --sample <n> --extent node|chain
-npm run graph-read -- <study> <arm> ledger | compare <id> <id> … | tally <node> [--path <p>] | preview <node> […] | shape <node>
-npm run graph-keep -- <study> <arm> keep <id> --reason <text> --kind highWater|openQuestion|rollback | release <id> | regrade <id> [--label <text>] [--no-write]
-npm run graph-keep -- <study> <new arm> branch <keep id>
-npm run graph-import -- triage <recipe>
-npm run graph-promote -- <study> <arm> --node <node> --combinations <id,…> [--pins …] [--variants …] [--named <name>] [--note <text>]
-npm run graph-size -- [<study> [<arm>]]
-npm run graph-arm -- <study> <arm> draft <node> <draft> [--variant <name>]
-npm run graph-arm -- <study> <arm> merge <node> <variant> [--template <id>] [--keep <variant,…>] [--no-write] [--force]
-npm run graph-arm -- <study> <arm> prune [--template <id>] [--no-write] [--force]
-AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-arm -- <study> <arm> prune --dry-run --terminals <node,…> […]
+npm run calibration -- graph-grade <study> <arm> --terminals <node,…> […] [--label <text>] [--no-write]
+AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-grade … --sample <n> --extent node|chain
+npm run calibration -- graph-read <study> <arm> ledger | compare <id> <id> … | tally <node> [--path <p>] | preview <node> […] | shape <node>
+npm run calibration -- graph-keep <study> <arm> keep <id> --reason <text> --kind highWater|openQuestion|rollback | release <id> | regrade <id> [--label <text>] [--no-write]
+npm run calibration -- graph-keep <study> <new arm> branch <keep id>
+npm run calibration -- graph-import triage <recipe>
+npm run calibration -- graph-promote <study> <arm> --node <node> --combinations <id,…> [--pins …] [--variants …] [--named <name>] [--note <text>]
+npm run calibration -- graph-size [<study> [<arm>]]
+npm run calibration -- graph-arm <study> <arm> draft <node> <draft> [--variant <name>]
+npm run calibration -- graph-arm <study> <arm> merge <node> <variant> [--template <id>] [--keep <variant,…>] [--no-write] [--force]
+npm run calibration -- graph-arm <study> <arm> prune [--template <id>] [--no-write] [--force]
+AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-arm <study> <arm> prune --dry-run --terminals <node,…> […]
 ```
 
 - `graph-run` prints each batch (its calls, and its slots counted by what became of them), then any `unpaired` pins and warnings. It exits 1 on a refusal or a failed batch. `--out` writes the responses.

@@ -1,10 +1,10 @@
 //
 // The archive (calibration/graphHarness/AGENT.md, "The archive"; GH-8). From lambda/ephemera:
 //
-//   npm run graph-keep -- <study> <arm> keep <measurement id> --reason <text> --kind highWater|openQuestion|rollback
-//   npm run graph-keep -- <study> <arm> release <measurement id>
-//   npm run graph-keep -- <study> <arm> regrade <measurement id> [--label <text>] [--no-write]
-//   npm run graph-keep -- <study> <new arm> branch <keep id>
+//   npm run calibration -- graph-keep <study> <arm> keep <measurement id> --reason <text> --kind highWater|openQuestion|rollback
+//   npm run calibration -- graph-keep <study> <arm> release <measurement id>
+//   npm run calibration -- graph-keep <study> <arm> regrade <measurement id> [--label <text>] [--no-write]
+//   npm run calibration -- graph-keep <study> <new arm> branch <keep id>
 //
 // A keep copies the measurement and its whole lineage to the study's archive/, refused where any of it has left the working set (a later
 // run replaced it; a rerun that changed nothing leaves it). A regrade grades the same entries under today's expectations into a
@@ -21,16 +21,16 @@ import { recordStore } from './store'
 import { studies } from './studies'
 
 const usage = [
-    'usage: npm run graph-keep -- <study> <arm> keep <measurement id> --reason <text> --kind highWater|openQuestion|rollback',
-    '       npm run graph-keep -- <study> <arm> release <measurement id>',
-    '       npm run graph-keep -- <study> <arm> regrade <measurement id> [--label <text>] [--no-write]',
-    '       npm run graph-keep -- <study> <new arm> branch <keep id>',
+    'usage: npm run calibration -- graph-keep <study> <arm> keep <measurement id> --reason <text> --kind highWater|openQuestion|rollback',
+    '       npm run calibration -- graph-keep <study> <arm> release <measurement id>',
+    '       npm run calibration -- graph-keep <study> <arm> regrade <measurement id> [--label <text>] [--no-write]',
+    '       npm run calibration -- graph-keep <study> <new arm> branch <keep id>',
 ].join('\n')
 
 const KINDS: readonly KeepKind[] = ['highWater', 'openQuestion', 'rollback']
 
-const main = (): number => {
-    const { words, rest } = leadingWords(process.argv.slice(2))
+export const main = (args: readonly string[]): number => {
+    const { words, rest } = leadingWords(args)
     const [studyId, arm, action, id] = words
     const found = studyId === undefined ? undefined : studies[studyId]
     if (found === undefined || arm === undefined || action === undefined || id === undefined) {
@@ -94,5 +94,3 @@ const main = (): number => {
     console.error(`unknown action ${action}\n${usage}`)
     return 1
 }
-
-process.exit(main())

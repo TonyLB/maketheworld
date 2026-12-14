@@ -258,7 +258,7 @@ const parseTriageBranchOptions = (value: unknown): TriageBranchOptions | string 
 export const renderTriageBranch = triageRenderOn<TriageBranchScene>(TRIAGE_BRANCH_WORDING)
 
 /**
- * The branch's reading for a person (`npm run read-batch`): a cell by its command, and a reply's block as a list: each ending with its
+ * The branch's reading for a person (`npm run calibration -- read-batch`): a cell by its command, and a reply's block as a list: each ending with its
  * marks as written, or the kind and what the reply wrote beside it.
  */
 export const triageBranchReading: PieceReading = {

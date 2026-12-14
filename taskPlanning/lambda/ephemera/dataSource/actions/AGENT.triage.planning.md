@@ -459,7 +459,7 @@ Plan-only: decisions we are making in order to implement the next step(s). Not c
 
 ## How we work
 
-- The parent's [How we work](AGENT.oracleLoop.planning.md#how-we-work) holds. The user deploys; I write each payload, at most 24 calls, and run it myself with `npm run invoke-probe` (calibration [Access](../../../../../lambda/ephemera/calibration/AGENT.md#running-a-probe), since 2026-11-29; before that the user ran each batch), one payload at a time or two together, since the function's reserved concurrency is 2. Results go to a file read with `jq`.
+- The parent's [How we work](AGENT.oracleLoop.planning.md#how-we-work) holds. The user deploys; I write each payload, at most 24 calls, and run it myself with `npm run calibration -- invoke-probe` (calibration [Access](../../../../../lambda/ephemera/calibration/AGENT.md#running-a-probe), since 2026-11-29; before that the user ran each batch), one payload at a time or two together, since the function's reserved concurrency is 2. Results go to a file read with `jq`.
 - One repeat to explore, three to confirm. One change per draft, with a rubric written before each batch, and every reply read.
 - Drafts and notes live in `oracleLoopDrafts/triage/`, as `N.txt` and `N.notes.md`, with an `iterations.md`. Problems are `TI-P`, library entries `TI-L`.
 - A cell's expected branch, grounding and look-for are mine until the user has reviewed them, and only the user revises them after that.

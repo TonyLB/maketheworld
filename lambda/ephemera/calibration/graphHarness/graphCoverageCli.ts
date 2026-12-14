@@ -1,8 +1,8 @@
 //
 // The coverage report for a run request over a study's arm (calibration/graphHarness/AGENT.md, "The coverage report"). From lambda/ephemera:
 //
-//   npm run graph-coverage -- <study> <arm> --terminals <node,…> [--combinations …] [--pins …] [--variants …]
-//   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-coverage -- … --dry-run
+//   npm run calibration -- graph-coverage <study> <arm> --terminals <node,…> [--combinations …] [--pins …] [--variants …]
+//   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-coverage … --dry-run
 //
 // With --dry-run, the lambda renders and compares with model calls off, so prompt slots are reported fresh or stale by render in place of
 // unchecked. Prints the counts, then every pin and slot that is not valid or fresh, with its reasons.
@@ -17,10 +17,10 @@ import { runGraph, type PromptStanding } from './runGraph'
 import { recordStore } from './store'
 import { studies } from './studies'
 
-const usage = `usage: npm run graph-coverage -- ${GRAPH_ARGS_USAGE}`
+const usage = `usage: npm run calibration -- graph-coverage ${GRAPH_ARGS_USAGE}`
 
-const main = async (): Promise<number> => {
-    const parsed = parseGraphArgs(process.argv.slice(2), studies)
+export const main = async (args: readonly string[]): Promise<number> => {
+    const parsed = parseGraphArgs(args, studies)
     if ('problems' in parsed) {
         console.error(`${parsed.problems.join('\n')}\n${usage}`)
         return 1
@@ -62,8 +62,3 @@ const main = async (): Promise<number> => {
     report.slots.filter(({ status }) => status !== 'fresh').forEach(({ readable, status, reasons }) => console.log(`${status}: ${readable}${reasons.length === 0 ? '' : ` (${reasons.join('; ')})`}`))
     return 0
 }
-
-main().then((code) => process.exit(code)).catch((error: unknown) => {
-    console.error(error instanceof Error ? `${error.name}: ${error.message}` : String(error))
-    process.exit(1)
-})

@@ -6,7 +6,7 @@
 import { assembleDraft, type AssembledDraft } from '../pieceProbe/assembleDraft'
 import { prepareCompositionProbe, type CompositionProbeEvent } from './handleCompositionProbe'
 
-export const ASSEMBLE_CHAIN_USAGE = 'usage: npm run assemble-chain -- <out.json> --piece <name> <ask.txt> <core.txt | -> [--piece ...] [--options <piece> JSON] [--mocks judge] [--cases A,B] [--repeats N] [--model M]'
+export const ASSEMBLE_CHAIN_USAGE = 'usage: npm run calibration -- assemble-chain <out.json> --piece <name> <ask.txt> <core.txt | -> [--piece ...] [--options <piece> JSON] [--mocks judge] [--cases A,B] [--repeats N] [--model M]'
 
 /** A live piece's draft as named on the command line; a core of `-` is a draft with no core. */
 export type DraftPaths = { piece: string; ask: string; core: string }

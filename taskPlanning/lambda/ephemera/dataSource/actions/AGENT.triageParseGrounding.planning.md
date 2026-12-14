@@ -55,7 +55,7 @@ Code then builds the step from them, as today.
    - **`combine.ts` and `combineCli.ts`:** the join. It reads grounding batches by piece (`GroundingPiece`, `'triage' | 'triageGrounding'`), each by its own render and contract.
    - **`corpus.ts`:** the rows (the user's).
 7. **Testing doc:** [`lambda/ephemera/AGENT.md`](../../../../../lambda/ephemera/AGENT.md); if commands conflict, follow it. From `lambda/ephemera/`: `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null`. **Baseline:** both pass before the first edit (calibration 1,668 tests, 2026-12-06).
-8. **Probes:** `npm run invoke-probe` with the `mtw-dev-agent` profile (calibration AGENT.md "Access"). The user deploys. Batches run in the background, 30 seconds apart; results go to a scratchpad file read with `jq`; saved batches are copied to `triage/batches/`.
+8. **Probes:** `npm run calibration -- invoke-probe` with the `mtw-dev-agent` profile (calibration AGENT.md "Access"). The user deploys. Batches run in the background, 30 seconds apart; results go to a scratchpad file read with `jq`; saved batches are copied to `triage/batches/`.
 
 ## The design (proposed; the direction the user's)
 
@@ -180,7 +180,7 @@ Plan-only: decisions made in order to implement the next slices. When one ships,
 From `lambda/ephemera/`:
 - `npx tsc --noEmit </dev/null` and `npm run test -- --watchAll=false </dev/null`, both passing.
 - **Slice 3's cross-check:** G60's saved replies, split and read by the new grounding piece, build the same steps as `triageGrounding` reads them; G60's three runs rejoin unchanged (30, 30, 30).
-- **Each draft's batches:** read with `npm run read-batch`, and the grounding joined with B17d and R6 (`npm run combine-triage`), as for G60.
+- **Each draft's batches:** read with `npm run calibration -- read-batch`, and the grounding joined with B17d and R6 (`npm run combine-triage`), as for G60.
 - `grep -rn "triageParseGrounding" taskPlanning/ lambda/` before this file is deleted.
 
 ## Progress

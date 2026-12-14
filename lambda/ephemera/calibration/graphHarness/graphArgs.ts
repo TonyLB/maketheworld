@@ -137,10 +137,10 @@ export const lambdaSend = (
 }
 
 export const GRAPH_ARM_USAGE = [
-    'usage: npm run graph-arm -- <study> <arm> draft <node> <draft> [--variant <name>]',
-    '       npm run graph-arm -- <study> <arm> merge <node> <variant> [--template <id>] [--keep <variant,…>] [--no-write] [--force]',
-    '       npm run graph-arm -- <study> <arm> prune [--template <id>] [--no-write] [--force]',
-    '       AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-arm -- <study> <arm> prune --dry-run --terminals <node,…> [--template <id>] [--combinations …] [--pins …] [--variants …] [--no-write] [--force]',
+    'usage: npm run calibration -- graph-arm <study> <arm> draft <node> <draft> [--variant <name>]',
+    '       npm run calibration -- graph-arm <study> <arm> merge <node> <variant> [--template <id>] [--keep <variant,…>] [--no-write] [--force]',
+    '       npm run calibration -- graph-arm <study> <arm> prune [--template <id>] [--no-write] [--force]',
+    '       AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-arm <study> <arm> prune --dry-run --terminals <node,…> [--template <id>] [--combinations …] [--pins …] [--variants …] [--no-write] [--force]',
 ].join('\n')
 
 /** An edit to an arm (`graph-arm`): a draft into a node, a merge of a variant, or a prune. */

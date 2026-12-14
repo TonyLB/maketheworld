@@ -1,10 +1,10 @@
 //
 // Edits to an arm (calibration/graphHarness/AGENT.md, "Arms: drafts, merge and prune"). From lambda/ephemera:
 //
-//   npm run graph-arm -- <study> <arm> draft <node> <draft> [--variant <name>]
-//   npm run graph-arm -- <study> <arm> merge <node> <variant> [--template <id>] [--keep <variant,…>] [--no-write] [--force]
-//   npm run graph-arm -- <study> <arm> prune [--template <id>] [--no-write] [--force]
-//   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-arm -- <study> <arm> prune --dry-run --terminals <node,…> […]
+//   npm run calibration -- graph-arm <study> <arm> draft <node> <draft> [--variant <name>]
+//   npm run calibration -- graph-arm <study> <arm> merge <node> <variant> [--template <id>] [--keep <variant,…>] [--no-write] [--force]
+//   npm run calibration -- graph-arm <study> <arm> prune [--template <id>] [--no-write] [--force]
+//   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-arm <study> <arm> prune --dry-run --terminals <node,…> […]
 //
 // A draft writes a node's base, or a variant, from the study's draft files; it never invokes the lambda. A merge adopts a variant as the
 // base, moving its entries so nothing is rerun, and sweeps what named the dropped variants. A prune deletes what can't be used again; with
@@ -30,8 +30,8 @@ const namingLines = (naming: readonly string[], written: boolean, write: boolean
     ...(write && !written ? ['refused: keep them first (graph-keep keep), or pass --force'] : []),
 ])
 
-const main = async (): Promise<number> => {
-    const command = parseArmCommand(process.argv.slice(2), studies)
+export const main = async (argv: readonly string[]): Promise<number> => {
+    const command = parseArmCommand(argv, studies)
     if ('problems' in command) {
         console.error(`${command.problems.join('\n')}\n${GRAPH_ARM_USAGE}`)
         return 1
@@ -101,8 +101,3 @@ const main = async (): Promise<number> => {
     }
     return command.write && !report.written && report.removed.length > 0 ? 1 : 0
 }
-
-main().then((code) => process.exit(code)).catch((error: unknown) => {
-    console.error(error instanceof Error ? `${error.name}: ${error.message}` : String(error))
-    process.exit(1)
-})
