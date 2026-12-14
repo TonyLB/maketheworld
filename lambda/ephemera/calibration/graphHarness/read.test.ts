@@ -14,7 +14,7 @@ const measurement = (id: string, takenAt: string, verdicts: Verdict[], overrides
     totals: { 'node:readEcho': { right: verdicts.filter(({ outcome }) => outcome === 'right').length, wrong: 0, ungraded: 0, refused: 0, of: verdicts.length } },
     ...overrides,
 })
-const verdict = (combination: string, outcome: Verdict['outcome'], version = 1): Verdict => ({ combination, expectation: `${combination}:readEcho`, version, outcome })
+const verdict = (combination: string, outcome: Verdict['outcome'], version = 'v1'): Verdict => ({ combination, expectation: `${combination}:readEcho`, version, outcome })
 
 describe('the ledger', () => {
     it('lists an arm\'s measurements oldest first, with their totals and keeps', () => {
@@ -35,12 +35,12 @@ describe('the per-cell comparison', () => {
     it('shows only the cells that moved, marks another expectation version, and sets the totals side by side', () => {
         const markdown = compareMarkdown([
             measurement('m1', 't1', [verdict('S-1', 'right'), verdict('S-2', 'wrong'), verdict('S-3', 'right')], { label: 'before' }),
-            measurement('m2', 't2', [verdict('S-1', 'right'), verdict('S-2', 'right', 2)], { label: 'after' }),
+            measurement('m2', 't2', [verdict('S-1', 'right'), verdict('S-2', 'right', 'v2')], { label: 'after' }),
         ])
         expect(markdown.split('\n')).toEqual([
             '| combination | expectation | before | after |',
             '| --- | --- | --- | --- |',
-            '| S-2 | S-2:readEcho | wrong | right (v2) |',
+            '| S-2 | S-2:readEcho | wrong | right (@v2) |',
             '| S-3 | S-3:readEcho | right | — |',
             '',
             '| total | before | after |',
@@ -101,7 +101,7 @@ describe('over a recorded working set', () => {
             const entry = [...recordStore(root).workingSet('base').values()].find(({ key }) => key.node === 'echo' && key.combination === combination)
             return (entry?.output as { value: { renderHash: string } }).value.renderHash
         }
-        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, apple: { id: 'apple', kind: 'word', version: 2, content: 'plum' } } }
+        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, apple: { id: 'apple', kind: 'word', version: 'v2', content: 'plum' } } }
         const report = await previewRenders({ study: { root, corpus: edited }, arm: 'base', template: 'smoke', request: { terminals: ['echo'], combinations: ['S-1', 'S-2'] } })
         if ('refusals' in report) {
             throw new Error(report.refusals.join('; '))

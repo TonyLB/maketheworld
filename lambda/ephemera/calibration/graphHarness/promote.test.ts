@@ -25,7 +25,7 @@ const templates = {
     }),
 }
 const corpus: Corpus = {
-    elements: { two: { id: 'two', kind: 'parts', version: 1, content: ['vessel', 'place'] }, broken: { id: 'broken', kind: 'parts', version: 1, content: 'BAD' } },
+    elements: { two: { id: 'two', kind: 'parts', version: 'v1', content: ['vessel', 'place'] }, broken: { id: 'broken', kind: 'parts', version: 'v1', content: 'BAD' } },
     combinations: { 'L-1': { id: 'L-1', roles: { parts: 'two' } }, 'L-3': { id: 'L-3', roles: { parts: 'broken' } } },
 }
 

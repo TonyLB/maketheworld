@@ -10,6 +10,7 @@ import { triageRecords } from '../oraclePieces/triage/graphRecords'
 import { triageRubrics, triageSummaries } from '../oraclePieces/triage/graphRubrics'
 import type { NodeId } from '../../llm/graph'
 import type { GradedStudy } from './grade'
+import { versioned } from './versions'
 
 /**
  * How a study's drafts become node configurations (`graph-arm draft`): its drafts folder, relative to lambda/ephemera, and what a draft
@@ -23,10 +24,10 @@ export type StudyDrafts = {
 export type Study = GradedStudy & { templates: readonly string[]; drafts?: StudyDrafts }
 
 export const studies: Readonly<Record<string, Study>> = {
-    smoke: { root: 'calibration/graphRun/smoke/records', corpus: smokeCorpus, templates: ['smoke'], expectations: smokeExpectations },
+    smoke: { root: 'calibration/graphRun/smoke/records', corpus: smokeCorpus, expectations: smokeExpectations, templates: ['smoke'] },
     triage: {
         root: 'calibration/oraclePieces/triage/records',
-        ...triageRecords(),
+        ...versioned(triageRecords()),
         templates: ['triageFm3h', 'triageGs3B', 'triageGrounding'],
         rubrics: triageRubrics,
         summaries: triageSummaries,

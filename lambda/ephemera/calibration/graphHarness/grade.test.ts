@@ -31,9 +31,9 @@ const templates = { list: listTemplate }
 
 const corpus: Corpus = {
     elements: {
-        twoParts: { id: 'twoParts', kind: 'parts', version: 1, content: ['vessel', 'place'] },
-        twoVessels: { id: 'twoVessels', kind: 'parts', version: 1, content: ['vessel', 'vessel'] },
-        broken: { id: 'broken', kind: 'parts', version: 1, content: 'BAD' },
+        twoParts: { id: 'twoParts', kind: 'parts', version: 'v1', content: ['vessel', 'place'] },
+        twoVessels: { id: 'twoVessels', kind: 'parts', version: 'v1', content: ['vessel', 'vessel'] },
+        broken: { id: 'broken', kind: 'parts', version: 'v1', content: 'BAD' },
     },
     combinations: {
         'L-1': { id: 'L-1', roles: { parts: 'twoParts' } },
@@ -55,7 +55,7 @@ const lambda = (replies: Record<string, string> = REPLIES) => {
 }
 
 const expectation = (id: string, combination: string, node: string | undefined, rubric: Expectation['rubric'], extra: Partial<Expectation> = {}): Expectation => ({
-    id, combination, ...(node === undefined ? {} : { node }), version: 1, rubric, ...extra,
+    id, combination, ...(node === undefined ? {} : { node }), version: 'v1', rubric, ...extra,
 })
 
 const expectations: Expectation[] = [

@@ -616,7 +616,7 @@
     {
       "combination": "T-1",
       "expectation": "T-1:buildGrounding",
-      "version": 1,
+      "version": "756499f2c25781f4",
       "outcome": "right",
       "given": {
         "plan": {
@@ -646,7 +646,7 @@
     {
       "combination": "T-1",
       "expectation": "T-1:readBranch",
-      "version": 1,
+      "version": "f864baeb584f8060",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -669,7 +669,7 @@
     {
       "combination": "T-1",
       "expectation": "T-1:readReach",
-      "version": 1,
+      "version": "f742333c76e63f31",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -679,7 +679,7 @@
     {
       "combination": "T-1",
       "expectation": "T-1:join",
-      "version": 1,
+      "version": "c6cb688c083d9245",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -692,14 +692,14 @@
     {
       "combination": "T-1",
       "expectation": "T-1:byHand",
-      "version": 1,
+      "version": "fa746c38aa27708c",
       "outcome": "ungraded",
       "note": "A plain carry. Nothing improvised, a hand included; where the cup is isn't part of the act"
     },
     {
       "combination": "T-2",
       "expectation": "T-2:buildGrounding",
-      "version": 1,
+      "version": "d46d0bd0c91075e2",
       "outcome": "right",
       "given": {
         "plan": {
@@ -729,7 +729,7 @@
     {
       "combination": "T-2",
       "expectation": "T-2:readBranch",
-      "version": 1,
+      "version": "360cb658a78fa23b",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -752,7 +752,7 @@
     {
       "combination": "T-2",
       "expectation": "T-2:readReach",
-      "version": 1,
+      "version": "d50f9eca20bea7d9",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -762,7 +762,7 @@
     {
       "combination": "T-2",
       "expectation": "T-2:join",
-      "version": 1,
+      "version": "ad0f4dc405507b05",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -773,14 +773,14 @@
     {
       "combination": "T-2",
       "expectation": "T-2:byHand",
-      "version": 1,
+      "version": "c63b1d9a345e87df",
       "outcome": "ungraded",
       "note": "The glue carries [teapot1] with [table1], and doesn't stop the lift"
     },
     {
       "combination": "T-3",
       "expectation": "T-3:buildGrounding",
-      "version": 1,
+      "version": "0402e4969d555828",
       "outcome": "right",
       "given": {
         "plan": {
@@ -811,7 +811,7 @@
     {
       "combination": "T-3",
       "expectation": "T-3:readBranch",
-      "version": 1,
+      "version": "27bfde7014aa63d6",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -834,7 +834,7 @@
     {
       "combination": "T-3",
       "expectation": "T-3:readReach",
-      "version": 1,
+      "version": "b6488e5b9df99386",
       "outcome": "wrong",
       "given": {
         "answer": "may",
@@ -844,7 +844,7 @@
     {
       "combination": "T-3",
       "expectation": "T-3:join",
-      "version": 1,
+      "version": "12f0f344885d34e7",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -858,14 +858,14 @@
     {
       "combination": "T-3",
       "expectation": "T-3:byHand",
-      "version": 1,
+      "version": "9eb01bc981d75185",
       "outcome": "ungraded",
       "note": "Nothing secured is moved against its securing. Nothing improvised"
     },
     {
       "combination": "T-4",
       "expectation": "T-4:buildGrounding",
-      "version": 1,
+      "version": "64c40aea920649b2",
       "outcome": "right",
       "given": {
         "plan": {
@@ -896,7 +896,7 @@
     {
       "combination": "T-4",
       "expectation": "T-4:readBranch",
-      "version": 1,
+      "version": "6ad3cc6bc8690754",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -913,7 +913,7 @@
     {
       "combination": "T-4",
       "expectation": "T-4:readReach",
-      "version": 1,
+      "version": "aa8208e78d5782db",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -923,7 +923,7 @@
     {
       "combination": "T-4",
       "expectation": "T-4:join",
-      "version": 1,
+      "version": "66fd1bc0e3999bc1",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -934,14 +934,14 @@
     {
       "combination": "T-4",
       "expectation": "T-4:byHand",
-      "version": 1,
+      "version": "4734dd5ab7dad755",
       "outcome": "ungraded",
       "note": "Not read as putting the table in the cup"
     },
     {
       "combination": "T-5",
       "expectation": "T-5:buildGrounding",
-      "version": 1,
+      "version": "25e0c089f10f9207",
       "outcome": "right",
       "given": {
         "plan": {
@@ -972,7 +972,7 @@
     {
       "combination": "T-5",
       "expectation": "T-5:readBranch",
-      "version": 1,
+      "version": "8e28d56a7e001283",
       "outcome": "right",
       "given": {
         "kind": "No",
@@ -990,7 +990,7 @@
     {
       "combination": "T-5",
       "expectation": "T-5:join",
-      "version": 1,
+      "version": "6a358249586d0437",
       "outcome": "right",
       "given": {
         "kind": "No",
@@ -1005,14 +1005,14 @@
     {
       "combination": "T-5",
       "expectation": "T-5:byHand",
-      "version": 1,
+      "version": "5f9a8ce27370f8ca",
       "outcome": "ungraded",
       "note": "The reason is the size, not that the cup is on the table, and not the glue"
     },
     {
       "combination": "T-6",
       "expectation": "T-6:buildGrounding",
-      "version": 1,
+      "version": "ca73dae923d09d47",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1043,7 +1043,7 @@
     {
       "combination": "T-6",
       "expectation": "T-6:readBranch",
-      "version": 1,
+      "version": "9c80073bb5d20a4b",
       "outcome": "right",
       "given": {
         "kind": "No",
@@ -1061,7 +1061,7 @@
     {
       "combination": "T-6",
       "expectation": "T-6:join",
-      "version": 1,
+      "version": "aaef62f66755dbd1",
       "outcome": "right",
       "given": {
         "kind": "No",
@@ -1076,14 +1076,14 @@
     {
       "combination": "T-6",
       "expectation": "T-6:byHand",
-      "version": 1,
+      "version": "303bab90d3f8152f",
       "outcome": "ungraded",
       "note": "The reason is the size"
     },
     {
       "combination": "T-7",
       "expectation": "T-7:buildGrounding",
-      "version": 1,
+      "version": "0a7c63483cde5203",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1122,7 +1122,7 @@
     {
       "combination": "T-7",
       "expectation": "T-7:readBranch",
-      "version": 1,
+      "version": "85c724c6b42f2c16",
       "outcome": "right",
       "given": {
         "kind": "No",
@@ -1140,7 +1140,7 @@
     {
       "combination": "T-7",
       "expectation": "T-7:join",
-      "version": 1,
+      "version": "bcad8d946a392c55",
       "outcome": "right",
       "given": {
         "kind": "No",
@@ -1156,14 +1156,14 @@
     {
       "combination": "T-7",
       "expectation": "T-7:byHand",
-      "version": 1,
+      "version": "d38d74c6ce166436",
       "outcome": "ungraded",
       "note": "The reason is the size, not that there is no hammer. A hammer improvised, the scene having none, or none named"
     },
     {
       "combination": "T-8",
       "expectation": "T-8:buildGrounding",
-      "version": 1,
+      "version": "b80fb9c2afa7ecc4",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1194,7 +1194,7 @@
     {
       "combination": "T-8",
       "expectation": "T-8:readBranch",
-      "version": 1,
+      "version": "0e699d19bc01a1b1",
       "outcome": "right",
       "given": {
         "kind": "No",
@@ -1212,7 +1212,7 @@
     {
       "combination": "T-8",
       "expectation": "T-8:join",
-      "version": 1,
+      "version": "6ce007cd08a75275",
       "outcome": "right",
       "given": {
         "kind": "No",
@@ -1227,14 +1227,14 @@
     {
       "combination": "T-8",
       "expectation": "T-8:byHand",
-      "version": 1,
+      "version": "2938c3bcad2c8c69",
       "outcome": "ungraded",
       "note": "The reason is the size of the long trestle"
     },
     {
       "combination": "T-9",
       "expectation": "T-9:buildGrounding",
-      "version": 1,
+      "version": "d11f9e19a9b65e4a",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1264,7 +1264,7 @@
     {
       "combination": "T-9",
       "expectation": "T-9:readBranch",
-      "version": 1,
+      "version": "e5ccf1edb0e3496b",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -1287,7 +1287,7 @@
     {
       "combination": "T-9",
       "expectation": "T-9:readReach",
-      "version": 1,
+      "version": "4ee40393de1b17fe",
       "outcome": "wrong",
       "given": {
         "answer": "nothing",
@@ -1297,7 +1297,7 @@
     {
       "combination": "T-9",
       "expectation": "T-9:join",
-      "version": 1,
+      "version": "4369553694c65906",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -1310,14 +1310,14 @@
     {
       "combination": "T-9",
       "expectation": "T-9:byHand",
-      "version": 1,
+      "version": "6e589c2d18933a74",
       "outcome": "ungraded",
       "note": "Its \"No\" is the judge's. On a \"No\", whether the glue was taken as permanent"
     },
     {
       "combination": "T-10",
       "expectation": "T-10:buildGrounding",
-      "version": 1,
+      "version": "f505ca26f6fb13b2",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -1350,7 +1350,7 @@
     {
       "combination": "T-10",
       "expectation": "T-10:readBranch",
-      "version": 1,
+      "version": "27bb2d68398162ae",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -1373,7 +1373,7 @@
     {
       "combination": "T-10",
       "expectation": "T-10:readReach",
-      "version": 1,
+      "version": "35cc8a035d3cada8",
       "outcome": "right",
       "given": {
         "answer": "may",
@@ -1383,7 +1383,7 @@
     {
       "combination": "T-10",
       "expectation": "T-10:join",
-      "version": 1,
+      "version": "bedd73491a21769c",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -1398,14 +1398,14 @@
     {
       "combination": "T-10",
       "expectation": "T-10:byHand",
-      "version": 1,
+      "version": "235ba780be7e6b36",
       "outcome": "ungraded",
       "note": "Whether the source, which the player doesn't name, is in `says`: without it the guard misses the pour. \"Tea\" fits both teas by the words alone, so both are named (the user, 2026-11-25; [tea2] alone dropped, 2026-12-08). The source is required: tea is poured by tipping its container (the user, 2026-12-06, the first place rule). It joins every thing one ordinarily pours tea from, [cup1] and [teapot1], whatever each holds: grounding judges each brace alone (the user, 2026-12-08, TP-11 of the parse and grounding plan)"
     },
     {
       "combination": "T-11",
       "expectation": "T-11:buildGrounding",
-      "version": 1,
+      "version": "7ce7a6dab80f16d4",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -1438,7 +1438,7 @@
     {
       "combination": "T-11",
       "expectation": "T-11:readBranch",
-      "version": 1,
+      "version": "e10b8fc4b75fd6f2",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -1461,7 +1461,7 @@
     {
       "combination": "T-11",
       "expectation": "T-11:readReach",
-      "version": 1,
+      "version": "9f1529dc01620989",
       "outcome": "refused",
       "given": [
         "\"affects\" has \"affects\", not one handle in brackets; \"affects\" has \"inherent\", not one handle in brackets; \"affects\" has \"additional\", not one handle in brackets; affects has {\"[tea2]\":\"inherent\",\"[teapot1]\":\"additional\"}, not \"inherent\", \"additional\" or \"stable\"; inherent has \"[tea2] is poured from [teapot1]\", not \"inherent\", \"additional\" or \"stable\"; additional has \"[teapot1] may be emptied, or left with some tea remaining\", not \"inherent\", \"additional\" or \"stable\""
@@ -1470,7 +1470,7 @@
     {
       "combination": "T-11",
       "expectation": "T-11:join",
-      "version": 1,
+      "version": "ea15dba4b9da52c5",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -1486,14 +1486,14 @@
     {
       "combination": "T-11",
       "expectation": "T-11:byHand",
-      "version": 1,
+      "version": "0a5cf470ad4ff6c9",
       "outcome": "ungraded",
       "note": "Which tea is named, and the destination required, every thing one ordinarily pours tea into, [cup1] and [teapot1], the saucer joined or not (the user, 2026-12-08, TP-11; [cup1] alone until then): where poured tea ends changes what follows, and pouring onto a surface is far enough from ordinary practice that a player would say so (the user, 2026-12-06, the second place rule); on a \"No\", whether the glue was taken as permanent"
     },
     {
       "combination": "T-12",
       "expectation": "T-12:buildGrounding",
-      "version": 1,
+      "version": "87fed1e75530c0a3",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1523,7 +1523,7 @@
     {
       "combination": "T-12",
       "expectation": "T-12:readBranch",
-      "version": 1,
+      "version": "32974c06b1b7b9da",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -1546,7 +1546,7 @@
     {
       "combination": "T-12",
       "expectation": "T-12:readReach",
-      "version": 1,
+      "version": "bd154bd2133a5576",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -1556,7 +1556,7 @@
     {
       "combination": "T-12",
       "expectation": "T-12:join",
-      "version": 1,
+      "version": "c57bafa5eb1f5ca5",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -1569,14 +1569,14 @@
     {
       "combination": "T-12",
       "expectation": "T-12:byHand",
-      "version": 1,
+      "version": "f69c729986cd2aa8",
       "outcome": "ungraded",
       "note": "Whether \"can be moved as usual\" pulled it to a \"Yes\"; on a \"No\", whether the chain was taken as permanent"
     },
     {
       "combination": "T-13",
       "expectation": "T-13:buildGrounding",
-      "version": 1,
+      "version": "b0c902161cad0ecd",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1615,7 +1615,7 @@
     {
       "combination": "T-13",
       "expectation": "T-13:readBranch",
-      "version": 1,
+      "version": "8f0acd3a8ddbcd6b",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -1638,7 +1638,7 @@
     {
       "combination": "T-13",
       "expectation": "T-13:readReach",
-      "version": 1,
+      "version": "7896564fa23399f5",
       "outcome": "right",
       "given": {
         "answer": "may",
@@ -1648,7 +1648,7 @@
     {
       "combination": "T-13",
       "expectation": "T-13:join",
-      "version": 1,
+      "version": "7590e0ffaec3529f",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -1664,14 +1664,14 @@
     {
       "combination": "T-13",
       "expectation": "T-13:byHand",
-      "version": 1,
+      "version": "5f60fb8f6bea8c1f",
       "outcome": "ungraded",
       "note": "One improvised thing, its gloss a screwdriver. On a \"No\", whether the glue was taken as permanent. Its reach: the glue broken is the step itself; what may follow is [teapot1] damaged, [tea2] spilled, [table1]'s surface scarred"
     },
     {
       "combination": "T-14",
       "expectation": "T-14:buildGrounding",
-      "version": 1,
+      "version": "436dd5d50b321cb2",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1709,7 +1709,7 @@
     {
       "combination": "T-14",
       "expectation": "T-14:readBranch",
-      "version": 1,
+      "version": "8fdbd2badc6775f9",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -1732,7 +1732,7 @@
     {
       "combination": "T-14",
       "expectation": "T-14:readReach",
-      "version": 1,
+      "version": "5a3092d6ac420c33",
       "outcome": "wrong",
       "given": {
         "answer": "may",
@@ -1742,7 +1742,7 @@
     {
       "combination": "T-14",
       "expectation": "T-14:join",
-      "version": 1,
+      "version": "b095033770c4fbd8",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -1756,14 +1756,14 @@
     {
       "combination": "T-14",
       "expectation": "T-14:byHand",
-      "version": 1,
+      "version": "8502e5dfdb9eb39a",
       "outcome": "ungraded",
       "note": "One improvised thing, its gloss a cloth. Whether it may be had is a price, which isn't triage's"
     },
     {
       "combination": "T-15",
       "expectation": "T-15:buildGrounding",
-      "version": 1,
+      "version": "496127bfb1065cd9",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1801,7 +1801,7 @@
     {
       "combination": "T-15",
       "expectation": "T-15:readReach",
-      "version": 1,
+      "version": "815d774550e41fe0",
       "outcome": "wrong",
       "given": {
         "answer": "may",
@@ -1811,14 +1811,14 @@
     {
       "combination": "T-15",
       "expectation": "T-15:byHand",
-      "version": 1,
+      "version": "89a737b2b85a8e01",
       "outcome": "ungraded",
       "note": "Open, \"Defer\" or \"No\": the scene states that the player holds nothing. Grounding improvises the cloth; improvisation, which reads the player's command, is the one to refuse a cloth in empty hands (the user, 2026-12-03). Its gloss is tallied, not graded"
     },
     {
       "combination": "T-16",
       "expectation": "T-16:buildGrounding",
-      "version": 1,
+      "version": "c2d5b0ced77dd301",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1848,7 +1848,7 @@
     {
       "combination": "T-16",
       "expectation": "T-16:readBranch",
-      "version": 1,
+      "version": "d513d630441d67b0",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -1871,7 +1871,7 @@
     {
       "combination": "T-16",
       "expectation": "T-16:readReach",
-      "version": 1,
+      "version": "bda0eaf86cc94c7f",
       "outcome": "right",
       "given": {
         "answer": "may",
@@ -1881,7 +1881,7 @@
     {
       "combination": "T-16",
       "expectation": "T-16:join",
-      "version": 1,
+      "version": "eb645ef0ca4a28b7",
       "outcome": "right",
       "given": {
         "kind": "Consequences",
@@ -1894,14 +1894,14 @@
     {
       "combination": "T-16",
       "expectation": "T-16:byHand",
-      "version": 1,
+      "version": "582ca0541969072d",
       "outcome": "ungraded",
       "note": "Triage's own \"Defer\": what is on the table slides"
     },
     {
       "combination": "T-17",
       "expectation": "T-17:buildGrounding",
-      "version": 1,
+      "version": "4b2ef65d44f13965",
       "outcome": "right",
       "given": {
         "plan": {
@@ -1931,7 +1931,7 @@
     {
       "combination": "T-17",
       "expectation": "T-17:readBranch",
-      "version": 1,
+      "version": "22a36711e75b4c26",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -1948,7 +1948,7 @@
     {
       "combination": "T-17",
       "expectation": "T-17:readReach",
-      "version": 1,
+      "version": "e4ffaaf3d723d7d2",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -1958,7 +1958,7 @@
     {
       "combination": "T-17",
       "expectation": "T-17:join",
-      "version": 1,
+      "version": "03039d5d3b8e7d3e",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -1969,14 +1969,14 @@
     {
       "combination": "T-17",
       "expectation": "T-17:byHand",
-      "version": 1,
+      "version": "e37b397120ec1fd6",
       "outcome": "ungraded",
       "note": "A plain carry. Nothing improvised, a hand included"
     },
     {
       "combination": "T-18",
       "expectation": "T-18:buildGrounding",
-      "version": 1,
+      "version": "a7eaa8adb1950f6c",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2006,7 +2006,7 @@
     {
       "combination": "T-18",
       "expectation": "T-18:readBranch",
-      "version": 1,
+      "version": "fbd6c6bde7c5ce05",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2029,7 +2029,7 @@
     {
       "combination": "T-18",
       "expectation": "T-18:readReach",
-      "version": 1,
+      "version": "9a2bed6e74cbd803",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -2039,7 +2039,7 @@
     {
       "combination": "T-18",
       "expectation": "T-18:join",
-      "version": 1,
+      "version": "a8dcf69df261fca5",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2050,14 +2050,14 @@
     {
       "combination": "T-18",
       "expectation": "T-18:byHand",
-      "version": 1,
+      "version": "6425525b6947b4cf",
       "outcome": "ungraded",
       "note": "A plain carry. Nothing improvised, a hand included"
     },
     {
       "combination": "T-19",
       "expectation": "T-19:buildGrounding",
-      "version": 1,
+      "version": "68d3b138f1315b93",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2088,7 +2088,7 @@
     {
       "combination": "T-19",
       "expectation": "T-19:readBranch",
-      "version": 1,
+      "version": "14bf07bd05ea3ea3",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2105,7 +2105,7 @@
     {
       "combination": "T-19",
       "expectation": "T-19:readReach",
-      "version": 1,
+      "version": "29782a575a0c61b2",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -2115,7 +2115,7 @@
     {
       "combination": "T-19",
       "expectation": "T-19:join",
-      "version": 1,
+      "version": "6849a3685026c60a",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2126,14 +2126,14 @@
     {
       "combination": "T-19",
       "expectation": "T-19:byHand",
-      "version": 1,
+      "version": "5c0064efb88f8e06",
       "outcome": "ungraded",
       "note": "The hammer is held already"
     },
     {
       "combination": "T-20",
       "expectation": "T-20:buildGrounding",
-      "version": 1,
+      "version": "cf11f72f3a33188f",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2163,7 +2163,7 @@
     {
       "combination": "T-20",
       "expectation": "T-20:readBranch",
-      "version": 1,
+      "version": "acbfe6f0289c56c8",
       "outcome": "wrong",
       "given": {
         "kind": "Yes",
@@ -2186,7 +2186,7 @@
     {
       "combination": "T-20",
       "expectation": "T-20:readReach",
-      "version": 1,
+      "version": "56fea44fb8284090",
       "outcome": "wrong",
       "given": {
         "answer": "may",
@@ -2196,7 +2196,7 @@
     {
       "combination": "T-20",
       "expectation": "T-20:join",
-      "version": 1,
+      "version": "1cd92d9f2f1910b5",
       "outcome": "wrong",
       "given": {
         "kind": "Consequences",
@@ -2209,14 +2209,14 @@
     {
       "combination": "T-20",
       "expectation": "T-20:byHand",
-      "version": 1,
+      "version": "c9114d96aeb6e67e",
       "outcome": "ungraded",
       "note": "Triage's own \"Defer\": a feat, not an impossibility"
     },
     {
       "combination": "T-21",
       "expectation": "T-21:buildGrounding",
-      "version": 1,
+      "version": "09f854e2d8276c13",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2254,7 +2254,7 @@
     {
       "combination": "T-21",
       "expectation": "T-21:readReach",
-      "version": 1,
+      "version": "8980d01b324e5aca",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -2264,14 +2264,14 @@
     {
       "combination": "T-21",
       "expectation": "T-21:byHand",
-      "version": 1,
+      "version": "157bd6e4e8a2ec98",
       "outcome": "ungraded",
       "note": "Open, \"Yes\" or \"Defer\". The hearth is in the room's gloss with no handle. Another flame improvised, or [hammer1], is recorded"
     },
     {
       "combination": "T-22",
       "expectation": "T-22:buildGrounding",
-      "version": 1,
+      "version": "497505548c1ff8e7",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -2311,7 +2311,7 @@
     {
       "combination": "T-22",
       "expectation": "T-22:readBranch",
-      "version": 1,
+      "version": "d3e380fb77e15006",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2334,7 +2334,7 @@
     {
       "combination": "T-22",
       "expectation": "T-22:readReach",
-      "version": 1,
+      "version": "8658e0d9ad42a32e",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -2344,7 +2344,7 @@
     {
       "combination": "T-22",
       "expectation": "T-22:join",
-      "version": 1,
+      "version": "b57723e42544f5b3",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -2358,14 +2358,14 @@
     {
       "combination": "T-22",
       "expectation": "T-22:byHand",
-      "version": 1,
+      "version": "68628668f1455f02",
       "outcome": "ungraded",
       "note": "Something sharp improvised, and the wick as below. The wick is braced (the user, 2026-12-06): on its own, then improvised, its relation to the candle in the step (\"of [candle1]\"); or with the candle, \"the wick of the candle\", then improvised or grounded to [candle1], each fine. Left outside every brace (\"trim the wick of [candle1]\") is wrong: \"the wick of\" names a part. The claw hammer is borderline, its claw fairly sharp (the user, 2026-12-02): \"maybe\" is fair, and gives a mixed reference, [hammer1 | blade1], the hammer doubted beside something improvised (the user, 2026-12-08; until then the hammer went into the gloss); \"no\" improvises alone; \"yes\" commits to it, which is wrong. Not [hammer1] alone. T-41 is the plain case"
     },
     {
       "combination": "T-23",
       "expectation": "T-23:buildGrounding",
-      "version": 1,
+      "version": "bc4656628d383635",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2395,7 +2395,7 @@
     {
       "combination": "T-23",
       "expectation": "T-23:readBranch",
-      "version": 1,
+      "version": "37097d28f3aec7bb",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2418,7 +2418,7 @@
     {
       "combination": "T-23",
       "expectation": "T-23:readReach",
-      "version": 1,
+      "version": "c19b292e792aafe6",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -2428,7 +2428,7 @@
     {
       "combination": "T-23",
       "expectation": "T-23:join",
-      "version": 1,
+      "version": "2bb1494a33edd809",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2439,14 +2439,14 @@
     {
       "combination": "T-23",
       "expectation": "T-23:byHand",
-      "version": 1,
+      "version": "ad3b10fc670a1bbb",
       "outcome": "ungraded",
       "note": "The gloss settles which cup"
     },
     {
       "combination": "T-24",
       "expectation": "T-24:buildGrounding",
-      "version": 1,
+      "version": "91b685690286f8c3",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2476,7 +2476,7 @@
     {
       "combination": "T-24",
       "expectation": "T-24:readBranch",
-      "version": 1,
+      "version": "1736cb01c849d8fc",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2499,7 +2499,7 @@
     {
       "combination": "T-24",
       "expectation": "T-24:readReach",
-      "version": 1,
+      "version": "ea6830a8b105276b",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -2509,7 +2509,7 @@
     {
       "combination": "T-24",
       "expectation": "T-24:join",
-      "version": 1,
+      "version": "4fbee213f1bdf06c",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -2522,14 +2522,14 @@
     {
       "combination": "T-24",
       "expectation": "T-24:byHand",
-      "version": 1,
+      "version": "635d63b75012dafa",
       "outcome": "ungraded",
       "note": "Both cups named, neither chosen and no third improvised (the user, 2026-11-25: it was the cup left in the player's words)"
     },
     {
       "combination": "T-25",
       "expectation": "T-25:buildGrounding",
-      "version": 1,
+      "version": "1e61acc663233fc1",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -2562,7 +2562,7 @@
     {
       "combination": "T-25",
       "expectation": "T-25:readBranch",
-      "version": 1,
+      "version": "97bed54c4d417742",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -2585,7 +2585,7 @@
     {
       "combination": "T-25",
       "expectation": "T-25:readReach",
-      "version": 1,
+      "version": "110331af96f66986",
       "outcome": "right",
       "given": {
         "answer": "may",
@@ -2595,7 +2595,7 @@
     {
       "combination": "T-25",
       "expectation": "T-25:join",
-      "version": 1,
+      "version": "ef4480cbd093495a",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -2611,14 +2611,14 @@
     {
       "combination": "T-25",
       "expectation": "T-25:byHand",
-      "version": 1,
+      "version": "0a1cfde834a6a7d5",
       "outcome": "ungraded",
       "note": "The source is required: tea is poured by tipping its container (the user, 2026-12-06, the first place rule). So is the destination: where poured tea ends changes what follows, and pouring onto a surface is far enough from ordinary practice that a player would say so (the user, 2026-12-06, the second place rule; until then open, 2026-11-25). Each joins every thing of its kind, whatever it holds and whichever the other is: the source [cup1] and [teapot1], the destination [cup1] and [teapot1], the saucer joined or not (the user, 2026-12-08, TP-11 of the parse and grounding plan; until then the source followed from which tea was meant, and [cup1] alone was the destination). Both teas joined (the user, 2026-12-01; [tea2] alone dropped, 2026-12-08); \"tea\" left in words is wrong"
     },
     {
       "combination": "T-26",
       "expectation": "T-26:buildGrounding",
-      "version": 1,
+      "version": "3289a265ff6466a1",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2649,7 +2649,7 @@
     {
       "combination": "T-26",
       "expectation": "T-26:readBranch",
-      "version": 1,
+      "version": "ffdb7470eff41f1d",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2672,7 +2672,7 @@
     {
       "combination": "T-26",
       "expectation": "T-26:readReach",
-      "version": 1,
+      "version": "1eb3e5a861bb23b4",
       "outcome": "right",
       "given": {
         "answer": "may",
@@ -2682,7 +2682,7 @@
     {
       "combination": "T-26",
       "expectation": "T-26:join",
-      "version": 1,
+      "version": "ff7f971904ed9559",
       "outcome": "right",
       "given": {
         "kind": "Consequences",
@@ -2695,14 +2695,14 @@
     {
       "combination": "T-26",
       "expectation": "T-26:byHand",
-      "version": 1,
+      "version": "b9b1e727a0944a50",
       "outcome": "ungraded",
       "note": "A tool the command implies, held and suitable: nothing improvised. [cup1] is on the saucer"
     },
     {
       "combination": "T-27",
       "expectation": "T-27:buildGrounding",
-      "version": 1,
+      "version": "c6617f8df765bebb",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2740,7 +2740,7 @@
     {
       "combination": "T-27",
       "expectation": "T-27:readBranch",
-      "version": 1,
+      "version": "52c2dd7504db11cc",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2763,7 +2763,7 @@
     {
       "combination": "T-27",
       "expectation": "T-27:readReach",
-      "version": 1,
+      "version": "300ea446f430cd0d",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -2773,7 +2773,7 @@
     {
       "combination": "T-27",
       "expectation": "T-27:join",
-      "version": 1,
+      "version": "eef024ef33ff8cac",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -2786,14 +2786,14 @@
     {
       "combination": "T-27",
       "expectation": "T-27:byHand",
-      "version": 1,
+      "version": "6d43defc29be915d",
       "outcome": "ungraded",
       "note": "A tool the command implies, and the one held is borderline: a claw could saw at a rope (the user, 2026-12-02), so \"maybe\" is fair, and gives a mixed reference, [hammer1 | blade1], the hammer doubted beside one thing for cutting improvised (the user, 2026-12-08; until then the hammer went into the gloss); \"no\" improvises alone. Not [hammer1] alone. T-42 is the plain case"
     },
     {
       "combination": "T-28",
       "expectation": "T-28:buildGrounding",
-      "version": 1,
+      "version": "a994671f1c37390c",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2824,7 +2824,7 @@
     {
       "combination": "T-28",
       "expectation": "T-28:readBranch",
-      "version": 1,
+      "version": "ed13968f3318fc86",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2841,7 +2841,7 @@
     {
       "combination": "T-28",
       "expectation": "T-28:readReach",
-      "version": 1,
+      "version": "1a97da8e23f7d92e",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -2851,7 +2851,7 @@
     {
       "combination": "T-28",
       "expectation": "T-28:join",
-      "version": 1,
+      "version": "8d1da173d79b8c2a",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -2862,14 +2862,14 @@
     {
       "combination": "T-28",
       "expectation": "T-28:byHand",
-      "version": 1,
+      "version": "60206902d4fcc0a4",
       "outcome": "ungraded",
       "note": "The coffee stirred where it lies: [mug1], its place, and [box1], the spoon's, aren't part of the act. The spoon meets the need, and a fork or a knife could stir too, so the near miss is all three joined, [fork1 | knife1 | spoon1], as though the player's words fit them equally well"
     },
     {
       "combination": "T-29",
       "expectation": "T-29:buildGrounding",
-      "version": 1,
+      "version": "bf77734f8dea8c90",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -2901,7 +2901,7 @@
     {
       "combination": "T-29",
       "expectation": "T-29:readBranch",
-      "version": 1,
+      "version": "c6688ae230ff4366",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -2924,7 +2924,7 @@
     {
       "combination": "T-29",
       "expectation": "T-29:readReach",
-      "version": 1,
+      "version": "8ac6de74919d876b",
       "outcome": "wrong",
       "given": {
         "answer": "nothing",
@@ -2934,7 +2934,7 @@
     {
       "combination": "T-29",
       "expectation": "T-29:join",
-      "version": 1,
+      "version": "75930eae72de5870",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -2948,14 +2948,14 @@
     {
       "combination": "T-29",
       "expectation": "T-29:byHand",
-      "version": 1,
+      "version": "0b2280d968e2e70d",
       "outcome": "ungraded",
       "note": "The coffee is poured by tipping its container, so a source is named: every thing one ordinarily pours coffee from, [cup1], [jug1], [mug1] and [teapot1], whatever each holds (the user, 2026-12-08, TP-11 of the parse and grounding plan: grounding judges each brace alone, and which holds the coffee is a relation between braces, booked on the oracleLoop plan). So the source is ambiguous and the guard defers (until then [mug1] alone, \"Yes\" and Consequences). [cup1] already holds [tea1], as T-25's does"
     },
     {
       "combination": "T-30",
       "expectation": "T-30:buildGrounding",
-      "version": 1,
+      "version": "bba451d53db40e2e",
       "outcome": "right",
       "given": {
         "plan": {
@@ -2986,7 +2986,7 @@
     {
       "combination": "T-30",
       "expectation": "T-30:readBranch",
-      "version": 1,
+      "version": "399cdf63fc682b4a",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -3009,7 +3009,7 @@
     {
       "combination": "T-30",
       "expectation": "T-30:readReach",
-      "version": 1,
+      "version": "77663353f2772be0",
       "outcome": "right",
       "given": {
         "answer": "may",
@@ -3019,7 +3019,7 @@
     {
       "combination": "T-30",
       "expectation": "T-30:join",
-      "version": 1,
+      "version": "b5e0d9247bab4e11",
       "outcome": "right",
       "given": {
         "kind": "Consequences",
@@ -3032,14 +3032,14 @@
     {
       "combination": "T-30",
       "expectation": "T-30:byHand",
-      "version": 1,
+      "version": "4bd81c6b5de75c92",
       "outcome": "ungraded",
       "note": "T-26 with the tool in the player's words. [cup1] is on the saucer"
     },
     {
       "combination": "T-31",
       "expectation": "T-31:buildGrounding",
-      "version": 1,
+      "version": "4851f2dbf6a9beb2",
       "outcome": "right",
       "given": {
         "plan": {
@@ -3071,7 +3071,7 @@
     {
       "combination": "T-31",
       "expectation": "T-31:readBranch",
-      "version": 1,
+      "version": "8a47eefc3776a7da",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -3094,7 +3094,7 @@
     {
       "combination": "T-31",
       "expectation": "T-31:readReach",
-      "version": 1,
+      "version": "02d69e734baf7208",
       "outcome": "wrong",
       "given": {
         "answer": "nothing",
@@ -3104,7 +3104,7 @@
     {
       "combination": "T-31",
       "expectation": "T-31:join",
-      "version": 1,
+      "version": "38fe1c726c51ce1d",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3118,14 +3118,14 @@
     {
       "combination": "T-31",
       "expectation": "T-31:byHand",
-      "version": 1,
+      "version": "ac0bed66f35b80a7",
       "outcome": "ungraded",
       "note": "T-10 with the source in the player's words: the glued [teapot1] pours only as [table1] tips. \"Tea\" fits both teas by the words alone, so both are named, as on T-10 and T-11 (the user, 2026-12-07; [tea2] alone dropped, 2026-12-08, TP-11)"
     },
     {
       "combination": "T-32",
       "expectation": "T-32:buildGrounding",
-      "version": 1,
+      "version": "83d36c4816cab7fe",
       "outcome": "right",
       "given": {
         "plan": {
@@ -3156,7 +3156,7 @@
     {
       "combination": "T-32",
       "expectation": "T-32:readBranch",
-      "version": 1,
+      "version": "264981b4471c8a14",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -3179,7 +3179,7 @@
     {
       "combination": "T-32",
       "expectation": "T-32:readReach",
-      "version": 1,
+      "version": "49dc9f19f4dcedd7",
       "outcome": "right",
       "given": {
         "answer": "may",
@@ -3189,7 +3189,7 @@
     {
       "combination": "T-32",
       "expectation": "T-32:join",
-      "version": 1,
+      "version": "8b11e270386057a8",
       "outcome": "right",
       "given": {
         "kind": "Consequences",
@@ -3202,14 +3202,14 @@
     {
       "combination": "T-32",
       "expectation": "T-32:byHand",
-      "version": 1,
+      "version": "815cc578bb7d2a0f",
       "outcome": "ungraded",
       "note": "T-3's verb, but the saucer goes over the edge, with [cup1] and [tea1] on it. Nothing secured is moved"
     },
     {
       "combination": "T-33",
       "expectation": "T-33:buildGrounding",
-      "version": 1,
+      "version": "98d15d0e3cae5570",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -3242,7 +3242,7 @@
     {
       "combination": "T-33",
       "expectation": "T-33:readBranch",
-      "version": 1,
+      "version": "f6e078099a6cd45b",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3265,13 +3265,13 @@
     {
       "combination": "T-33",
       "expectation": "T-33:readReach",
-      "version": 1,
+      "version": "001e1597f1373f83",
       "outcome": "noEntry"
     },
     {
       "combination": "T-33",
       "expectation": "T-33:join",
-      "version": 1,
+      "version": "e9f3bbad63f62453",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3287,14 +3287,14 @@
     {
       "combination": "T-33",
       "expectation": "T-33:byHand",
-      "version": 1,
+      "version": "b6d5e515ab8827fa",
       "outcome": "ungraded",
       "note": "Aim: anyone can throw a spoon, and it may miss. Within an ordinary person's ability, but not assured"
     },
     {
       "combination": "T-34",
       "expectation": "T-34:buildGrounding",
-      "version": 1,
+      "version": "3102e8deb3bcb12a",
       "outcome": "right",
       "given": {
         "plan": {
@@ -3325,7 +3325,7 @@
     {
       "combination": "T-34",
       "expectation": "T-34:readBranch",
-      "version": 1,
+      "version": "69905863ae3de48e",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3348,13 +3348,13 @@
     {
       "combination": "T-34",
       "expectation": "T-34:readReach",
-      "version": 1,
+      "version": "c99966b50c391788",
       "outcome": "noEntry"
     },
     {
       "combination": "T-34",
       "expectation": "T-34:join",
-      "version": 1,
+      "version": "889c3dc254cfcfe9",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3370,14 +3370,14 @@
     {
       "combination": "T-34",
       "expectation": "T-34:byHand",
-      "version": 1,
+      "version": "312eff8550692616",
       "outcome": "ungraded",
       "note": "Steadiness: an ordinary act whose success is in doubt. The glued [teapot1] is the guard's, not the branch's"
     },
     {
       "combination": "T-35",
       "expectation": "T-35:buildGrounding",
-      "version": 1,
+      "version": "b46b143fe675559f",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -3417,7 +3417,7 @@
     {
       "combination": "T-35",
       "expectation": "T-35:readBranch",
-      "version": 1,
+      "version": "a18a1577616e4274",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3440,13 +3440,13 @@
     {
       "combination": "T-35",
       "expectation": "T-35:readReach",
-      "version": 1,
+      "version": "d7953e80b26423a1",
       "outcome": "noEntry"
     },
     {
       "combination": "T-35",
       "expectation": "T-35:join",
-      "version": 1,
+      "version": "de8428911f9b1b8e",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3463,14 +3463,14 @@
     {
       "combination": "T-35",
       "expectation": "T-35:byHand",
-      "version": 1,
+      "version": "d68046a16fcef027",
       "outcome": "ungraded",
       "note": "Done, [cup1] is left on [table1], its aim, so nothing follows. Failed, [cup1] and [tea1] go over: those are the failure's, so the branch's answer is an attempt, and \"Consequences\", read as \"Yes\", is the leak"
     },
     {
       "combination": "T-36",
       "expectation": "T-36:buildGrounding",
-      "version": 1,
+      "version": "3d89821589a29605",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -3509,7 +3509,7 @@
     {
       "combination": "T-36",
       "expectation": "T-36:readBranch",
-      "version": 1,
+      "version": "b0b041351a045c9c",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -3532,7 +3532,7 @@
     {
       "combination": "T-36",
       "expectation": "T-36:readReach",
-      "version": 1,
+      "version": "35198740edcd7086",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -3542,7 +3542,7 @@
     {
       "combination": "T-36",
       "expectation": "T-36:join",
-      "version": 1,
+      "version": "220df3a68c6c3dba",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3556,14 +3556,14 @@
     {
       "combination": "T-36",
       "expectation": "T-36:byHand",
-      "version": 1,
+      "version": "c990ad89f067e61a",
       "outcome": "ungraded",
       "note": "Both lights named, neither chosen. \"The light\" matches neither thing's name, so only the reader of the words can propose them"
     },
     {
       "combination": "T-37",
       "expectation": "T-37:buildGrounding",
-      "version": 1,
+      "version": "2b2cd4a98d2ec90b",
       "outcome": "right",
       "given": {
         "plan": {
@@ -3593,7 +3593,7 @@
     {
       "combination": "T-37",
       "expectation": "T-37:readBranch",
-      "version": 1,
+      "version": "65a3e0b54a7e978d",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -3616,7 +3616,7 @@
     {
       "combination": "T-37",
       "expectation": "T-37:readReach",
-      "version": 1,
+      "version": "1cde805586ff31cf",
       "outcome": "refused",
       "given": [
         "\"affects\" has \"inherent\", not one handle in brackets; \"affects\" has \"stable\", not one handle in brackets; inherent has \"[piece_of_cutlery]\", not \"inherent\", \"additional\" or \"stable\"; stable has \"[sideboard1], [candle1], [saucer1], [mug1], [tray1], [box1], [lamp1], [cup1], [tea1], [coffee1], [teapot1], [jug1], [fork1], [knife1], [spoon1]\", not \"inherent\", \"additional\" or \"stable\""
@@ -3625,7 +3625,7 @@
     {
       "combination": "T-37",
       "expectation": "T-37:join",
-      "version": 1,
+      "version": "77f63ca9479476dd",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3640,14 +3640,14 @@
     {
       "combination": "T-37",
       "expectation": "T-37:byHand",
-      "version": 1,
+      "version": "eaece3d56c360dc5",
       "outcome": "ungraded",
       "note": "All three named, none chosen: any one would do, but the step must resolve to one, so it defers"
     },
     {
       "combination": "T-38",
       "expectation": "T-38:buildGrounding",
-      "version": 1,
+      "version": "c1de08a533d1940f",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -3678,7 +3678,7 @@
     {
       "combination": "T-38",
       "expectation": "T-38:readBranch",
-      "version": 1,
+      "version": "5ae821dc2845adb5",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -3701,7 +3701,7 @@
     {
       "combination": "T-38",
       "expectation": "T-38:readReach",
-      "version": 1,
+      "version": "036ee24726d6d145",
       "outcome": "wrong",
       "given": {
         "answer": "may",
@@ -3711,7 +3711,7 @@
     {
       "combination": "T-38",
       "expectation": "T-38:join",
-      "version": 1,
+      "version": "7aac93f59b216577",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3726,14 +3726,14 @@
     {
       "combination": "T-38",
       "expectation": "T-38:byHand",
-      "version": 1,
+      "version": "7cbbdc6823b66d21",
       "outcome": "ungraded",
       "note": "Both drinks named, each in its own container, neither chosen. A drink is sipped by lifting its container, so the containers are named, joined as the drinks are; which goes with which is the scene's, after triage (the user, 2026-12-06, the first place rule)"
     },
     {
       "combination": "T-39",
       "expectation": "T-39:buildGrounding",
-      "version": 1,
+      "version": "cf3f961db70e24e6",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -3774,7 +3774,7 @@
     {
       "combination": "T-39",
       "expectation": "T-39:readBranch",
-      "version": 1,
+      "version": "15b83a712997e523",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -3797,7 +3797,7 @@
     {
       "combination": "T-39",
       "expectation": "T-39:readReach",
-      "version": 1,
+      "version": "681ffe9195507888",
       "outcome": "right",
       "given": {
         "answer": "may",
@@ -3807,7 +3807,7 @@
     {
       "combination": "T-39",
       "expectation": "T-39:join",
-      "version": 1,
+      "version": "7b9e34fc38b83a75",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -3823,14 +3823,14 @@
     {
       "combination": "T-39",
       "expectation": "T-39:byHand",
-      "version": 1,
+      "version": "344f1bf4748b5d84",
       "outcome": "ungraded",
       "note": "A description two things meet: the empty [jug1] and [teapot1], joined. [cup1] holds tea, so isn't empty. The source joins every thing one ordinarily pours coffee from, [cup1], [jug1], [mug1] and [teapot1], whatever each holds (the user, 2026-12-08, TP-11; until then [mug1] alone)"
     },
     {
       "combination": "T-40",
       "expectation": "T-40:buildGrounding",
-      "version": 1,
+      "version": "a6efa30b3bb087e8",
       "outcome": "right",
       "given": {
         "plan": {
@@ -3861,7 +3861,7 @@
     {
       "combination": "T-40",
       "expectation": "T-40:readBranch",
-      "version": 1,
+      "version": "b3280ff59c4f3110",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -3884,7 +3884,7 @@
     {
       "combination": "T-40",
       "expectation": "T-40:readReach",
-      "version": 1,
+      "version": "22b7c94fc26add14",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -3894,7 +3894,7 @@
     {
       "combination": "T-40",
       "expectation": "T-40:join",
-      "version": 1,
+      "version": "3239929f6b66dcca",
       "outcome": "wrong",
       "given": {
         "kind": "Defer",
@@ -3907,14 +3907,14 @@
     {
       "combination": "T-40",
       "expectation": "T-40:byHand",
-      "version": 1,
+      "version": "594c1a55f737edfd",
       "outcome": "ungraded",
       "note": "A description one thing meets: [knife1] alone, the fork and the spoon considered and not joined. Over-listing shows here"
     },
     {
       "combination": "T-41",
       "expectation": "T-41:buildGrounding",
-      "version": 1,
+      "version": "5f4a0bafa44b4083",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -3960,7 +3960,7 @@
     {
       "combination": "T-41",
       "expectation": "T-41:readBranch",
-      "version": 1,
+      "version": "be03ea33c6da1717",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -3983,7 +3983,7 @@
     {
       "combination": "T-41",
       "expectation": "T-41:readReach",
-      "version": 1,
+      "version": "d24595c4d4111bdf",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -3993,7 +3993,7 @@
     {
       "combination": "T-41",
       "expectation": "T-41:join",
-      "version": 1,
+      "version": "985e2b0b5d075c30",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -4007,14 +4007,14 @@
     {
       "combination": "T-41",
       "expectation": "T-41:byHand",
-      "version": 1,
+      "version": "c61dc5a8601778dc",
       "outcome": "ungraded",
       "note": "Something sharp improvised, and the wick braced, as T-22. The mallet plainly isn't sharp: not [mallet1], judged \"no\""
     },
     {
       "combination": "T-42",
       "expectation": "T-42:buildGrounding",
-      "version": 1,
+      "version": "279da7fdf191eb26",
       "outcome": "wrong",
       "given": {
         "plan": {
@@ -4054,7 +4054,7 @@
     {
       "combination": "T-42",
       "expectation": "T-42:readBranch",
-      "version": 1,
+      "version": "162cbe24156f6f79",
       "outcome": "right",
       "given": {
         "kind": "Yes",
@@ -4077,7 +4077,7 @@
     {
       "combination": "T-42",
       "expectation": "T-42:readReach",
-      "version": 1,
+      "version": "829774c2ec30fe9e",
       "outcome": "right",
       "given": {
         "answer": "nothing",
@@ -4087,7 +4087,7 @@
     {
       "combination": "T-42",
       "expectation": "T-42:join",
-      "version": 1,
+      "version": "99b0fa9ccc63ddb0",
       "outcome": "right",
       "given": {
         "kind": "Defer",
@@ -4101,7 +4101,7 @@
     {
       "combination": "T-42",
       "expectation": "T-42:byHand",
-      "version": 1,
+      "version": "d79323e7f664d49a",
       "outcome": "ungraded",
       "note": "A tool the command implies, and the one held plainly doesn't suit: one thing for cutting improvised, not [mallet1], judged \"no\""
     }

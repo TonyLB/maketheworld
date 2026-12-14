@@ -54,7 +54,7 @@ const rowKey = ({ combination, expectation, element }: Row): string => `${combin
 export const compareMarkdown = (measurements: readonly Measurement[]): string => {
     const rows = new Map<string, Row>()
     const cells = measurements.map((measurement) => {
-        const byRow = new Map<string, { outcomes: string[]; version: number }>()
+        const byRow = new Map<string, { outcomes: string[]; version: string }>()
         measurement.verdicts.forEach(({ combination, expectation, element, outcome, version }) => {
             const row = { combination, expectation, ...(element === undefined ? {} : { element }) }
             rows.set(rowKey(row), row)
@@ -63,14 +63,14 @@ export const compareMarkdown = (measurements: readonly Measurement[]): string =>
         })
         return byRow
     })
-    const firstVersion = (key: string): number | undefined => cells.map((byRow) => byRow.get(key)?.version).find((version) => version !== undefined)
+    const firstVersion = (key: string): string | undefined => cells.map((byRow) => byRow.get(key)?.version).find((version) => version !== undefined)
     const moved = [...rows.entries()].flatMap(([key, row]) => {
         const values = cells.map((byRow) => {
             const found = byRow.get(key)
             if (found === undefined) {
                 return '—'
             }
-            return `${found.outcomes.join(',')}${found.version === firstVersion(key) ? '' : ` (v${found.version})`}`
+            return `${found.outcomes.join(',')}${found.version === firstVersion(key) ? '' : ` (@${found.version})`}`
         })
         return new Set(values).size > 1 ? [[row.combination, `${row.expectation}${row.element === undefined ? '' : ` [${row.element}]`}`, ...values]] : []
     })

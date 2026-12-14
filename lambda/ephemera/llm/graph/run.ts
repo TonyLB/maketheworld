@@ -26,7 +26,7 @@ export type ConsumedRef =
     | { missing: SlotKey }
     | { golden: NodeId; version: number }
     | { named: NodeId; name: string }
-    | { root: Role; element: string; version: number }
+    | { root: Role; element: string; version: string }
 
 /** A recorded prompt output offered for reuse: the slot's entry, its output and when it was observed. */
 export type Candidate = { observedAt: string; output: unknown }
@@ -65,7 +65,7 @@ export type RunOptions = {
     /** Each combination's root inputs, by role (GH-11). */
     combinations: Readonly<Record<string, Readonly<Record<Role, unknown>>>>
     /** Each combination's corpus elements, by role, for what a slot consumed: which element, at which version. */
-    elements?: Readonly<Record<string, Readonly<Record<Role, { element: string; version: number }>>>>
+    elements?: Readonly<Record<string, Readonly<Record<Role, { element: string; version: string }>>>>
     /** The values of pinned outputs, by combination and node. */
     pinned?: Readonly<Record<string, Readonly<Record<NodeId, unknown>>>>
     /** The versions of pinned goldens, by combination and node. */

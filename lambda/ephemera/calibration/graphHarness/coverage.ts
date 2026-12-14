@@ -32,7 +32,7 @@ const consumedText = (ref: ConsumedRef): string => {
     if ('named' in ref) {
         return `named ${ref.named}:${ref.name}`
     }
-    return `${ref.root} ${ref.element} v${ref.version}`
+    return `${ref.root} ${ref.element}@${ref.version}`
 }
 
 /**

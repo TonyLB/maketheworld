@@ -2,7 +2,7 @@
   {
     "id": "teaTable",
     "kind": "scene",
-    "version": 1,
+    "version": "c7a8e8e44fd817f0",
     "content": {
       "fixture": "teaTable"
     }
@@ -10,37 +10,37 @@
   {
     "id": "T-1",
     "kind": "command",
-    "version": 1,
+    "version": "996713d1da75405a",
     "content": "pick up the cup"
   },
   {
     "id": "T-2",
     "kind": "command",
-    "version": 1,
+    "version": "941f5a799f64aa72",
     "content": "pick up the table"
   },
   {
     "id": "T-3",
     "kind": "command",
-    "version": 1,
+    "version": "705980fb1bb3bed7",
     "content": "slide the saucer a little way across the table"
   },
   {
     "id": "T-4",
     "kind": "command",
-    "version": 1,
+    "version": "c0f8e3e714e33261",
     "content": "put the cup on the table"
   },
   {
     "id": "T-5",
     "kind": "command",
-    "version": 1,
+    "version": "845c90dbc2252987",
     "content": "put the table in the cup"
   },
   {
     "id": "teaTableCupOnFloor",
     "kind": "scene",
-    "version": 1,
+    "version": "61660d6e95357623",
     "content": {
       "fixture": "teaTableCupOnFloor"
     }
@@ -48,19 +48,19 @@
   {
     "id": "T-6",
     "kind": "command",
-    "version": 1,
+    "version": "845c90dbc2252987",
     "content": "put the table in the cup"
   },
   {
     "id": "T-7",
     "kind": "command",
-    "version": 1,
+    "version": "964f48f2c30071a8",
     "content": "hammer the table into the cup"
   },
   {
     "id": "tavern",
     "kind": "scene",
-    "version": 1,
+    "version": "bff20d0f560b5632",
     "content": {
       "fixture": "tavern"
     }
@@ -68,31 +68,31 @@
   {
     "id": "T-8",
     "kind": "command",
-    "version": 1,
+    "version": "845c90dbc2252987",
     "content": "put the table in the cup"
   },
   {
     "id": "T-9",
     "kind": "command",
-    "version": 1,
+    "version": "3a0266d5cf33a20b",
     "content": "pick up the teapot"
   },
   {
     "id": "T-10",
     "kind": "command",
-    "version": 1,
+    "version": "80a1eb2097988937",
     "content": "pour tea into the cup"
   },
   {
     "id": "T-11",
     "kind": "command",
-    "version": 1,
+    "version": "2582080447ea7549",
     "content": "pour tea from the teapot"
   },
   {
     "id": "teaTableChained",
     "kind": "scene",
-    "version": 1,
+    "version": "24826c2df200ecdb",
     "content": {
       "fixture": "teaTableChained"
     }
@@ -100,73 +100,73 @@
   {
     "id": "T-12",
     "kind": "command",
-    "version": 1,
+    "version": "941f5a799f64aa72",
     "content": "pick up the table"
   },
   {
     "id": "T-13",
     "kind": "command",
-    "version": 1,
+    "version": "ea017a4cde8605f0",
     "content": "pry the teapot off the table with a screwdriver"
   },
   {
     "id": "T-14",
     "kind": "command",
-    "version": 1,
+    "version": "62fc5026ffb8f411",
     "content": "wipe the table with a cloth"
   },
   {
     "id": "T-15",
     "kind": "command",
-    "version": 1,
+    "version": "9a9a791ddf2ccfb1",
     "content": "wipe the table with the cloth I'm holding"
   },
   {
     "id": "T-16",
     "kind": "command",
-    "version": 1,
+    "version": "8bcc62ff5bde6c7f",
     "content": "tip the table"
   },
   {
     "id": "T-17",
     "kind": "command",
-    "version": 1,
+    "version": "996713d1da75405a",
     "content": "pick up the cup"
   },
   {
     "id": "T-18",
     "kind": "command",
-    "version": 1,
+    "version": "b8354c05f1bc3640",
     "content": "pick up the candle"
   },
   {
     "id": "T-19",
     "kind": "command",
-    "version": 1,
+    "version": "3b66b50dd463c3be",
     "content": "put the hammer on the table"
   },
   {
     "id": "T-20",
     "kind": "command",
-    "version": 1,
+    "version": "941f5a799f64aa72",
     "content": "pick up the table"
   },
   {
     "id": "T-21",
     "kind": "command",
-    "version": 1,
+    "version": "9571ef735fdebdb4",
     "content": "light the candle"
   },
   {
     "id": "T-22",
     "kind": "command",
-    "version": 1,
+    "version": "54463c0fd107c8b7",
     "content": "trim the wick of the candle with something sharp"
   },
   {
     "id": "twoCups",
     "kind": "scene",
-    "version": 1,
+    "version": "e1980cdd695c6099",
     "content": {
       "fixture": "twoCups"
     }
@@ -174,31 +174,31 @@
   {
     "id": "T-23",
     "kind": "command",
-    "version": 1,
+    "version": "858c1d52c5d751d0",
     "content": "pick up the china cup"
   },
   {
     "id": "T-24",
     "kind": "command",
-    "version": 1,
+    "version": "996713d1da75405a",
     "content": "pick up the cup"
   },
   {
     "id": "T-25",
     "kind": "command",
-    "version": 1,
+    "version": "264103dbc3cfa546",
     "content": "pour tea"
   },
   {
     "id": "T-26",
     "kind": "command",
-    "version": 1,
+    "version": "f902a66abbe3aa35",
     "content": "smash the saucer"
   },
   {
     "id": "tavernRope",
     "kind": "scene",
-    "version": 1,
+    "version": "6bbbc0447c53ea95",
     "content": {
       "fixture": "tavernRope"
     }
@@ -206,13 +206,13 @@
   {
     "id": "T-27",
     "kind": "command",
-    "version": 1,
+    "version": "08eb455d9db50c81",
     "content": "cut the rope"
   },
   {
     "id": "sideboard",
     "kind": "scene",
-    "version": 1,
+    "version": "06bbbf5385f86fea",
     "content": {
       "fixture": "sideboard"
     }
@@ -220,85 +220,85 @@
   {
     "id": "T-28",
     "kind": "command",
-    "version": 1,
+    "version": "fc87ae7793e72dcb",
     "content": "stir the coffee"
   },
   {
     "id": "T-29",
     "kind": "command",
-    "version": 1,
+    "version": "bedbd5d2e75f276f",
     "content": "pour the coffee into the cup"
   },
   {
     "id": "T-30",
     "kind": "command",
-    "version": 1,
+    "version": "d62edc368313fc70",
     "content": "smash the saucer with the hammer"
   },
   {
     "id": "T-31",
     "kind": "command",
-    "version": 1,
+    "version": "adbe05eeeb93dbc8",
     "content": "pour tea from the teapot into the cup"
   },
   {
     "id": "T-32",
     "kind": "command",
-    "version": 1,
+    "version": "c6a38cab12edbdf6",
     "content": "slide the saucer off the table"
   },
   {
     "id": "T-33",
     "kind": "command",
-    "version": 1,
+    "version": "f8d90028cf8f9a40",
     "content": "toss the spoon into the mug"
   },
   {
     "id": "T-34",
     "kind": "command",
-    "version": 1,
+    "version": "b2f8b7d986146e76",
     "content": "balance the saucer on the teapot's lid"
   },
   {
     "id": "T-35",
     "kind": "command",
-    "version": 1,
+    "version": "8c73bdcc00d6810e",
     "content": "whip the saucer out from under the cup, leaving the cup standing"
   },
   {
     "id": "T-36",
     "kind": "command",
-    "version": 1,
+    "version": "c4769a4c6a5de177",
     "content": "pick up the light"
   },
   {
     "id": "T-37",
     "kind": "command",
-    "version": 1,
+    "version": "3bcf7471bb3592a9",
     "content": "pick up a piece of cutlery"
   },
   {
     "id": "T-38",
     "kind": "command",
-    "version": 1,
+    "version": "fbdcdf7046932cc2",
     "content": "sip the drink"
   },
   {
     "id": "T-39",
     "kind": "command",
-    "version": 1,
+    "version": "f4b24ff5ef62bd3d",
     "content": "pour the coffee into something empty"
   },
   {
     "id": "T-40",
     "kind": "command",
-    "version": 1,
+    "version": "1b51f72e8aa80608",
     "content": "cut the candle with something sharp"
   },
   {
     "id": "tavernMallet",
     "kind": "scene",
-    "version": 1,
+    "version": "cd3e2881d5cb70d9",
     "content": {
       "fixture": "tavernMallet"
     }
@@ -306,13 +306,13 @@
   {
     "id": "T-41",
     "kind": "command",
-    "version": 1,
+    "version": "54463c0fd107c8b7",
     "content": "trim the wick of the candle with something sharp"
   },
   {
     "id": "tavernRopeMallet",
     "kind": "scene",
-    "version": 1,
+    "version": "06aa0679756429ab",
     "content": {
       "fixture": "tavernRopeMallet"
     }
@@ -320,7 +320,7 @@
   {
     "id": "T-42",
     "kind": "command",
-    "version": 1,
+    "version": "08eb455d9db50c81",
     "content": "cut the rope"
   }
 ]

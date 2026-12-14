@@ -15,7 +15,7 @@ const payload = (overrides: Partial<GraphRunPayload> = {}): GraphRunPayload => (
     type: 'GraphRun',
     template: 'smoke',
     request: { terminals: ['readEcho'], combinations: ['S-1', 'S-2'] },
-    roots: { 'S-1': { word: { element: 'apple', version: 1, content: 'apple' } }, 'S-2': { word: { element: 'pear', version: 1, content: 'pear' } } },
+    roots: { 'S-1': { word: { element: 'apple', version: 'v1', content: 'apple' } }, 'S-2': { word: { element: 'pear', version: 'v1', content: 'pear' } } },
     ...overrides,
 })
 
@@ -31,7 +31,7 @@ describe('the GraphRun event', () => {
         expect(prompts).toEqual(['Reply with the word "apple" in capital letters, and nothing else.', 'Reply with the word "pear" in capital letters, and nothing else.'])
         expect(result.outcomes['S-1'].map((outcome) => `${outcome.key.node}:${outcome.status}`)).toEqual(['echo:done', 'readEcho:done'])
         expect(result.outcomes['S-1'][0]).toMatchObject({
-            origin: 'new', output: { reply: 'APPLE' }, consumed: { word: { root: 'word', element: 'apple', version: 1 } }, cost: { ms: 5, inputTokens: 20 },
+            origin: 'new', output: { reply: 'APPLE' }, consumed: { word: { root: 'word', element: 'apple', version: 'v1' } }, cost: { ms: 5, inputTokens: 20 },
         })
         expect(result.outcomes['S-1'][1]).toMatchObject({ origin: 'code', output: 'APPLE', codeVersion: 1 })
     })

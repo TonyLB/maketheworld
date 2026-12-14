@@ -23,9 +23,9 @@ const template: Template = {
 
 const corpus: Corpus = {
     elements: {
-        teaTable: { id: 'teaTable', kind: 'scene', version: 1, content: { fixture: 'teaTable' } },
-        'T-10': { id: 'T-10', kind: 'command', version: 1, content: 'pour tea into the cup' },
-        'T-11': { id: 'T-11', kind: 'command', version: 1, content: 'pour tea into the saucer' },
+        teaTable: { id: 'teaTable', kind: 'scene', version: 'v1', content: { fixture: 'teaTable' } },
+        'T-10': { id: 'T-10', kind: 'command', version: 'v1', content: 'pour tea into the cup' },
+        'T-11': { id: 'T-11', kind: 'command', version: 'v1', content: 'pour tea into the saucer' },
     },
     combinations: {
         'T-10': { id: 'T-10', roles: { scene: 'teaTable', command: 'T-10' } },
@@ -103,7 +103,7 @@ describe('graph harness records', () => {
             })
             const upstream = (node: string, observedAt = `${node}-1`) => ({ entry: slotOf(node).key, observedAt })
             const entries = [
-                entry('parse', { consumed: { scene: { root: 'scene', element: 'teaTable', version: 1 }, command: { root: 'command', element: 'T-10', version: 1 } } }),
+                entry('parse', { consumed: { scene: { root: 'scene', element: 'teaTable', version: 'v1' }, command: { root: 'command', element: 'T-10', version: 'v1' } } }),
                 entry('readParse', { codeVersion: 2, consumed: { payload: upstream('parse') } }),
                 entry('braces', { codeVersion: 0, consumed: { parse: upstream('readParse') } }),
                 entry('readMatch', { codeVersion: 1, consumed: { payload: upstream('match') } }),
@@ -132,7 +132,7 @@ describe('graph harness records', () => {
 describe('code-entry freshness', () => {
     const base: Entry = {
         key: { node: 'join', combination: 'T-10', shape: '0000000000000000' }, shapeRecord: {}, observedAt: 'now', kind: 'code', list: false, output: { value: 'Defer' },
-        consumed: { scene: { root: 'scene', element: 'teaTable', version: 1 }, grounding: { golden: 'buildGrounding', version: 3 } },
+        consumed: { scene: { root: 'scene', element: 'teaTable', version: 'v1' }, grounding: { golden: 'buildGrounding', version: 3 } },
         build: 'b1', configuration: { hash: 'h' }, codeVersion: 4,
     }
     const holdsAll = () => true
@@ -148,7 +148,7 @@ describe('code-entry freshness', () => {
 
     it('is stale by shape when an element was edited or a golden moved on', () => {
         expect(codeEntryStanding(base, { codeVersion: 4, configHash: 'h', holds: (ref) => !('root' in ref) })).toEqual({
-            status: 'staleByShape', reasons: ['scene: scene teaTable v1 no longer holds'],
+            status: 'staleByShape', reasons: ['scene: scene teaTable@v1 no longer holds'],
         })
         expect(codeEntryStanding(base, { codeVersion: 4, configHash: 'h', holds: (ref) => !('golden' in ref) }).reasons).toEqual([
             'grounding: golden buildGrounding v3 no longer holds',

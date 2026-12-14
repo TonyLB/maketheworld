@@ -46,7 +46,7 @@ describe('the archive: keeping, releasing and re-grading', () => {
         return report.measurement
     }
 
-    it('copies a measurement\'s whole lineage: the entries graded, the entries they consumed, and the elements', async () => {
+    it('copies a measurement\'s whole lineage: the entries graded, the entries they consumed, the elements and the expectations', async () => {
         await run()
         const measurement = measured()
         const result = keep({ study: study(), arm: 'base', measurementId: measurement.id, reason: 'the first smoke grades', kind: 'highWater', now })
@@ -56,6 +56,7 @@ describe('the archive: keeping, releasing and re-grading', () => {
         const lineage = readLineage(root, measurement.id)
         expect(lineage.entries.map(({ key }) => `${key.node} ${key.combination}`).sort()).toEqual(['echo S-1', 'echo S-2', 'readEcho S-1', 'readEcho S-2'])
         expect(lineage.elements.map(({ id }) => id).sort()).toEqual(['apple', 'pear'])
+        expect(lineage.expectations).toEqual(smokeExpectations)
         expect(listKeeps(root)).toEqual([{ id: measurement.id, arm: 'base', reason: 'the first smoke grades', kind: 'highWater', keptAt: expect.any(String) }])
         expect(recordStore(root).listMeasurements('base')[0].keep).toEqual({ reason: 'the first smoke grades', kind: 'highWater' })
     })
@@ -77,12 +78,21 @@ describe('the archive: keeping, releasing and re-grading', () => {
     it('refuses a keep whose lineage has gone from the working set, naming what is gone', async () => {
         await run()
         const measurement = measured()
-        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, apple: { id: 'apple', kind: 'word', version: 2, content: 'plum' } } }
+        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, apple: { id: 'apple', kind: 'word', version: 'v2', content: 'plum' } } }
         await run(edited)
         const result = keep({ study: study(edited), arm: 'base', measurementId: measurement.id, reason: 'too late', kind: 'highWater' })
         expect(result).toEqual({ refusals: [expect.stringMatching(/^entry readEcho\|S-1\|.* is no longer in the working set \(replaced by /)] })
         expect(listKeeps(root)).toEqual([])
         expect(keep({ study: study(), arm: 'base', measurementId: measurement.id, reason: ' ', kind: 'highWater' })).toEqual({ refusals: ['a keep needs its reason'] })
+    })
+
+    it('refuses a keep graded under an expectation edited since, so the rows it copies are the rows it was graded against', async () => {
+        await run()
+        const measurement = measured()
+        const accepting = smokeExpectations.map((expectation) => (expectation.combination === 'S-2' ? { ...expectation, version: 'v2' } : expectation))
+        const result = keep({ study: study(smokeCorpus, accepting), arm: 'base', measurementId: measurement.id, reason: 'too late', kind: 'highWater' })
+        expect(result).toEqual({ refusals: [`expectation S-2:readEcho@${smokeExpectations[1].version} is now @v2: regrade, and keep the regrade`] })
+        expect(listKeeps(root)).toEqual([])
     })
 
     it('keeps a measurement taken before a rerun that changed nothing: its entries are still the ones in the working set', async () => {
@@ -108,10 +118,10 @@ describe('the archive: keeping, releasing and re-grading', () => {
         const measurement = measured()
         expect(measurement.totals['node:readEcho']).toMatchObject({ right: 1, of: 2 })
         keep({ study: study(), arm: 'base', measurementId: measurement.id, reason: 'PEARL', kind: 'openQuestion', now })
-        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, pear: { id: 'pear', kind: 'word', version: 2, content: 'plum' } } }
+        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, pear: { id: 'pear', kind: 'word', version: 'v2', content: 'plum' } } }
         await run(edited)
         const accepting = smokeExpectations.map((expectation) => (expectation.combination === 'S-2'
-            ? { ...expectation, version: 2, rubric: { name: 'oneOf', params: { values: ['PEAR', 'PEARL'] } } }
+            ? { ...expectation, version: 'v2', rubric: { name: 'oneOf', params: { values: ['PEAR', 'PEARL'] } } }
             : expectation))
         const result = regrade({ study: study(smokeCorpus, accepting), arm: 'base', measurementId: measurement.id, now })
         if ('refusals' in result) {
@@ -120,13 +130,13 @@ describe('the archive: keeping, releasing and re-grading', () => {
         expect(result.unresolved).toEqual([])
         expect(result.measurement).toMatchObject({ label: 'regrade of draft 1', build: 'b1', graded: measurement.graded })
         expect(result.measurement.totals['node:readEcho']).toMatchObject({ right: 2, of: 2 })
-        expect(result.measurement.verdicts.map(({ combination, version }) => `${combination} v${version}`)).toEqual(['S-1 v1', 'S-2 v2'])
+        expect(result.measurement.verdicts.map(({ combination, version }) => `${combination} ${version}`)).toEqual([`S-1 ${smokeExpectations[0].version}`, 'S-2 v2'])
     })
 
     it('reports an entry it can resolve neither in the working set nor the archive', async () => {
         await run()
         const measurement = measured()
-        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, pear: { id: 'pear', kind: 'word', version: 2, content: 'plum' } } }
+        const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, pear: { id: 'pear', kind: 'word', version: 'v2', content: 'plum' } } }
         await run(edited)
         const result = regrade({ study: study(), arm: 'base', measurementId: measurement.id, now })
         expect('refusals' in result ? [] : result.unresolved).toEqual([expect.stringMatching(/^entry readEcho\|S-2\|.* is in neither the working set nor the archive$/)])

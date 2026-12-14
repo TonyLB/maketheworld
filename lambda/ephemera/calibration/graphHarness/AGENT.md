@@ -5,6 +5,7 @@
 ## Scope (key files)
 
 - [`records.ts`](records.ts): the record types.
+- [`versions.ts`](versions.ts): the hand-written layers' versions, by hash.
 - [`store.ts`](store.ts): `recordStore(root)`, the layers tools write, as JSON files.
 - [`context.ts`](context.ts): `slotsContext`, the real `SlotsContext` over a study's records.
 - [`coverage.ts`](coverage.ts): `codeEntryStanding`, which judges whether a code entry is fresh, and `coverage`, the coverage report.
@@ -25,7 +26,7 @@
 
 | Layer | Records | Written by | Stability |
 | --- | --- | --- | --- |
-| **Corpus** | `CorpusElement` (id, kind, version, content) and `Combination` (id, role -> element id) | hand, in TypeScript | most stable |
+| **Corpus** | `CorpusElement` (id, kind, version, content) and `Combination` (id, role -> element id) | hand, in TypeScript (versioned by the harness) | most stable |
 | **Expectations** | `Golden`, `NamedInput`, `Expectation` (an optional `Matcher`, plus a `RubricRef`) | goldens and named inputs by tools; expectations by hand, in TypeScript | middle |
 | **Results** | `Entry` (one per slot), `Measurement` | tools | most dynamic |
 
@@ -33,6 +34,15 @@
 
 - **The harness never looks inside an element.** Element kinds are open-ended (`scene`, `command`, …).
 - **A combination is the full set of root inputs** for one case.
+
+### Versions
+
+An element's or an expectation's version is a hash of what it says ([`versions.ts`](versions.ts); the user, 2026-12-13), as prompt entries and shapes are judged by hash.
+- **A study writes its records without versions** (`AuthoredElement`, `AuthoredExpectation`); the harness versions them as the study is registered (`versioned` in [`studies.ts`](studies.ts)).
+- **What is hashed:** an element's kind and content; an expectation's node, combination, matcher and rubric. Its `note` and `from` are for reading, so editing them changes no version.
+- **Why a hash, not a counter:** these versions are compared only for equality (an entry's consumed element in freshness and the archive, a verdict's expectation in `compare`), so a counter's order bought nothing, and a hash can't be left unbumped: no versions file, check or bump command.
+- **Reports show a version after `@`** (`scene teaTable@c7a8e8e44fd817f0`); goldens keep their numbered versions (`v2`), since tools write them and keep their history as files.
+- **The corpus stays in each study's TypeScript** (triage's `corpus.ts`, the user, 2026-12-13): one working set shared by every arm, edited in place. A kept verdict names the expectation version it was graded against, and a keep copies those expectations (see The archive), so an old mark's rows survive an edit. Records written out as files are left for the first piece whose corpus a tool writes.
 
 ### Expectations
 
@@ -182,11 +192,12 @@ archive/<measurement id>/measurement.json   the measurement as kept
 archive/<measurement id>/entries.json       the graded entries and every entry they consumed, transitively
 archive/<measurement id>/pins.json          the golden versions and named inputs consumed
 archive/<measurement id>/elements.json      each corpus element consumed, as it was
+archive/<measurement id>/expectations.json  each expectation the measurement graded, at the version graded
 archive/<measurement id>/config.json        the arm's configurations when kept, by node, which its entries ran under
 ```
 
 - **`keep`** names its reason and its kind: `highWater`, `openQuestion` or `rollback`, GH-8's three. It walks `consumed` from each graded entry through upstream entries, golden versions, named inputs and elements, and marks the keep on the arm's measurement.
-- **A keep is refused where any of the lineage has left the working set**, naming what is gone: a replaced entry can't be reconstructed (GH-8's trade). A rerun that changes nothing leaves the entries in place (see Running), so only a real change takes a measurement's lineage away.
+- **A keep is refused where any of the lineage has left the working set**, naming what is gone: a replaced entry can't be reconstructed (GH-8's trade). Likewise where an expectation it graded has been edited since: regrade it, and keep the regrade, so the rows a keep copies are the rows it was graded against. A rerun that changes nothing leaves the entries in place (see Running), so only a real change takes a measurement's lineage away.
 - **`release`** deletes a keep and clears it from the measurement. Leaving the archive is deliberate too.
 - **`regrade`** grades a measurement's entries again under the study's current expectations ("the rows of the day"), from the working set where they are still there, else from the archive, into a new measurement labelled `regrade of …`. Entries found in neither are reported.
 - **`branch`** starts a new arm from a keep (GH-7): every entry of the keep's lineage written into the new arm's working set, each in its slot, and the keep's `config.json` into its `config/`, so its entries are as fresh as when kept and nothing is rerun. Refused where the keep isn't there, holds no `config.json` (one kept before keeps copied it: keep its measurement again), or the arm exists. A new line of inquiry branches from a high-water mark this way, rather than from a working set.
@@ -257,7 +268,7 @@ Retention works only through deliberate acts: keeping and releasing, pruning mea
 
 A study is its records root (relative to `lambda/ephemera/`), its corpus, the templates its arms run, and how it grades: its expectations, its own rubrics and its named summaries ([`studies.ts`](studies.ts)).
 - **`smoke`** ([`../graphRun/smoke/`](../graphRun/smoke/)): one prompt node and its reader, over two words. It exists so the `GraphRun` event is run on the function before anything relies on it, and so reuse can be seen end to end. Its records go in `calibration/graphRun/smoke/records/`; its expectations ([`expectations.ts`](../graphRun/smoke/expectations.ts)) want the word in capitals.
-- **`triage`** (`calibration/oraclePieces/triage/records/`): the triage piece's 42 rows, split from `corpus.ts` into scene and command elements and combinations ([`graphRecords.ts`](../oraclePieces/triage/graphRecords.ts)), over three templates ([`graphTemplates.ts`](../oraclePieces/triage/graphTemplates.ts)): `triageFm3h` (match each brace, judge suitability of the things matched, fold the two), `triageGs3B` (one call per brace for both) and `triageGrounding` (the grounding alone, the G series: one call grounds the whole step, with no parse). All three share branch, reach and the join, and the first two parse and the braces; their nodes wrap the old pieces' code ([`graphNodes.ts`](../oraclePieces/triage/graphNodes.ts)), so a run shows Micro what a probe showed it. Its summaries are `grounding` (every row), `route` (the rows with one) and `wrongYes`. Arms `fm3h`, `gs3b`, `g60` and `g41` (GH-8's variants rule: an arm is one template; G60 and G41 are peers, so each its own arm, not a draft and its variant); its keeps are r1 (`rollback`, the converter-era base), r2 and Gs3B (`highWater`), G60's base run (`rollback`, the triage plan's prompt to beat; one keep, not three: reruns of one configuration are a spread, recorded in G60's notes and measured afresh with `--sample`, never kept) and G41 (`highWater`, the grounding high-water mark), imported from the committed batches (see Importing). Its drafts ([`graphDrafts.ts`](../oraclePieces/triage/graphDrafts.ts)) are the oracleLoop drafts folder's: `<draft>.ask.txt` for every prompt node (`grounding` included), and `<draft>.texts.json` for `match`, `groundingOnParse` and `suitability`, over the node's current base. Instructions that differ from the base's only by trailing whitespace keep the base's: some batches sent a draft without its final newline (B17d's, R6's), and a newline would cost every slot a call.
+- **`triage`** (`calibration/oraclePieces/triage/records/`): the triage piece's 42 rows, split from `corpus.ts` (the rows the user edits) into scene and command elements and combinations ([`graphRecords.ts`](../oraclePieces/triage/graphRecords.ts)), versioned by hash (see Versions); the single call is retired, so its `readTriage` and `guard` have no expectations, over three templates ([`graphTemplates.ts`](../oraclePieces/triage/graphTemplates.ts)): `triageFm3h` (match each brace, judge suitability of the things matched, fold the two), `triageGs3B` (one call per brace for both) and `triageGrounding` (the grounding alone, the G series: one call grounds the whole step, with no parse). All three share branch, reach and the join, and the first two parse and the braces; their nodes wrap the old pieces' code ([`graphNodes.ts`](../oraclePieces/triage/graphNodes.ts)), so a run shows Micro what a probe showed it. Its summaries are `grounding` (every row), `route` (the rows with one) and `wrongYes`. Arms `fm3h`, `gs3b`, `g60` and `g41` (GH-8's variants rule: an arm is one template; G60 and G41 are peers, so each its own arm, not a draft and its variant); its keeps are r1 (`rollback`, the converter-era base), r2 and Gs3B (`highWater`), G60's base run (`rollback`, the triage plan's prompt to beat; one keep, not three: reruns of one configuration are a spread, recorded in G60's notes and measured afresh with `--sample`, never kept) and G41 (`highWater`, the grounding high-water mark), imported from the committed batches (see Importing). Its drafts ([`graphDrafts.ts`](../oraclePieces/triage/graphDrafts.ts)) are the oracleLoop drafts folder's: `<draft>.ask.txt` for every prompt node (`grounding` included), and `<draft>.texts.json` for `match`, `groundingOnParse` and `suitability`, over the node's current base. Instructions that differ from the base's only by trailing whitespace keep the base's: some batches sent a draft without its final newline (B17d's, R6's), and a newline would cost every slot a call.
 
 ## The CLIs
 
@@ -295,7 +306,7 @@ AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-arm -- 
 
 ## Not yet here
 
-- **Step 8, from 8c2:** triage's old tools retired (the single call, the corpus source moved to the records, `combine-triage` and `replay-upstream` retired); the piece probe onto the library, with recording a hand verdict; the composition probe. Pruning measurements and deleting an arm's set stay manual until the size shows those acts being skipped.
+- **Step 8, from 8c3:** triage's old tools deleted (the single call's code, `combine-triage`, `replay-upstream`'s CLI, and the corpus's `shown` and `after`); the piece probe onto the library, with recording a hand verdict; the composition probe. Pruning measurements and deleting an arm's set stay manual until the size shows those acts being skipped.
 
 ## Tests
 

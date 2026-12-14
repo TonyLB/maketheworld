@@ -8,8 +8,11 @@ import type { CallCost } from '../callCost'
 
 // --- The corpus (GH-11) ---
 
-/** A corpus element: a root input, of an open-ended kind (`scene`, `command`, …). The harness never looks inside its content. */
-export type CorpusElement = { id: string; kind: string; version: number; content: unknown }
+/**
+ * A corpus element: a root input, of an open-ended kind (`scene`, `command`, …). The harness never looks inside its content. Its version is a
+ * hash of its kind and content (`versions.ts`).
+ */
+export type CorpusElement = { id: string; kind: string; version: string; content: unknown }
 
 /** A combination: the full set of root inputs for one case, each role naming an element. */
 export type Combination = { id: string; roles: Readonly<Record<Role, string>> }
@@ -64,8 +67,8 @@ export type Expectation = {
     id: string
     node?: NodeId
     combination: string
-    /** Bumped on every edit; verdicts are cached by it (GH-2). */
-    version: number
+    /** A hash of what it says (`versions.ts`): changed by every edit that could change a verdict; verdicts record it (GH-2). */
+    version: string
     matcher?: Matcher
     rubric: RubricRef
     note?: string
@@ -117,7 +120,8 @@ export type KeepKind = 'highWater' | 'openQuestion' | 'rollback'
 export type Verdict = {
     combination: string
     expectation: string
-    version: number
+    /** The expectation's version graded against. */
+    version: string
     /** A list node's element, as matched. */
     element?: number
     /** Sampling only. */

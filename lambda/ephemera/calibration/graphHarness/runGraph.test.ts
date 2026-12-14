@@ -59,7 +59,7 @@ describe('running a graph from the local side', () => {
         const recorded = store.workingSet('base')
         expect(recorded.size).toBe(4)
         const echo = [...recorded.values()].find(({ key }) => key.node === 'echo' && key.combination === 'S-1')
-        expect(echo).toMatchObject({ kind: 'prompt', list: false, output: { value: { reply: 'APPLE' } }, build: 'b1', consumed: { word: { root: 'word', element: 'apple', version: 1 } } })
+        expect(echo).toMatchObject({ kind: 'prompt', list: false, output: { value: { reply: 'APPLE' } }, build: 'b1', consumed: { word: { root: 'word', element: 'apple', version: smokeCorpus.elements.apple.version } } })
 
         const second = lambda()
         const again = ok(await runGraph(args(second.send)))

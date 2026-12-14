@@ -327,13 +327,13 @@ describe('the target executor: candidates, the dry run, provenance and the calib
             { terminals: ['braces'], combinations: ['T-1'] },
             {
                 combinations, calibration: true, converse: fakeModel().converse, now: () => 'now',
-                elements: { 'T-1': { scene: { element: 'parlour', version: 2 }, command: { element: 'T-1', version: 1 } } },
+                elements: { 'T-1': { scene: { element: 'parlour', version: 'v2' }, command: { element: 'T-1', version: 'v1' } } },
             },
         ))
         const parseOutcome = outcomeOf(result, 'T-1', 'parse')
         expect(parseOutcome).toMatchObject({
             origin: 'new',
-            consumed: { scene: { root: 'scene', element: 'parlour', version: 2 }, command: { root: 'command', element: 'T-1', version: 1 } },
+            consumed: { scene: { root: 'scene', element: 'parlour', version: 'v2' }, command: { root: 'command', element: 'T-1', version: 'v1' } },
         })
         expect(parseOutcome && 'codeVersion' in parseOutcome ? parseOutcome.codeVersion : 'none').toBe('none')
         expect(outcomeOf(result, 'T-1', 'readParse')).toMatchObject({ codeVersion: 1, consumed: { payload: { entry: parseOutcome?.key, observedAt: 'now' } } })

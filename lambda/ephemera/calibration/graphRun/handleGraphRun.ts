@@ -19,7 +19,7 @@ export const GRAPH_RUN_COMBINATION_CAP = 12
 export const GRAPH_RUN_CALL_CAP = 96
 
 /** A combination's root, as the payload carries it: the corpus element's id and version, and its content. */
-export type GraphRunRoot = { element: string; version: number; content: unknown }
+export type GraphRunRoot = { element: string; version: string; content: unknown }
 
 /** A pinned output, as the payload carries it: the golden's or named input's output, and a golden's version. */
 export type GraphRunPinned = { output: unknown; version?: number }
@@ -97,7 +97,7 @@ const payloadProblems = (event: Record<string, unknown>, templates: Readonly<Rec
             problems.push(`at most ${GRAPH_RUN_COMBINATION_CAP} combinations a call (GRAPH_RUN_COMBINATION_CAP); split the run`)
         }
     }
-    const isRoot = (value: unknown) => isRecord(value) && typeof value.element === 'string' && typeof value.version === 'number' && 'content' in value
+    const isRoot = (value: unknown) => isRecord(value) && typeof value.element === 'string' && typeof value.version === 'string' && 'content' in value
     if (!isRecord(roots) || !Object.values(roots).every((byRole) => isRecord(byRole) && Object.values(byRole).every(isRoot))) {
         problems.push('roots must map each combination to its roles, each { element, version, content }')
     }

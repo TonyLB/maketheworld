@@ -12,18 +12,20 @@
 //   archive/<measurement id>/entries.json       the graded entries and every entry they consumed, transitively
 //   archive/<measurement id>/pins.json          the golden versions and named inputs consumed
 //   archive/<measurement id>/elements.json      each corpus element consumed, as it was at the version consumed
+//   archive/<measurement id>/expectations.json  each expectation the measurement graded, as it was at the version graded (2026-12-13),
+//                                               so a kept mark's rows survive an edit without git history
 //   archive/<measurement id>/config.json        the arm's configurations when kept, by node, which its entries ran under
 //
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { slotId, type NodeConfigurations } from '../../llm/graph'
 import { gradedOutputOf, gradeSlots, measurementOf, type GradedStudy } from './grade'
-import type { CorpusElement, Entry, Golden, KeepKind, Measurement, NamedInput } from './records'
+import type { CorpusElement, Entry, Expectation, Golden, KeepKind, Measurement, NamedInput } from './records'
 import { recordStore } from './store'
 
 export type Keep = { id: string; arm: string; reason: string; kind: KeepKind; keptAt: string }
 
-export type Lineage = { entries: Entry[]; pins: { goldens: Golden[]; named: NamedInput[] }; elements: CorpusElement[] }
+export type Lineage = { entries: Entry[]; pins: { goldens: Golden[]; named: NamedInput[] }; elements: CorpusElement[]; expectations: Expectation[] }
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T
 
@@ -46,11 +48,13 @@ export const readLineage = (root: string, id: string): Lineage => ({
     entries: readJson<Entry[]>(join(archiveRoot(root), id, 'entries.json')),
     pins: readJson<Lineage['pins']>(join(archiveRoot(root), id, 'pins.json')),
     elements: readJson<CorpusElement[]>(join(archiveRoot(root), id, 'elements.json')),
+    expectations: existsSync(join(archiveRoot(root), id, 'expectations.json')) ? readJson<Expectation[]>(join(archiveRoot(root), id, 'expectations.json')) : [],
 })
 
 /**
  * A measurement's whole lineage, walked from the working set and the records: the entries it graded, and everything they consumed, at the
- * versions consumed. What can't be found any more (an entry replaced, a golden or named input deleted, an element edited since) is named.
+ * versions consumed, and the expectations it graded, at the versions graded. What can't be found any more (an entry replaced, a golden or
+ * named input deleted, an element or expectation edited since) is named.
  */
 export const lineageOf = (study: GradedStudy, arm: string, measurement: Measurement): { lineage: Lineage; missing: string[] } => {
     const store = recordStore(study.root)
@@ -93,7 +97,7 @@ export const lineageOf = (study: GradedStudy, arm: string, measurement: Measurem
             } else {
                 const found = study.corpus.elements[ref.element]
                 if (found === undefined || found.version !== ref.version) {
-                    missing.push(`element ${ref.element} v${ref.version} is ${found === undefined ? 'gone' : `now v${found.version}`}`)
+                    missing.push(`element ${ref.element}@${ref.version} is ${found === undefined ? 'gone' : `now @${found.version}`}`)
                 } else {
                     elements.set(ref.element, found)
                 }
@@ -103,9 +107,24 @@ export const lineageOf = (study: GradedStudy, arm: string, measurement: Measurem
     Object.entries(measurement.graded).forEach(([combination, slots]) => {
         Object.entries(slots).forEach(([id, { observedAt }]) => visit(id, observedAt, combination))
     })
+    const current = new Map(study.expectations.map((expectation) => [expectation.id, expectation]))
+    const expectations = new Map<string, Expectation>()
+    measurement.verdicts.forEach(({ expectation: id, version }) => {
+        const found = current.get(id)
+        if (found === undefined || found.version !== version) {
+            missing.push(`expectation ${id}@${version} is ${found === undefined ? 'gone' : `now @${found.version}`}: regrade, and keep the regrade`)
+        } else {
+            expectations.set(id, found)
+        }
+    })
     return {
-        lineage: { entries: [...entries.values()], pins: { goldens: [...goldens.values()], named: [...named.values()] }, elements: [...elements.values()] },
-        missing,
+        lineage: {
+            entries: [...entries.values()],
+            pins: { goldens: [...goldens.values()], named: [...named.values()] },
+            elements: [...elements.values()],
+            expectations: [...expectations.values()],
+        },
+        missing: [...new Set(missing)],
     }
 }
 
@@ -136,6 +155,7 @@ export const keep = (args: KeepArgs): { kept: Keep; lineage: Lineage } | { refus
     writeJson(join(directory, 'entries.json'), lineage.entries)
     writeJson(join(directory, 'pins.json'), lineage.pins)
     writeJson(join(directory, 'elements.json'), lineage.elements)
+    writeJson(join(directory, 'expectations.json'), lineage.expectations)
     writeJson(join(directory, 'config.json'), store.readArmConfig(args.arm))
     store.writeMeasurement(marked)
     return { kept, lineage }

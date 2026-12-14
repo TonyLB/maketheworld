@@ -525,12 +525,14 @@ It has one judge. With several, two things have no rule yet: which judge goes af
 
 ### Graph run
 
-`GraphRun` runs a registered graph template ([`graphRun/templates.ts`](graphRun/templates.ts)) in the lambda under the calibration setting. It uses the [graph library](../llm/graph/AGENT.md)'s executor, the same code production uses (GH-6). The harness's local side builds the payload, invokes, and records what returns ([`graphHarness/`](graphHarness/AGENT.md), `npm run graph-run`). Grading, reading, keeping, branching and promoting what it recorded are local, with no invoke but a sample's (`graph-grade`, `graph-read`, `graph-keep`, `graph-promote`; [graphHarness AGENT.md](graphHarness/AGENT.md#grading-gh-1-gh-2-gh-10)), and so are the records' size (`graph-size`, [Size](graphHarness/AGENT.md#size-gh-8)), importing a study's committed batches with no model call (`graph-import`, [Importing](graphHarness/AGENT.md#importing)), and edits to an arm: a draft into a node's configuration, merging a variant, and pruning the working set (`graph-arm`, [Arms](graphHarness/AGENT.md#arms-drafts-merge-and-prune)). Triage runs as the `triage` study, its templates `triageFm3h` and `triageGs3B` ([Studies](graphHarness/AGENT.md#studies)). The handler is [`graphRun/handleGraphRun.ts`](graphRun/handleGraphRun.ts).
+`GraphRun` runs a registered graph template ([`graphRun/templates.ts`](graphRun/templates.ts)) in the lambda under the calibration setting. It uses the [graph library](../llm/graph/AGENT.md)'s executor, the same code production uses (GH-6). The harness's local side builds the payload, invokes, and records what returns ([`graphHarness/`](graphHarness/AGENT.md), `npm run graph-run`). Grading, reading, keeping, branching and promoting what it recorded are local, with no invoke but a sample's (`graph-grade`, `graph-read`, `graph-keep`, `graph-promote`; [graphHarness AGENT.md](graphHarness/AGENT.md#grading-gh-1-gh-2-gh-10)), and so are the records' size (`graph-size`, [Size](graphHarness/AGENT.md#size-gh-8)), importing a study's committed batches with no model call (`graph-import`, [Importing](graphHarness/AGENT.md#importing)), and edits to an arm: a draft into a node's configuration, merging a variant, and pruning the working set (`graph-arm`, [Arms](graphHarness/AGENT.md#arms-drafts-merge-and-prune)). Triage runs as the `triage` study, its templates `triageFm3h`, `triageGs3B` and `triageGrounding` ([Studies](graphHarness/AGENT.md#studies)). The handler is [`graphRun/handleGraphRun.ts`](graphRun/handleGraphRun.ts).
 
 ```json
 { "type": "GraphRun", "template": "smoke", "request": { "terminals": ["readEcho"], "combinations": ["S-1"] },
-  "roots": { "S-1": { "word": { "element": "apple", "version": 1, "content": "apple" } } } }
+  "roots": { "S-1": { "word": { "element": "apple", "version": "<hash>", "content": "apple" } } } }
 ```
+
+A root's `version` is its element's content hash ([Versions](graphHarness/AGENT.md#versions)), a string since 2026-12-13: a lambda deployed before then refuses it.
 
 **Optional fields:**
 - `pinned`: by combination and node, `{ output, version? }`;
