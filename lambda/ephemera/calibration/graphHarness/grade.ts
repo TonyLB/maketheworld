@@ -6,7 +6,7 @@
 //
 import {
     canonicalJson, shortHash, slotId, slotsFor,
-    type Listed, type NodeResult, type PlannedSlot, type RunRequest, type Template,
+    type Listed, type NodeResult, type PlannedSlot, type RunRequest, type SlotKey, type Template,
 } from '../../llm/graph'
 import { graphTemplates } from '../graphRun/templates'
 import { slotsContext, type StudyRecords } from './context'
@@ -106,6 +106,8 @@ export type Graded = {
     verdicts: Verdict[]
     /** Combination -> slot id -> the output graded. */
     graded: Record<string, Record<string, { observedAt: string; renderHash?: string }>>
+    /** Combination -> the slots graded with no entry (`noEntry`). */
+    unfilled: Record<string, SlotKey[]>
     /** Expectations on a node the request doesn't reach, or in a combination it doesn't name: reported, not graded. */
     unreached: string[]
 }
@@ -116,6 +118,7 @@ export const gradeSlots = (
 ): Graded => {
     const rubrics = { ...genericRubrics, ...(grading.rubrics ?? {}) }
     const graded: Graded['graded'] = {}
+    const unfilled: Graded['unfilled'] = {}
     const unreached: string[] = []
     const verdicts = grading.expectations.filter(({ combination }) => combinations.includes(combination)).flatMap((expectation) => {
         const rubric = rubrics[expectation.rubric.name]
@@ -133,10 +136,12 @@ export const gradeSlots = (
                 ...(graded[expectation.combination] ?? {}),
                 [slotId(slot.key)]: { observedAt: found.observedAt, ...(found.renderHash === undefined ? {} : { renderHash: found.renderHash }) },
             }
+        } else if (!(unfilled[expectation.combination] ?? []).some((key) => slotId(key) === slotId(slot.key))) {
+            unfilled[expectation.combination] = [...(unfilled[expectation.combination] ?? []), slot.key]
         }
         return verdictsOn(expectation, rubric, found, sample)
     })
-    return { verdicts, graded, unreached }
+    return { verdicts, graded, unfilled, unreached }
 }
 
 /** The totals: the study's named summaries, and each node's own tally beside them (`node:<id>`). */
@@ -201,6 +206,7 @@ export const measurementOf = (
         combinations,
         build,
         graded: graded.graded,
+        unfilled: graded.unfilled,
         verdicts: graded.verdicts,
         totals: totalsOf(args.study, graded.verdicts),
     }
@@ -289,6 +295,7 @@ export const sample = async (args: SampleArgs): Promise<SampleReport> => {
     const graded: Graded = {
         verdicts: sampled.flatMap(({ verdicts }) => verdicts),
         graded: {},
+        unfilled: {},
         unreached: sampled[0]?.unreached ?? [],
     }
     const takenAt = (args.now ?? (() => new Date().toISOString()))()

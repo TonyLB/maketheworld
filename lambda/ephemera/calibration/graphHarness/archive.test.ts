@@ -133,13 +133,37 @@ describe('the archive: keeping, releasing and re-grading', () => {
         expect(result.measurement.verdicts.map(({ combination, version }) => `${combination} ${version}`)).toEqual([`S-1 ${smokeExpectations[0].version}`, 'S-2 v2'])
     })
 
-    it('reports an entry it can resolve neither in the working set nor the archive', async () => {
+    it('regrades the slots its original graded with no entry as noEntry again, so the totals count what the original counted', async () => {
+        const report = await runGraph({ study: study(), arm: 'base', template: 'smoke', request: { terminals: ['readEcho'], combinations: ['S-1'] }, send: send({ apple: 'APPLE' }) })
+        if ('refusals' in report) {
+            throw new Error(report.refusals.join('; '))
+        }
+        const measurement = measured()
+        expect(measurement.verdicts.map(({ combination, outcome }) => `${combination} ${outcome}`)).toEqual(['S-1 right', 'S-2 noEntry'])
+        expect(Object.keys(measurement.graded)).toEqual(['S-1'])
+        expect(measurement.unfilled).toEqual({ 'S-2': [expect.objectContaining({ node: 'readEcho', combination: 'S-2' })] })
+        const result = regrade({ study: study(), arm: 'base', measurementId: measurement.id, now })
+        if ('refusals' in result) {
+            throw new Error(result.refusals.join('; '))
+        }
+        expect(result.unreached).toEqual([])
+        expect(result.measurement.verdicts.map(({ combination, outcome }) => `${combination} ${outcome}`)).toEqual(['S-1 right', 'S-2 noEntry'])
+        expect(result.measurement.totals).toEqual(measurement.totals)
+        expect(result.measurement.unfilled).toEqual(measurement.unfilled)
+    })
+
+    it('reports an entry it can resolve neither in the working set nor the archive, and grades its slot noEntry', async () => {
         await run()
         const measurement = measured()
         const edited: Corpus = { ...smokeCorpus, elements: { ...smokeCorpus.elements, pear: { id: 'pear', kind: 'word', version: 'v2', content: 'plum' } } }
         await run(edited)
         const result = regrade({ study: study(), arm: 'base', measurementId: measurement.id, now })
-        expect('refusals' in result ? [] : result.unresolved).toEqual([expect.stringMatching(/^entry readEcho\|S-2\|.* is in neither the working set nor the archive$/)])
+        if ('refusals' in result) {
+            throw new Error(result.refusals.join('; '))
+        }
+        expect(result.unresolved).toEqual([expect.stringMatching(/^entry readEcho\|S-2\|.* is in neither the working set nor the archive$/)])
+        expect(result.measurement.verdicts.map(({ combination, outcome }) => `${combination} ${outcome}`)).toEqual(['S-1 right', 'S-2 noEntry'])
+        expect(result.measurement.totals['node:readEcho'].of).toBe(measurement.totals['node:readEcho'].of)
     })
 
     it('keeps the arm\'s configurations beside the lineage, and branches a new arm from them that reruns nothing and grades the same', async () => {

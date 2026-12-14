@@ -18,7 +18,7 @@
 //
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { slotId, type NodeConfigurations } from '../../llm/graph'
+import { slotId, type NodeConfigurations, type SlotKey } from '../../llm/graph'
 import { gradedOutputOf, gradeSlots, measurementOf, type GradedStudy } from './grade'
 import type { CorpusElement, Entry, Expectation, Golden, KeepKind, Measurement, NamedInput } from './records'
 import { recordStore } from './store'
@@ -180,9 +180,18 @@ export const release = (root: string, id: string): { released: Keep } | { refusa
 
 export type RegradeArgs = { study: GradedStudy; arm: string; measurementId: string; label?: string; now?: () => string }
 
+/** A slot's key from its id (`slotId`'s form: `node[@variant]|combination|shape`). */
+const keyOfSlotId = (id: string): SlotKey => {
+    const [nodePart, combination, shape] = id.split('|')
+    const at = nodePart.indexOf('@')
+    return at < 0 ? { node: nodePart, combination, shape } : { node: nodePart.slice(0, at), variant: nodePart.slice(at + 1), combination, shape }
+}
+
 /**
- * A measurement re-graded under the study's current expectations ("the rows of the day"): the same entries, from the working set where
- * they are still there, else from the archive. A new measurement, labelled as a regrade, for the caller to write and compare.
+ * A measurement re-graded under the study's current expectations ("the rows of the day"): the same slots, from the working set where
+ * their entries are still there, else from the archive. The slots are the original's, filled or not: one it graded with no entry
+ * (`unfilled`) is `noEntry` again, and so is one whose entry is in neither place (reported, too), so the totals count what the original
+ * counted (2026-12-14). A new measurement, labelled as a regrade, for the caller to write and compare.
  */
 export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolved: string[]; unreached: string[] } | { refusals: string[] } => {
     const store = recordStore(args.study.root)
@@ -206,7 +215,11 @@ export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolv
         return [found]
     }))
     const byId = new Map(resolved.map((entry) => [slotId(entry.key), entry]))
-    const graded = gradeSlots(args.study, resolved, original.combinations, (slot) => {
+    const slots = [
+        ...Object.values(original.graded).flatMap((byCombination) => Object.keys(byCombination).map((id) => ({ key: byId.get(id)?.key ?? keyOfSlotId(id) }))),
+        ...Object.values(original.unfilled).flat().map((key) => ({ key })),
+    ]
+    const graded = gradeSlots(args.study, slots, original.combinations, (slot) => {
         const entry = byId.get(slotId(slot.key))
         return entry === undefined ? undefined : gradedOutputOf(entry)
     })

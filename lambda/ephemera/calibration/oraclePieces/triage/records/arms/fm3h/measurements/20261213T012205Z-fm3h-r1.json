@@ -708,6 +708,48 @@
       }
     }
   },
+  "unfilled": {
+    "T-10": [
+      {
+        "node": "buildGrounding",
+        "combination": "T-10",
+        "shape": "fbef4a1dd806180a"
+      }
+    ],
+    "T-33": [
+      {
+        "node": "readReach",
+        "combination": "T-33",
+        "shape": "46e3833e94e96d34"
+      }
+    ],
+    "T-34": [
+      {
+        "node": "readReach",
+        "combination": "T-34",
+        "shape": "46e3833e94e96d34"
+      }
+    ],
+    "T-35": [
+      {
+        "node": "buildGrounding",
+        "combination": "T-35",
+        "shape": "fbef4a1dd806180a"
+      },
+      {
+        "node": "readReach",
+        "combination": "T-35",
+        "shape": "46e3833e94e96d34"
+      }
+    ],
+    "T-41": [
+      {
+        "node": "buildGrounding",
+        "combination": "T-41",
+        "shape": "fbef4a1dd806180a"
+      }
+    ]
+  },
   "verdicts": [
     {
       "combination": "T-1",

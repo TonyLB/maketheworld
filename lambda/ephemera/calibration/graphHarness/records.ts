@@ -158,6 +158,11 @@ export type Measurement = {
     build: string
     /** Combination -> slot id -> the entry graded. */
     graded: Readonly<Record<string, Readonly<Record<string, { observedAt: string; renderHash?: string }>>>>
+    /**
+     * Combination -> the slots an expectation was graded on that had no entry (its verdicts `noEntry`), so a regrade grades the same slots,
+     * filled or not, and a run that never got there can't flatter its total (2026-12-14). Empty for a sample.
+     */
+    unfilled: Readonly<Record<string, readonly SlotKey[]>>
     verdicts: readonly Verdict[]
     /** By summary name: `grounding`, `route`, `wrongYes`, … */
     totals: Readonly<Record<string, Tally>>

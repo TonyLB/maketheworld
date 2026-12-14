@@ -143,7 +143,7 @@ describe('edits to an arm', () => {
             const readEcho = [...store.workingSet('base').values()].find(({ key }) => key.node === 'readEcho' && key.variant === undefined && !canonicalJson(key).includes('loud'))!
             const measurement: Measurement = {
                 id: 'm1', arm: 'base', takenAt: '2026-12-12T00:00:00Z', kind: 'run', request: { terminals: ['shout'] }, combinations: ['S-1'], build: 'b1',
-                graded: { [readEcho.key.combination]: { [slotId(readEcho.key)]: { observedAt: readEcho.observedAt } } }, verdicts: [], totals: {},
+                graded: { [readEcho.key.combination]: { [slotId(readEcho.key)]: { observedAt: readEcho.observedAt } } }, unfilled: {}, verdicts: [], totals: {},
             }
             store.writeMeasurement(measurement)
             const before = slots()

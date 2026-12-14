@@ -73,7 +73,7 @@ describe('the record store', () => {
         expect(store.readArmConfig('Fm3h')).toEqual({ suitability: { base: { texts: 'base' }, variants: { '7c': { texts: 'seven c' } } } })
         const measurement: Measurement = {
             id: 'fm3h-r2', arm: 'Fm3h', takenAt: '2026-12-11', label: 'Fm3h r2', kind: 'run', request: { terminals: ['join'] }, combinations: ['T-10'],
-            build: 'b1', graded: {}, verdicts: [], totals: { route: { right: 1, wrong: 0, ungraded: 0, refused: 0, of: 1 } },
+            build: 'b1', graded: {}, unfilled: {}, verdicts: [], totals: { route: { right: 1, wrong: 0, ungraded: 0, refused: 0, of: 1 } },
         }
         store.writeMeasurement(measurement)
         expect(store.listMeasurements('Fm3h')).toEqual([measurement])

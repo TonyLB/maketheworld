@@ -60,7 +60,8 @@ An element's or an expectation's version is a hash of what it says ([`versions.t
 
 ### Measurements
 
-- **A measurement** keeps grades and references to the entries graded, not copies of the outputs.
+- **A measurement** keeps grades and references to the entries graded (`graded`), not copies of the outputs.
+- **It also names the slots it graded with no entry** (`unfilled`, by combination, their keys; empty for a sample), so a regrade grades the same slots, filled or not.
 
 ## On disk (GH-7)
 
@@ -199,7 +200,7 @@ archive/<measurement id>/config.json        the arm's configurations when kept, 
 - **`keep`** names its reason and its kind: `highWater`, `openQuestion` or `rollback`, GH-8's three. It walks `consumed` from each graded entry through upstream entries, golden versions, named inputs and elements, and marks the keep on the arm's measurement.
 - **A keep is refused where any of the lineage has left the working set**, naming what is gone: a replaced entry can't be reconstructed (GH-8's trade). Likewise where an expectation it graded has been edited since: regrade it, and keep the regrade, so the rows a keep copies are the rows it was graded against. A rerun that changes nothing leaves the entries in place (see Running), so only a real change takes a measurement's lineage away.
 - **`release`** deletes a keep and clears it from the measurement. Leaving the archive is deliberate too.
-- **`regrade`** grades a measurement's entries again under the study's current expectations ("the rows of the day"), from the working set where they are still there, else from the archive, into a new measurement labelled `regrade of …`. Entries found in neither are reported.
+- **`regrade`** grades a measurement's slots again under the study's current expectations ("the rows of the day"), from the working set where their entries are still there, else from the archive, into a new measurement labelled `regrade of …`. The slots are the original's, filled or not: one in its `unfilled` is `noEntry` again, and so is one whose entry is in neither place (reported, too), so the totals count what the original counted (2026-12-14). Triage's [`graphKeeps.test.ts`](../oraclePieces/triage/graphKeeps.test.ts) re-grades every committed keep and requires the totals it was kept with: the sensor for drift between grading and re-grading.
 - **`branch`** starts a new arm from a keep (GH-7): every entry of the keep's lineage written into the new arm's working set, each in its slot, and the keep's `config.json` into its `config/`, so its entries are as fresh as when kept and nothing is rerun. Refused where the keep isn't there, holds no `config.json` (one kept before keeps copied it: keep its measurement again), or the arm exists. A new line of inquiry branches from a high-water mark this way, rather than from a working set.
 
 ## Promotion (GH-5)
@@ -310,7 +311,7 @@ AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run graph-arm -- 
 
 ## Tests
 
-From `lambda/ephemera/`: `npm run test -- --watchAll=false calibration/graphHarness calibration/graphRun calibration/oraclePieces/triage/graph </dev/null` (the last matches triage's `graphRecords`, `graphRubrics`, `graphAcceptance` and `graphArm` tests; the acceptance test imports the three recipes with no call, and `graphArm` runs a match variant from the record, merges it, and grades r2's marks again). The store tests write to a temporary directory. The `runGraph` tests route `send` through `handleGraphRun` in process, with a fake model call.
+From `lambda/ephemera/`: `npm run test -- --watchAll=false calibration/graphHarness calibration/graphRun calibration/oraclePieces/triage/graph </dev/null` (the last matches triage's `graphRecords`, `graphRubrics`, `graphAcceptance`, `graphArm` and `graphKeeps` tests; the acceptance test imports the recipes with no call, `graphArm` runs a match variant from the record, merges it, and grades r2's marks again, and `graphKeeps` re-grades every committed keep to its kept totals). `versions.test.ts` covers the hashes. The store tests write to a temporary directory. The `runGraph` tests route `send` through `handleGraphRun` in process, with a fake model call.
 
 ## Navigation
 

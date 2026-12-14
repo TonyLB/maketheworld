@@ -10,7 +10,7 @@ import { runGraph, type GraphRunSend } from './runGraph'
 import { recordStore } from './store'
 
 const measurement = (id: string, takenAt: string, verdicts: Verdict[], overrides: Partial<Measurement> = {}): Measurement => ({
-    id, arm: 'base', takenAt, kind: 'run', request: { terminals: ['readEcho'] }, combinations: ['S-1', 'S-2'], build: 'b1', graded: {}, verdicts,
+    id, arm: 'base', takenAt, kind: 'run', request: { terminals: ['readEcho'] }, combinations: ['S-1', 'S-2'], build: 'b1', graded: {}, unfilled: {}, verdicts,
     totals: { 'node:readEcho': { right: verdicts.filter(({ outcome }) => outcome === 'right').length, wrong: 0, ungraded: 0, refused: 0, of: verdicts.length } },
     ...overrides,
 })
