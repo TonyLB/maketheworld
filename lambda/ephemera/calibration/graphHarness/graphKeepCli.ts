@@ -74,6 +74,7 @@ export const main = (args: readonly string[]): number => {
         missLines(result.measurement).forEach((line) => console.log(line))
         result.unresolved.forEach((line) => console.log(`unresolved: ${line}`))
         result.unreached.forEach((line) => console.log(`unreached: ${line}`))
+        result.handDropped.forEach((line) => console.log(`hand verdict dropped: ${line}`))
         notProvidedLines(result.notProvided, result.measurement.template ?? '').forEach((line) => console.log(line))
         if (!rest.includes('--no-write')) {
             recordStore(study.root).writeMeasurement(result.measurement)

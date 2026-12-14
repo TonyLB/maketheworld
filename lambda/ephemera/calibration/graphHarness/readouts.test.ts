@@ -83,6 +83,13 @@ describe('expectations from rows keyed by readout', () => {
             { id: 'A-1:byHand', combination: 'A-1', rubric: { name: 'byHand', params: {} }, from: 'OC-1', note: 'the kind' },
         ])
     })
+
+    it('carries a readout expectation\'s note, as a byHand readout on a node gives its look-for', () => {
+        const hand = { readPlan: readout<string>()({ expect: (lookFor: string) => [{ rubric: { name: 'byHand', params: {} }, note: lookFor }] }) }
+        expect(expectationsFrom(hand, { 'A-1': { expect: { readPlan: 'the grip, then the lift' } } })).toEqual([
+            { id: 'A-1:readPlan', node: 'readPlan', combination: 'A-1', rubric: { name: 'byHand', params: {} }, note: 'the grip, then the lift' },
+        ])
+    })
 })
 
 describe('an optional readout a template lacks', () => {

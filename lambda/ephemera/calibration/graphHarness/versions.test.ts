@@ -1,4 +1,4 @@
-import { elementVersion, expectationVersion, versioned } from './versions'
+import { combinationIdProblems, elementVersion, expectationVersion, versioned, versionedCorpus } from './versions'
 import type { AuthoredExpectation } from './versions'
 
 const expectation: AuthoredExpectation = {
@@ -32,5 +32,16 @@ describe('versions by hash', () => {
         expect(records.corpus.elements.apple.version).toBe(elementVersion({ id: 'apple', kind: 'word', content: 'apple' }))
         expect(records.corpus.combinations).toBe(combinations)
         expect(records.expectations[0]).toEqual({ ...expectation, version: expectationVersion(expectation) })
+    })
+})
+
+describe('combination ids', () => {
+    it.each(['OC-20/proposed', 'a|b', 'a\\b', '.hidden', ' '])('refuses %j: it can\'t name a slot or a folder', (id) => {
+        expect(combinationIdProblems([id])).toHaveLength(1)
+        expect(() => versionedCorpus({ elements: {}, combinations: { [id]: { id, roles: {} } } })).toThrow(/can't name a slot or a folder/)
+    })
+
+    it('takes the ids the studies use', () => {
+        expect(combinationIdProblems(['T-1', 'S-1', 'OC-20.proposed', 'OC-6.command'])).toEqual([])
     })
 })

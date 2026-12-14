@@ -10,13 +10,20 @@ import type { NodeId, OutputOf, Template, TemplateEntry } from '../../llm/graph'
 import type { Matcher, RubricRef } from './records'
 import type { AuthoredExpectation } from './versions'
 
-/** One expectation a readout makes of a row's value: its rubric and matcher, and a suffix where it makes several (`readSuits:target`). */
-export type ReadoutExpectation = { suffix?: string; rubric: RubricRef; matcher?: Matcher }
+/**
+ * One expectation a readout makes of a row's value: its rubric and matcher, a suffix where it makes several (`readSuits:target`), and a
+ * note for reading (a `byHand` expectation's look-for, which its ungraded verdicts carry).
+ */
+export type ReadoutExpectation = { suffix?: string; rubric: RubricRef; matcher?: Matcher; note?: string }
 
-/** A readout: whether a template may lack it, and how a row's value for it becomes expectations. `output` is never set: it carries the type. */
+/**
+ * A readout: whether a template may lack it, how a row's value for it becomes expectations, and how its output is shown to a person
+ * grading by hand (`present`; JSON where absent). `output` is never set: it carries the type.
+ */
 export type Readout<Output = unknown, Value = never> = {
     optional?: true
     expect: (value: Value) => readonly ReadoutExpectation[]
+    present?: (output: Output) => string
     output?: Output
 }
 
@@ -26,7 +33,7 @@ export type Readouts = Readonly<Record<NodeId, Readout<any, any>>>
 
 /** A readout from the output type it reads: `readout<{ kind: BranchKind }>()({ expect: (kinds: readonly BranchKind[]) => … })`. */
 export const readout = <Output>() => <Value, Optional extends true | undefined = undefined>(
-    declared: { optional?: Optional; expect: (value: Value) => readonly ReadoutExpectation[] },
+    declared: { optional?: Optional; expect: (value: Value) => readonly ReadoutExpectation[]; present?: (output: Output) => string },
 ): Readout<Output, Value> & (Optional extends true ? { optional: true } : unknown) => declared as Readout<Output, Value> & (Optional extends true ? { optional: true } : unknown)
 
 /** The value a row gives a readout. */
@@ -57,15 +64,16 @@ export type Provides<T, R extends Readouts> = [ReadoutProblems<T, R>] extends [n
 
 /**
  * A study's expectations from its rows, in the readouts' order: each readout a row gives a value runs its `expect`, ids `<row>:<node>`
- * (with `:<suffix>` where given), and a row's `lookFor` is a `byHand` expectation, on no node, its note.
+ * (with `:<suffix>` where given, and its note where it makes one), and a row's `lookFor` is a `byHand` expectation, on no node, its note.
  */
 export const expectationsFrom = <R extends Readouts>(readouts: R, rows: Readonly<Record<string, ReadoutRow<R>>>): AuthoredExpectation[] =>
     Object.entries(rows).flatMap(([combination, row]) => {
         const lineage = row.from === undefined ? {} : { from: row.from }
         const byReadout = Object.entries(readouts).flatMap(([node, { expect }]) => {
             const value = (row.expect as Readonly<Record<string, unknown>>)[node]
-            return value === undefined ? [] : expect(value as never).map(({ suffix, rubric, matcher }): AuthoredExpectation => ({
+            return value === undefined ? [] : expect(value as never).map(({ suffix, rubric, matcher, note }): AuthoredExpectation => ({
                 id: `${combination}:${node}${suffix === undefined ? '' : `:${suffix}`}`, node, combination, rubric, ...(matcher === undefined ? {} : { matcher }), ...lineage,
+                ...(note === undefined ? {} : { note }),
             }))
         })
         const byHand: AuthoredExpectation[] = row.lookFor === undefined ? [] : [{ id: `${combination}:byHand`, combination, rubric: { name: 'byHand', params: {} }, ...lineage, note: row.lookFor }]

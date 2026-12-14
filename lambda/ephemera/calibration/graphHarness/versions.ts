@@ -25,10 +25,25 @@ export const elementVersion = ({ kind, content }: AuthoredElement): string => sh
 export const expectationVersion = ({ node, combination, matcher, rubric }: AuthoredExpectation): string =>
     shortHash(canonicalJson({ node: node ?? null, combination, matcher: matcher ?? null, rubric }))
 
-export const versionedCorpus = (corpus: AuthoredCorpus): Corpus => ({
-    elements: Object.fromEntries(Object.entries(corpus.elements).map(([id, element]) => [id, { ...element, version: elementVersion(element) }])),
-    combinations: corpus.combinations,
-})
+/**
+ * Why a combination id can't be used: a slot's id joins node, combination and shape with `|` (`slotId`), and the store files an entry in
+ * a folder named by its combination, so `|` and `/` are refused (the graph harness plan's 8d1: `OC-20/proposed` would nest a folder).
+ */
+export const combinationIdProblems = (ids: readonly string[]): string[] => ids
+    .filter((id) => /[|/\\]/.test(id) || id.trim() === '' || id.startsWith('.'))
+    .map((id) => `combination id ${JSON.stringify(id)} can't name a slot or a folder: use no |, / or \\, and no leading dot`)
+
+/** A corpus versioned by hash; a combination id `combinationIdProblems` refuses throws, as a study's authoring error. */
+export const versionedCorpus = (corpus: AuthoredCorpus): Corpus => {
+    const problems = combinationIdProblems(Object.keys(corpus.combinations))
+    if (problems.length > 0) {
+        throw new Error(problems.join('\n'))
+    }
+    return {
+        elements: Object.fromEntries(Object.entries(corpus.elements).map(([id, element]) => [id, { ...element, version: elementVersion(element) }])),
+        combinations: corpus.combinations,
+    }
+}
 
 export const versionedExpectations = (expectations: readonly AuthoredExpectation[]): Expectation[] =>
     expectations.map((expectation) => ({ ...expectation, version: expectationVersion(expectation) }))

@@ -132,7 +132,8 @@ export type Verdict = {
     given?: unknown
     /** The rubric's note (a `perHandle` miss, its tallied handles), or a `byHand` expectation's note, for reading. */
     note?: string
-    byHand?: { reader: 'user'; text: string }
+    /** A hand verdict (`hand.ts`): who recorded it and when, and their note; the outcome is theirs. */
+    byHand?: { reader: 'user'; recordedAt: string; text?: string }
 }
 
 /** A summary's counts; `noMatch`, `severalMatches` and `noEntry` count only in `of`. */
