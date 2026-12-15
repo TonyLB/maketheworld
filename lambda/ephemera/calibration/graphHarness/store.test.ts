@@ -79,6 +79,18 @@ describe('the record store', () => {
         expect(store.listMeasurements('Fm3h')).toEqual([measurement])
     })
 
+    it('writes, lists, reads and deletes a sample\'s scratch in the arm\'s sampleScratch/', () => {
+        const store = recordStore(root)
+        const scratch = { measurement: '20261212T110000Z-s', arm: 'base', takenAt: '2026-12-12T11:00:00.000Z', samples: [{ sample: 0, verdicts: [{ combination: 'S-1', expectation: 'S-1:readEcho', version: 'v1', sample: 0, outcome: 'wrong' as const, given: 'PEARL' }], outputs: [{ slot: 'echo|S-1|x', output: { reply: 'PEARL' } }] }] }
+        expect(store.writeSampleScratch(scratch)).toBe(join(root, 'arms', 'base', 'sampleScratch', '20261212T110000Z-s.json'))
+        expect(store.listSampleScratch('base')).toEqual(['20261212T110000Z-s'])
+        expect(store.readSampleScratch('base', '20261212T110000Z-s')).toEqual(scratch)
+        expect(store.listMeasurements('base')).toEqual([])
+        store.deleteSampleScratch('base', '20261212T110000Z-s')
+        expect(store.listSampleScratch('base')).toEqual([])
+        expect(store.readSampleScratch('base', '20261212T110000Z-s')).toBeUndefined()
+    })
+
     it('hashes a configuration by its canonical form', () => {
         expect(configHash({ a: 1, b: 2 })).toBe(configHash({ b: 2, a: 1 }))
         expect(configHash({ a: 1 })).not.toBe(configHash({ a: 2 }))

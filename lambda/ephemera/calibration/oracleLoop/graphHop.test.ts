@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { renderPrompt, type Converse, type PromptOutput } from '../../llm/graph'
-import { grade } from '../graphHarness/grade'
+import { grade, sample } from '../graphHarness/grade'
 import { runGraph } from '../graphHarness/runGraph'
 import { recordStore } from '../graphHarness/store'
 import { studies } from '../graphHarness/studies'
@@ -142,12 +142,46 @@ describe('the play-by-play hop', () => {
                 throw new Error(graded.refusals.join('; '))
             }
             expect(graded.measurement.totals['node:readPlayByPlay']).toEqual({ right: 0, wrong: 0, ungraded: 6, refused: 0, of: 6 })
-            const oc20 = graded.measurement.verdicts.find(({ combination }) => combination === 'OC-20')
+            const oc20 = graded.verdicts.find(({ combination }) => combination === 'OC-20')
             expect(graded.measurement.verdicts.map(({ combination }) => combination)).toEqual([...PLAY_BY_PLAY_PROMPT_CELLS])
             expect(oc20).toMatchObject({ outcome: 'ungraded', note: playByPlayCells['OC-20'].lookFor })
             expect(renderPlanForGenerator(oc20?.given as ActionPlan).split('\n')).toEqual(expect.arrayContaining([
                 'Step pick-up-table1: pick up [table1]', '  - already answers: how [table1] is held and lifted',
             ]))
+        })
+
+        it('samples the six prompt cells into a summary, and keeps what the hand reading needs in the scratch: replies and merged plans', async () => {
+            const local = { ...study, root }
+            recordStore(root).writeArmConfig('pbp32', 'playByPlay', { base: draft32() })
+            const send = async (payload: unknown) => handleGraphRun(JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, { converse, build: 'b1' })
+            const combinations = [...PLAY_BY_PLAY_PROMPT_CELLS]
+            const run = await runGraph({ study: local, arm: 'pbp32', template: 'playByPlay', request: { terminals: ['readPlayByPlay'], combinations }, send })
+            if ('refusals' in run) {
+                throw new Error(run.refusals.join('; '))
+            }
+            const sampled = await sample({
+                study: local, arm: 'pbp32', template: 'playByPlay', request: { terminals: ['playByPlay', 'readPlayByPlay'], combinations }, send, times: 2, extent: 'node', label: 'draft 32',
+            })
+            if ('refusals' in sampled) {
+                throw new Error(sampled.refusals.join('; '))
+            }
+            expect(sampled.measurement).not.toHaveProperty('verdicts')
+            expect(sampled.measurement.perSample).toEqual([
+                { 'node:readPlayByPlay': { right: 0, wrong: 0, ungraded: 6, refused: 0, of: 6 } },
+                { 'node:readPlayByPlay': { right: 0, wrong: 0, ungraded: 6, refused: 0, of: 6 } },
+            ])
+            expect(sampled.measurement.cells.map(({ outcomes, of }) => `${outcomes.ungraded}/${of}`)).toEqual(combinations.map(() => '2/2'))
+            const store = recordStore(root)
+            store.writeSampleScratch(sampled.scratch)
+            const scratch = store.readSampleScratch('pbp32', sampled.measurement.id)
+            expect(store.listSampleScratch('pbp32')).toEqual([sampled.measurement.id])
+            scratch?.samples.forEach(({ verdicts, outputs }) => {
+                expect(outputs.filter(({ slot }) => slot.startsWith('playByPlay|')).map((output) => 'output' in output && (output.output as PromptOutput).reply))
+                    .toEqual(combinations.map(() => expect.stringContaining('```json')))
+                expect(outputs.filter(({ slot }) => slot.startsWith('readPlayByPlay|'))).toHaveLength(combinations.length)
+                const oc20 = verdicts.find(({ combination }) => combination === 'OC-20')
+                expect(renderPlanForGenerator(oc20?.given as ActionPlan)).toContain('Step pick-up-table1: pick up [table1]')
+            })
         })
     })
 })

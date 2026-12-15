@@ -5,27 +5,36 @@ import type { Converse } from '../../llm/graph'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { compareMarkdown, ledgerMarkdown, previewMarkdown, previewRenders, shapesMarkdown, shapesOfNode, tallyNode } from './read'
-import type { Corpus, Measurement, Verdict } from './records'
+import type { Corpus, RunMeasurement, SampleCell, SampleMeasurement, Verdict } from './records'
 import { runGraph, type GraphRunSend } from './runGraph'
 import { recordStore } from './store'
 
-const measurement = (id: string, takenAt: string, verdicts: Verdict[], overrides: Partial<Measurement> = {}): Measurement => ({
+const measurement = (id: string, takenAt: string, verdicts: Verdict[], overrides: Partial<RunMeasurement> = {}): RunMeasurement => ({
     id, arm: 'base', takenAt, kind: 'run', request: { terminals: ['readEcho'] }, combinations: ['S-1', 'S-2'], build: 'b1', graded: {}, unfilled: {}, verdicts,
     totals: { 'node:readEcho': { right: verdicts.filter(({ outcome }) => outcome === 'right').length, wrong: 0, ungraded: 0, refused: 0, of: verdicts.length } },
     ...overrides,
 })
+const tally = (right: number, of: number) => ({ right, wrong: of - right, ungraded: 0, refused: 0, of })
+const sampled = (id: string, takenAt: string, cells: SampleCell[], perSample: number[], overrides: Partial<SampleMeasurement> = {}): SampleMeasurement => ({
+    id, arm: 'base', takenAt, kind: 'sample', samples: perSample.length, extent: 'node', request: { terminals: ['readEcho'] }, combinations: ['S-1', 'S-2'], build: 'b1',
+    totals: { 'node:readEcho': tally(perSample.reduce((sum, right) => sum + right, 0), perSample.length * cells.length) },
+    perSample: perSample.map((right) => ({ 'node:readEcho': tally(right, cells.length) })),
+    cells,
+    ...overrides,
+})
+const cell = (combination: string, outcomes: SampleCell['outcomes'], of: number): SampleCell => ({ combination, expectation: `${combination}:readEcho`, version: 'v1', outcomes, of })
 const verdict = (combination: string, outcome: Verdict['outcome'], version = 'v1'): Verdict => ({ combination, expectation: `${combination}:readEcho`, version, outcome })
 
 describe('the ledger', () => {
     it('lists an arm\'s measurements oldest first, with their totals and keeps', () => {
         const markdown = ledgerMarkdown([
             measurement('m2', '2026-12-12T11:00:00Z', [verdict('S-1', 'right')], { label: 'draft 2', keep: { reason: 'high-water' } }),
-            measurement('m1', '2026-12-12T10:00:00Z', [verdict('S-1', 'wrong')], { kind: 'sample', samples: 3, extent: 'node' }),
+            sampled('m1', '2026-12-12T10:00:00Z', [cell('S-1', { right: 2, wrong: 1 }, 3), cell('S-2', { right: 3 }, 3)], [2, 1, 2]),
         ])
         expect(markdown.split('\n')).toEqual([
             '| id | label | taken | kind | build | totals | keep |',
             '| --- | --- | --- | --- | --- | --- | --- |',
-            '| m1 |  | 2026-12-12T10:00:00Z | sample ×3 (node) | b1 | node:readEcho 0/1 |  |',
+            '| m1 |  | 2026-12-12T10:00:00Z | sample ×3 (node) | b1 | node:readEcho 5/6 (2, 1, 2 /2) |  |',
             '| m2 | draft 2 | 2026-12-12T11:00:00Z | run | b1 | node:readEcho 1/1 | high-water |',
         ])
     })
@@ -49,10 +58,18 @@ describe('the per-cell comparison', () => {
         ])
     })
 
-    it('joins a sample\'s outcomes in one cell, and says so where nothing moved', () => {
-        const sampled = measurement('s', 't', [{ ...verdict('S-1', 'right'), sample: 0 }, { ...verdict('S-1', 'wrong'), sample: 1 }])
-        expect(compareMarkdown([sampled, sampled]).split('\n')[0]).toBe('No cell moved.')
-        expect(compareMarkdown([measurement('m', 't', [verdict('S-1', 'right')]), sampled])).toContain('| S-1 | S-1:readEcho | right | right,wrong |')
+    it('reads a sample\'s cell by its counts, or its outcome alone where every sample agreed, and says so where nothing moved', () => {
+        const sample = sampled('s', 't', [cell('S-1', { right: 4, refused: 2 }, 6), cell('S-2', { right: 6 }, 6)], [2, 2, 2, 1, 1, 2], { label: 'pbp33' })
+        expect(compareMarkdown([sample, sample]).split('\n')[0]).toBe('No cell moved.')
+        expect(compareMarkdown([measurement('m', 't', [verdict('S-1', 'right'), verdict('S-2', 'right')], { label: 'pbp32' }), sample]).split('\n')).toEqual([
+            '| combination | expectation | pbp32 | pbp33 (×6) |',
+            '| --- | --- | --- | --- |',
+            '| S-1 | S-1:readEcho | right | right 4, refused 2 /6 |',
+            '',
+            '| total | pbp32 | pbp33 (×6) |',
+            '| --- | --- | --- |',
+            '| node:readEcho | 2/2 | 10/12 |',
+        ])
     })
 })
 

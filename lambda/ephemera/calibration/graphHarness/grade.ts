@@ -11,7 +11,11 @@ import {
 import { graphTemplates } from '../graphRun/templates'
 import { slotsContext, type StudyRecords } from './context'
 import { coverage } from './coverage'
-import type { Corpus, Entry, Expectation, Measurement, Tally, Verdict } from './records'
+import {
+    recordedVerdict,
+    type Corpus, type Entry, type Expectation, type RunMeasurement, type SampleCell, type SampleMeasurement, type SampleScratch, type ScratchOutput,
+    type Tally, type Verdict,
+} from './records'
 import { notProvidedBy, type Readouts } from './readouts'
 import { genericRubrics, readPath, type Rubric } from './rubrics'
 import { runGraph, type GraphRunSend, type RunGraphReport } from './runGraph'
@@ -185,7 +189,8 @@ export type GradeArgs = {
     templates?: Readonly<Record<string, Template>>
 }
 
-export type GradeReport = { refusals: string[] } | { measurement: Measurement; unreached: string[]; notProvided: Record<string, number>; warnings: string[] }
+/** A grading's report: the measurement to write, and the verdicts with what was given, for reading the misses now (`missLines`). */
+export type GradeReport = { refusals: string[] } | { measurement: RunMeasurement; verdicts: Verdict[]; unreached: string[]; notProvided: Record<string, number>; warnings: string[] }
 
 type Plan = { template: Template; store: RecordStore; records: StudyRecords; slots: PlannedSlot[] }
 
@@ -201,25 +206,57 @@ const planOf = (args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' |
     return 'refusals' in planned ? planned : { template, store, records, slots: planned.slots }
 }
 
+/** A run's measurement: its verdicts recorded without what was given (GH-12), its totals counted from them. */
 export const measurementOf = (
-    args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' | 'label'>, takenAt: string, build: string, graded: Graded, sampling?: { samples: number; extent: 'node' | 'chain' },
-): Measurement => {
+    args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' | 'label'>, takenAt: string, build: string, graded: Graded,
+): RunMeasurement => {
     const { combinations, ...request } = args.request
     return {
         id: measurementId(takenAt, args.label),
         arm: args.arm,
         takenAt,
         ...(args.label === undefined ? {} : { label: args.label }),
-        kind: sampling === undefined ? 'run' : 'sample',
-        ...(sampling === undefined ? {} : { samples: sampling.samples, extent: sampling.extent }),
+        kind: 'run',
         template: args.template,
         request,
         combinations,
         build,
         graded: graded.graded,
         unfilled: graded.unfilled,
-        verdicts: graded.verdicts,
+        verdicts: graded.verdicts.map(recordedVerdict),
         totals: totalsOf(args.study, graded.verdicts),
+    }
+}
+
+/** A sampling's cells: each combination, expectation and element, with how many samples gave each outcome, in the order first graded. */
+export const sampleCellsOf = (verdicts: readonly Verdict[]): SampleCell[] => [...verdicts.reduce((cells, { combination, expectation, element, version, outcome }) => {
+    const key = `${combination}\u0000${expectation}\u0000${element ?? ''}`
+    const found = cells.get(key) ?? { combination, expectation, ...(element === undefined ? {} : { element }), version, outcomes: {}, of: 0 }
+    return new Map(cells).set(key, { ...found, outcomes: { ...found.outcomes, [outcome]: (found.outcomes[outcome] ?? 0) + 1 }, of: found.of + 1 })
+}, new Map<string, SampleCell>()).values()]
+
+/** A sampling's measurement: its summary (GH-12): the summed totals, each sample's, and each cell's counts; no verdicts, no outputs. */
+export const sampleSummaryOf = (
+    args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' | 'label'>, takenAt: string, build: string,
+    sampled: readonly (readonly Verdict[])[], extent: 'node' | 'chain',
+): SampleMeasurement => {
+    const { combinations, ...request } = args.request
+    const verdicts = sampled.flat()
+    return {
+        id: measurementId(takenAt, args.label),
+        arm: args.arm,
+        takenAt,
+        ...(args.label === undefined ? {} : { label: args.label }),
+        kind: 'sample',
+        samples: sampled.length,
+        extent,
+        template: args.template,
+        request,
+        combinations,
+        build,
+        totals: totalsOf(args.study, verdicts),
+        perSample: sampled.map((one) => totalsOf(args.study, one)),
+        cells: sampleCellsOf(verdicts),
     }
 }
 
@@ -243,7 +280,7 @@ export const grade = (args: GradeArgs): GradeReport => {
         .map(({ readable, status, reasons }) => `${readable} is ${status} (${reasons.join('; ')}): graded as recorded; a run refreshes it`)
     const takenAt = (args.now ?? (() => new Date().toISOString()))()
     const build = plan.store.readBuildMark(args.arm)?.build ?? 'unknown'
-    return { measurement: measurementOf(args, takenAt, build, graded), unreached: graded.unreached, notProvided: graded.notProvided, warnings }
+    return { measurement: measurementOf(args, takenAt, build, graded), verdicts: graded.verdicts, unreached: graded.unreached, notProvided: graded.notProvided, warnings }
 }
 
 export type SampleArgs = GradeArgs & {
@@ -254,11 +291,21 @@ export type SampleArgs = GradeArgs & {
     perCall?: number
 }
 
-export type SampleReport = { refusals: string[] } | { measurement: Measurement; unreached: string[]; notProvided: Record<string, number>; failures: string[] }
+export type SampleReport = { refusals: string[] } | {
+    measurement: SampleMeasurement
+    /** Every sample's verdicts, with what was given and the sample's index, for reading the misses now. */
+    verdicts: Verdict[]
+    /** What `--scratch` writes: the verdicts and the outputs, per sample; the caller writes it or lets it go. */
+    scratch: SampleScratch
+    unreached: string[]
+    notProvided: Record<string, number>
+    failures: string[]
+}
 
 /**
- * Sampling (GH-10): the request run `times` more, recording nothing, each sample graded into one measurement and its outputs discarded. A
- * slot a sample reused (an input held at its entry) is graded on that entry.
+ * Sampling (GH-10): the request run `times` more, recording nothing, each sample graded, and the grades summarized into one measurement
+ * (GH-12). A slot a sample reused (an input held at its entry) is graded on that entry. The per-sample verdicts and the outputs are
+ * returned as scratch, for the caller to write where it is asked to.
  */
 export const sample = async (args: SampleArgs): Promise<SampleReport> => {
     const plan = planOf(args)
@@ -303,19 +350,32 @@ export const sample = async (args: SampleArgs): Promise<SampleReport> => {
             return { output, observedAt: outcome.observedAt, ...(renderHash === undefined ? {} : { renderHash }) }
         }, index, plan.template)
     })
-    const graded: Graded = {
-        verdicts: sampled.flatMap(({ verdicts }) => verdicts),
-        graded: {},
-        unfilled: {},
-        unreached: sampled[0]?.unreached ?? [],
-        notProvided: sampled[0]?.notProvided ?? {},
-    }
     const takenAt = (args.now ?? (() => new Date().toISOString()))()
     const builds = runs.flatMap(({ report }) => ('refusals' in report ? [] : report.responses.map(({ build }) => build)))
+    const measurement = sampleSummaryOf(args, takenAt, [...new Set(builds)].join(',') || 'unknown', sampled.map(({ verdicts }) => verdicts), args.extent)
+    const scratch: SampleScratch = {
+        measurement: measurement.id,
+        arm: args.arm,
+        takenAt,
+        samples: runs.map(({ report, index }) => ({
+            sample: index,
+            verdicts: sampled[index].verdicts,
+            outputs: 'refusals' in report ? [] : report.responses.flatMap(({ outcomes: byCombination }) => Object.values(byCombination).flat())
+                .flatMap((outcome): ScratchOutput[] => {
+                    if ((outcome.status !== 'done' && outcome.status !== 'refused') || outcome.origin === 'reused') {
+                        return []
+                    }
+                    const slot = slotId(outcome.key)
+                    return [outcome.status === 'refused' ? { slot, problems: outcome.problems } : { slot, output: outcome.output }]
+                }),
+        })),
+    }
     return {
-        measurement: measurementOf(args, takenAt, [...new Set(builds)].join(',') || 'unknown', graded, { samples: args.times, extent: args.extent }),
-        unreached: graded.unreached,
-        notProvided: graded.notProvided,
+        measurement,
+        verdicts: sampled.flatMap(({ verdicts }) => verdicts),
+        scratch,
+        unreached: sampled[0]?.unreached ?? [],
+        notProvided: sampled[0]?.notProvided ?? {},
         failures,
     }
 }
@@ -324,8 +384,8 @@ export const sample = async (args: SampleArgs): Promise<SampleReport> => {
 export const notProvidedLines = (notProvided: Readonly<Record<string, number>>, template: string): string[] => Object.entries(notProvided)
     .map(([node, count]) => `not provided by ${template}: ${node} (${count} expectation${count === 1 ? '' : 's'}, an optional readout)`)
 
-/** A measurement's verdicts that aren't right, as lines for reading. */
-export const missLines = (measurement: Measurement): string[] => measurement.verdicts
+/** Verdicts that aren't right, as lines for reading: grading's, with what was given. */
+export const missLines = (verdicts: readonly Verdict[]): string[] => verdicts
     .filter(({ outcome }) => outcome !== 'right')
     .map(({ combination, expectation, element, sample: index, outcome, given, note }) => [
         `${combination} ${expectation}${element === undefined ? '' : ` [${element}]`}${index === undefined ? '' : ` (sample ${index})`}: ${outcome}`,

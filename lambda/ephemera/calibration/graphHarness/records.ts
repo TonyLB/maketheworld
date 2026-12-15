@@ -116,7 +116,10 @@ export type Entry = {
 /** Why something is kept (GH-8): a high-water mark, data not yet understood (with its open question), or something to roll back or forward to. */
 export type KeepKind = 'highWater' | 'openQuestion' | 'rollback'
 
-/** One verdict on one expectation: derived by a rubric, or recorded by hand. */
+/**
+ * One verdict on one expectation: derived by a rubric, or recorded by hand. This is grading's verdict, in memory: it carries what the node
+ * gave, for reading a miss while grading. A measurement records `RecordedVerdict`, without it (GH-12: outputs live in the working set).
+ */
 export type Verdict = {
     combination: string
     expectation: string
@@ -124,49 +127,99 @@ export type Verdict = {
     version: string
     /** A list node's element, as matched. */
     element?: number
-    /** Sampling only. */
+    /** Sampling only: which sample. */
     sample?: number
     /** `noEntry`: the slot had no entry to grade (counted in a tally's `of`, so a run that never got there can't flatter a total). */
     outcome: 'right' | 'wrong' | 'ungraded' | 'noMatch' | 'severalMatches' | 'refused' | 'noEntry'
-    /** What the node gave, for reading a miss. */
+    /** What the node gave, for reading a miss while grading: never recorded in a measurement. */
     given?: unknown
     /** The rubric's note (a `perHandle` miss, its tallied handles), or a `byHand` expectation's note, for reading. */
     note?: string
 }
 
+/** A verdict as a run's measurement records it: no output (what was given is read from the entry the measurement names). */
+export type RecordedVerdict = Omit<Verdict, 'given' | 'sample'>
+
+/** A verdict without what was given, for recording. */
+export const recordedVerdict = ({ given: _given, sample: _sample, ...recorded }: Verdict): RecordedVerdict => recorded
+
 /** A summary's counts; `noMatch`, `severalMatches` and `noEntry` count only in `of`. */
 export type Tally = { right: number; wrong: number; ungraded: number; refused: number; of: number }
 
-/**
- * What a graded run or a sampling leaves: grades and their provenance, by reference, not outputs (GH-8, GH-10). Committed in the arm's
- * `measurements/`, pruned deliberately.
- */
-export type Measurement = {
+/** What every measurement says: which arm, when, the request, the build, the named totals, and a keep where there is one. */
+type MeasurementBase = {
     id: string
     arm: string
     takenAt: string
     label?: string
-    kind: 'run' | 'sample'
-    samples?: number
-    /** Sampling only: the node's own variance, or a chain's (GH-10). */
-    extent?: 'node' | 'chain'
     /** The template run, by its registered id. */
     template?: string
     request: Omit<RunRequest, 'combinations'>
     combinations: readonly string[]
     build: string
+    /** By summary name: `grounding`, `route`, `wrongYes`, … A sample's are summed over its samples. */
+    totals: Readonly<Record<string, Tally>>
+    /** A deliberate keep (GH-8), runs only: its reason and kind; its lineage is copied to the study's `archive/<id>/`. */
+    keep?: { reason: string; kind?: KeepKind }
+}
+
+/**
+ * A graded run: grades and their provenance, by reference, not outputs (GH-8, GH-10, GH-12). Committed in the arm's `measurements/`; the
+ * mark is a kept run.
+ */
+export type RunMeasurement = MeasurementBase & {
+    kind: 'run'
     /** Combination -> slot id -> the entry graded. */
     graded: Readonly<Record<string, Readonly<Record<string, { observedAt: string; renderHash?: string }>>>>
     /**
      * Combination -> the slots an expectation was graded on that had no entry (its verdicts `noEntry`), so a regrade grades the same slots,
-     * filled or not, and a run that never got there can't flatter its total (2026-12-14). Empty for a sample.
+     * filled or not, and a run that never got there can't flatter its total (2026-12-14).
      */
     unfilled: Readonly<Record<string, readonly SlotKey[]>>
-    verdicts: readonly Verdict[]
-    /** By summary name: `grounding`, `route`, `wrongYes`, … */
-    totals: Readonly<Record<string, Tally>>
-    /** A deliberate keep (GH-8): its reason and kind; its lineage is copied to the study's `archive/<id>/`. */
-    keep?: { reason: string; kind?: KeepKind }
+    verdicts: readonly RecordedVerdict[]
+}
+
+/** One cell of a sample: a combination, expectation and element, with how many samples gave each outcome ("right in 4 of 6"). */
+export type SampleCell = {
+    combination: string
+    expectation: string
+    element?: number
+    /** The expectation's version graded against. */
+    version: string
+    outcomes: Readonly<Partial<Record<Verdict['outcome'], number>>>
+    /** The verdicts counted: the samples, where every sample reached the cell. */
+    of: number
+}
+
+/**
+ * A sampling's summary (GH-10, GH-12): it confirms, it does not record. Per-sample totals, their sum, and each cell's counts; no
+ * per-sample verdicts and no outputs (those go to the arm's ignored `sampleScratch/` with `--scratch`, read and deleted). Never kept.
+ */
+export type SampleMeasurement = MeasurementBase & {
+    kind: 'sample'
+    samples: number
+    /** The node's own variance, or a chain's (GH-10). */
+    extent: 'node' | 'chain'
+    /** Each sample's totals, in sample order: the spread. */
+    perSample: readonly Readonly<Record<string, Tally>>[]
+    cells: readonly SampleCell[]
+}
+
+/** What a graded run or a sampling leaves, committed in the arm's `measurements/`. */
+export type Measurement = RunMeasurement | SampleMeasurement
+
+/** One slot's output in a sample, as the lambda returned it: a value, or a refusal's problems. Reused slots are the working set's entries. */
+export type ScratchOutput = { slot: string; output: unknown } | { slot: string; problems: readonly string[] }
+
+/**
+ * A sampling's scratch (GH-12): the per-sample verdicts, with what was given, and every slot's output the samples produced, for reading by
+ * hand. In the arm's ignored `sampleScratch/<measurement id>.json`; any not being worked with may be deleted (prune deletes them all).
+ */
+export type SampleScratch = {
+    measurement: string
+    arm: string
+    takenAt: string
+    samples: readonly { sample: number; verdicts: readonly Verdict[]; outputs: readonly ScratchOutput[] }[]
 }
 
 /** The pin a golden or named input answers. */

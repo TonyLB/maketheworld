@@ -9,6 +9,7 @@
 //   open-question keeps          oldest first: release one whose question has closed
 //   bytes duplicated in keeps    the same entry copied into several keeps: whether the archive should share entries
 //   copies in the working set    a part of an entry's output equal to a part of an upstream entry's it read: carry it on a port instead
+//   sample scratch               a sample's verdicts and outputs, kept while read (GH-12): any not being worked with, delete (prune)
 //
 // Bytes are files' sizes on disk (pretty-printed JSON), not git's packed sizes. Beside them, committed records carry an estimate of what git
 // would keep: each file's gzip size at level 9, summed. It is close for a keep alone (r1's: 87 KiB estimated, 95 KiB packed) and an upper
@@ -51,6 +52,8 @@ export type ArmSize = {
     }
     /** Committed. */
     measurements: FileTally & { kept: number; unkept: number; oldestUnkept?: { id: string; takenAt: string } }
+    /** Ignored: samples' scratch (GH-12), always eligible for deletion; the oldest by when its sample was taken. */
+    sampleScratch: FileTally & { oldest?: { id: string; takenAt: string } }
 }
 
 export type KeepSize = FileTally & { id: string; arm: string; kind: KeepKind; reason: string; keptAt: string; entries: number; estimate: number }
@@ -102,7 +105,10 @@ const tallyOf = (path: string): FileTally => {
     return readdirSync(path).reduce((sum, name) => add(sum, tallyOf(join(path, name))), NONE)
 }
 
-/** The gzip sizes of the files under a path, summed, working sets left out: an estimate of what git would keep of them. */
+/** The ignored directories: an arm's working set and its sample scratch (the root `.gitignore`). */
+const IGNORED = new Set(['workingSet', 'sampleScratch'])
+
+/** The gzip sizes of the files under a path, summed, the ignored directories left out: an estimate of what git would keep of them. */
 export const packedEstimate = (path: string): number => {
     if (!existsSync(path)) {
         return 0
@@ -110,7 +116,7 @@ export const packedEstimate = (path: string): number => {
     if (!statSync(path).isDirectory()) {
         return gzipSync(readFileSync(path), { level: 9 }).length
     }
-    return readdirSync(path).filter((name) => name !== 'workingSet').reduce((sum, name) => sum + packedEstimate(join(path, name)), 0)
+    return readdirSync(path).filter((name) => !IGNORED.has(name)).reduce((sum, name) => sum + packedEstimate(join(path, name)), 0)
 }
 
 const filesIn = (path: string): string[] => (existsSync(path) ? readdirSync(path).filter((name) => name.endsWith('.json')) : [])
@@ -232,6 +238,9 @@ const armSize = (root: string, arm: string, templateNodes: ReadonlySet<string>):
     const byNode = directories.reduce<Record<string, FileTally>>((sum, { node, tally }) => ({ ...sum, [node]: add(sum[node] ?? NONE, tally) }), {})
     const measurements = store.listMeasurements(arm)
     const unkept = measurements.filter(({ keep }) => keep === undefined).sort((a, b) => a.takenAt.localeCompare(b.takenAt))
+    const scratch = store.listSampleScratch(arm)
+        .flatMap((id) => { const found = store.readSampleScratch(arm, id); return found === undefined ? [] : [{ id, takenAt: found.takenAt }] })
+        .sort((a, b) => a.takenAt.localeCompare(b.takenAt))
     return {
         arm,
         workingSet: { ...tallyOf(base), byNode, unreachable, severalShapes, copies: copiesOf(store.workingSet(arm)) },
@@ -241,6 +250,7 @@ const armSize = (root: string, arm: string, templateNodes: ReadonlySet<string>):
             unkept: unkept.length,
             ...(unkept.length === 0 ? {} : { oldestUnkept: { id: unkept[0].id, takenAt: unkept[0].takenAt } }),
         },
+        sampleScratch: { ...tallyOf(join(root, 'arms', arm, 'sampleScratch')), ...(scratch.length === 0 ? {} : { oldest: scratch[0] }) },
     }
 }
 
@@ -295,7 +305,7 @@ export const recordSizes = (
 ): StudySize => {
     const templateNodes = studyTemplateNodes(study, templates)
     const arms = subdirectories(join(study.root, 'arms')).sort().map((arm) => armSize(study.root, arm, templateNodes))
-    const ignored = arms.reduce((sum, { workingSet }) => add(sum, workingSet), NONE)
+    const ignored = arms.reduce((sum, { workingSet, sampleScratch }) => add(add(sum, workingSet), sampleScratch), NONE)
     const whole = tallyOf(study.root)
     const archive = archiveSize(study.root)
     const committed = { files: whole.files - ignored.files, bytes: whole.bytes - ignored.bytes, estimate: packedEstimate(study.root) }
@@ -323,9 +333,11 @@ export const sizeLine = (size: StudySize): string => {
     const measurements = size.arms.reduce((sum, { measurements: { kept, unkept } }) => ({ kept: sum.kept + kept, unkept: sum.unkept + unkept }), { kept: 0, unkept: 0 })
     const openQuestions = size.archive.keeps.filter(({ kind }) => kind === 'openQuestion').length
     const copied = copiedBytes(size)
+    const scratch = size.arms.reduce((sum, { sampleScratch }) => add(sum, sampleScratch), NONE)
     return [
-        `records (${size.study}): working sets ${readableBytes(size.ignored.bytes)} in ${plural(size.arms.length, 'arm')}${unreachable === 0 ? '' : `, ${plural(unreachable, 'unreachable entry', 'unreachable entries')}`}${copied === 0 ? '' : `, copies ${readableBytes(copied)}`}`,
+        `records (${size.study}): working sets ${readableBytes(size.ignored.bytes - scratch.bytes)} in ${plural(size.arms.length, 'arm')}${unreachable === 0 ? '' : `, ${plural(unreachable, 'unreachable entry', 'unreachable entries')}`}${copied === 0 ? '' : `, copies ${readableBytes(copied)}`}`,
         `${plural(measurements.kept + measurements.unkept, 'measurement')} (${measurements.unkept} unkept)`,
+        ...(scratch.files === 0 ? [] : [`sample scratch ${plural(scratch.files, 'file')}, ${readableBytes(scratch.bytes)}: delete once read (prune)`]),
         `archive ${readableBytes(size.archive.bytes)} in ${plural(size.archive.keeps.length, 'keep')}${openQuestions === 0 ? '' : ` (${openQuestions} open)`}`,
         `committed ${readableBytes(size.committed.bytes)} (≈${readableBytes(size.committed.estimate)} packed)`,
         ...(size.overSetpoint.length === 0 ? [] : [`over setpoint: ${size.overSetpoint.map(({ what }) => what).join(', ')}`]),
@@ -340,7 +352,7 @@ export const sizeMarkdown = (sizes: readonly StudySize[]): string => {
         const lines = [
             `## ${size.study}`,
             '',
-            `Committed ${tallyCell(size.committed)}, ≈${readableBytes(size.committed.estimate)} packed; ignored (working sets) ${tallyCell(size.ignored)}. Files / raw bytes on disk; "packed" is the gzip estimate of what git keeps, an upper bound where keeps are related.`,
+            `Committed ${tallyCell(size.committed)}, ≈${readableBytes(size.committed.estimate)} packed; ignored (working sets and sample scratch) ${tallyCell(size.ignored)}. Files / raw bytes on disk; "packed" is the gzip estimate of what git keeps, an upper bound where keeps are related.`,
             '',
             '| Arm | Working set | Unreachable | Several shapes | Measurements | Kept | Unkept | Oldest unkept |',
             '| --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -353,6 +365,11 @@ export const sizeMarkdown = (sizes: readonly StudySize[]): string => {
             workingSet.unreachable.forEach(({ directory, reason, files, bytes }) => lines.push(`- unreachable: ${arm}/workingSet/${directory}, ${tallyCell({ files, bytes })}: ${reason}`))
             workingSet.severalShapes.forEach(({ directory, files }) => lines.push(`- several shapes: ${arm}/workingSet/${directory} holds ${files} entries`))
             workingSet.copies.forEach(({ node, path, from, count, bytes }) => lines.push(`- copy: ${arm} ${node} ${path}, from ${from}: ${plural(count, 'part')}, ${readableBytes(bytes)} (compact)`))
+        })
+        size.arms.forEach(({ arm, sampleScratch }) => {
+            if (sampleScratch.files > 0) {
+                lines.push(`- sample scratch: ${arm}/sampleScratch, ${tallyCell(sampleScratch)}${sampleScratch.oldest === undefined ? '' : `, oldest ${sampleScratch.oldest.id} (${sampleScratch.oldest.takenAt})`}: delete once read (prune)`)
+            }
         })
         lines.push('', `**Archive:** ${tallyCell(size.archive)} in ${plural(size.archive.keeps.length, 'keep')}; duplicated across keeps ${tallyCell(size.archive.duplicated)}.`)
         if (size.archive.keeps.length > 0) {

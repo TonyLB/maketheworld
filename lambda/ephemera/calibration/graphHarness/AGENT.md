@@ -73,8 +73,10 @@ The output side of the interface between a corpus and a graph, as a template's r
 
 ### Measurements
 
-- **A measurement** keeps grades and references to the entries graded (`graded`), not copies of the outputs.
-- **It also names the slots it graded with no entry** (`unfilled`, by combination, their keys; empty for a sample), so a regrade grades the same slots, filled or not.
+- **Persistence is by layer, not by kind of measurement** (GH-12): outputs live in the working set (a run's) or in scratch (a sample's); verdicts persist for a run and are scratch for a sample; a summary persists for both. Two kinds, `Measurement = RunMeasurement | SampleMeasurement`:
+- **A run's measurement** (`kind: 'run'`) keeps grades and references to the entries graded (`graded`), not copies of the outputs. Its verdicts are `RecordedVerdict`s: grading's `Verdict` without `given` (what the node gave, carried in memory for reading a miss while grading) or `sample`. A miss is reread from the entry the measurement names, in the working set or the archive.
+- **It also names the slots it graded with no entry** (`unfilled`, by combination, their keys), so a regrade grades the same slots, filled or not.
+- **A sample's measurement** (`kind: 'sample'`) is its summary: the totals summed over the samples, each sample's totals (`perSample`, the spread), and each cell's counts (`cells`: combination, expectation, element and version, with how many samples gave each outcome, "right in 4 of 6"). No verdicts, no outputs. It confirms and is never kept: the mark is a kept run.
 
 ## On disk (GH-7)
 
@@ -86,9 +88,10 @@ expectations/named/<node>/<combination>/<name>.json         committed
 arms/<arm>/config/<node>.json                               committed: the node's base and variants (NodeConfigurations)
 arms/<arm>/workingSet/<node>[@variant]/<combination>/<shape id>.json     ignored: one entry per slot
 arms/<arm>/measurements/<id>.json                           committed
+arms/<arm>/sampleScratch/<measurement id>.json              ignored: a sample's verdicts and outputs, while read (GH-12)
 ```
 
-- The root `.gitignore` line `workingSet/` ignores every arm's working set, at any depth.
+- The root `.gitignore` lines `workingSet/` and `sampleScratch/` ignore every arm's working set and sample scratch, at any depth.
 - `writeEntry` replaces the entry already in its slot. A slot holds one entry.
 
 ## The real context
@@ -178,12 +181,12 @@ arms/<arm>/measurements/<id>.json                           committed
 - an expectation on a node the request doesn't reach is reported as `unreached`, not graded, unless the node is an optional readout the template lacks: then it is counted as not provided (Readouts);
 - an expectation with no node (a note on the combination) is graded by its rubric alone, in practice `byHand`.
 
-**The measurement** records the entries graded by reference (`graded`: slot id to observation time and render hash), the build, the template and request, every verdict, and the totals.
+**The measurement** records the entries graded by reference (`graded`: slot id to observation time and render hash), the build, the template and request, every verdict without what was given (`measurementOf`, `RecordedVerdict`), and the totals. `grade` also returns the verdicts with `given`, for `missLines` and the summaries that read it (triage's `wrongYes`); the totals are counted from those.
 - **Totals:** the study's named `summaries`, in code (`summaryOver(picks)` makes one), and each node's own tally beside them (`node:<id>`). Whole-system totals stay on the whole.
 - **Stale code entries** are graded as recorded and named in the warnings: a run refreshes them.
 
 
-**Sampling** (`sample`, GH-10): the request run `times` more on the lambda, recording nothing, each run graded into one measurement (`kind: 'sample'`, each verdict with its `sample`), and its outputs discarded.
+**Sampling** (`sample`, GH-10, GH-12): the request run `times` more on the lambda, recording nothing, each run graded, and the grades summarized into one measurement (`sampleSummaryOf`: `kind: 'sample'`, the summary above). It returns, beside it, every sample's verdicts with `given` and `sample`, and the scratch: those verdicts and every slot output the samples produced (a value or a refusal's problems, by slot id; reused slots are the working set's entries). `graph-grade --scratch` writes the scratch to `arms/<arm>/sampleScratch/<measurement id>.json` for reading by hand; without it the scratch is let go. A scratch file not being worked with is always eligible for deletion: `graph-arm prune` deletes them all, and the size line names any that are there.
 - **`extent: 'node'`** sends every prompt slot's entry as a candidate except the terminals', so only the prompt nodes named among the terminals vary. With none among them it is refused, since nothing would vary.
 - **`extent: 'chain'`** sends no candidates, so the whole chain runs live.
 - A slot a sample reused is graded on its entry.
@@ -191,8 +194,8 @@ arms/<arm>/measurements/<id>.json                           committed
 ## Reading
 
 [`read.ts`](read.ts), behind `graph-read`; every view prints markdown.
-- **`ledger`:** an arm's measurements, oldest first: id, label, when, kind, build, totals and keep. Drafts' notes cite a measurement by its id.
-- **`compare <id> <id> …`:** for each combination, expectation and element, the outcome in each measurement, a sample's outcomes joined; only the rows that moved, then the totals side by side. A measurement graded under another version of an expectation than the first is marked with it (`right (v2)`).
+- **`ledger`:** an arm's measurements, oldest first: id, label, when, kind, build, totals and keep. A sample's totals carry their spread, each sample's right count over the `of` they share (`node:x 87/126 (29, 31, 27 /42)`). Drafts' notes cite a measurement by its id.
+- **`compare <id> <id> …`:** for each combination, expectation and element, the outcome in each measurement; only the rows that moved, then the totals side by side. A sample's cell is its counts (`right 4, refused 2 /6`), or its outcome alone where every sample gave it, so it reads as a run's does; a sample's column is headed with its size (`(×6)`). This is GH-13's comparison: a candidate's sample beside the predecessor and the mark, runs both. A measurement graded under another version of an expectation than the first is marked with it (`right (v2)`).
 - **`tally <node> [--path p]`:** a node's outputs across the working set, each distinct value (at a path; each element's, for a list) with its count and combinations, and each refusal by its problem, most frequent first. A piece-specific tally is a study summary.
 - **`preview <node>`:** the render each of the node's slots would send now. A dry run in process, on the working tree's code: a fresh slot shows its render rebuilt, the text its reply was sent (the hashes match); a stale one the render it would send, beside the hash its entry records, since no text is recorded. `graph-coverage --dry-run` checks against the deployed code. Once a node's builder code changes, its old renders can't be rebuilt.
 - **`shape <node>`:** each distinct shape among the node's entries, once: its id, the combinations recorded under it, and its readable form, read through the upstream entries' records (`shapeOf`, `shapesOfNode`). An upstream slot with no entry (one blocked, stranded by a template edit, or swept) is named under "Not followed". A flat search of the working set finds one level of the graph; deeper questions go through this view.
@@ -214,7 +217,8 @@ archive/<measurement id>/config.json        the arm's configurations when kept, 
 - **`keep`** names its reason and its kind: `highWater`, `openQuestion` or `rollback`, GH-8's three. It walks `consumed` from each graded entry through upstream entries, golden versions, named inputs and elements, and marks the keep on the arm's measurement.
 - **A keep is refused where any of the lineage has left the working set**, naming what is gone: a replaced entry can't be reconstructed (GH-8's trade). Likewise where an expectation it graded has been edited since: regrade it, and keep the regrade, so the rows a keep copies are the rows it was graded against. A rerun that changes nothing leaves the entries in place (see Running), so only a real change takes a measurement's lineage away.
 - **`release`** deletes a keep and clears it from the measurement. Leaving the archive is deliberate too.
-- **`regrade`** grades a measurement's slots again under the study's current expectations ("the rows of the day"), from the working set where their entries are still there, else from the archive, into a new measurement labelled `regrade of …`. The slots are the original's, filled or not: one in its `unfilled` is `noEntry` again, and so is one whose entry is in neither place (reported, too), so the totals count what the original counted (2026-12-14). [`keeps.test.ts`](keeps.test.ts) re-grades every study's committed keeps and requires the totals each was kept with, and nothing unreached: the sensor for drift between grading and re-grading (triage's alone until 8d1).
+- **A sample is refused both** (GH-12): `keep`, since a sample confirms and the mark is a kept run; `regrade`, since its summary names no entries.
+- **`regrade`** grades a measurement's slots again under the study's current expectations ("the rows of the day"), from the working set where their entries are still there, else from the archive, into a new measurement labelled `regrade of …`. The slots are the original's, filled or not: one in its `unfilled` is `noEntry` again, and so is one whose entry is in neither place (reported, too), so the totals count what the original counted (2026-12-14). [`keeps.test.ts`](keeps.test.ts) re-grades every study's committed keeps and requires the totals each was kept with, and nothing unreached: the sensor for drift between grading and re-grading.
 - **`branch`** starts a new arm from a keep (GH-7): every entry of the keep's lineage written into the new arm's working set, each in its slot, and the keep's `config.json` into its `config/`, so its entries are as fresh as when kept and nothing is rerun. Refused where the keep isn't there, holds no `config.json` (one kept before keeps copied it: keep its measurement again), or the arm exists. A new line of inquiry branches from a high-water mark this way, rather than from a working set.
 
 ## Promotion (GH-5)
@@ -240,7 +244,7 @@ A code node's record carries the code version it was written under (`contract`),
 2. **The move:** every entry under `node@variant` moves into the unlabelled slot, and every entry below it is relabelled. Its shape record names the moved entry instead, its shape id is recomputed from the record, and its `consumed` names the moved entries. This repeats until nothing changes, since an entry reading two moved ones is right only once both are renamed. A moved entry replaces the base's entry in its slot. Nothing is rerun: the merged configuration is the base's now, so a prompt entry renders the text it was sent, and a code entry carries the base's configuration hash.
 3. **The sweep:** everything that names a dropped variant, at any depth (prune's unreachable and stranded rules, below), and the stale code entries of the merged node and the nodes below it.
 
-**Prune** (`prune`) deletes the entries that can't be used again, until none is left, since removing one can strand what read it:
+**Prune** (`prune`) deletes every sample scratch file in the arm (GH-12: always eligible, so it never refuses for one; `--no-write` lists them), and the entries that can't be used again, until none is left, since removing one can strand what read it:
 - **unreachable:** under a variant the arm's config no longer has, or a node in none of the study's templates (the size sensor's rule, `unreachableReason`), or reading such a variant one level up;
 - **stranded:** something it consumed sits in a slot now empty;
 - **stale code entries:** stale by contract or by shape (`codeEntryStanding`);
@@ -261,12 +265,13 @@ Retention works only through deliberate acts: keeping and releasing, pruning mea
 | **Unkept measurements**, and the oldest | `measurements/` | prune drafts' grades deliberately |
 | **Keeps**, open questions first, oldest first, each with its reason, age, entries and size | `archive/` | release one whose question has closed |
 | **Bytes duplicated across keeps:** the same entry (slot and observation time) copied into several | `archive/` | whether keeps should share entries rather than each copy them |
+| **Sample scratch,** each arm's files and the oldest (by when its sample was taken) | `sampleScratch/` (ignored) | delete any not being worked with: `graph-arm prune` |
 | **Copies:** a part of an entry's output equal to a part of an upstream entry's output it read (by `consumed`), by node, path and source | working set | carry the value on a port instead of in the output (a node outputs what it computed; [the library's rule](../../llm/graph/AGENT.md#node-types)) |
 
 - **Also shown:** each arm's working set by node; slot directories holding several shapes (often legitimate: a pinned upstream beside a live one); goldens, with older versions apart; named inputs by name.
-- **Committed and ignored are told apart** (GH-7): working sets are local and replaced; everything else stays in git's history.
+- **Committed and ignored are told apart** (GH-7): working sets and sample scratch are local, replaced or deleted; everything else stays in git's history.
 - **Bytes are raw sizes on disk** (pretty-printed JSON), not git's packed size, which is 10 to 25 times smaller for these records; the packed estimate below stands in for it.
-- **The packed estimate:** committed records also carry an estimate of what git keeps: each file's gzip size at level 9, summed, working sets left out (`packedEstimate`). It is close for a keep alone (triage's r1: 87 KiB estimated, 95 KiB packed by `git gc --aggressive`) and an upper bound for related keeps, since gzip reads file by file and git's packing shares across them (r2: 87 KiB estimated, +32 KiB packed after r1; the study 287 KiB estimated, 166 KiB packed). Shown per keep, for the study's committed records, and in `sizeLine` ("committed 4.2 MB (≈287 KB packed)").
+- **The packed estimate:** committed records also carry an estimate of what git keeps: each file's gzip size at level 9, summed, working sets and sample scratch left out (`packedEstimate`). It is close for a keep alone (triage's r1: 87 KiB estimated, 95 KiB packed by `git gc --aggressive`) and an upper bound for related keeps, since gzip reads file by file and git's packing shares across them (r2: 87 KiB estimated, +32 KiB packed after r1; the study 287 KiB estimated, 166 KiB packed). Shown per keep, for the study's committed records, and in `sizeLine` ("committed 4.2 MB (≈287 KB packed)").
 - **The setpoints** (`SIZE_SETPOINTS`, on the estimate; values approved by the user, 2026-12-12, from triage's first keeps), each with its act:
 
   | Setpoint | The act it calls for |
@@ -275,9 +280,9 @@ Retention works only through deliberate acts: keeping and releasing, pruning mea
   | **A study's committed records over 1 MiB** | release keeps whose question has closed, and prune unkept measurements |
 
   Crossing one warns, in the report's "Over setpoint" and at the end of `sizeLine`, so `graph-keep keep` shows it while the keep is still uncommitted; it refuses nothing, since whether a large keep is worth it is a deliberate act.
-- **The acts:** `release`, by hand; unreachable entries swept by `graph-arm prune` (and by a merge's sweep), by the same rule as the sensor's (`unreachableReason`). Pruning measurements and deleting an arm's set are still by hand.
+- **The acts:** `release`, by hand; unreachable entries swept by `graph-arm prune` (and by a merge's sweep), by the same rule as the sensor's (`unreachableReason`); sample scratch deleted by `graph-arm prune`. Pruning measurements and deleting an arm's set are still by hand.
 - **How copies are found:** every part of the upstream outputs (the whole, each field, each element, down) at or above `COPY_THRESHOLD`, 64 bytes of compact JSON, is hashed by its canonical JSON; the entry's own output is walked from the top, and a part found is counted whole, in compact bytes, and not looked into. A list's `of` is left out, whichever node gives the list: it is the library's identity, carried on purpose. Only upstream entries are sources: a value rebuilt from the roots (triage's `inputs`) is derived, not copied, and goldens and named inputs are not compared yet. An output that equals its input because the node changed nothing (triage's `fold` where suitability moved no verdict) is counted too: the sensor sees bytes, not intent.
-- **Seen when records grow:** `graph-run` (a run that records), `graph-grade` (when it writes), and `graph-keep keep` and `release` end with the study's one-line size (`sizeLine`), which names the copies' bytes when there are any.
+- **Seen when records grow:** `graph-run` (a run that records), `graph-grade` (when it writes), and `graph-keep keep` and `release` end with the study's one-line size (`sizeLine`), which names the copies' bytes and the sample scratch files when there are any.
 
 ## Studies
 
@@ -303,7 +308,7 @@ npm run calibration -- graph-coverage <study> <arm> --terminals <node,…> […]
 
 ```
 npm run calibration -- graph-grade <study> <arm> --terminals <node,…> […] [--label <text>] [--no-write]
-AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-grade … --sample <n> --extent node|chain
+AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-grade … --sample <n> --extent node|chain [--scratch]
 npm run calibration -- graph-read <study> <arm> ledger | compare <id> <id> … | tally <node> [--path <p>] | preview <node> […] | shape <node>
 npm run calibration -- graph-keep <study> <arm> keep <id> --reason <text> --kind highWater|openQuestion|rollback | release <id> | regrade <id> [--label <text>] [--no-write]
 npm run calibration -- graph-keep <study> <new arm> branch <keep id>
@@ -318,10 +323,10 @@ AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -
 
 - `graph-run` prints each batch (its calls, and its slots counted by what became of them), then any `unpaired` pins and warnings. It exits 1 on a refusal or a failed batch. `--out` writes the responses.
 - `graph-coverage` prints the counts, then every pin and slot that is not valid or fresh, with its reasons. It invokes the lambda only for `--dry-run`.
-- `graph-grade` prints the totals, then every verdict that isn't right, with what was given, then unreached expectations, those not provided (a line per readout), and warnings; it writes the measurement unless `--no-write`. Only `--sample` invokes the lambda.
+- `graph-grade` prints the totals (a sample's with each sample's beside them), then every verdict that isn't right, with what was given (from memory: the measurement doesn't record it), then unreached expectations, those not provided (a line per readout), and warnings; it writes the measurement unless `--no-write`. Only `--sample` invokes the lambda. `--scratch`, refused without `--sample`, writes the sample's scratch too, and names its path.
 - `graph-size` prints the size report for every study, or one, or one arm (see Size).
 - `graph-import` prints the slots counted by what became of them, or every miss, and then the size line; it exits 1 on a miss, writing nothing.
-- `graph-arm draft` prints the node, base or variant, and its configuration hash before and after ("unchanged" where they are equal). `merge` and `prune` print what they moved and removed, each removal with its reason, and the size line; they exit 1 when refused for a measurement.
+- `graph-arm draft` prints the node, base or variant, and its configuration hash before and after ("unchanged" where they are equal). `merge` and `prune` print what they moved and removed, each removal with its reason, the sample scratch files a prune deleted (or would), and the size line; they exit 1 when refused for a measurement.
 - `graph-read`, `graph-keep`, `graph-promote`, `graph-size`, `graph-import`, and `graph-arm` but for `prune --dry-run`, never invoke the lambda. `graph-promote` needs `--combinations`: promotion is never by default.
 
 ## Not yet here
@@ -330,7 +335,7 @@ AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -
 
 ## Tests
 
-From `lambda/ephemera/`: `npm run test -- --watchAll=false calibration/graphHarness calibration/graphRun calibration/oraclePieces/triage/graph calibration/oracleLoop/graph </dev/null` (the third matches triage's `graphRecords`, `graphRubrics`, `graphAcceptance` and `graphArm` tests, the last the oracle study's `graphHop` test: the byte-for-byte prompt, the states through JSON, the reader against the probe's contract, and a run through the lambda's handler to a measurement; the acceptance test imports the recipes with no call, `graphArm` runs a match variant from the record, merges it, and grades r2's marks again, and `keeps.test.ts` re-grades every study's committed keeps to their kept totals, with nothing unreached). `versions.test.ts` covers the hashes; `readouts.test.ts` the readouts, their type checks (`@ts-expect-error`, which ts-jest checks), and every study's names. The store tests write to a temporary directory. The `runGraph` tests route `send` through `handleGraphRun` in process, with a fake model call.
+From `lambda/ephemera/`: `npm run test -- --watchAll=false calibration/graphHarness calibration/graphRun calibration/oraclePieces/triage/graph calibration/oracleLoop/graph </dev/null` (the third matches triage's `graphRecords`, `graphRubrics`, `graphAcceptance` and `graphArm` tests, the last the oracle study's `graphHop` test: the byte-for-byte prompt, the states through JSON, the reader against the probe's contract, and a run through the lambda's handler to a measurement, and a sample of it whose scratch holds each reply and merged plan; the acceptance test imports the recipes with no call, `graphArm` runs a match variant from the record, merges it, and grades r2's marks again, and `keeps.test.ts` re-grades every study's committed keeps to their kept totals, with nothing unreached). `versions.test.ts` covers the hashes; `readouts.test.ts` the readouts, their type checks (`@ts-expect-error`, which ts-jest checks), and every study's names. The store tests write to a temporary directory. The `runGraph` tests route `send` through `handleGraphRun` in process, with a fake model call.
 
 ## Navigation
 

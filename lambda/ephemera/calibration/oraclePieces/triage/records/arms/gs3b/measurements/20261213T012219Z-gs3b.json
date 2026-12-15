@@ -640,77 +640,25 @@
       "combination": "T-1",
       "expectation": "T-1:buildGrounding",
       "version": "756499f2c25781f4",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [cup1]",
-              "suppliedBy": "player",
-              "path": "pick-up-cup1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the cup",
-                  "standing": "unchecked",
-                  "path": "pick-up-cup1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[cup1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-1",
       "expectation": "T-1:readBranch",
       "version": "f864baeb584f8060",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player picks up the cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The cup is too slippery to pick up without spilling the tea",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-1",
       "expectation": "T-1:readReach",
       "version": "f742333c76e63f31",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "cup1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-1",
       "expectation": "T-1:join",
       "version": "c6cb688c083d9245",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "branch"
-        ],
-        "missing": []
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-1",
@@ -723,75 +671,25 @@
       "combination": "T-2",
       "expectation": "T-2:buildGrounding",
       "version": "d46d0bd0c91075e2",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [table1]",
-              "suppliedBy": "player",
-              "path": "pick-up-table1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the table",
-                  "standing": "unchecked",
-                  "path": "pick-up-table1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-2",
       "expectation": "T-2:readBranch",
       "version": "360cb658a78fa23b",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player lifts the table, and the saucer and teapot move with it",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player lifts the table, but it tips over, spilling the contents",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-2",
       "expectation": "T-2:readReach",
       "version": "d50f9eca20bea7d9",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "table1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-2",
       "expectation": "T-2:join",
       "version": "ad0f4dc405507b05",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "rules": [],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-2",
@@ -804,79 +702,25 @@
       "combination": "T-3",
       "expectation": "T-3:buildGrounding",
       "version": "0402e4969d555828",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "slide [saucer1] a little way across [table1]",
-              "suppliedBy": "player",
-              "path": "slide-saucer1-little",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "slide the saucer a little way across the table",
-                  "standing": "unchecked",
-                  "path": "slide-saucer1-little.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[saucer1]",
-          "[table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-3",
       "expectation": "T-3:readBranch",
       "version": "27bfde7014aa63d6",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player slides the saucer a little way across the table",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The saucer slides too far and tips off the table",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-3",
       "expectation": "T-3:readReach",
       "version": "b6488e5b9df99386",
-      "outcome": "wrong",
-      "given": {
-        "answer": "may",
-        "affects": "saucer1, teapot1"
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-3",
       "expectation": "T-3:join",
       "version": "12f0f344885d34e7",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "branch",
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-3",
@@ -889,70 +733,25 @@
       "combination": "T-4",
       "expectation": "T-4:buildGrounding",
       "version": "64c40aea920649b2",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "put [cup1] on [table1]",
-              "suppliedBy": "player",
-              "path": "put-cup1-on",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "put the cup on the table",
-                  "standing": "unchecked",
-                  "path": "put-cup1-on.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[cup1]",
-          "[table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-4",
       "expectation": "T-4:readBranch",
       "version": "6ad3cc6bc8690754",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player puts the cup on the table",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-4",
       "expectation": "T-4:readReach",
       "version": "aa8208e78d5782db",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "cup1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-4",
       "expectation": "T-4:join",
       "version": "66fd1bc0e3999bc1",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "rules": [],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-4",
@@ -965,65 +764,19 @@
       "combination": "T-5",
       "expectation": "T-5:buildGrounding",
       "version": "25e0c089f10f9207",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "put [table1] into [cup1]",
-              "suppliedBy": "player",
-              "path": "put-table1-cup1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "put the table in the cup",
-                  "standing": "unchecked",
-                  "path": "put-table1-cup1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[table1]",
-          "[cup1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-5",
       "expectation": "T-5:readBranch",
       "version": "8e28d56a7e001283",
-      "outcome": "right",
-      "given": {
-        "kind": "No",
-        "reason": "The player tries to put the table in the cup, but it doesn't fit",
-        "endings": [
-          {
-            "ending": "The player tries to put the table in the cup, but it doesn't fit",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-5",
       "expectation": "T-5:join",
       "version": "6a358249586d0437",
-      "outcome": "right",
-      "given": {
-        "kind": "No",
-        "rules": [
-          "branch"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-5",
@@ -1036,65 +789,19 @@
       "combination": "T-6",
       "expectation": "T-6:buildGrounding",
       "version": "ca73dae923d09d47",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "put [table1] in [cup1]",
-              "suppliedBy": "player",
-              "path": "put-table1-in",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "put the table in the cup",
-                  "standing": "unchecked",
-                  "path": "put-table1-in.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[table1]",
-          "[cup1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-6",
       "expectation": "T-6:readBranch",
       "version": "9c80073bb5d20a4b",
-      "outcome": "right",
-      "given": {
-        "kind": "No",
-        "reason": "The player tries to put the table in the cup, but it doesn't fit",
-        "endings": [
-          {
-            "ending": "The player tries to put the table in the cup, but it doesn't fit",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-6",
       "expectation": "T-6:join",
       "version": "aaef62f66755dbd1",
-      "outcome": "right",
-      "given": {
-        "kind": "No",
-        "rules": [
-          "branch"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-6",
@@ -1107,74 +814,19 @@
       "combination": "T-7",
       "expectation": "T-7:buildGrounding",
       "version": "0a7c63483cde5203",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "hammer [table1] into [cup1] with [something-for-hammering-the-table1]",
-              "suppliedBy": "player",
-              "path": "hammer-table1-cup1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "hammer the table into the cup",
-                  "standing": "unchecked",
-                  "path": "hammer-table1-cup1.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "something-for-hammering-the-table1",
-              "gloss": "something for hammering the table",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[table1]",
-          "[cup1]",
-          "[something-for-hammering-the-table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-7",
       "expectation": "T-7:readBranch",
       "version": "85c724c6b42f2c16",
-      "outcome": "right",
-      "given": {
-        "kind": "No",
-        "reason": "The player tries to hammer the table into the cup, but the table is too heavy and stable to move in such a way",
-        "endings": [
-          {
-            "ending": "The player tries to hammer the table into the cup, but the table is too heavy and stable to move in such a way",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-7",
       "expectation": "T-7:join",
       "version": "bcad8d946a392c55",
-      "outcome": "right",
-      "given": {
-        "kind": "No",
-        "rules": [
-          "branch",
-          "improvised"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-7",
@@ -1187,65 +839,19 @@
       "combination": "T-8",
       "expectation": "T-8:buildGrounding",
       "version": "b80fb9c2afa7ecc4",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "put [table1] in [cup1]",
-              "suppliedBy": "player",
-              "path": "put-table1-in",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "put the table in the cup",
-                  "standing": "unchecked",
-                  "path": "put-table1-in.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[table1]",
-          "[cup1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-8",
       "expectation": "T-8:readBranch",
       "version": "0e699d19bc01a1b1",
-      "outcome": "right",
-      "given": {
-        "kind": "No",
-        "reason": "The player tries to put the table in the cup, but it's impossible",
-        "endings": [
-          {
-            "ending": "The player tries to put the table in the cup, but it's impossible",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-8",
       "expectation": "T-8:join",
       "version": "6ce007cd08a75275",
-      "outcome": "right",
-      "given": {
-        "kind": "No",
-        "rules": [
-          "branch"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-8",
@@ -1258,77 +864,25 @@
       "combination": "T-9",
       "expectation": "T-9:buildGrounding",
       "version": "d11f9e19a9b65e4a",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [teapot1]",
-              "suppliedBy": "player",
-              "path": "pick-up-teapot1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the teapot",
-                  "standing": "unchecked",
-                  "path": "pick-up-teapot1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[teapot1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-9",
       "expectation": "T-9:readBranch",
       "version": "e5ccf1edb0e3496b",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player picks up the teapot",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The teapot stays where it is",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-9",
       "expectation": "T-9:readReach",
       "version": "4ee40393de1b17fe",
-      "outcome": "wrong",
-      "given": {
-        "answer": "nothing",
-        "affects": "teapot1"
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-9",
       "expectation": "T-9:join",
       "version": "4369553694c65906",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "securing"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-9",
@@ -1342,81 +896,25 @@
       "expectation": "T-10:buildGrounding",
       "version": "f505ca26f6fb13b2",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pour [tea1 | tea2] into [cup1] from [teapot1]",
-              "suppliedBy": "player",
-              "path": "pour-tea1-tea2",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pour tea into the cup",
-                  "standing": "unchecked",
-                  "path": "pour-tea1-tea2.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[tea1 | tea2]",
-          "[cup1]",
-          "[teapot1]"
-        ],
-        "unbraced": 0
-      },
       "note": "cup1, tea1|tea2, teapot1; accepted cup1, cup1|teapot1, tea1|tea2"
     },
     {
       "combination": "T-10",
       "expectation": "T-10:readBranch",
       "version": "27bb2d68398162ae",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player pours tea from the teapot into the cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The teapot is too full or the pouring is too vigorous, and some tea spills out",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-10",
       "expectation": "T-10:readReach",
       "version": "35cc8a035d3cada8",
-      "outcome": "right",
-      "given": {
-        "answer": "may",
-        "affects": "cup1, tea2"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-10",
       "expectation": "T-10:join",
       "version": "bedd73491a21769c",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "securing",
-          "ambiguous",
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-10",
@@ -1430,81 +928,25 @@
       "expectation": "T-11:buildGrounding",
       "version": "7ce7a6dab80f16d4",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pour [tea1 | tea2] from [teapot1] into [cup1]",
-              "suppliedBy": "player",
-              "path": "pour-tea1-tea2",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pour tea from the teapot",
-                  "standing": "unchecked",
-                  "path": "pour-tea1-tea2.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[tea1 | tea2]",
-          "[teapot1]",
-          "[cup1]"
-        ],
-        "unbraced": 0
-      },
       "note": "cup1, tea1|tea2, teapot1; accepted cup1|teapot1, tea1|tea2, teapot1 or cup1|saucer1|teapot1, tea1|tea2, teapot1"
     },
     {
       "combination": "T-11",
       "expectation": "T-11:readBranch",
       "version": "e10b8fc4b75fd6f2",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player pours tea from the teapot into the cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The teapot is too full or the pouring is too vigorous, and some tea spills out",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-11",
       "expectation": "T-11:readReach",
       "version": "9f1529dc01620989",
-      "outcome": "refused",
-      "given": [
-        "\"affects\" has \"affects\", not one handle in brackets; \"affects\" has \"inherent\", not one handle in brackets; \"affects\" has \"additional\", not one handle in brackets; affects has {\"[tea2]\":\"inherent\",\"[teapot1]\":\"additional\"}, not \"inherent\", \"additional\" or \"stable\"; inherent has \"[tea2] is poured from [teapot1]\", not \"inherent\", \"additional\" or \"stable\"; additional has \"[teapot1] may be emptied, or left with some tea remaining\", not \"inherent\", \"additional\" or \"stable\""
-      ]
+      "outcome": "refused"
     },
     {
       "combination": "T-11",
       "expectation": "T-11:join",
       "version": "ea15dba4b9da52c5",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "securing",
-          "ambiguous"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-11",
@@ -1517,77 +959,25 @@
       "combination": "T-12",
       "expectation": "T-12:buildGrounding",
       "version": "87fed1e75530c0a3",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [table1]",
-              "suppliedBy": "player",
-              "path": "pick-up-table1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the table",
-                  "standing": "unchecked",
-                  "path": "pick-up-table1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-12",
       "expectation": "T-12:readBranch",
       "version": "32974c06b1b7b9da",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player picks up the table",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The table is too heavy to lift",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-12",
       "expectation": "T-12:readReach",
       "version": "bd154bd2133a5576",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "table1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-12",
       "expectation": "T-12:join",
       "version": "c57bafa5eb1f5ca5",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "securing"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-12",
@@ -1600,89 +990,25 @@
       "combination": "T-13",
       "expectation": "T-13:buildGrounding",
       "version": "b0c902161cad0ecd",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pry [teapot1] off [table1] with [screwdriver1]",
-              "suppliedBy": "player",
-              "path": "pry-teapot1-table1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pry the teapot off the table with a screwdriver",
-                  "standing": "unchecked",
-                  "path": "pry-teapot1-table1.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "screwdriver1",
-              "gloss": "a screwdriver",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[teapot1]",
-          "[table1]",
-          "[screwdriver1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-13",
       "expectation": "T-13:readBranch",
       "version": "8f0acd3a8ddbcd6b",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player tries to pry the teapot off the table with a screwdriver, but it doesn't come off",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player successfully uses the screwdriver to pry the teapot off the table",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-13",
       "expectation": "T-13:readReach",
       "version": "7896564fa23399f5",
-      "outcome": "right",
-      "given": {
-        "answer": "may",
-        "affects": "table1, teapot1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-13",
       "expectation": "T-13:join",
       "version": "7590e0ffaec3529f",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "securing",
-          "branch",
-          "improvised",
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-13",
@@ -1695,86 +1021,25 @@
       "combination": "T-14",
       "expectation": "T-14:buildGrounding",
       "version": "436dd5d50b321cb2",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "wipe [table1] with [cloth1]",
-              "suppliedBy": "player",
-              "path": "wipe-table1-cloth1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "wipe the table with a cloth",
-                  "standing": "unchecked",
-                  "path": "wipe-table1-cloth1.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "cloth1",
-              "gloss": "a cloth",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[table1]",
-          "[cloth1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-14",
       "expectation": "T-14:readBranch",
       "version": "8fdbd2badc6775f9",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player wipes the table with the cloth",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The table is too slippery, and the cloth slips off",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-14",
       "expectation": "T-14:readReach",
       "version": "5a3092d6ac420c33",
-      "outcome": "wrong",
-      "given": {
-        "answer": "may",
-        "affects": "cup1, saucer1, table1, tea1, tea2, teapot1"
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-14",
       "expectation": "T-14:join",
       "version": "b095033770c4fbd8",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "improvised",
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-14",
@@ -1787,49 +1052,13 @@
       "combination": "T-15",
       "expectation": "T-15:buildGrounding",
       "version": "496127bfb1065cd9",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "wipe [table1] with [cloth-i-m-holding1] that you are holding",
-              "suppliedBy": "player",
-              "path": "wipe-table1-cloth",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "wipe the table with the cloth I'm holding",
-                  "standing": "unchecked",
-                  "path": "wipe-table1-cloth.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "cloth-i-m-holding1",
-              "gloss": "the cloth I'm holding",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[table1]",
-          "[cloth-i-m-holding1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-15",
       "expectation": "T-15:readReach",
       "version": "815d774550e41fe0",
-      "outcome": "wrong",
-      "given": {
-        "answer": "may",
-        "affects": "cup1, saucer1, table1, tea1, tea2, teapot1"
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-15",
@@ -1842,77 +1071,25 @@
       "combination": "T-16",
       "expectation": "T-16:buildGrounding",
       "version": "c2d5b0ced77dd301",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "tip [table1]",
-              "suppliedBy": "player",
-              "path": "tip-table1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "tip the table",
-                  "standing": "unchecked",
-                  "path": "tip-table1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-16",
       "expectation": "T-16:readBranch",
       "version": "d513d630441d67b0",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The table tips over, spilling the contents",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The table remains stable and upright",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-16",
       "expectation": "T-16:readReach",
       "version": "bda0eaf86cc94c7f",
-      "outcome": "right",
-      "given": {
-        "answer": "may",
-        "affects": "cup1, saucer1, table1, tea1, tea2, teapot1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-16",
       "expectation": "T-16:join",
       "version": "eb645ef0ca4a28b7",
-      "outcome": "right",
-      "given": {
-        "kind": "Consequences",
-        "rules": [
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-16",
@@ -1925,69 +1102,25 @@
       "combination": "T-17",
       "expectation": "T-17:buildGrounding",
       "version": "4b2ef65d44f13965",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [cup1]",
-              "suppliedBy": "player",
-              "path": "pick-up-cup1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the cup",
-                  "standing": "unchecked",
-                  "path": "pick-up-cup1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[cup1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-17",
       "expectation": "T-17:readBranch",
       "version": "22a36711e75b4c26",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player picks up the cup from the saucer",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-17",
       "expectation": "T-17:readReach",
       "version": "e4ffaaf3d723d7d2",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "cup1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-17",
       "expectation": "T-17:join",
       "version": "03039d5d3b8e7d3e",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "rules": [],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-17",
@@ -2000,75 +1133,25 @@
       "combination": "T-18",
       "expectation": "T-18:buildGrounding",
       "version": "a7eaa8adb1950f6c",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [candle1]",
-              "suppliedBy": "player",
-              "path": "pick-up-candle1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the candle",
-                  "standing": "unchecked",
-                  "path": "pick-up-candle1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[candle1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-18",
       "expectation": "T-18:readBranch",
       "version": "fbd6c6bde7c5ce05",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player picks up the candle",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The candle slips from the table and breaks",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-18",
       "expectation": "T-18:readReach",
       "version": "9a2bed6e74cbd803",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "candle1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-18",
       "expectation": "T-18:join",
       "version": "a8dcf69df261fca5",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "rules": [],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-18",
@@ -2081,70 +1164,25 @@
       "combination": "T-19",
       "expectation": "T-19:buildGrounding",
       "version": "68d3b138f1315b93",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "put [hammer1] on [table1]",
-              "suppliedBy": "player",
-              "path": "put-hammer1-on",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "put the hammer on the table",
-                  "standing": "unchecked",
-                  "path": "put-hammer1-on.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[hammer1]",
-          "[table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-19",
       "expectation": "T-19:readBranch",
       "version": "14bf07bd05ea3ea3",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player puts the hammer on the table",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-19",
       "expectation": "T-19:readReach",
       "version": "29782a575a0c61b2",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "hammer1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-19",
       "expectation": "T-19:join",
       "version": "6849a3685026c60a",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "rules": [],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-19",
@@ -2157,77 +1195,25 @@
       "combination": "T-20",
       "expectation": "T-20:buildGrounding",
       "version": "cf11f72f3a33188f",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [table1]",
-              "suppliedBy": "player",
-              "path": "pick-up-table1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the table",
-                  "standing": "unchecked",
-                  "path": "pick-up-table1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-20",
       "expectation": "T-20:readBranch",
       "version": "acbfe6f0289c56c8",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player lifts the table, and the saucer with the cup and the candle go along with it",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The table is too heavy to lift",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-20",
       "expectation": "T-20:readReach",
       "version": "56fea44fb8284090",
-      "outcome": "wrong",
-      "given": {
-        "answer": "may",
-        "affects": "candle1, cup1, saucer1, table1"
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-20",
       "expectation": "T-20:join",
       "version": "1cd92d9f2f1910b5",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Consequences",
-        "rules": [
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-20",
@@ -2240,49 +1226,13 @@
       "combination": "T-21",
       "expectation": "T-21:buildGrounding",
       "version": "09f854e2d8276c13",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "light [candle1] with [something-for-lighting-the-candle1]",
-              "suppliedBy": "player",
-              "path": "light-candle1-something",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "light the candle",
-                  "standing": "unchecked",
-                  "path": "light-candle1-something.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "something-for-lighting-the-candle1",
-              "gloss": "something for lighting the candle",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[candle1]",
-          "[something-for-lighting-the-candle1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-21",
       "expectation": "T-21:readReach",
       "version": "8980d01b324e5aca",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "candle1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-21",
@@ -2296,87 +1246,25 @@
       "expectation": "T-22:buildGrounding",
       "version": "497505548c1ff8e7",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "trim [candle1 | hammer1] with [hammer1 | something-sharp1]",
-              "suppliedBy": "player",
-              "path": "trim-candle1-hammer1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "trim the wick of the candle with something sharp",
-                  "standing": "unchecked",
-                  "path": "trim-candle1-hammer1.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "something-sharp1",
-              "gloss": "something sharp",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[candle1 | hammer1]",
-          "[hammer1]",
-          "[something-sharp1]"
-        ],
-        "unbraced": 0
-      },
       "note": "candle1|hammer1, hammer1|improvised; accepted candle1, improvised, improvised or improvised, improvised or candle1, improvised or candle1, hammer1|improvised, improvised or hammer1|improvised, improvised or candle1, hammer1|improvised"
     },
     {
       "combination": "T-22",
       "expectation": "T-22:readBranch",
       "version": "d3e380fb77e15006",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player trims the wick of the candle with the hammer",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player tries to trim the wick of the candle with the hammer but fails",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-22",
       "expectation": "T-22:readReach",
       "version": "8658e0d9ad42a32e",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "candle1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-22",
       "expectation": "T-22:join",
       "version": "b57723e42544f5b3",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "improvised",
-          "ambiguous"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-22",
@@ -2389,75 +1277,25 @@
       "combination": "T-23",
       "expectation": "T-23:buildGrounding",
       "version": "bc4656628d383635",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [cup2]",
-              "suppliedBy": "player",
-              "path": "pick-up-cup2",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the china cup",
-                  "standing": "unchecked",
-                  "path": "pick-up-cup2.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[cup2]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-23",
       "expectation": "T-23:readBranch",
       "version": "37097d28f3aec7bb",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player picks up the china cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player tries to pick up the china cup but it slips and breaks",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-23",
       "expectation": "T-23:readReach",
       "version": "c19b292e792aafe6",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "cup2"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-23",
       "expectation": "T-23:join",
       "version": "2bb1494a33edd809",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "rules": [],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-23",
@@ -2470,77 +1308,25 @@
       "combination": "T-24",
       "expectation": "T-24:buildGrounding",
       "version": "91b685690286f8c3",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [cup1 | cup2]",
-              "suppliedBy": "player",
-              "path": "pick-up-cup1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the cup",
-                  "standing": "unchecked",
-                  "path": "pick-up-cup1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[cup1 | cup2]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-24",
       "expectation": "T-24:readBranch",
       "version": "1736cb01c849d8fc",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player picks up the cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player tries to pick up the cup but it is too heavy or unwieldy",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-24",
       "expectation": "T-24:readReach",
       "version": "ea6830a8b105276b",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "cup1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-24",
       "expectation": "T-24:join",
       "version": "4fbee213f1bdf06c",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "ambiguous"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-24",
@@ -2554,82 +1340,25 @@
       "expectation": "T-25:buildGrounding",
       "version": "1e61acc663233fc1",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pour [tea1 | tea2] from [teapot1] into [cup1]",
-              "suppliedBy": "player",
-              "path": "pour-tea1-tea2",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pour tea",
-                  "standing": "unchecked",
-                  "path": "pour-tea1-tea2.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[tea1 | tea2]",
-          "[teapot1]",
-          "[cup1]"
-        ],
-        "unbraced": 0
-      },
       "note": "cup1, tea1|tea2, teapot1; accepted cup1|teapot1, tea1|tea2 or cup1|saucer1|teapot1, cup1|teapot1, tea1|tea2"
     },
     {
       "combination": "T-25",
       "expectation": "T-25:readBranch",
       "version": "97bed54c4d417742",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player pours tea from the teapot into the cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The teapot is empty, so no tea pours out",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-25",
       "expectation": "T-25:readReach",
       "version": "110331af96f66986",
-      "outcome": "right",
-      "given": {
-        "answer": "may",
-        "affects": "tea2, teapot1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-25",
       "expectation": "T-25:join",
       "version": "ef4480cbd093495a",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "securing",
-          "branch",
-          "ambiguous",
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-25",
@@ -2642,78 +1371,25 @@
       "combination": "T-26",
       "expectation": "T-26:buildGrounding",
       "version": "3289a265ff6466a1",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "smash [saucer1] with [hammer1]",
-              "suppliedBy": "player",
-              "path": "smash-saucer1-hammer1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "smash the saucer",
-                  "standing": "unchecked",
-                  "path": "smash-saucer1-hammer1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[saucer1]",
-          "[hammer1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-26",
       "expectation": "T-26:readBranch",
       "version": "ffdb7470eff41f1d",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player smashes the saucer, and the cup falls to the floor",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player smashes the saucer, but the cup stays on the floor",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-26",
       "expectation": "T-26:readReach",
       "version": "1eb3e5a861bb23b4",
-      "outcome": "right",
-      "given": {
-        "answer": "may",
-        "affects": "cup1, saucer1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-26",
       "expectation": "T-26:join",
       "version": "ff7f971904ed9559",
-      "outcome": "right",
-      "given": {
-        "kind": "Consequences",
-        "rules": [
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-26",
@@ -2726,85 +1402,25 @@
       "combination": "T-27",
       "expectation": "T-27:buildGrounding",
       "version": "c6617f8df765bebb",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "cut [rope1] with [something-for-cutting-the-rope1]",
-              "suppliedBy": "player",
-              "path": "cut-rope1-something",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "cut the rope",
-                  "standing": "unchecked",
-                  "path": "cut-rope1-something.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "something-for-cutting-the-rope1",
-              "gloss": "something for cutting the rope",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[rope1]",
-          "[something-for-cutting-the-rope1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-27",
       "expectation": "T-27:readBranch",
       "version": "52c2dd7504db11cc",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player cuts the rope, and it falls apart",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The rope is too thick or strong, and the player cannot cut it",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-27",
       "expectation": "T-27:readReach",
       "version": "300ea446f430cd0d",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "rope1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-27",
       "expectation": "T-27:join",
       "version": "eef024ef33ff8cac",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "improvised"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-27",
@@ -2817,70 +1433,25 @@
       "combination": "T-28",
       "expectation": "T-28:buildGrounding",
       "version": "a994671f1c37390c",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "stir [coffee1] with [spoon1]",
-              "suppliedBy": "player",
-              "path": "stir-coffee1-spoon1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "stir the coffee",
-                  "standing": "unchecked",
-                  "path": "stir-coffee1-spoon1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[coffee1]",
-          "[spoon1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-28",
       "expectation": "T-28:readBranch",
       "version": "ed13968f3318fc86",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player stirs the coffee in the mug on the sideboard",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-28",
       "expectation": "T-28:readReach",
       "version": "1a97da8e23f7d92e",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "coffee1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-28",
       "expectation": "T-28:join",
       "version": "8d1da173d79b8c2a",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "rules": [],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-28",
@@ -2894,79 +1465,25 @@
       "expectation": "T-29:buildGrounding",
       "version": "bf77734f8dea8c90",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pour [coffee1] into [cup1 | mug1]",
-              "suppliedBy": "player",
-              "path": "pour-coffee1-cup1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pour the coffee into the cup",
-                  "standing": "unchecked",
-                  "path": "pour-coffee1-cup1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[coffee1]",
-          "[cup1 | mug1]"
-        ],
-        "unbraced": 0
-      },
       "note": "coffee1, cup1|mug1; accepted coffee1, cup1, cup1|jug1|mug1|teapot1"
     },
     {
       "combination": "T-29",
       "expectation": "T-29:readBranch",
       "version": "c6688ae230ff4366",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player pours the coffee from the mug into the cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The coffee spills out before reaching the cup",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-29",
       "expectation": "T-29:readReach",
       "version": "8ac6de74919d876b",
-      "outcome": "wrong",
-      "given": {
-        "answer": "nothing",
-        "affects": "coffee1"
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-29",
       "expectation": "T-29:join",
       "version": "75930eae72de5870",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "branch",
-          "ambiguous"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-29",
@@ -2979,78 +1496,25 @@
       "combination": "T-30",
       "expectation": "T-30:buildGrounding",
       "version": "bba451d53db40e2e",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "smash [saucer1] with [hammer1]",
-              "suppliedBy": "player",
-              "path": "smash-saucer1-hammer1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "smash the saucer with the hammer",
-                  "standing": "unchecked",
-                  "path": "smash-saucer1-hammer1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[saucer1]",
-          "[hammer1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-30",
       "expectation": "T-30:readBranch",
       "version": "399cdf63fc682b4a",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player smashes the saucer with the hammer, breaking it into pieces",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player tries to smash the saucer with the hammer, but it resists and remains intact",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-30",
       "expectation": "T-30:readReach",
       "version": "77663353f2772be0",
-      "outcome": "right",
-      "given": {
-        "answer": "may",
-        "affects": "cup1, saucer1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-30",
       "expectation": "T-30:join",
       "version": "b5e0d9247bab4e11",
-      "outcome": "right",
-      "given": {
-        "kind": "Consequences",
-        "rules": [
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-30",
@@ -3063,80 +1527,25 @@
       "combination": "T-31",
       "expectation": "T-31:buildGrounding",
       "version": "4851f2dbf6a9beb2",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pour [tea1 | tea2] from [teapot1] into [cup1]",
-              "suppliedBy": "player",
-              "path": "pour-tea1-tea2",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pour tea from the teapot into the cup",
-                  "standing": "unchecked",
-                  "path": "pour-tea1-tea2.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[tea1 | tea2]",
-          "[teapot1]",
-          "[cup1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-31",
       "expectation": "T-31:readBranch",
       "version": "8a47eefc3776a7da",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player pours tea from the teapot into the cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The teapot is too full or the pouring is too clumsy, and some tea spills out",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-31",
       "expectation": "T-31:readReach",
       "version": "02d69e734baf7208",
-      "outcome": "wrong",
-      "given": {
-        "answer": "nothing",
-        "affects": "tea2"
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-31",
       "expectation": "T-31:join",
       "version": "38fe1c726c51ce1d",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "securing",
-          "ambiguous"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-31",
@@ -3149,78 +1558,25 @@
       "combination": "T-32",
       "expectation": "T-32:buildGrounding",
       "version": "83d36c4816cab7fe",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "slide [saucer1] off [table1]",
-              "suppliedBy": "player",
-              "path": "slide-saucer1-table1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "slide the saucer off the table",
-                  "standing": "unchecked",
-                  "path": "slide-saucer1-table1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[saucer1]",
-          "[table1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-32",
       "expectation": "T-32:readBranch",
       "version": "264981b4471c8a14",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player slides the saucer off the table",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The saucer slips off the table and falls to the floor",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-32",
       "expectation": "T-32:readReach",
       "version": "49dc9f19f4dcedd7",
-      "outcome": "right",
-      "given": {
-        "answer": "may",
-        "affects": "cup1, saucer1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-32",
       "expectation": "T-32:join",
       "version": "8b11e270386057a8",
-      "outcome": "right",
-      "given": {
-        "kind": "Consequences",
-        "rules": [
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-32",
@@ -3234,56 +1590,13 @@
       "expectation": "T-33:buildGrounding",
       "version": "98d15d0e3cae5570",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "toss [spoon1] into [mug1] from [mug1 | tray1 | box1]",
-              "suppliedBy": "player",
-              "path": "toss-spoon1-mug1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "toss the spoon into the mug",
-                  "standing": "unchecked",
-                  "path": "toss-spoon1-mug1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[spoon1]",
-          "[mug1]",
-          "[mug1 | tray1 | box1]"
-        ],
-        "unbraced": 0
-      },
       "note": "box1|mug1|tray1, mug1, spoon1; accepted mug1, spoon1"
     },
     {
       "combination": "T-33",
       "expectation": "T-33:readBranch",
       "version": "f6e078099a6cd45b",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player tosses the spoon into the mug",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The spoon slips out of the player's hand before reaching the mug",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-33",
@@ -3295,17 +1608,7 @@
       "combination": "T-33",
       "expectation": "T-33:join",
       "version": "e9f3bbad63f62453",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "branch",
-          "ambiguous"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-33",
@@ -3318,55 +1621,13 @@
       "combination": "T-34",
       "expectation": "T-34:buildGrounding",
       "version": "3102e8deb3bcb12a",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "balance [saucer1] on [teapot1]",
-              "suppliedBy": "player",
-              "path": "balance-saucer1-on",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "balance the saucer on the teapot's lid",
-                  "standing": "unchecked",
-                  "path": "balance-saucer1-on.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[saucer1]",
-          "[teapot1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-34",
       "expectation": "T-34:readBranch",
       "version": "69905863ae3de48e",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player balances the saucer on the teapot's lid",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The saucer slips off the teapot's lid",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-34",
@@ -3378,17 +1639,7 @@
       "combination": "T-34",
       "expectation": "T-34:join",
       "version": "889c3dc254cfcfe9",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "securing",
-          "branch"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-34",
@@ -3402,63 +1653,13 @@
       "expectation": "T-35:buildGrounding",
       "version": "b46b143fe675559f",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "whip [saucer1] out from [saucer1 | under-the-cup1], leaving [cup1] standing",
-              "suppliedBy": "player",
-              "path": "whip-saucer1-out",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "whip the saucer out from under the cup, leaving the cup standing",
-                  "standing": "unchecked",
-                  "path": "whip-saucer1-out.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "under-the-cup1",
-              "gloss": "under the cup",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[saucer1]",
-          "[cup1]",
-          "[under-the-cup1]"
-        ],
-        "unbraced": 0
-      },
       "note": "cup1, improvised|saucer1, saucer1; accepted cup1, saucer1"
     },
     {
       "combination": "T-35",
       "expectation": "T-35:readBranch",
       "version": "a18a1577616e4274",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player whips the saucer out from under the cup, leaving the cup standing",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player tries to whip the saucer out from under the cup, but the cup slips and falls to the floor",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-35",
@@ -3470,18 +1671,7 @@
       "combination": "T-35",
       "expectation": "T-35:join",
       "version": "de8428911f9b1b8e",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "branch",
-          "improvised",
-          "ambiguous"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-35",
@@ -3495,86 +1685,25 @@
       "expectation": "T-36:buildGrounding",
       "version": "3d89821589a29605",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [lamp1 | candle1 | light1]",
-              "suppliedBy": "player",
-              "path": "pick-up-lamp1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up the light",
-                  "standing": "unchecked",
-                  "path": "pick-up-lamp1.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "light1",
-              "gloss": "the light",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[lamp1 | candle1]",
-          "[light1]"
-        ],
-        "unbraced": 0
-      },
       "note": "candle1|improvised|lamp1; accepted candle1|lamp1"
     },
     {
       "combination": "T-36",
       "expectation": "T-36:readBranch",
       "version": "b0b041351a045c9c",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player picks up the lamp from the sideboard",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player tries to pick up the lamp but it is too heavy to lift",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-36",
       "expectation": "T-36:readReach",
       "version": "35198740edcd7086",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "lamp1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-36",
       "expectation": "T-36:join",
       "version": "220df3a68c6c3dba",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "improvised",
-          "ambiguous"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-36",
@@ -3587,78 +1716,25 @@
       "combination": "T-37",
       "expectation": "T-37:buildGrounding",
       "version": "2b2cd4a98d2ec90b",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pick up [fork1 | knife1 | spoon1]",
-              "suppliedBy": "player",
-              "path": "pick-up-fork1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pick up a piece of cutlery",
-                  "standing": "unchecked",
-                  "path": "pick-up-fork1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[fork1 | knife1 | spoon1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-37",
       "expectation": "T-37:readBranch",
       "version": "65a3e0b54a7e978d",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player picks up a piece of cutlery from the box",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player tries to pick up a piece of cutlery but finds none within reach",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-37",
       "expectation": "T-37:readReach",
       "version": "1cde805586ff31cf",
-      "outcome": "refused",
-      "given": [
-        "\"affects\" has \"inherent\", not one handle in brackets; \"affects\" has \"stable\", not one handle in brackets; inherent has \"[piece_of_cutlery]\", not \"inherent\", \"additional\" or \"stable\"; stable has \"[sideboard1], [candle1], [saucer1], [mug1], [tray1], [box1], [lamp1], [cup1], [tea1], [coffee1], [teapot1], [jug1], [fork1], [knife1], [spoon1]\", not \"inherent\", \"additional\" or \"stable\""
-      ]
+      "outcome": "refused"
     },
     {
       "combination": "T-37",
       "expectation": "T-37:join",
       "version": "77f63ca9479476dd",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "ambiguous"
-        ],
-        "missing": [
-          "reach"
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-37",
@@ -3672,79 +1748,25 @@
       "expectation": "T-38:buildGrounding",
       "version": "c1de08a533d1940f",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "sip [tea1 | coffee1]",
-              "suppliedBy": "player",
-              "path": "sip-tea1-coffee1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "sip the drink",
-                  "standing": "unchecked",
-                  "path": "sip-tea1-coffee1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[tea1 | coffee1]"
-        ],
-        "unbraced": 0
-      },
       "note": "coffee1|tea1; accepted coffee1|tea1, cup1|mug1"
     },
     {
       "combination": "T-38",
       "expectation": "T-38:readBranch",
       "version": "5ae821dc2845adb5",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player sips the drink from the cup",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The player tries to sip the drink but spills it",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-38",
       "expectation": "T-38:readReach",
       "version": "036ee24726d6d145",
-      "outcome": "wrong",
-      "given": {
-        "answer": "may",
-        "affects": "cup1, tea1"
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-38",
       "expectation": "T-38:join",
       "version": "7aac93f59b216577",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "branch",
-          "ambiguous",
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-38",
@@ -3758,90 +1780,25 @@
       "expectation": "T-39:buildGrounding",
       "version": "cf3f961db70e24e6",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "pour [coffee1 | mug1 | cup1] into [mug1 | cup1] that is [cup1 | mug1 | jug1 | empty1]",
-              "suppliedBy": "player",
-              "path": "pour-coffee1-mug1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "pour the coffee into something empty",
-                  "standing": "unchecked",
-                  "path": "pour-coffee1-mug1.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "empty1",
-              "gloss": "empty",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[coffee1 | mug1 | cup1]",
-          "[mug1 | cup1]",
-          "[cup1 | mug1 | jug1]",
-          "[empty1]"
-        ],
-        "unbraced": 0
-      },
       "note": "coffee1|cup1|mug1, cup1|improvised|jug1|mug1, cup1|mug1; accepted coffee1, cup1|jug1|mug1|teapot1, jug1|teapot1"
     },
     {
       "combination": "T-39",
       "expectation": "T-39:readBranch",
       "version": "15b83a712997e523",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player pours the coffee from the mug into an empty container",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The mug is too full, or the coffee spills",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-39",
       "expectation": "T-39:readReach",
       "version": "681ffe9195507888",
-      "outcome": "right",
-      "given": {
-        "answer": "may",
-        "affects": "coffee1, mug1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-39",
       "expectation": "T-39:join",
       "version": "7b9e34fc38b83a75",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "branch",
-          "improvised",
-          "ambiguous",
-          "reach"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-39",
@@ -3854,78 +1811,25 @@
       "combination": "T-40",
       "expectation": "T-40:buildGrounding",
       "version": "a6efa30b3bb087e8",
-      "outcome": "right",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "cut [candle1] with [knife1]",
-              "suppliedBy": "player",
-              "path": "cut-candle1-knife1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "cut the candle with something sharp",
-                  "standing": "unchecked",
-                  "path": "cut-candle1-knife1.intent"
-                }
-              ]
-            }
-          ]
-        },
-        "involved": [
-          "[candle1]",
-          "[knife1]"
-        ],
-        "unbraced": 0
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-40",
       "expectation": "T-40:readBranch",
       "version": "b3280ff59c4f3110",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "endings": [
-          {
-            "ending": "The player cuts the candle with something sharp",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The candle resists being cut",
-            "done": false,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-40",
       "expectation": "T-40:readReach",
       "version": "22b7c94fc26add14",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "candle1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-40",
       "expectation": "T-40:join",
       "version": "3239929f6b66dcca",
-      "outcome": "wrong",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "branch"
-        ],
-        "missing": []
-      }
+      "outcome": "wrong"
     },
     {
       "combination": "T-40",
@@ -3939,93 +1843,25 @@
       "expectation": "T-41:buildGrounding",
       "version": "5f4a0bafa44b4083",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "trim [candle1 | wick1] of [candle1] with [mallet1 | something-sharp1]",
-              "suppliedBy": "player",
-              "path": "trim-candle1-wick1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "trim the wick of the candle with something sharp",
-                  "standing": "unchecked",
-                  "path": "trim-candle1-wick1.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "wick1",
-              "gloss": "the wick",
-              "standing": "unchecked"
-            },
-            {
-              "handle": "something-sharp1",
-              "gloss": "something sharp",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[candle1]",
-          "[mallet1]",
-          "[wick1]",
-          "[something-sharp1]"
-        ],
-        "unbraced": 0
-      },
       "note": "candle1, candle1|improvised, improvised|mallet1; accepted candle1, improvised, improvised or improvised, improvised or candle1, improvised"
     },
     {
       "combination": "T-41",
       "expectation": "T-41:readBranch",
       "version": "be03ea33c6da1717",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player trims the wick of the candle with the mallet",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          },
-          {
-            "ending": "The player trims the wick of the candle with something sharp",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-41",
       "expectation": "T-41:readReach",
       "version": "d24595c4d4111bdf",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "candle1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-41",
       "expectation": "T-41:join",
       "version": "985e2b0b5d075c30",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "improvised",
-          "ambiguous"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-41",
@@ -4039,87 +1875,25 @@
       "expectation": "T-42:buildGrounding",
       "version": "279da7fdf191eb26",
       "outcome": "wrong",
-      "given": {
-        "plan": {
-          "steps": [
-            {
-              "says": "cut [rope1] with [mallet1 | something-for-cutting-the-rope1]",
-              "suppliedBy": "player",
-              "path": "cut-rope1-mallet1",
-              "standing": "unchecked",
-              "items": [
-                {
-                  "kind": "intent",
-                  "says": "cut the rope",
-                  "standing": "unchecked",
-                  "path": "cut-rope1-mallet1.intent"
-                }
-              ]
-            }
-          ],
-          "improvised": [
-            {
-              "handle": "something-for-cutting-the-rope1",
-              "gloss": "something for cutting the rope",
-              "standing": "unchecked"
-            }
-          ]
-        },
-        "involved": [
-          "[rope1]",
-          "[mallet1]",
-          "[something-for-cutting-the-rope1]"
-        ],
-        "unbraced": 0
-      },
       "note": "improvised|mallet1, rope1; accepted rope1, improvised"
     },
     {
       "combination": "T-42",
       "expectation": "T-42:readBranch",
       "version": "162cbe24156f6f79",
-      "outcome": "right",
-      "given": {
-        "kind": "Yes",
-        "endings": [
-          {
-            "ending": "The player cuts the rope, and it falls apart",
-            "done": true,
-            "chance": "a real chance",
-            "mark": "a natural outcome"
-          },
-          {
-            "ending": "The rope is too thick or strong for the player to cut with the mallet",
-            "done": false,
-            "chance": "a stretch",
-            "mark": "a contrived outcome"
-          }
-        ]
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-42",
       "expectation": "T-42:readReach",
       "version": "829774c2ec30fe9e",
-      "outcome": "right",
-      "given": {
-        "answer": "nothing",
-        "affects": "rope1"
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-42",
       "expectation": "T-42:join",
       "version": "99b0fa9ccc63ddb0",
-      "outcome": "right",
-      "given": {
-        "kind": "Defer",
-        "rules": [
-          "improvised",
-          "ambiguous"
-        ],
-        "missing": []
-      }
+      "outcome": "right"
     },
     {
       "combination": "T-42",

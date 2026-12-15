@@ -7,7 +7,7 @@ import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeExpectations } from '../graphRun/smoke/expectations'
 import { branch, keep, listKeeps, readLineage, regrade, release } from './archive'
 import { grade, type GradedStudy } from './grade'
-import type { Corpus, Expectation, Measurement } from './records'
+import type { Corpus, Expectation, RunMeasurement, SampleMeasurement } from './records'
 import { runGraph, type GraphRunSend } from './runGraph'
 import { recordStore } from './store'
 
@@ -37,7 +37,7 @@ describe('the archive: keeping, releasing and re-grading', () => {
         }
         return report
     }
-    const measured = (pins?: Record<string, { golden: string }>, label = 'draft 1', arm = 'base'): Measurement => {
+    const measured = (pins?: Record<string, { golden: string }>, label = 'draft 1', arm = 'base'): RunMeasurement => {
         const report = grade({ study: study(), arm, template: 'smoke', request: { terminals: ['readEcho'], combinations: ['S-1', 'S-2'], ...(pins === undefined ? {} : { pins }) }, label, now })
         if ('refusals' in report) {
             throw new Error(report.refusals.join('; '))
@@ -131,6 +131,25 @@ describe('the archive: keeping, releasing and re-grading', () => {
         expect(result.measurement).toMatchObject({ label: 'regrade of draft 1', build: 'b1', graded: measurement.graded })
         expect(result.measurement.totals['node:readEcho']).toMatchObject({ right: 2, of: 2 })
         expect(result.measurement.verdicts.map(({ combination, version }) => `${combination} ${version}`)).toEqual([`S-1 ${smokeExpectations[0].version}`, 'S-2 v2'])
+    })
+
+    it('refuses to keep or regrade a sample: a sample confirms, and names no entries (GH-12)', async () => {
+        await run()
+        const sampled: SampleMeasurement = {
+            id: '20261212T110000Z-sampled', arm: 'base', takenAt: '2026-12-12T11:00:00.000Z', kind: 'sample', samples: 2, extent: 'node', template: 'smoke',
+            request: { terminals: ['echo', 'readEcho'] }, combinations: ['S-1'], build: 'b1',
+            totals: { 'node:readEcho': { right: 2, wrong: 0, ungraded: 0, refused: 0, of: 2 } },
+            perSample: [{ 'node:readEcho': { right: 1, wrong: 0, ungraded: 0, refused: 0, of: 1 } }, { 'node:readEcho': { right: 1, wrong: 0, ungraded: 0, refused: 0, of: 1 } }],
+            cells: [{ combination: 'S-1', expectation: smokeExpectations[0].id, version: smokeExpectations[0].version, outcomes: { right: 2 }, of: 2 }],
+        }
+        recordStore(root).writeMeasurement(sampled)
+        expect(keep({ study: study(), arm: 'base', measurementId: sampled.id, reason: 'six of six', kind: 'highWater', now })).toEqual({
+            refusals: [expect.stringContaining('is a sample: a sample confirms and is not kept (GH-12)')],
+        })
+        expect(listKeeps(root)).toEqual([])
+        expect(regrade({ study: study(), arm: 'base', measurementId: sampled.id, now })).toEqual({
+            refusals: [expect.stringContaining('is a sample: its summary names no entries to grade again (GH-12)')],
+        })
     })
 
     it('regrades the slots its original graded with no entry as noEntry again, so the totals count what the original counted', async () => {

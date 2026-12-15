@@ -72,6 +72,12 @@ describe('the graph CLIs\' own arguments', () => {
         })
     })
 
+    it('take --scratch as a switch, for a sample\'s outputs', () => {
+        expect(parseGraphArgs(['smoke', 'base', '--terminals', 'echo,readEcho', '--sample', '3', '--extent', 'node', '--scratch'], studies)).toMatchObject({
+            flags: { '--sample': '3', '--extent': 'node' }, switches: ['--scratch'],
+        })
+    })
+
     it('split a command line\'s leading words from its flags', () => {
         expect(leadingWords(['smoke', 'base', 'compare', 'm1', 'm2', '--label', 'x'])).toEqual({ words: ['smoke', 'base', 'compare', 'm1', 'm2'], rest: ['--label', 'x'] })
         expect(leadingWords(['smoke', 'base', 'ledger'])).toEqual({ words: ['smoke', 'base', 'ledger'], rest: [] })

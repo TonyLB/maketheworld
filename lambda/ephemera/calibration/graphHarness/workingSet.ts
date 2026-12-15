@@ -9,7 +9,8 @@
 //   sweep: everything that names a dropped variant, at any depth, and the stale code entries downstream of the merged node.
 // - Prune deletes what can't be used again: entries under a variant gone from the config or a node gone from the study's templates (the
 //   size sensor's "unreachable", by the same rule), entries stranded by an upstream slot gone empty, stale code entries, and, given a dry
-//   run's findings, prompt entries stale by render.
+//   run's findings, prompt entries stale by render. It also deletes every sample scratch file (GH-12): a scratch not being worked with is
+//   always eligible for deletion, so it never refuses for one.
 //
 // Each refuses while an unkept measurement still names an entry it would remove or move, unless forced: keep the measurement first.
 //
@@ -133,7 +134,7 @@ const entryRef = (key: SlotKey, observedAt: string) => `${slotId(key)}#${observe
 
 /** The arm's unkept measurements that name any of these entries (slot id and observation time), by id. */
 const measurementsNaming = (measurements: readonly Measurement[], gone: ReadonlySet<string>): string[] =>
-    measurements.filter(({ keep }) => keep === undefined).filter(({ graded }) =>
+    measurements.flatMap((measurement) => (measurement.kind === 'run' && measurement.keep === undefined ? [measurement] : [])).filter(({ graded }) =>
         Object.values(graded).some((slots) => Object.entries(slots).some(([id, { observedAt }]) => gone.has(`${id}#${observedAt}`))))
         .map(({ id }) => id)
 
@@ -165,6 +166,8 @@ export type PruneReport =
         /** Unkept measurements that name a removed entry. */
         naming: string[]
         written: boolean
+        /** The arm's sample scratch files, by measurement id: deleted wherever the prune writes, refused or not for entries. */
+        scratch: string[]
     }
 
 export const prune = (args: PruneArgs): PruneReport => {
@@ -189,7 +192,11 @@ export const prune = (args: PruneArgs): PruneReport => {
     if (written) {
         removed.forEach(({ key }) => store.deleteEntry(args.arm, key))
     }
-    return { removed, uncheckedPrompts, naming, written }
+    const scratch = store.listSampleScratch(args.arm)
+    if (args.write ?? false) {
+        scratch.forEach((id) => store.deleteSampleScratch(args.arm, id))
+    }
+    return { removed, uncheckedPrompts, naming, written, scratch }
 }
 
 // --- The merge ---

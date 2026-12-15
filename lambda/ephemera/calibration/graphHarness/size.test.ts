@@ -141,6 +141,22 @@ describe('the records\' size', () => {
         expect(measurements.oldestUnkept).toEqual({ id: second.id, takenAt: second.takenAt })
     })
 
+    it('tallies each arm\'s sample scratch as ignored, with its oldest, names it on the line, and leaves it out of the packed estimate', async () => {
+        await run()
+        measured('draft 1')
+        const store = recordStore(root)
+        const scratch = { measurement: '20261212T110000Z-s', arm: 'base', takenAt: '2026-12-12T11:00:00.000Z', samples: [{ sample: 0, verdicts: [{ combination: 'S-1', expectation: 'S-1:readEcho', version: 'v1', sample: 0, outcome: 'wrong' as const, given: 'PEARL' }], outputs: [{ slot: 'echo|S-1|x', output: { reply: 'PEARL' } }] }] }
+        store.writeSampleScratch({ ...scratch, measurement: 'later', takenAt: '2026-12-12T12:00:00.000Z' })
+        store.writeSampleScratch(scratch)
+        const size = recordSizes('smoke', study())
+        const { sampleScratch, workingSet } = size.arms[0]
+        expect(sampleScratch).toMatchObject({ files: 2, oldest: { id: '20261212T110000Z-s', takenAt: '2026-12-12T11:00:00.000Z' } })
+        expect(size.ignored.bytes).toBe(workingSet.bytes + sampleScratch.bytes)
+        expect(size.committed.estimate).toBe(packedEstimate(join(root, 'arms', 'base', 'measurements')))
+        expect(sizeLine(size)).toContain(`working sets ${readableBytes(workingSet.bytes)} in 1 arm; 1 measurement (1 unkept); sample scratch 2 files, ${readableBytes(sampleScratch.bytes)}: delete once read (prune); archive`)
+        expect(sizeMarkdown([size])).toContain('- sample scratch: base/sampleScratch, 2 / ')
+    })
+
     it('sizes each keep, orders open questions first and oldest first, and counts entries copied into several keeps', async () => {
         await run()
         const first = measured('draft 1')

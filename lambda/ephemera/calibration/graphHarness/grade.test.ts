@@ -4,7 +4,7 @@ import { join } from 'path'
 import { codeNode, defineTemplate, list, listed, promptNode, type Converse, type PromptOutput } from '../../llm/graph'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
 import { grade, measurementId, missLines, sample, summaryOver, type GradedStudy } from './grade'
-import type { Corpus, Expectation, Measurement } from './records'
+import type { Corpus, Expectation, RunMeasurement, Verdict } from './records'
 import { runGraph, type GraphRunSend } from './runGraph'
 import { recordStore } from './store'
 
@@ -44,11 +44,14 @@ const corpus: Corpus = {
 
 const REPLIES: Record<string, string> = { vessel: 'teapot=yes,cup=maybe', place: 'cup=yes' }
 
-const lambda = (replies: Record<string, string> = REPLIES) => {
+/** The fake lambda: each part's reply, or its replies in turn (the last repeated), for samples that differ. */
+const lambda = (replies: Record<string, string | readonly string[]> = REPLIES) => {
     const prompts: string[] = []
     const converse: Converse = async ({ prompt }) => {
         prompts.push(prompt)
-        return { reply: replies[prompt.replace('JUDGE ', '')] ?? 'none=no' }
+        const found = replies[prompt.replace('JUDGE ', '')]
+        const asked = prompts.filter((earlier) => earlier === prompt).length
+        return { reply: (typeof found === 'string' ? found : found?.[Math.min(asked, found.length) - 1]) ?? 'none=no' }
     }
     const send: GraphRunSend = async (payload) => handleGraphRun(JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, { converse, build: 'b1', templates })
     return { prompts, send }
@@ -87,19 +90,19 @@ describe('grading recorded results into a measurement', () => {
             throw new Error(report.refusals.join('; '))
         }
     }
-    const graded = (overrides: Partial<Parameters<typeof grade>[0]> = {}): { measurement: Measurement; unreached: string[]; warnings: string[] } => {
+    const graded = (overrides: Partial<Parameters<typeof grade>[0]> = {}): { measurement: RunMeasurement; verdicts: Verdict[]; unreached: string[]; warnings: string[] } => {
         const report = grade({ study: study(), arm: 'base', template: 'list', request, templates, now: () => '2026-12-12T10:20:30.000Z', label: 'Draft 1', ...overrides })
         if ('refusals' in report) {
             throw new Error(report.refusals.join('; '))
         }
         return report
     }
-    const outcomes = (measurement: Measurement) => measurement.verdicts.map(({ expectation: id, element, outcome }) => `${id}${element === undefined ? '' : `[${element}]`}:${outcome}`)
+    const outcomes = (verdicts: readonly Omit<Verdict, 'given'>[]) => verdicts.map(({ expectation: id, element, outcome }) => `${id}${element === undefined ? '' : `[${element}]`}:${outcome}`)
 
     it('finds each element by its matcher, applies the rubric, and reports no match, several matches, refusals and missing entries', async () => {
         await recorded()
-        const { measurement } = graded()
-        expect(outcomes(measurement)).toEqual([
+        const { measurement, verdicts } = graded()
+        expect(outcomes(verdicts)).toEqual([
             'L-1:vessel[0]:right',
             'L-1:place[1]:wrong',
             'L-1:tool:noMatch',
@@ -110,9 +113,20 @@ describe('grading recorded results into a measurement', () => {
             'L-3:parts:refused',
             'L-3:judged:noEntry',
         ])
-        expect(measurement.verdicts.find(({ expectation: id }) => id === 'L-1:place')).toMatchObject({ note: 'cup yes, accepted no', given: [{ handle: 'cup', verdict: 'yes' }] })
-        expect(measurement.verdicts.find(({ expectation: id }) => id === 'L-1:note')).toMatchObject({ note: 'reads the teapot as the vessel' })
-        expect(missLines(measurement)).toContain('L-1 L-1:place [1]: wrong; given [{"handle":"cup","verdict":"yes"}]; cup yes, accepted no')
+        expect(verdicts.find(({ expectation: id }) => id === 'L-1:place')).toMatchObject({ note: 'cup yes, accepted no', given: [{ handle: 'cup', verdict: 'yes' }] })
+        expect(verdicts.find(({ expectation: id }) => id === 'L-1:note')).toMatchObject({ note: 'reads the teapot as the vessel' })
+        expect(missLines(verdicts)).toContain('L-1 L-1:place [1]: wrong; given [{"handle":"cup","verdict":"yes"}]; cup yes, accepted no')
+    })
+
+    it('records its verdicts without what was given: outputs live in the working set (GH-12)', async () => {
+        await recorded()
+        const { measurement, verdicts } = graded()
+        expect(outcomes(measurement.verdicts)).toEqual(outcomes(verdicts))
+        expect(measurement.verdicts.filter((verdict) => 'given' in verdict)).toEqual([])
+        expect(verdicts.filter((verdict) => 'given' in verdict).length).toBeGreaterThan(0)
+        expect(measurement.verdicts.find(({ expectation: id }) => id === 'L-1:place')).toEqual({
+            combination: 'L-1', expectation: 'L-1:place', version: 'v1', element: 1, outcome: 'wrong', note: 'cup yes, accepted no',
+        })
     })
 
     it('totals the study\'s named summaries and each node\'s own tally, counting a missing entry in `of` only', async () => {
@@ -154,21 +168,51 @@ describe('grading recorded results into a measurement', () => {
         expect(measurement.verdicts.length).toBe(9)
     })
 
-    it('samples: runs again without recording, grades each sample, and holds the inputs at their entries for a node sample', async () => {
+    it('samples: runs again without recording, holds the inputs at their entries for a node sample, and records a summary', async () => {
         await recorded()
         const before = [...recordStore(root).workingSet('base').values()].map(({ observedAt }) => observedAt).sort()
-        const { prompts, send } = lambda({ vessel: 'teapot=no,cup=maybe', place: 'cup=no' })
+        const { prompts, send } = lambda({ vessel: ['teapot=no,cup=maybe', 'teapot=yes,cup=maybe'], place: 'cup=no' })
         const report = await sample({ study: study(), arm: 'base', template: 'list', request: { terminals: ['judge', 'readJudge'], combinations: ['L-1'] }, templates, send, times: 2, extent: 'node', now: () => '2026-12-12T11:00:00.000Z' })
         if ('refusals' in report) {
             throw new Error(report.refusals.join('; '))
         }
         expect(prompts).toEqual(['JUDGE vessel', 'JUDGE place', 'JUDGE vessel', 'JUDGE place'])
-        expect(report.measurement).toMatchObject({ kind: 'sample', samples: 2, extent: 'node' })
-        expect(report.measurement.verdicts.map(({ sample: index, expectation: id, outcome }) => `${index}:${id}:${outcome}`)).toEqual([
+        expect(report.verdicts.map(({ sample: index, expectation: id, outcome }) => `${index}:${id}:${outcome}`)).toEqual([
             '0:L-1:vessel:wrong', '0:L-1:place:right', '0:L-1:tool:noMatch', '0:L-1:note:ungraded',
-            '1:L-1:vessel:wrong', '1:L-1:place:right', '1:L-1:tool:noMatch', '1:L-1:note:ungraded',
+            '1:L-1:vessel:right', '1:L-1:place:right', '1:L-1:tool:noMatch', '1:L-1:note:ungraded',
         ])
+        expect(report.measurement).toEqual({
+            id: '20261212T110000Z', arm: 'base', takenAt: '2026-12-12T11:00:00.000Z', kind: 'sample', samples: 2, extent: 'node', template: 'list',
+            request: { terminals: ['judge', 'readJudge'] }, combinations: ['L-1'], build: 'b1',
+            totals: { suits: { right: 3, wrong: 1, ungraded: 0, refused: 0, of: 6 }, 'node:readJudge': { right: 3, wrong: 1, ungraded: 0, refused: 0, of: 6 } },
+            perSample: [
+                { suits: { right: 1, wrong: 1, ungraded: 0, refused: 0, of: 3 }, 'node:readJudge': { right: 1, wrong: 1, ungraded: 0, refused: 0, of: 3 } },
+                { suits: { right: 2, wrong: 0, ungraded: 0, refused: 0, of: 3 }, 'node:readJudge': { right: 2, wrong: 0, ungraded: 0, refused: 0, of: 3 } },
+            ],
+            cells: [
+                { combination: 'L-1', expectation: 'L-1:vessel', element: 0, version: 'v1', outcomes: { wrong: 1, right: 1 }, of: 2 },
+                { combination: 'L-1', expectation: 'L-1:place', element: 1, version: 'v1', outcomes: { right: 2 }, of: 2 },
+                { combination: 'L-1', expectation: 'L-1:tool', version: 'v1', outcomes: { noMatch: 2 }, of: 2 },
+                { combination: 'L-1', expectation: 'L-1:note', version: 'v1', outcomes: { ungraded: 2 }, of: 2 },
+            ],
+        })
         expect([...recordStore(root).workingSet('base').values()].map(({ observedAt }) => observedAt).sort()).toEqual(before)
+    })
+
+    it('returns a sample\'s scratch: each sample\'s verdicts with what was given, and the outputs the samples produced', async () => {
+        await recorded()
+        const { send } = lambda({ vessel: ['teapot=no,cup=maybe', 'teapot=yes,cup=maybe'], place: 'cup=no' })
+        const report = await sample({ study: study(), arm: 'base', template: 'list', request: { terminals: ['judge', 'readJudge'], combinations: ['L-1'] }, templates, send, times: 2, extent: 'node', now: () => '2026-12-12T11:00:00.000Z' })
+        if ('refusals' in report) {
+            throw new Error(report.refusals.join('; '))
+        }
+        expect(report.scratch).toMatchObject({ measurement: '20261212T110000Z', arm: 'base', takenAt: '2026-12-12T11:00:00.000Z' })
+        expect(report.scratch.samples.map(({ sample: index }) => index)).toEqual([0, 1])
+        expect(report.scratch.samples[1].verdicts.find(({ expectation: id }) => id === 'L-1:vessel')).toMatchObject({ sample: 1, given: [{ handle: 'teapot', verdict: 'yes' }, { handle: 'cup', verdict: 'maybe' }] })
+        const judged = (index: number) => report.scratch.samples[index].outputs.filter(({ slot }) => slot.startsWith('judge|'))
+        expect(judged(0)).toEqual([expect.objectContaining({ output: expect.arrayContaining([expect.objectContaining({ value: expect.objectContaining({ reply: 'teapot=no,cup=maybe' }) })]) })])
+        expect(judged(1)).toEqual([expect.objectContaining({ output: expect.arrayContaining([expect.objectContaining({ value: expect.objectContaining({ reply: 'teapot=yes,cup=maybe' }) })]) })])
+        expect(report.scratch.samples[0].outputs.some(({ slot }) => slot.startsWith('readJudge|'))).toBe(true)
     })
 
     it('refuses a node sample whose terminals name no prompt node, since nothing would vary', async () => {

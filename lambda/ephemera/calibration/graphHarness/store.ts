@@ -8,11 +8,12 @@
 //   arms/<arm>/workingSet/<node>[@variant]/<combination>/<shape id>.json     ignored (`workingSet/`): one entry per slot
 //   arms/<arm>/workingSet/.build.json                          ignored: the build the working set was last recorded from
 //   arms/<arm>/measurements/<id>.json                          committed
+//   arms/<arm>/sampleScratch/<measurement id>.json             ignored (`sampleScratch/`): a sample's verdicts and outputs, while read (GH-12)
 //
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import { canonicalJson, configHash, slotId, type NodeConfigurations, type NodeId, type Pin, type SlotKey } from '../../llm/graph'
-import type { Entry, Golden, Measurement, NamedInput } from './records'
+import type { Entry, Golden, Measurement, NamedInput, SampleScratch } from './records'
 
 /** The build a working set was recorded from, and the code versions it reported. */
 export type BuildMark = { build: string; codeVersions: Readonly<Record<string, number>> }
@@ -138,6 +139,23 @@ export const recordStore = (root: string) => {
 
         listMeasurements: (armName: string): Measurement[] =>
             jsonFiles(join(arm(armName), 'measurements')).map((file) => readJson<Measurement>(join(arm(armName), 'measurements', file))),
+
+        /** A sample's scratch, written beside the arm's measurements in its ignored `sampleScratch/`; the path written. */
+        writeSampleScratch: (scratch: SampleScratch): string => {
+            const path = join(arm(scratch.arm), 'sampleScratch', `${scratch.measurement}.json`)
+            writeJson(path, scratch)
+            return path
+        },
+
+        /** An arm's sample scratch files, by measurement id. */
+        listSampleScratch: (armName: string): string[] => jsonFiles(join(arm(armName), 'sampleScratch')).map((file) => file.replace(/\.json$/, '')),
+
+        readSampleScratch: (armName: string, measurementId: string): SampleScratch | undefined => {
+            const path = join(arm(armName), 'sampleScratch', `${measurementId}.json`)
+            return existsSync(path) ? readJson<SampleScratch>(path) : undefined
+        },
+
+        deleteSampleScratch: (armName: string, measurementId: string): void => rmSync(join(arm(armName), 'sampleScratch', `${measurementId}.json`), { force: true }),
     }
 }
 

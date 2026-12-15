@@ -21,7 +21,7 @@ import { join } from 'path'
 import { slotId, type NodeConfigurations, type SlotKey } from '../../llm/graph'
 import { graphTemplates } from '../graphRun/templates'
 import { gradedOutputOf, gradeSlots, measurementOf, type GradedStudy } from './grade'
-import type { CorpusElement, Entry, Expectation, Golden, KeepKind, Measurement, NamedInput } from './records'
+import type { CorpusElement, Entry, Expectation, Golden, KeepKind, Measurement, NamedInput, RunMeasurement, Verdict } from './records'
 import { recordStore } from './store'
 
 export type Keep = { id: string; arm: string; reason: string; kind: KeepKind; keptAt: string }
@@ -57,7 +57,7 @@ export const readLineage = (root: string, id: string): Lineage => ({
  * versions consumed, and the expectations it graded, at the versions graded. What can't be found any more (an entry replaced, a golden or
  * named input deleted, an element or expectation edited since) is named.
  */
-export const lineageOf = (study: GradedStudy, arm: string, measurement: Measurement): { lineage: Lineage; missing: string[] } => {
+export const lineageOf = (study: GradedStudy, arm: string, measurement: RunMeasurement): { lineage: Lineage; missing: string[] } => {
     const store = recordStore(study.root)
     const workingSet = store.workingSet(arm)
     const entries = new Map<string, Entry>()
@@ -141,6 +141,9 @@ export const keep = (args: KeepArgs): { kept: Keep; lineage: Lineage } | { refus
     if (measurement === undefined) {
         return { refusals: [`no measurement ${args.measurementId} in arm ${args.arm}`] }
     }
+    if (measurement.kind === 'sample') {
+        return { refusals: [`${measurement.id} is a sample: a sample confirms and is not kept (GH-12); keep a run as the mark`] }
+    }
     if (args.reason.trim().length === 0) {
         return { refusals: ['a keep needs its reason'] }
     }
@@ -149,7 +152,7 @@ export const keep = (args: KeepArgs): { kept: Keep; lineage: Lineage } | { refus
         return { refusals: missing }
     }
     const kept: Keep = { id: measurement.id, arm: args.arm, reason: args.reason, kind: args.kind, keptAt: (args.now ?? (() => new Date().toISOString()))() }
-    const marked: Measurement = { ...measurement, keep: { reason: args.reason, kind: args.kind } }
+    const marked: RunMeasurement = { ...measurement, keep: { reason: args.reason, kind: args.kind } }
     const directory = join(archiveRoot(args.study.root), measurement.id)
     writeJson(join(directory, 'keep.json'), kept)
     writeJson(join(directory, 'measurement.json'), marked)
@@ -194,7 +197,7 @@ const keyOfSlotId = (id: string): SlotKey => {
  * (`unfilled`) is `noEntry` again, and so is one whose entry is in neither place (reported, too), so the totals count what the original
  * counted (2026-12-14). A new measurement, labelled as a regrade, for the caller to write and compare.
  */
-export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolved: string[]; unreached: string[]; notProvided: Record<string, number> } | { refusals: string[] } => {
+export const regrade = (args: RegradeArgs): { measurement: RunMeasurement; verdicts: Verdict[]; unresolved: string[]; unreached: string[]; notProvided: Record<string, number> } | { refusals: string[] } => {
     const store = recordStore(args.study.root)
     const kept = existsSync(join(archiveRoot(args.study.root), args.measurementId, 'measurement.json'))
         ? readJson<Measurement>(join(archiveRoot(args.study.root), args.measurementId, 'measurement.json'))
@@ -202,6 +205,9 @@ export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolv
     const original = store.listMeasurements(args.arm).find(({ id }) => id === args.measurementId) ?? kept
     if (original === undefined) {
         return { refusals: [`no measurement ${args.measurementId} in arm ${args.arm} or the archive`] }
+    }
+    if (original.kind === 'sample') {
+        return { refusals: [`${original.id} is a sample: its summary names no entries to grade again (GH-12)`] }
     }
     const workingSet = store.workingSet(args.arm)
     const archived = listKeeps(args.study.root).flatMap(({ id }) => readLineage(args.study.root, id).entries)
@@ -237,7 +243,7 @@ export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolv
         original.build,
         graded,
     )
-    return { measurement, unresolved, unreached: graded.unreached, notProvided: graded.notProvided }
+    return { measurement, verdicts: graded.verdicts, unresolved, unreached: graded.unreached, notProvided: graded.notProvided }
 }
 
 export type BranchArgs = { root: string; keepId: string; arm: string }

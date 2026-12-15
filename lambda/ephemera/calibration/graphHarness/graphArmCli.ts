@@ -8,8 +8,9 @@
 //
 // A draft writes a node's base, or a variant, from the study's draft files; it never invokes the lambda. A merge adopts a variant as the
 // base, moving its entries so nothing is rerun, and sweeps what named the dropped variants. A prune deletes what can't be used again; with
-// --dry-run it asks the lambda which prompt entries are stale by render, and deletes those too. A merge and a prune write unless
-// --no-write, and refuse while an unkept measurement names an entry they would remove, unless --force.
+// --dry-run it asks the lambda which prompt entries are stale by render, and deletes those too; it also deletes the arm's sample scratch
+// files (GH-12), never refusing for them. A merge and a prune write unless --no-write, and refuse while an unkept measurement names an
+// entry they would remove, unless --force.
 //
 import { resolve } from 'path'
 import { LambdaClient } from '@aws-sdk/client-lambda'
@@ -96,7 +97,10 @@ export const main = async (argv: readonly string[]): Promise<number> => {
         console.log(`${report.uncheckedPrompts} prompt entries kept, unchecked: --dry-run checks them by render`)
     }
     namingLines(report.naming, report.written, command.write).forEach((line) => console.log(line))
-    if (report.written) {
+    if (report.scratch.length > 0) {
+        console.log(`${command.write ? 'deleted' : 'would delete'} ${report.scratch.length} sample scratch ${report.scratch.length === 1 ? 'file' : 'files'}: ${report.scratch.join(', ')}`)
+    }
+    if (report.written || (command.write && report.scratch.length > 0)) {
         console.log(footerFor(args.studyId, study))
     }
     return command.write && !report.written && report.removed.length > 0 ? 1 : 0

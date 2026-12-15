@@ -319,41 +319,58 @@ type Matcher = {
 
 ### A measurement (an arm's `measurements/`)
 
-What a graded run or a sampling leaves: grades and their provenance, not outputs (GH-8, GH-10). Committed, pruned deliberately.
+What a graded run or a sampling leaves (GH-8, GH-10). Committed, pruned deliberately. **Persistence is by layer, not by kind of measurement (GH-12, restated 2026-12-15; built in 8d1d):** outputs live in the working set (a run's) or scratch (a sample's); verdicts persist for a run and are scratch for a sample; a summary persists for both. So a measurement is one of two kinds.
 
 ```ts
-type Measurement = {
+type Measurement = RunMeasurement | SampleMeasurement
+
+type MeasurementBase = {
     id: string
     arm: string
     takenAt: string
     label?: string                           // 'Fm3h r2'
-    kind: 'run' | 'sample'
-    samples?: number                         // sampling only
-    extent?: 'node' | 'chain'                // sampling only (GH-10)
+    template?: string
     request: Omit<RunRequest, 'combinations'>    // terminals, pins, variants
     combinations: string[]
     build: string
-    graded: Record<string, Record<string, { observedAt: string; renderHash?: string }>>  // combination -> slot key -> which entry
-    verdicts: Verdict[]
-    totals: Record<string, Tally>            // by summary name: 'grounding', 'route', 'wrongYes', …
-    keep?: { reason: string }                // a deliberate keep (GH-8)
+    totals: Record<string, Tally>            // by summary name: 'grounding', 'route', 'wrongYes', …; a sample's summed over its samples
+    keep?: { reason: string; kind?: KeepKind }   // a deliberate keep (GH-8): runs only
 }
 
-type Verdict = {
+type RunMeasurement = MeasurementBase & {
+    kind: 'run'
+    graded: Record<string, Record<string, { observedAt: string; renderHash?: string }>>  // combination -> slot id -> which entry
+    unfilled: Record<string, SlotKey[]>      // combination -> slots graded with no entry (noEntry)
+    verdicts: RecordedVerdict[]
+}
+
+type SampleMeasurement = MeasurementBase & {  // a summary: it confirms, it is never kept
+    kind: 'sample'
+    samples: number
+    extent: 'node' | 'chain'                 // GH-10
+    perSample: Record<string, Tally>[]       // each sample's totals: the spread
+    cells: { combination: string; expectation: string; element?: number; version: string
+             outcomes: Partial<Record<Verdict['outcome'], number>>; of: number }[]   // "right in 4 of 6"
+}
+
+type Verdict = {                             // grading's, in memory
     combination: string
-    expectation: string; version: number
+    expectation: string; version: string
     element?: number                         // a list node's element, as matched
     sample?: number                          // sampling only
-    outcome: 'right' | 'wrong' | 'ungraded' | 'noMatch' | 'severalMatches' | 'refused'
-    given?: unknown                          // what the node gave, for reading a miss
-    byHand?: { reader: 'user'; text: string }    // a hand verdict
+    outcome: 'right' | 'wrong' | 'ungraded' | 'noMatch' | 'severalMatches' | 'refused' | 'noEntry'
+    given?: unknown                          // what the node gave, for reading a miss while grading: never recorded
+    note?: string                            // the rubric's, or a byHand expectation's
 }
+
+type RecordedVerdict = Omit<Verdict, 'given' | 'sample'>   // what a run's measurement holds
 
 type Tally = { right: number; wrong: number; ungraded: number; refused: number; of: number }
 ```
 
+- **A sample's verdicts and outputs are scratch** (`SampleScratch`): written only on request (`graph-grade --scratch`) to the arm's ignored `sampleScratch/<measurement id>.json`, read by hand, and deleted (`graph-arm prune` deletes them all; the size sensor names any left).
 - **Provenance is by reference *(new)*.** `graded` names the entries graded, not copies; once the working set replaces them, the measurement can't be re-graded, which is GH-8's trade (keep grades, not outputs). A keep that needs re-grading goes to the archive with its lineage copied (GH-8).
-- **Totals are named summaries in code**, as rubrics are: `route` counts the join's verdicts, `wrongYes` counts a given "Yes" where the expectation isn't one, `grounding` counts `buildGrounding`'s. Whole-system totals stay on the whole; node totals sit beside them (the carried rule).
+- **Totals are named summaries in code**, as rubrics are, counted from grading's verdicts (with `given`) before they are recorded: `route` counts the join's verdicts, `wrongYes` counts a given "Yes" where the expectation isn't one, `grounding` counts `buildGrounding`'s. Whole-system totals stay on the whole; node totals sit beside them (the carried rule).
 
 **Fm3h r2 as a measurement:** `label: 'Fm3h r2'`, `kind: 'run'`, `request: { terminals: ['join'], pins: {}, variants: {} }` over the 42 combinations, `totals: { grounding: { right: 32, of: 42, … }, route: { right: 34, refused: 2, of: 42, … }, wrongYes: { wrong: 0, … } }`, with T-35 and T-41 among `verdicts` as `refused`. Step 7's acceptance check is exactly this: the imported entries graded into a measurement whose totals equal these.
 

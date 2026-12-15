@@ -71,7 +71,7 @@ export const main = (args: readonly string[]): number => {
             return 1
         }
         Object.entries(result.measurement.totals).forEach(([name, { right, of }]) => console.log(`${name}: ${right}/${of} right`))
-        missLines(result.measurement).forEach((line) => console.log(line))
+        missLines(result.verdicts).forEach((line) => console.log(line))
         result.unresolved.forEach((line) => console.log(`unresolved: ${line}`))
         result.unreached.forEach((line) => console.log(`unreached: ${line}`))
         notProvidedLines(result.notProvided, result.measurement.template ?? '').forEach((line) => console.log(line))

@@ -9,7 +9,7 @@ import {
     type Listed, type PromptRender, type RecordedPromptOutput, type RunRequest, type Shape, type SlotKey, type Source, type Template,
 } from '../../llm/graph'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
-import type { Corpus, Entry, Measurement } from './records'
+import type { Corpus, Entry, Measurement, SampleCell, Tally } from './records'
 import { runGraph } from './runGraph'
 import { recordStore } from './store'
 
@@ -25,19 +25,28 @@ const table = (header: readonly string[], rows: readonly (readonly string[])[]):
 const tallyText = ({ right, of, refused, ungraded }: Measurement['totals'][string]): string =>
     `${right}/${of}${refused === 0 ? '' : ` (${refused} refused)`}${ungraded === 0 ? '' : ` (${ungraded} ungraded)`}`
 
-/** The ledger: an arm's measurements, oldest first, as a markdown table drafts' notes cite by id. */
+/** A total across a sample's samples, the spread: each sample's right count, then the `of` they share (`29, 31, 28 /42`), or each `right/of`. */
+const spreadText = (name: string, perSample: readonly Readonly<Record<string, Tally>>[]): string => {
+    const tallies = perSample.map((totals) => totals[name]).filter((tally): tally is Tally => tally !== undefined)
+    const ofs = new Set(tallies.map(({ of }) => of))
+    return ofs.size === 1 ? `${tallies.map(({ right }) => right).join(', ')} /${tallies[0].of}` : tallies.map(({ right, of }) => `${right}/${of}`).join(', ')
+}
+
+/** The ledger: an arm's measurements, oldest first, as a markdown table drafts' notes cite by id. A sample's totals show their spread. */
 export const ledgerMarkdown = (measurements: readonly Measurement[]): string => {
     const sorted = [...measurements].sort((a, b) => a.takenAt.localeCompare(b.takenAt))
     return table(
         ['id', 'label', 'taken', 'kind', 'build', 'totals', 'keep'],
-        sorted.map(({ id, label, takenAt, kind, samples, extent, build, totals, keep }) => [
-            id,
-            label ?? '',
-            takenAt,
-            kind === 'sample' ? `sample ×${samples ?? '?'} (${extent ?? '?'})` : kind,
-            build,
-            Object.entries(totals).map(([name, tally]) => `${name} ${tallyText(tally)}`).join('; '),
-            keep?.reason ?? '',
+        sorted.map((measurement) => [
+            measurement.id,
+            measurement.label ?? '',
+            measurement.takenAt,
+            measurement.kind === 'sample' ? `sample ×${measurement.samples} (${measurement.extent})` : measurement.kind,
+            measurement.build,
+            Object.entries(measurement.totals).map(([name, tally]) => (measurement.kind === 'sample'
+                ? `${name} ${tallyText(tally)} (${spreadText(name, measurement.perSample)})`
+                : `${name} ${tallyText(tally)}`)).join('; '),
+            measurement.keep?.reason ?? '',
         ]),
     ).join('\n')
 }
@@ -46,23 +55,32 @@ type Row = { combination: string; expectation: string; element?: number }
 
 const rowKey = ({ combination, expectation, element }: Row): string => `${combination}\u0000${expectation}\u0000${element ?? ''}`
 
+/** A sample's cell for reading: the outcome alone where every sample gave it, as a run's reads; else the counts (`right 4, refused 2 /6`). */
+export const sampleCellText = ({ outcomes, of }: Pick<SampleCell, 'outcomes' | 'of'>): string => {
+    const counted = Object.entries(outcomes).filter(([, count]) => (count ?? 0) > 0).sort(([, a], [, b]) => (b ?? 0) - (a ?? 0))
+    return counted.length === 1 && counted[0][1] === of ? counted[0][0] : `${counted.map(([outcome, count]) => `${outcome} ${count}`).join(', ')} /${of}`
+}
+
+/** A measurement's cells for comparing, by row: a run's outcome, a sample's counts; each with the expectation's version graded. */
+const cellsOf = (measurement: Measurement): { row: Row; text: string; version: string }[] => (measurement.kind === 'sample'
+    ? measurement.cells.map(({ combination, expectation, element, version, outcomes, of }) => ({
+        row: { combination, expectation, ...(element === undefined ? {} : { element }) }, text: sampleCellText({ outcomes, of }), version,
+    }))
+    : measurement.verdicts.map(({ combination, expectation, element, outcome, version }) => ({
+        row: { combination, expectation, ...(element === undefined ? {} : { element }) }, text: outcome, version,
+    })))
+
 /**
- * The per-cell comparison: for each combination, expectation and element, the outcome in each measurement (a sample's outcomes joined),
- * the rows that moved alone; then the totals side by side. A measurement graded under another version of an expectation than the first
- * measurement's is marked with that version.
+ * The per-cell comparison: for each combination, expectation and element, the outcome in each measurement (a sample's counts, or its
+ * outcome alone where every sample agreed), the rows that moved alone; then the totals side by side. A sample's column is headed with its
+ * size. A measurement graded under another version of an expectation than the first measurement's is marked with that version.
  */
 export const compareMarkdown = (measurements: readonly Measurement[]): string => {
     const rows = new Map<string, Row>()
-    const cells = measurements.map((measurement) => {
-        const byRow = new Map<string, { outcomes: string[]; version: string }>()
-        measurement.verdicts.forEach(({ combination, expectation, element, outcome, version }) => {
-            const row = { combination, expectation, ...(element === undefined ? {} : { element }) }
-            rows.set(rowKey(row), row)
-            const found = byRow.get(rowKey(row)) ?? { outcomes: [], version }
-            byRow.set(rowKey(row), { outcomes: [...found.outcomes, outcome], version })
-        })
-        return byRow
-    })
+    const cells = measurements.map((measurement) => new Map(cellsOf(measurement).map(({ row, text, version }) => {
+        rows.set(rowKey(row), row)
+        return [rowKey(row), { text, version }]
+    })))
     const firstVersion = (key: string): string | undefined => cells.map((byRow) => byRow.get(key)?.version).find((version) => version !== undefined)
     const moved = [...rows.entries()].flatMap(([key, row]) => {
         const values = cells.map((byRow) => {
@@ -70,11 +88,11 @@ export const compareMarkdown = (measurements: readonly Measurement[]): string =>
             if (found === undefined) {
                 return '—'
             }
-            return `${found.outcomes.join(',')}${found.version === firstVersion(key) ? '' : ` (@${found.version})`}`
+            return `${found.text}${found.version === firstVersion(key) ? '' : ` (@${found.version})`}`
         })
         return new Set(values).size > 1 ? [[row.combination, `${row.expectation}${row.element === undefined ? '' : ` [${row.element}]`}`, ...values]] : []
     })
-    const ids = measurements.map(({ id, label }) => label ?? id)
+    const ids = measurements.map((measurement) => `${measurement.label ?? measurement.id}${measurement.kind === 'sample' ? ` (×${measurement.samples})` : ''}`)
     const names = [...new Set(measurements.flatMap(({ totals }) => Object.keys(totals)))]
     return [
         ...(moved.length === 0 ? ['No cell moved.'] : table(['combination', 'expectation', ...ids], moved)),

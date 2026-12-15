@@ -560,6 +560,12 @@ A root's `version` is its element's content hash ([Versions](graphHarness/AGENT.
 - `calls`: the model calls made;
 - `outcomes`: for each combination, every slot's outcome, with its provenance (`origin`, `observedAt`, `consumed`, `configHash`, `codeVersion`, `cost`). A reused output is left out, since the caller holds it.
 
+**Iterating on a draft, and keeping one (GH-13, decided 2026-12-15, the [graph harness plan](../../../taskPlanning/lambda/ephemera/AGENT.graphHarness.planning.md)):**
+- **Iterate on single runs:** each draft is one `graph-run` and `graph-grade`, compared (`graph-read compare`) with its predecessor and with the mark.
+- **Before keeping a run** as a new base or high-water mark, sample it more broadly and compare the summaries: `graph-grade … --sample <n> --extent node --label <text> [--scratch]`, then `compare` the sample with the mark's. Name the sample's size and the summaries to compare in the draft's notes before it runs. Sampling depth follows the decision, not the family: a one-run mark is confirmed when a draft is first decided against it.
+- **The sample confirms, the run records** (GH-12): the mark is the kept run (`graph-keep keep`); a sample's measurement is its summary and is never kept. Its spread and "right in k of n" go in the notes.
+- **Reading a sample by hand:** add `--scratch`, read the per-sample replies and verdicts from `arms/<arm>/sampleScratch/<measurement id>.json` into the notes, then delete it (`graph-arm <study> <arm> prune`, or by hand): a scratch file not being worked with is always eligible for deletion.
+
 ### The action plan
 
 **The action plan** ([`oracleLoop/actionPlan.ts`](oracleLoop/actionPlan.ts), a Prototype) is a plan's steps with a path each and sub-items under them, which generating pieces add to through a change language merged in by code. `playByPlayContract` restates one step of it, and may expand it into sub-steps, and `consequencesContract` adds sub-items to one step of it. **A bridge state** (the user, 2026-11-18): the trial and the other judging pieces don't read it yet; they render from their own step shapes, which the trial's render pins hold, until they move onto the plan (booked in the [oracle loop plan](../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.oracleLoop.planning.md)'s Slice 4.5).
