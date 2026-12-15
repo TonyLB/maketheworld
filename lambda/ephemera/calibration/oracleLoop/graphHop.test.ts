@@ -3,12 +3,11 @@ import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { renderPrompt, type Converse, type PromptOutput } from '../../llm/graph'
 import { grade } from '../graphHarness/grade'
-import { handSheet } from '../graphHarness/hand'
 import { runGraph } from '../graphHarness/runGraph'
 import { recordStore } from '../graphHarness/store'
 import { studies } from '../graphHarness/studies'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
-import { planSteps } from './actionPlan'
+import { planSteps, renderPlanForGenerator, type ActionPlan } from './actionPlan'
 import { PLAY_BY_PLAY_OPTIONS, playByPlayCells, playByPlayContract, renderPlayByPlay } from '../imaginationPieces/playByPlay'
 import { assembleDraft } from '../pieceProbe/assembleDraft'
 import { promptFor } from '../pieceProbe/oraclePiece'
@@ -126,33 +125,29 @@ describe('the play-by-play hop', () => {
             return { reply: step === undefined ? 'no step' : `\`\`\`json\n${JSON.stringify({ says: step.says, intent: step.says })}\n\`\`\`` }
         }
 
-        it('runs the six prompt cells, grades each plan ungraded with its look-for, and puts each on a sheet as plan text', async () => {
+        it('runs the six prompt cells, and grades each merged plan ungraded, its look-for its note, for the reading', async () => {
             const local = { ...study, root }
-            recordStore(root).writeArmConfig('d32', 'playByPlay', { base: draft32() })
+            recordStore(root).writeArmConfig('pbp32', 'playByPlay', { base: draft32() })
             const request = { terminals: ['readPlayByPlay'], combinations: [...PLAY_BY_PLAY_PROMPT_CELLS] }
             const run = await runGraph({
-                study: local, arm: 'd32', template: 'playByPlay', request,
+                study: local, arm: 'pbp32', template: 'playByPlay', request,
                 send: async (payload) => handleGraphRun(JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, { converse, build: 'b1' }),
             })
             if ('refusals' in run) {
                 throw new Error(run.refusals.join('; '))
             }
             expect(run.batches.every(({ status }) => status !== 'failed')).toBe(true)
-            const graded = grade({ study: local, arm: 'd32', template: 'playByPlay', request, label: 'draft 32' })
+            const graded = grade({ study: local, arm: 'pbp32', template: 'playByPlay', request, label: 'draft 32' })
             if ('refusals' in graded) {
                 throw new Error(graded.refusals.join('; '))
             }
             expect(graded.measurement.totals['node:readPlayByPlay']).toEqual({ right: 0, wrong: 0, ungraded: 6, refused: 0, of: 6 })
-            recordStore(root).writeMeasurement(graded.measurement)
-            const sheet = handSheet('oracle', local, 'd32', graded.measurement.id)
-            if ('refusals' in sheet) {
-                throw new Error(sheet.refusals.join('; '))
-            }
-            expect(sheet.rows.map(({ combination }) => combination)).toEqual([...PLAY_BY_PLAY_PROMPT_CELLS])
-            expect(sheet.rows.find(({ combination }) => combination === 'OC-20')).toMatchObject({
-                lookFor: playByPlayCells['OC-20'].lookFor,
-                given: expect.arrayContaining(['Step pick-up-table1: pick up [table1]', '  - already answers: how [table1] is held and lifted']),
-            })
+            const oc20 = graded.measurement.verdicts.find(({ combination }) => combination === 'OC-20')
+            expect(graded.measurement.verdicts.map(({ combination }) => combination)).toEqual([...PLAY_BY_PLAY_PROMPT_CELLS])
+            expect(oc20).toMatchObject({ outcome: 'ungraded', note: playByPlayCells['OC-20'].lookFor })
+            expect(renderPlanForGenerator(oc20?.given as ActionPlan).split('\n')).toEqual(expect.arrayContaining([
+                'Step pick-up-table1: pick up [table1]', '  - already answers: how [table1] is held and lifted',
+            ]))
         })
     })
 })

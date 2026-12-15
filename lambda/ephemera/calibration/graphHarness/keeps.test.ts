@@ -1,8 +1,7 @@
 //
 // The committed keeps, re-graded (graph harness plan, 8c2b; every study's since 8d1): a sensor for drift between grading and re-grading.
 // Each keep in a study's archive is re-graded under today's rows, with no call, and must give exactly the totals it was kept with, the
-// slots counted (`of`) as well as those right; a slot it graded with no entry is `noEntry` again, and a hand verdict is carried forward
-// (`hand.ts`), so none may be dropped. A failure here is a regrade that no longer counts what grading counted, or a rubric or row change
+// slots counted (`of`) as well as those right; a slot it graded with no entry is `noEntry` again. A failure here is a regrade that no longer counts what grading counted, or a rubric or row change
 // that moved a kept mark (then regrade and keep the regrade, deliberately). Nothing may be unreached.
 //
 import { readFileSync } from 'fs'
@@ -30,7 +29,6 @@ describe('every study\'s committed keeps, re-graded', () => {
         // Nothing unreached since the readouts (8c4): an optional readout a template lacks (`readSuits`, under Gs3B and the grounding alone)
         // is not provided, so an unreached expectation is a node renamed or a request cut short.
         expect(result.unreached).toEqual([])
-        expect(result.handDropped).toEqual([])
         expect(result.measurement.totals).toEqual(original.totals)
         expect(result.measurement.unfilled).toEqual(original.unfilled)
     })

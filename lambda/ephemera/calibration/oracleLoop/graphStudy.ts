@@ -15,7 +15,7 @@ import type { AuthoredCorpus, AuthoredElement, AuthoredExpectation } from '../gr
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
 import { assembleDraft } from '../pieceProbe/assembleDraft'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
-import { renderPlanForGenerator, type ActionPlan } from './actionPlan'
+import type { ActionPlan } from './actionPlan'
 import { PLAY_BY_PLAY_CONFIG, type playByPlayTemplate } from './graphHop'
 
 /** A cell's combination id: its own, with `/` made `.`. */
@@ -27,11 +27,10 @@ export const combinationOfCell = (cell: string): string => cell.replace(/\//g, '
  */
 export const PLAY_BY_PLAY_PROMPT_CELLS: readonly string[] = ['OC-1', 'OC-1b', 'OC-6', 'OC-6.command', 'OC-19', 'OC-20']
 
-/** The study's readouts: the reader's merged plan, graded by hand against the cell's look-for, and shown as the generator's plan text. */
+/** The study's readouts: the reader's merged plan, read by hand against the cell's look-for (its verdicts `ungraded`, the look-for their note). */
 export const oracleReadouts = {
     readPlayByPlay: readout<ActionPlan>()({
         expect: (lookFor: string) => [{ rubric: { name: 'byHand', params: {} }, note: lookFor }],
-        present: (plan) => renderPlanForGenerator(plan),
     }),
 }
 

@@ -8,7 +8,6 @@ import { main as readChainsMain } from './compositionProbe/readChainsCli'
 import { main as graphArmMain } from './graphHarness/graphArmCli'
 import { main as graphCoverageMain } from './graphHarness/graphCoverageCli'
 import { main as graphGradeMain } from './graphHarness/graphGradeCli'
-import { main as graphHandMain } from './graphHarness/graphHandCli'
 import { main as graphKeepMain } from './graphHarness/graphKeepCli'
 import { main as graphPromoteMain } from './graphHarness/graphPromoteCli'
 import { main as graphReadMain } from './graphHarness/graphReadCli'
@@ -49,11 +48,6 @@ export const CALIBRATION_COMMANDS: Record<string, CalibrationCommand> = {
         group: 'graph harness',
         description: 'read an arm: ledger, compare, tally, preview, shape',
         main: graphReadMain,
-    },
-    'graph-hand': {
-        group: 'graph harness',
-        description: 'grade a measurement\'s hand verdicts: write a sheet, then record it',
-        main: graphHandMain,
     },
     'graph-keep': {
         group: 'graph harness',

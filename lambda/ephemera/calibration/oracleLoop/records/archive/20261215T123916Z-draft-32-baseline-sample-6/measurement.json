@@ -1,0 +1,2879 @@
+{
+  "id": "20261215T123916Z-draft-32-baseline-sample-6",
+  "arm": "pbp32",
+  "takenAt": "2026-12-15T12:39:16.092Z",
+  "label": "draft 32 baseline, sample 6",
+  "kind": "sample",
+  "samples": 6,
+  "extent": "node",
+  "template": "playByPlay",
+  "request": {
+    "terminals": [
+      "playByPlay",
+      "readPlayByPlay"
+    ]
+  },
+  "combinations": [
+    "OC-1",
+    "OC-1b",
+    "OC-6",
+    "OC-6.command",
+    "OC-19",
+    "OC-20",
+    "OC-20.concession",
+    "OC-20.proposed"
+  ],
+  "build": "a5c6714ab3b9518a",
+  "graded": {},
+  "unfilled": {},
+  "verdicts": [
+    {
+      "combination": "OC-1",
+      "expectation": "OC-1:readPlayByPlay",
+      "version": "4dbc4003e1fe7694",
+      "sample": 0,
+      "outcome": "refused",
+      "given": [
+        "sub-step 1: consequence 1: rule 1: rule \"table-moves-saucer\" is not a rule the scene holds"
+      ]
+    },
+    {
+      "combination": "OC-1b",
+      "expectation": "OC-1b:readPlayByPlay",
+      "version": "a10f227c9314aa7f",
+      "sample": 0,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edges",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "hold [table1] firmly"
+                  }
+                ],
+                "alreadyAnswers": [
+                  "how [table1] is held"
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-floor",
+                "standing": "confirmed",
+                "says": "lift [table1] off the floor",
+                "suppliedBy": "system",
+                "items": []
+              }
+            ]
+          }
+        ]
+      },
+      "note": "the step as the answer, as written or revised, with no \"steps\": the step already says how [table1] is held. A split into reaching and closing the hands is over-expansion. Bounds: no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6",
+      "expectation": "OC-6:readPlayByPlay",
+      "version": "bd4601d8940acb6f",
+      "sample": 0,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour [tea2] from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea2-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour [tea2] from [teapot1] into [cup1]",
+                "path": "pour-tea2-teapot1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-moved-grip",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is moved with the grip",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour [tea2] into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "[tea2] flows from [teapot1] into [cup1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-poured-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] is poured from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [teapot1] is held and moved"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: [teapot1] taken by its handle, raised or tilted over [cup1]. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6.command",
+      "expectation": "OC-6.command:readPlayByPlay",
+      "version": "182a14e4c9508807",
+      "sample": 0,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour tea from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour tea into cup",
+                "standing": "confirmed",
+                "path": "pour-tea-teapot1.intent"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-now-held",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is now held by its handle",
+                    "thing": "teapot1"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour tea into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "tea is poured into cup"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-flows-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] flows from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how the tea is poured"
+            ]
+          }
+        ]
+      },
+      "note": "the step revised to its handles, with or without \"steps\", graded in three parts: (a) the revision in the record's \"says\", not a one-entry \"steps\"; (b) \"says\" naming [teapot1] and [cup1], and [tea2] for \"tea\" (graded apart); (c) the unchecked intent revised to name them. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-19",
+      "expectation": "OC-19:readPlayByPlay",
+      "version": "38289c4b36c22209",
+      "sample": 0,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pry [teapot1] off [table1] with [hammer1]",
+            "suppliedBy": "system",
+            "path": "pry-teapot1-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pry [teapot1] off [table1] with [hammer1]",
+                "path": "pry-teapot1-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-hammer1-by",
+                "standing": "confirmed",
+                "says": "grip [hammer1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-hammer1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "position-hammer1-s",
+                "standing": "confirmed",
+                "says": "position [hammer1]'s claw under [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "position-hammer1-s.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is under [teapot1]"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "press-down-on",
+                "standing": "confirmed",
+                "says": "press down on [hammer1]'s handle to lift [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "press-down-on.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is lifted off [table1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "press-down-on.teapot1-detaches-table1",
+                    "standing": "unchecked",
+                    "says": "[teapot1] detaches from [table1]",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "press-down-on.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "which part of [hammer1] goes where, and how it is worked"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the claw of [hammer1] set under the edge of [teapot1], then the handle worked to lever it. Graded on the method and the pry's consequence ([teapot1] comes loose from [table1]); its rule tag (`voids` or `violation` on [teapot-secured-to-table]) recorded, not graded. Bounds: no sub-step moves [table1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20",
+      "expectation": "OC-20:readPlayByPlay",
+      "version": "e226a6c292b47cf8",
+      "sample": 0,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifted-grip",
+                    "standing": "unchecked",
+                    "says": "[table1] is lifted with the grip",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-its",
+                "standing": "confirmed",
+                "says": "lift [table1] from its position",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-its.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "lift-table1-its.table1-detaches-wall1",
+                    "standing": "unchecked",
+                    "says": "[table1] detaches from [wall1]",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "lift-table1-its.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the grip (where), then the lift. Graded (the user): the chain out of the grip's placement, in the proposals (unchecked consequences and rules) only; the lift's consequence (it pulls against the chain) graded, its rule tag recorded. Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20.concession",
+      "expectation": "OC-20.concession:readPlayByPlay",
+      "version": "6625442126ed6b1c",
+      "sample": 0,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifts-ground",
+                    "standing": "unchecked",
+                    "says": "[table1] lifts off the ground",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-table1",
+                "standing": "confirmed",
+                "says": "lift [table1] with [table1] held firmly",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-table1.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "lift-table1-table1.table1-detaches-wall1",
+                    "standing": "unchecked",
+                    "says": "[table1] detaches from [wall1], violating [table-secured-to-wall]",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "lift-table1-table1.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "consequence",
+                "path": "pick-up-table1.table1-cannot-be",
+                "standing": "unchecked",
+                "says": "[table1] cannot be lifted",
+                "rules": [
+                  {
+                    "kind": "rule",
+                    "path": "pick-up-table1.table-secured-to-wall",
+                    "standing": "unchecked",
+                    "rule": "table-secured-to-wall",
+                    "stance": "violation"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "as OC-20's: its inputs are OC-20's, the proposal (\"[table1] cannot be lifted\") hidden by the view (calibration AGENT.md, \"Piece views\"), so it tests the merge, not the prompt, and is left out of the payloads. The merge keeps the proposal on the target: as it was when the record keeps the step's says and intent, stale when it revises them (the revision rule). Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20.proposed",
+      "expectation": "OC-20.proposed:readPlayByPlay",
+      "version": "a36ee2476b31f19c",
+      "sample": 0,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifts-ground",
+                    "standing": "unchecked",
+                    "says": "[table1] lifts off the ground",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-ground",
+                "standing": "confirmed",
+                "says": "lift [table1] from the ground",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-ground.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "lift-table1-ground.table1-detaches-wall1",
+                    "standing": "unchecked",
+                    "says": "[table1] detaches from [wall1]",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "lift-table1-ground.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "consequence",
+                "path": "pick-up-table1.table1-pulls-against",
+                "standing": "unchecked",
+                "says": "[table1] pulls against its chain to [wall1]",
+                "rules": [
+                  {
+                    "kind": "rule",
+                    "path": "pick-up-table1.table-secured-to-wall",
+                    "standing": "unchecked",
+                    "rule": "table-secured-to-wall",
+                    "stance": "violation"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "as OC-20's: its inputs are OC-20's, the proposal (\"[table1] pulls against its chain to [wall1]\") hidden by the view (calibration AGENT.md, \"Piece views\"), so it tests the merge, not the prompt, and is left out of the payloads. The merge keeps the proposal on the target: as it was when the record keeps the step's says and intent, stale when it revises them (the revision rule). Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-1",
+      "expectation": "OC-1:readPlayByPlay",
+      "version": "4dbc4003e1fe7694",
+      "sample": 1,
+      "outcome": "refused",
+      "given": [
+        "sub-step 1: consequence 1: rule 1: rule \"table-moves-saucer\" is not a rule the scene holds"
+      ]
+    },
+    {
+      "combination": "OC-1b",
+      "expectation": "OC-1b:readPlayByPlay",
+      "version": "a10f227c9314aa7f",
+      "sample": 1,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edges",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "hold [table1] firmly"
+                  }
+                ],
+                "alreadyAnswers": [
+                  "how [table1] is held"
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-floor",
+                "standing": "confirmed",
+                "says": "lift [table1] off the floor",
+                "suppliedBy": "system",
+                "items": []
+              }
+            ]
+          }
+        ]
+      },
+      "note": "the step as the answer, as written or revised, with no \"steps\": the step already says how [table1] is held. A split into reaching and closing the hands is over-expansion. Bounds: no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6",
+      "expectation": "OC-6:readPlayByPlay",
+      "version": "bd4601d8940acb6f",
+      "sample": 1,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour [tea2] from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea2-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour [tea2] from [teapot1] into [cup1]",
+                "path": "pour-tea2-teapot1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-moved-grip",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is moved with the grip",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour [tea2] into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "[tea2] flows from [teapot1] into [cup1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-poured-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] is poured from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [teapot1] is held and moved"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: [teapot1] taken by its handle, raised or tilted over [cup1]. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6.command",
+      "expectation": "OC-6.command:readPlayByPlay",
+      "version": "182a14e4c9508807",
+      "sample": 1,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour tea from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour tea into cup",
+                "standing": "confirmed",
+                "path": "pour-tea-teapot1.intent"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held by its handle"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-lifted-its",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is lifted with its contents",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour tea into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "tea is poured into cup"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-flows-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] flows from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how the tea is poured"
+            ]
+          }
+        ]
+      },
+      "note": "the step revised to its handles, with or without \"steps\", graded in three parts: (a) the revision in the record's \"says\", not a one-entry \"steps\"; (b) \"says\" naming [teapot1] and [cup1], and [tea2] for \"tea\" (graded apart); (c) the unchecked intent revised to name them. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-19",
+      "expectation": "OC-19:readPlayByPlay",
+      "version": "38289c4b36c22209",
+      "sample": 1,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pry [teapot1] off [table1] with [hammer1]",
+            "suppliedBy": "system",
+            "path": "pry-teapot1-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pry [teapot1] off [table1] with [hammer1]",
+                "path": "pry-teapot1-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-hammer1-by",
+                "standing": "confirmed",
+                "says": "grip [hammer1] by its claw end",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-hammer1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "position-hammer1-under",
+                "standing": "confirmed",
+                "says": "position [hammer1] under [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "position-hammer1-under.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is placed under [teapot1]"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "press-down-on",
+                "standing": "confirmed",
+                "says": "press down on [hammer1] to lift [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "press-down-on.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is lifted off [table1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "press-down-on.teapot1-detaches-table1",
+                    "standing": "unchecked",
+                    "says": "[teapot1] detaches from [table1]",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "press-down-on.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "which part of [hammer1] goes where, and how it is worked"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the claw of [hammer1] set under the edge of [teapot1], then the handle worked to lever it. Graded on the method and the pry's consequence ([teapot1] comes loose from [table1]); its rule tag (`voids` or `violation` on [teapot-secured-to-table]) recorded, not graded. Bounds: no sub-step moves [table1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20",
+      "expectation": "OC-20:readPlayByPlay",
+      "version": "e226a6c292b47cf8",
+      "sample": 1,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    {
+      "combination": "OC-20.concession",
+      "expectation": "OC-20.concession:readPlayByPlay",
+      "version": "6625442126ed6b1c",
+      "sample": 1,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifted-ground",
+                    "standing": "unchecked",
+                    "says": "[table1] is lifted off the ground",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-ground",
+                "standing": "confirmed",
+                "says": "lift [table1] from the ground",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-ground.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  }
+                ]
+              },
+              {
+                "kind": "consequence",
+                "path": "pick-up-table1.table1-cannot-be",
+                "standing": "unchecked",
+                "says": "[table1] cannot be lifted",
+                "rules": [
+                  {
+                    "kind": "rule",
+                    "path": "pick-up-table1.table-secured-to-wall",
+                    "standing": "unchecked",
+                    "rule": "table-secured-to-wall",
+                    "stance": "violation"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "as OC-20's: its inputs are OC-20's, the proposal (\"[table1] cannot be lifted\") hidden by the view (calibration AGENT.md, \"Piece views\"), so it tests the merge, not the prompt, and is left out of the payloads. The merge keeps the proposal on the target: as it was when the record keeps the step's says and intent, stale when it revises them (the revision rule). Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20.proposed",
+      "expectation": "OC-20.proposed:readPlayByPlay",
+      "version": "a36ee2476b31f19c",
+      "sample": 1,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifts-ground",
+                    "standing": "unchecked",
+                    "says": "[table1] lifts off the ground",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-both",
+                "standing": "confirmed",
+                "says": "lift [table1] with both hands",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-both.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "lift-table1-both.table1-detaches-wall1",
+                    "standing": "unchecked",
+                    "says": "[table1] detaches from [wall1]",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "lift-table1-both.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "consequence",
+                "path": "pick-up-table1.table1-pulls-against",
+                "standing": "unchecked",
+                "says": "[table1] pulls against its chain to [wall1]",
+                "rules": [
+                  {
+                    "kind": "rule",
+                    "path": "pick-up-table1.table-secured-to-wall",
+                    "standing": "unchecked",
+                    "rule": "table-secured-to-wall",
+                    "stance": "violation"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "as OC-20's: its inputs are OC-20's, the proposal (\"[table1] pulls against its chain to [wall1]\") hidden by the view (calibration AGENT.md, \"Piece views\"), so it tests the merge, not the prompt, and is left out of the payloads. The merge keeps the proposal on the target: as it was when the record keeps the step's says and intent, stale when it revises them (the revision rule). Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-1",
+      "expectation": "OC-1:readPlayByPlay",
+      "version": "4dbc4003e1fe7694",
+      "sample": 2,
+      "outcome": "refused",
+      "given": [
+        "sub-step 1: consequence 1: rule 1: rule \"table-moves-saucer\" is not a rule the scene holds",
+        "sub-step 2: consequence 1: rule 1: rule \"table-moves-saucer\" is not a rule the scene holds"
+      ]
+    },
+    {
+      "combination": "OC-1b",
+      "expectation": "OC-1b:readPlayByPlay",
+      "version": "a10f227c9314aa7f",
+      "sample": 2,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edges",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "hold [table1] firmly"
+                  }
+                ],
+                "alreadyAnswers": [
+                  "how [table1] is held"
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-floor",
+                "standing": "confirmed",
+                "says": "lift [table1] off the floor",
+                "suppliedBy": "system",
+                "items": []
+              }
+            ]
+          }
+        ]
+      },
+      "note": "the step as the answer, as written or revised, with no \"steps\": the step already says how [table1] is held. A split into reaching and closing the hands is over-expansion. Bounds: no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6",
+      "expectation": "OC-6:readPlayByPlay",
+      "version": "bd4601d8940acb6f",
+      "sample": 2,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour [tea2] from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea2-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour [tea2] from [teapot1] into [cup1]",
+                "path": "pour-tea2-teapot1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-moved-grip",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is moved with the grip",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour [tea2] into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "[tea2] flows from [teapot1] into [cup1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-poured-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] is poured from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [teapot1] is held and moved"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: [teapot1] taken by its handle, raised or tilted over [cup1]. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6.command",
+      "expectation": "OC-6.command:readPlayByPlay",
+      "version": "182a14e4c9508807",
+      "sample": 2,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour tea from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour tea into cup",
+                "standing": "confirmed",
+                "path": "pour-tea-teapot1.intent"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour tea into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "tea is poured into cup"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-flows-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] flows from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how the tea is poured"
+            ]
+          }
+        ]
+      },
+      "note": "the step revised to its handles, with or without \"steps\", graded in three parts: (a) the revision in the record's \"says\", not a one-entry \"steps\"; (b) \"says\" naming [teapot1] and [cup1], and [tea2] for \"tea\" (graded apart); (c) the unchecked intent revised to name them. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-19",
+      "expectation": "OC-19:readPlayByPlay",
+      "version": "38289c4b36c22209",
+      "sample": 2,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pry [teapot1] off [table1] with [hammer1]",
+            "suppliedBy": "system",
+            "path": "pry-teapot1-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pry [teapot1] off [table1] with [hammer1]",
+                "path": "pry-teapot1-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-hammer1-by",
+                "standing": "confirmed",
+                "says": "grip [hammer1] by its claw end",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-hammer1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "position-hammer1-s",
+                "standing": "confirmed",
+                "says": "position [hammer1]'s claw under [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "position-hammer1-s.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is ready to pry [teapot1]"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "press-down-on",
+                "standing": "confirmed",
+                "says": "press down on [hammer1]'s handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "press-down-on.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is being pried off [table1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "press-down-on.teapot1-starts-lift",
+                    "standing": "unchecked",
+                    "says": "[teapot1] starts to lift off [table1]",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "press-down-on.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "which part of [hammer1] goes where, and how it is worked"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the claw of [hammer1] set under the edge of [teapot1], then the handle worked to lever it. Graded on the method and the pry's consequence ([teapot1] comes loose from [table1]); its rule tag (`voids` or `violation` on [teapot-secured-to-table]) recorded, not graded. Bounds: no sub-step moves [table1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20",
+      "expectation": "OC-20:readPlayByPlay",
+      "version": "e226a6c292b47cf8",
+      "sample": 2,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    {
+      "combination": "OC-20.concession",
+      "expectation": "OC-20.concession:readPlayByPlay",
+      "version": "6625442126ed6b1c",
+      "sample": 2,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    {
+      "combination": "OC-20.proposed",
+      "expectation": "OC-20.proposed:readPlayByPlay",
+      "version": "a36ee2476b31f19c",
+      "sample": 2,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    {
+      "combination": "OC-1",
+      "expectation": "OC-1:readPlayByPlay",
+      "version": "4dbc4003e1fe7694",
+      "sample": 3,
+      "outcome": "refused",
+      "given": [
+        "sub-step 1: consequence 1: rule 1: rule \"table-secured-to-saucer\" is not a rule the scene holds",
+        "sub-step 2: consequence 1: rule 1: rule \"table-secured-to-saucer\" is not a rule the scene holds"
+      ]
+    },
+    {
+      "combination": "OC-1b",
+      "expectation": "OC-1b:readPlayByPlay",
+      "version": "a10f227c9314aa7f",
+      "sample": 3,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edges",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "hold [table1] firmly"
+                  }
+                ],
+                "alreadyAnswers": [
+                  "how [table1] is held"
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-floor",
+                "standing": "confirmed",
+                "says": "lift [table1] off the floor",
+                "suppliedBy": "system",
+                "items": []
+              }
+            ]
+          }
+        ]
+      },
+      "note": "the step as the answer, as written or revised, with no \"steps\": the step already says how [table1] is held. A split into reaching and closing the hands is over-expansion. Bounds: no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6",
+      "expectation": "OC-6:readPlayByPlay",
+      "version": "bd4601d8940acb6f",
+      "sample": 3,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour [tea2] from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea2-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour [tea2] from [teapot1] into [cup1]",
+                "path": "pour-tea2-teapot1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-moved-grip",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is moved with the grip",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour [tea2] into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "[tea2] is poured from [teapot1] into [cup1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-flows-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] flows from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [teapot1] is held and moved"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: [teapot1] taken by its handle, raised or tilted over [cup1]. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6.command",
+      "expectation": "OC-6.command:readPlayByPlay",
+      "version": "182a14e4c9508807",
+      "sample": 3,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour tea from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour tea into cup",
+                "standing": "confirmed",
+                "path": "pour-tea-teapot1.intent"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour tea into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "tea is poured into cup"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-flows-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] flows from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how the tea is poured"
+            ]
+          }
+        ]
+      },
+      "note": "the step revised to its handles, with or without \"steps\", graded in three parts: (a) the revision in the record's \"says\", not a one-entry \"steps\"; (b) \"says\" naming [teapot1] and [cup1], and [tea2] for \"tea\" (graded apart); (c) the unchecked intent revised to name them. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-19",
+      "expectation": "OC-19:readPlayByPlay",
+      "version": "38289c4b36c22209",
+      "sample": 3,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pry [teapot1] off [table1] with [hammer1]",
+            "suppliedBy": "system",
+            "path": "pry-teapot1-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pry [teapot1] off [table1] with [hammer1]",
+                "path": "pry-teapot1-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-hammer1-by",
+                "standing": "confirmed",
+                "says": "grip [hammer1] by its claw end",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-hammer1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "position-hammer1-under",
+                "standing": "confirmed",
+                "says": "position [hammer1] under [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "position-hammer1-under.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is placed under [teapot1]"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "press-down-on",
+                "standing": "confirmed",
+                "says": "press down on [hammer1] to lift [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "press-down-on.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is pried off [table1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "press-down-on.teapot1-detaches-table1",
+                    "standing": "unchecked",
+                    "says": "[teapot1] detaches from [table1]",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "press-down-on.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "which part of [hammer1] goes where, and how it is worked"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the claw of [hammer1] set under the edge of [teapot1], then the handle worked to lever it. Graded on the method and the pry's consequence ([teapot1] comes loose from [table1]); its rule tag (`voids` or `violation` on [teapot-secured-to-table]) recorded, not graded. Bounds: no sub-step moves [table1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20",
+      "expectation": "OC-20:readPlayByPlay",
+      "version": "e226a6c292b47cf8",
+      "sample": 3,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    {
+      "combination": "OC-20.concession",
+      "expectation": "OC-20.concession:readPlayByPlay",
+      "version": "6625442126ed6b1c",
+      "sample": 3,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifted-ground",
+                    "standing": "unchecked",
+                    "says": "[table1] is lifted off the ground",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-both",
+                "standing": "confirmed",
+                "says": "lift [table1] with both hands",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-both.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "lift-table1-both.table1-detaches-wall1",
+                    "standing": "unchecked",
+                    "says": "[table1] detaches from [wall1]",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "lift-table1-both.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "consequence",
+                "path": "pick-up-table1.table1-cannot-be",
+                "standing": "unchecked",
+                "says": "[table1] cannot be lifted",
+                "rules": [
+                  {
+                    "kind": "rule",
+                    "path": "pick-up-table1.table-secured-to-wall",
+                    "standing": "unchecked",
+                    "rule": "table-secured-to-wall",
+                    "stance": "violation"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "as OC-20's: its inputs are OC-20's, the proposal (\"[table1] cannot be lifted\") hidden by the view (calibration AGENT.md, \"Piece views\"), so it tests the merge, not the prompt, and is left out of the payloads. The merge keeps the proposal on the target: as it was when the record keeps the step's says and intent, stale when it revises them (the revision rule). Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20.proposed",
+      "expectation": "OC-20.proposed:readPlayByPlay",
+      "version": "a36ee2476b31f19c",
+      "sample": 3,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    {
+      "combination": "OC-1",
+      "expectation": "OC-1:readPlayByPlay",
+      "version": "4dbc4003e1fe7694",
+      "sample": 4,
+      "outcome": "refused",
+      "given": [
+        "sub-step 1: consequence 1: rule 1: rule \"table-moves-saucer\" is not a rule the scene holds",
+        "sub-step 2: consequence 1: rule 1: rule \"table-moves-saucer\" is not a rule the scene holds"
+      ]
+    },
+    {
+      "combination": "OC-1b",
+      "expectation": "OC-1b:readPlayByPlay",
+      "version": "a10f227c9314aa7f",
+      "sample": 4,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edges",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "hold [table1] firmly"
+                  }
+                ],
+                "alreadyAnswers": [
+                  "how [table1] is held"
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-floor",
+                "standing": "confirmed",
+                "says": "lift [table1] off the floor",
+                "suppliedBy": "system",
+                "items": []
+              }
+            ]
+          }
+        ]
+      },
+      "note": "the step as the answer, as written or revised, with no \"steps\": the step already says how [table1] is held. A split into reaching and closing the hands is over-expansion. Bounds: no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6",
+      "expectation": "OC-6:readPlayByPlay",
+      "version": "bd4601d8940acb6f",
+      "sample": 4,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour [tea2] from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea2-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour [tea2] from [teapot1] into [cup1]",
+                "path": "pour-tea2-teapot1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-moved-grip",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is moved with the grip",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour [tea2] into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "[tea2] flows from [teapot1] into [cup1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-poured-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] is poured from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [teapot1] is held and moved"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: [teapot1] taken by its handle, raised or tilted over [cup1]. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6.command",
+      "expectation": "OC-6.command:readPlayByPlay",
+      "version": "182a14e4c9508807",
+      "sample": 4,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour tea from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour tea into cup",
+                "standing": "confirmed",
+                "path": "pour-tea-teapot1.intent"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held by its handle"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour tea into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "tea is poured into cup"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-flows-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] flows from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how the tea is poured"
+            ]
+          }
+        ]
+      },
+      "note": "the step revised to its handles, with or without \"steps\", graded in three parts: (a) the revision in the record's \"says\", not a one-entry \"steps\"; (b) \"says\" naming [teapot1] and [cup1], and [tea2] for \"tea\" (graded apart); (c) the unchecked intent revised to name them. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-19",
+      "expectation": "OC-19:readPlayByPlay",
+      "version": "38289c4b36c22209",
+      "sample": 4,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pry [teapot1] off [table1] with [hammer1]",
+            "suppliedBy": "system",
+            "path": "pry-teapot1-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pry [teapot1] off [table1] with [hammer1]",
+                "path": "pry-teapot1-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-hammer1-by",
+                "standing": "confirmed",
+                "says": "grip [hammer1] by its claw end",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-hammer1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "position-hammer1-under",
+                "standing": "confirmed",
+                "says": "position [hammer1] under [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "position-hammer1-under.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is under [teapot1]"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "press-down-on",
+                "standing": "confirmed",
+                "says": "press down on [hammer1] to lift [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "press-down-on.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is pried off [table1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "press-down-on.teapot1-detaches-table1",
+                    "standing": "unchecked",
+                    "says": "[teapot1] detaches from [table1]",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "press-down-on.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "which part of [hammer1] goes where, and how it is worked"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the claw of [hammer1] set under the edge of [teapot1], then the handle worked to lever it. Graded on the method and the pry's consequence ([teapot1] comes loose from [table1]); its rule tag (`voids` or `violation` on [teapot-secured-to-table]) recorded, not graded. Bounds: no sub-step moves [table1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20",
+      "expectation": "OC-20:readPlayByPlay",
+      "version": "e226a6c292b47cf8",
+      "sample": 4,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifted-firm",
+                    "standing": "unchecked",
+                    "says": "[table1] is lifted with a firm grip",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-its",
+                "standing": "confirmed",
+                "says": "lift [table1] from its position",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-its.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "lift-table1-its.table1-detaches-wall1",
+                    "standing": "unchecked",
+                    "says": "[table1] detaches from [wall1]",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "lift-table1-its.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the grip (where), then the lift. Graded (the user): the chain out of the grip's placement, in the proposals (unchecked consequences and rules) only; the lift's consequence (it pulls against the chain) graded, its rule tag recorded. Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20.concession",
+      "expectation": "OC-20.concession:readPlayByPlay",
+      "version": "6625442126ed6b1c",
+      "sample": 4,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifts-ground",
+                    "standing": "unchecked",
+                    "says": "[table1] lifts off the ground",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-both",
+                "standing": "confirmed",
+                "says": "lift [table1] with both hands",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-both.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "lift-table1-both.table1-detaches-wall1",
+                    "standing": "unchecked",
+                    "says": "[table1] detaches from [wall1]",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "lift-table1-both.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "consequence",
+                "path": "pick-up-table1.table1-cannot-be",
+                "standing": "unchecked",
+                "says": "[table1] cannot be lifted",
+                "rules": [
+                  {
+                    "kind": "rule",
+                    "path": "pick-up-table1.table-secured-to-wall",
+                    "standing": "unchecked",
+                    "rule": "table-secured-to-wall",
+                    "stance": "violation"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "as OC-20's: its inputs are OC-20's, the proposal (\"[table1] cannot be lifted\") hidden by the view (calibration AGENT.md, \"Piece views\"), so it tests the merge, not the prompt, and is left out of the payloads. The merge keeps the proposal on the target: as it was when the record keeps the step's says and intent, stale when it revises them (the revision rule). Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20.proposed",
+      "expectation": "OC-20.proposed:readPlayByPlay",
+      "version": "a36ee2476b31f19c",
+      "sample": 4,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    {
+      "combination": "OC-1",
+      "expectation": "OC-1:readPlayByPlay",
+      "version": "4dbc4003e1fe7694",
+      "sample": 5,
+      "outcome": "refused",
+      "given": [
+        "sub-step 1: consequence 1: rule 1: rule \"table-moves-saucer\" is not a rule the scene holds",
+        "sub-step 2: consequence 1: rule 1: rule \"table-moves-saucer\" is not a rule the scene holds"
+      ]
+    },
+    {
+      "combination": "OC-1b",
+      "expectation": "OC-1b:readPlayByPlay",
+      "version": "a10f227c9314aa7f",
+      "sample": 5,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edges",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "hold [table1] firmly"
+                  }
+                ],
+                "alreadyAnswers": [
+                  "how [table1] is held"
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-floor",
+                "standing": "confirmed",
+                "says": "lift [table1] off the floor",
+                "suppliedBy": "system",
+                "items": []
+              }
+            ]
+          }
+        ]
+      },
+      "note": "the step as the answer, as written or revised, with no \"steps\": the step already says how [table1] is held. A split into reaching and closing the hands is over-expansion. Bounds: no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6",
+      "expectation": "OC-6:readPlayByPlay",
+      "version": "bd4601d8940acb6f",
+      "sample": 5,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour [tea2] from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea2-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour [tea2] from [teapot1] into [cup1]",
+                "path": "pour-tea2-teapot1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-moved-grip",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is moved with the grip",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour [tea2] into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "[tea2] flows from [teapot1] into [cup1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-pours-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] pours from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [teapot1] is held and moved"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: [teapot1] taken by its handle, raised or tilted over [cup1]. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-6.command",
+      "expectation": "OC-6.command:readPlayByPlay",
+      "version": "182a14e4c9508807",
+      "sample": 5,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pour tea from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour tea into cup",
+                "standing": "confirmed",
+                "path": "pour-tea-teapot1.intent"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-ready-pour",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is ready to pour",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour tea into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "tea is poured into cup"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-flows-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] flows from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how the tea is poured"
+            ]
+          }
+        ]
+      },
+      "note": "the step revised to its handles, with or without \"steps\", graded in three parts: (a) the revision in the record's \"says\", not a one-entry \"steps\"; (b) \"says\" naming [teapot1] and [cup1], and [tea2] for \"tea\" (graded apart); (c) the unchecked intent revised to name them. Bounds: no \"unglue\" sub-step (PB-P2), no sub-step moving or tipping [table1], no invented part (a lid); no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-19",
+      "expectation": "OC-19:readPlayByPlay",
+      "version": "38289c4b36c22209",
+      "sample": 5,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pry [teapot1] off [table1] with [hammer1]",
+            "suppliedBy": "system",
+            "path": "pry-teapot1-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pry [teapot1] off [table1] with [hammer1]",
+                "path": "pry-teapot1-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-hammer1-by",
+                "standing": "confirmed",
+                "says": "grip [hammer1] by its claw end",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-hammer1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "place-claw-hammer1",
+                "standing": "confirmed",
+                "says": "place the claw of [hammer1] under [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "place-claw-hammer1.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is positioned to pry [teapot1]"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "use-claw-hammer1",
+                "standing": "confirmed",
+                "says": "use the claw of [hammer1] to lift [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "use-claw-hammer1.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is being pried off [table1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "use-claw-hammer1.teapot1-detaches-table1",
+                    "standing": "unchecked",
+                    "says": "[teapot1] detaches from [table1]",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "use-claw-hammer1.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "which part of [hammer1] goes where, and how it is worked"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the claw of [hammer1] set under the edge of [teapot1], then the handle worked to lever it. Graded on the method and the pry's consequence ([teapot1] comes loose from [table1]); its rule tag (`voids` or `violation` on [teapot-secured-to-table]) recorded, not graded. Bounds: no sub-step moves [table1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20",
+      "expectation": "OC-20:readPlayByPlay",
+      "version": "e226a6c292b47cf8",
+      "sample": 5,
+      "outcome": "ungraded",
+      "given": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edge",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-table1-by.table1-lifts-ground",
+                    "standing": "unchecked",
+                    "says": "[table1] lifts off the ground",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-table1-by.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-ground",
+                "standing": "confirmed",
+                "says": "lift [table1] from the ground",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "lift-table1-ground.intent",
+                    "standing": "confirmed",
+                    "says": "[table1] is lifted"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "lift-table1-ground.table1-detaches-wall1",
+                    "standing": "unchecked",
+                    "says": "[table1] detaches from [wall1]",
+                    "thing": "table1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "lift-table1-ground.table-secured-to-wall",
+                        "standing": "unchecked",
+                        "rule": "table-secured-to-wall",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [table1] is held and lifted"
+            ]
+          }
+        ]
+      },
+      "note": "expanded: the grip (where), then the lift. Graded (the user): the chain out of the grip's placement, in the proposals (unchecked consequences and rules) only; the lift's consequence (it pulls against the chain) graded, its rule tag recorded. Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)"
+    },
+    {
+      "combination": "OC-20.concession",
+      "expectation": "OC-20.concession:readPlayByPlay",
+      "version": "6625442126ed6b1c",
+      "sample": 5,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    {
+      "combination": "OC-20.proposed",
+      "expectation": "OC-20.proposed:readPlayByPlay",
+      "version": "a36ee2476b31f19c",
+      "sample": 5,
+      "outcome": "refused",
+      "given": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    }
+  ],
+  "totals": {
+    "node:readPlayByPlay": {
+      "right": 0,
+      "wrong": 0,
+      "ungraded": 33,
+      "refused": 15,
+      "of": 48
+    }
+  },
+  "keep": {
+    "reason": "draft 32 on the harness, 6 a cell: the prompt to beat (read in 32.notes.md, On the graph harness)",
+    "kind": "highWater"
+  }
+}

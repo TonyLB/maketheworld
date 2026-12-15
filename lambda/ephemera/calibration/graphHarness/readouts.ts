@@ -16,14 +16,10 @@ import type { AuthoredExpectation } from './versions'
  */
 export type ReadoutExpectation = { suffix?: string; rubric: RubricRef; matcher?: Matcher; note?: string }
 
-/**
- * A readout: whether a template may lack it, how a row's value for it becomes expectations, and how its output is shown to a person
- * grading by hand (`present`; JSON where absent). `output` is never set: it carries the type.
- */
+/** A readout: whether a template may lack it, and how a row's value for it becomes expectations. `output` is never set: it carries the type. */
 export type Readout<Output = unknown, Value = never> = {
     optional?: true
     expect: (value: Value) => readonly ReadoutExpectation[]
-    present?: (output: Output) => string
     output?: Output
 }
 
@@ -33,7 +29,7 @@ export type Readouts = Readonly<Record<NodeId, Readout<any, any>>>
 
 /** A readout from the output type it reads: `readout<{ kind: BranchKind }>()({ expect: (kinds: readonly BranchKind[]) => … })`. */
 export const readout = <Output>() => <Value, Optional extends true | undefined = undefined>(
-    declared: { optional?: Optional; expect: (value: Value) => readonly ReadoutExpectation[]; present?: (output: Output) => string },
+    declared: { optional?: Optional; expect: (value: Value) => readonly ReadoutExpectation[] },
 ): Readout<Output, Value> & (Optional extends true ? { optional: true } : unknown) => declared as Readout<Output, Value> & (Optional extends true ? { optional: true } : unknown)
 
 /** The value a row gives a readout. */

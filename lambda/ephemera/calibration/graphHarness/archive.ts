@@ -21,7 +21,6 @@ import { join } from 'path'
 import { slotId, type NodeConfigurations, type SlotKey } from '../../llm/graph'
 import { graphTemplates } from '../graphRun/templates'
 import { gradedOutputOf, gradeSlots, measurementOf, type GradedStudy } from './grade'
-import { carryHandVerdicts } from './hand'
 import type { CorpusElement, Entry, Expectation, Golden, KeepKind, Measurement, NamedInput } from './records'
 import { recordStore } from './store'
 
@@ -193,12 +192,9 @@ const keyOfSlotId = (id: string): SlotKey => {
  * A measurement re-graded under the study's current expectations ("the rows of the day"): the same slots, from the working set where
  * their entries are still there, else from the archive. The slots are the original's, filled or not: one it graded with no entry
  * (`unfilled`) is `noEntry` again, and so is one whose entry is in neither place (reported, too), so the totals count what the original
- * counted (2026-12-14). The original's hand verdicts are carried forward where the expectation is unchanged (`carryHandVerdicts`), and
- * those that can't be are named in `handDropped`. A new measurement, labelled as a regrade, for the caller to write and compare.
+ * counted (2026-12-14). A new measurement, labelled as a regrade, for the caller to write and compare.
  */
-export const regrade = (args: RegradeArgs): {
-    measurement: Measurement; unresolved: string[]; unreached: string[]; notProvided: Record<string, number>; handDropped: string[]
-} | { refusals: string[] } => {
+export const regrade = (args: RegradeArgs): { measurement: Measurement; unresolved: string[]; unreached: string[]; notProvided: Record<string, number> } | { refusals: string[] } => {
     const store = recordStore(args.study.root)
     const kept = existsSync(join(archiveRoot(args.study.root), args.measurementId, 'measurement.json'))
         ? readJson<Measurement>(join(archiveRoot(args.study.root), args.measurementId, 'measurement.json'))
@@ -228,7 +224,6 @@ export const regrade = (args: RegradeArgs): {
         const entry = byId.get(slotId(slot.key))
         return entry === undefined ? undefined : gradedOutputOf(entry)
     }, undefined, original.template === undefined ? undefined : graphTemplates[original.template])
-    const hand = carryHandVerdicts(original, graded.verdicts)
     const takenAt = (args.now ?? (() => new Date().toISOString()))()
     const measurement = measurementOf(
         {
@@ -240,9 +235,9 @@ export const regrade = (args: RegradeArgs): {
         },
         takenAt,
         original.build,
-        { ...graded, verdicts: hand.verdicts },
+        graded,
     )
-    return { measurement, unresolved, unreached: graded.unreached, notProvided: graded.notProvided, handDropped: hand.dropped }
+    return { measurement, unresolved, unreached: graded.unreached, notProvided: graded.notProvided }
 }
 
 export type BranchArgs = { root: string; keepId: string; arm: string }
