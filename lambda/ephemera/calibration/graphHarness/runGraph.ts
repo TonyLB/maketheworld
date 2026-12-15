@@ -48,7 +48,7 @@ export type RunGraphArgs = {
     sample?: 'node' | 'chain'
     /**
      * A refresh (GH-8's "rerun and replace"): no candidates are sent, so every prompt slot is called afresh and its entry replaced, as a
-     * repeat would not be (GH-10). Recorded, as a run is. Importing a batch is one.
+     * repeat would not be (GH-10). Recorded, as a run is.
      */
     refresh?: boolean
     templates?: Readonly<Record<string, Template>>

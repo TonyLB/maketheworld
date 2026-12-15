@@ -55,7 +55,7 @@ Code then builds the step from them, as today.
    - **`combine.ts` and `combineCli.ts`:** the join. It reads grounding batches by piece (`GroundingPiece`, `'triage' | 'triageGrounding'`), each by its own render and contract.
    - **`corpus.ts`:** the rows (the user's).
 7. **Testing doc:** [`lambda/ephemera/AGENT.md`](../../../../../lambda/ephemera/AGENT.md); if commands conflict, follow it. From `lambda/ephemera/`: `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null`. **Baseline:** both pass before the first edit (calibration 1,668 tests, 2026-12-06).
-8. **Probes:** `npm run calibration -- invoke-probe` with the `mtw-dev-agent` profile (calibration AGENT.md "Access"). The user deploys. Batches run in the background, 30 seconds apart; results go to a scratchpad file read with `jq`; saved batches are copied to `triage/batches/`.
+8. **Probes:** `npm run calibration -- invoke-probe` with the `mtw-dev-agent` profile (calibration AGENT.md "Access"). The user deploys. Batches run in the background, 30 seconds apart; results go to a scratchpad file read with `jq`; saved batches were copied to `triage/batches/` (deleted 2026-12-15 but for the files tests read, now in `triage/fixtures/`; all in git history at `3114d3477`).
 
 ## The design (proposed; the direction the user's)
 

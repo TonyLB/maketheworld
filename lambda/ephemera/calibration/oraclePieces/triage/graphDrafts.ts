@@ -1,8 +1,7 @@
 //
 // Triage's drafts as node configurations (calibration/graphHarness/AGENT.md, "Arms: drafts, merge and prune"). A draft is its files in the
 // oracleLoop drafts folder: `<draft>.ask.txt`, the instructions, and for the per-brace and suitability calls `<draft>.texts.json`, the texts
-// the piece teaches its tags with. The import (graphImport.ts) reads the same files and checks each against the hash its batch recorded; a
-// new draft has no batch, so here they are read as they are, byte for byte.
+// the piece teaches its tags with, read as they are, byte for byte.
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -41,7 +40,7 @@ export const triageDraftConfig = (
     if (missing.length > 0) {
         return { problems: missing.map((file) => `${file} is not in ${dir}`) }
     }
-    // Some batches sent a draft without its final newline (B17d's, R6's), so the base the import wrote holds the trimmed text. A draft
+    // Some batches sent a draft without its final newline (B17d's, R6's), so the bases imported from them hold the trimmed text. A draft
     // that differs from the base only there keeps the base's bytes: a newline is not a new prompt, and would cost every slot a call.
     const text = draftInstructions(dir, draft)
     const was = (current as { instructions?: unknown }).instructions

@@ -16,7 +16,6 @@ import { main as graphSizeMain } from './graphHarness/graphSizeCli'
 import { main as planCensusMain } from './imaginationPieces/planCensusCli'
 import { main as readPlansMain } from './imaginationPieces/readPlansCli'
 import { main as invokeProbeMain } from './invokeProbeCli'
-import { main as graphImportMain } from './oraclePieces/triage/graphImportCli'
 import { main as assembleDraftMain } from './pieceProbe/assembleDraftCli'
 import { main as readBatchMain } from './pieceProbe/readBatchCli'
 
@@ -68,11 +67,6 @@ export const CALIBRATION_COMMANDS: Record<string, CalibrationCommand> = {
         group: 'graph harness',
         description: 'the records\' size, by study and arm',
         main: graphSizeMain,
-    },
-    'graph-import': {
-        group: 'graph harness',
-        description: 'import one of triage\'s committed batch sets into its arm, with no model call',
-        main: graphImportMain,
     },
     'invoke-probe': {
         group: 'probes',
