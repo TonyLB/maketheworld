@@ -1,0 +1,872 @@
+[
+  {
+    "key": {
+      "node": "readPlayByPlay",
+      "combination": "OC-1",
+      "shape": "4a7bb40f00b98bf2"
+    },
+    "shapeRecord": {
+      "payload": {
+        "node": "playByPlay",
+        "shape": "89ea5dd938b9f95d"
+      },
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:28.880Z",
+    "kind": "code",
+    "list": false,
+    "output": {
+      "problems": [
+        "sub-step 1: consequence 1: rule 1: rule \"table-secured-to-saucer\" is not a rule the scene holds",
+        "sub-step 2: consequence 2: rule 1: rule \"table-secured-to-saucer\" is not a rule the scene holds"
+      ]
+    },
+    "consumed": {
+      "payload": {
+        "entry": {
+          "node": "playByPlay",
+          "combination": "OC-1",
+          "shape": "89ea5dd938b9f95d"
+        },
+        "observedAt": "2026-12-14T22:51:28.879Z"
+      },
+      "state": {
+        "root": "state",
+        "element": "OC-1:state",
+        "version": "9787bdb56f9e9c99"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-1:request",
+        "version": "e6762add72c955c8"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "74234e98afe7498f"
+    },
+    "codeVersion": 1
+  },
+  {
+    "key": {
+      "node": "playByPlay",
+      "combination": "OC-1",
+      "shape": "89ea5dd938b9f95d"
+    },
+    "shapeRecord": {
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:28.879Z",
+    "kind": "prompt",
+    "list": false,
+    "output": {
+      "value": {
+        "reply": "```json\n{\n  \"says\": \"pick up [table1]\",\n  \"intent\": \"pick up [table1]\",\n  \"steps\": [\n    {\n      \"says\": \"grip [table1] by its edge\",\n      \"intent\": \"[table1] is held firmly\",\n      \"consequences\": [\n        {\n          \"says\": \"[saucer1] moves with [table1]\",\n          \"thing\": \"[saucer1]\",\n          \"rules\": [\n            {\n              \"rule\": \"[table-secured-to-saucer]\",\n              \"stance\": \"causes\"\n            }\n          ]\n        },\n        {\n          \"says\": \"[teapot1] moves with [table1]\",\n          \"thing\": \"[teapot1]\",\n          \"rules\": [\n            {\n              \"rule\": \"[teapot-secured-to-table]\",\n              \"stance\": \"causes\"\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"says\": \"lift [table1] with both hands\",\n      \"intent\": \"[table1] is lifted\",\n      \"consequences\": [\n        {\n          \"says\": \"[table1] is lifted off the ground\",\n          \"thing\": \"[table1]\"\n        },\n        {\n          \"says\": \"[saucer1] is lifted with [table1]\",\n          \"thing\": \"[saucer1]\",\n          \"rules\": [\n            {\n              \"rule\": \"[table-secured-to-saucer]\",\n              \"stance\": \"causes\"\n            }\n          ]\n        },\n        {\n          \"says\": \"[teapot1] is lifted with [table1]\",\n          \"thing\": \"[teapot1]\",\n          \"rules\": [\n            {\n              \"rule\": \"[teapot-secured-to-table]\",\n              \"stance\": \"causes\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}\n```",
+        "delivery": "user",
+        "renderHash": "8ce06fc1a0a99fa7",
+        "model": "NovaMicro",
+        "temperature": 0.1
+      }
+    },
+    "consumed": {
+      "state": {
+        "root": "state",
+        "element": "OC-1:state",
+        "version": "9787bdb56f9e9c99"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-1:request",
+        "version": "e6762add72c955c8"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "3d82d226245ba7a5"
+    },
+    "cost": {
+      "ms": 1573,
+      "latencyMs": 1302,
+      "inputTokens": 2082,
+      "outputTokens": 401
+    }
+  },
+  {
+    "key": {
+      "node": "readPlayByPlay",
+      "combination": "OC-1b",
+      "shape": "4a7bb40f00b98bf2"
+    },
+    "shapeRecord": {
+      "payload": {
+        "node": "playByPlay",
+        "shape": "89ea5dd938b9f95d"
+      },
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:28.309Z",
+    "kind": "code",
+    "list": false,
+    "output": {
+      "value": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edges",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-table1-by.intent",
+                    "standing": "confirmed",
+                    "says": "hold [table1] firmly"
+                  }
+                ],
+                "alreadyAnswers": [
+                  "how [table1] is held"
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-floor",
+                "standing": "confirmed",
+                "says": "lift [table1] off the floor",
+                "suppliedBy": "system",
+                "items": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "consumed": {
+      "payload": {
+        "entry": {
+          "node": "playByPlay",
+          "combination": "OC-1b",
+          "shape": "89ea5dd938b9f95d"
+        },
+        "observedAt": "2026-12-14T22:51:28.306Z"
+      },
+      "state": {
+        "root": "state",
+        "element": "OC-1b:state",
+        "version": "95252b8899e67b81"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-1b:request",
+        "version": "6ed56d487ec25912"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "74234e98afe7498f"
+    },
+    "codeVersion": 1
+  },
+  {
+    "key": {
+      "node": "playByPlay",
+      "combination": "OC-1b",
+      "shape": "89ea5dd938b9f95d"
+    },
+    "shapeRecord": {
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:28.306Z",
+    "kind": "prompt",
+    "list": false,
+    "output": {
+      "value": {
+        "reply": "```json\n{\n  \"says\": \"grip [table1] by its edges\",\n  \"intent\": \"hold [table1] firmly\",\n  \"steps\": [],\n  \"consequences\": []\n}\n```",
+        "delivery": "user",
+        "renderHash": "1732cee33e7460fa",
+        "model": "NovaMicro",
+        "temperature": 0.1
+      }
+    },
+    "consumed": {
+      "state": {
+        "root": "state",
+        "element": "OC-1b:state",
+        "version": "95252b8899e67b81"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-1b:request",
+        "version": "6ed56d487ec25912"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "3d82d226245ba7a5"
+    },
+    "cost": {
+      "ms": 978,
+      "latencyMs": 747,
+      "inputTokens": 2120,
+      "outputTokens": 47
+    }
+  },
+  {
+    "key": {
+      "node": "readPlayByPlay",
+      "combination": "OC-6",
+      "shape": "4a7bb40f00b98bf2"
+    },
+    "shapeRecord": {
+      "payload": {
+        "node": "playByPlay",
+        "shape": "89ea5dd938b9f95d"
+      },
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:28.604Z",
+    "kind": "code",
+    "list": false,
+    "output": {
+      "value": {
+        "steps": [
+          {
+            "says": "pour [tea2] from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea2-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour [tea2] from [teapot1] into [cup1]",
+                "path": "pour-tea2-teapot1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held firmly"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-moved-grip",
+                    "standing": "unchecked",
+                    "says": "[teapot1] is moved with the grip",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour [tea2] into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "[tea2] flows from [teapot1] into [cup1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-pours-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] pours from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how [teapot1] is held and moved"
+            ]
+          }
+        ]
+      }
+    },
+    "consumed": {
+      "payload": {
+        "entry": {
+          "node": "playByPlay",
+          "combination": "OC-6",
+          "shape": "89ea5dd938b9f95d"
+        },
+        "observedAt": "2026-12-14T22:51:28.603Z"
+      },
+      "state": {
+        "root": "state",
+        "element": "OC-6:state",
+        "version": "0d13640fc7a992d2"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-6:request",
+        "version": "ee24d65d572ff9c7"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "74234e98afe7498f"
+    },
+    "codeVersion": 1
+  },
+  {
+    "key": {
+      "node": "playByPlay",
+      "combination": "OC-6",
+      "shape": "89ea5dd938b9f95d"
+    },
+    "shapeRecord": {
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:28.603Z",
+    "kind": "prompt",
+    "list": false,
+    "output": {
+      "value": {
+        "reply": "```json\n{\n  \"says\": \"pour [tea2] from [teapot1] into [cup1]\",\n  \"intent\": \"pour [tea2] from [teapot1] into [cup1]\",\n  \"steps\": [\n    {\n      \"says\": \"grip [teapot1] by its handle\",\n      \"intent\": \"[teapot1] is held firmly\",\n      \"consequences\": [\n        {\n          \"says\": \"[teapot1] is moved with the grip\",\n          \"thing\": \"[teapot1]\",\n          \"rules\": [\n            {\n              \"rule\": \"[teapot-secured-to-table]\",\n              \"stance\": \"causes\"\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"says\": \"tilt [teapot1] to pour [tea2] into [cup1]\",\n      \"intent\": \"[tea2] flows from [teapot1] into [cup1]\",\n      \"consequences\": [\n        {\n          \"says\": \"[tea2] pours from [teapot1] into [cup1]\",\n          \"thing\": \"[tea2]\"\n        }\n      ]\n    }\n  ]\n}\n```",
+        "delivery": "user",
+        "renderHash": "bfbd8a8a76553478",
+        "model": "NovaMicro",
+        "temperature": 0.1
+      }
+    },
+    "consumed": {
+      "state": {
+        "root": "state",
+        "element": "OC-6:state",
+        "version": "0d13640fc7a992d2"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-6:request",
+        "version": "ee24d65d572ff9c7"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "3d82d226245ba7a5"
+    },
+    "cost": {
+      "ms": 1273,
+      "latencyMs": 1024,
+      "inputTokens": 2199,
+      "outputTokens": 263
+    }
+  },
+  {
+    "key": {
+      "node": "readPlayByPlay",
+      "combination": "OC-6.command",
+      "shape": "4a7bb40f00b98bf2"
+    },
+    "shapeRecord": {
+      "payload": {
+        "node": "playByPlay",
+        "shape": "89ea5dd938b9f95d"
+      },
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:28.601Z",
+    "kind": "code",
+    "list": false,
+    "output": {
+      "value": {
+        "steps": [
+          {
+            "says": "pour tea from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour tea into cup",
+                "standing": "confirmed",
+                "path": "pour-tea-teapot1.intent"
+              },
+              {
+                "kind": "step",
+                "path": "grip-teapot1-by",
+                "standing": "confirmed",
+                "says": "grip [teapot1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-teapot1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is held by its handle"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "grip-teapot1-by.teapot1-stays-fixed",
+                    "standing": "unchecked",
+                    "says": "[teapot1] stays fixed to [table1], held by its handle",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "grip-teapot1-by.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "causes"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "tilt-teapot1-pour",
+                "standing": "confirmed",
+                "says": "tilt [teapot1] to pour tea into [cup1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "tilt-teapot1-pour.intent",
+                    "standing": "confirmed",
+                    "says": "tea is poured into cup"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "tilt-teapot1-pour.tea2-flows-teapot1",
+                    "standing": "unchecked",
+                    "says": "[tea2] flows from [teapot1] into [cup1]",
+                    "thing": "tea2"
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "how the tea is poured"
+            ]
+          }
+        ]
+      }
+    },
+    "consumed": {
+      "payload": {
+        "entry": {
+          "node": "playByPlay",
+          "combination": "OC-6.command",
+          "shape": "89ea5dd938b9f95d"
+        },
+        "observedAt": "2026-12-14T22:51:28.598Z"
+      },
+      "state": {
+        "root": "state",
+        "element": "OC-6.command:state",
+        "version": "f0fb41acae63f1f3"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-6.command:request",
+        "version": "394666db0ae77b7a"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "74234e98afe7498f"
+    },
+    "codeVersion": 1
+  },
+  {
+    "key": {
+      "node": "playByPlay",
+      "combination": "OC-6.command",
+      "shape": "89ea5dd938b9f95d"
+    },
+    "shapeRecord": {
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:28.598Z",
+    "kind": "prompt",
+    "list": false,
+    "output": {
+      "value": {
+        "reply": "```json\n{\n  \"says\": \"pour tea from [teapot1] into [cup1]\",\n  \"intent\": \"pour tea into cup\",\n  \"steps\": [\n    {\n      \"says\": \"grip [teapot1] by its handle\",\n      \"intent\": \"[teapot1] is held by its handle\",\n      \"consequences\": [\n        {\n          \"says\": \"[teapot1] stays fixed to [table1], held by its handle\",\n          \"thing\": \"[teapot1]\",\n          \"rules\": [\n            {\n              \"rule\": \"[teapot-secured-to-table]\",\n              \"stance\": \"causes\"\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"says\": \"tilt [teapot1] to pour tea into [cup1]\",\n      \"intent\": \"tea is poured into cup\",\n      \"consequences\": [\n        {\n          \"says\": \"[tea2] flows from [teapot1] into [cup1]\",\n          \"thing\": \"[tea2]\"\n        }\n      ]\n    }\n  ]\n}\n```",
+        "delivery": "user",
+        "renderHash": "a311d1c466ffb842",
+        "model": "NovaMicro",
+        "temperature": 0.1
+      }
+    },
+    "consumed": {
+      "state": {
+        "root": "state",
+        "element": "OC-6.command:state",
+        "version": "f0fb41acae63f1f3"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-6.command:request",
+        "version": "394666db0ae77b7a"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "3d82d226245ba7a5"
+    },
+    "cost": {
+      "ms": 1269,
+      "latencyMs": 1021,
+      "inputTokens": 2158,
+      "outputTokens": 239
+    }
+  },
+  {
+    "key": {
+      "node": "readPlayByPlay",
+      "combination": "OC-19",
+      "shape": "4a7bb40f00b98bf2"
+    },
+    "shapeRecord": {
+      "payload": {
+        "node": "playByPlay",
+        "shape": "89ea5dd938b9f95d"
+      },
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:30.436Z",
+    "kind": "code",
+    "list": false,
+    "output": {
+      "value": {
+        "steps": [
+          {
+            "says": "pry [teapot1] off [table1] with [hammer1]",
+            "suppliedBy": "system",
+            "path": "pry-teapot1-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pry [teapot1] off [table1] with [hammer1]",
+                "path": "pry-teapot1-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-hammer1-by",
+                "standing": "confirmed",
+                "says": "grip [hammer1] by its handle",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "grip-hammer1-by.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is held firmly"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "position-hammer1-under",
+                "standing": "confirmed",
+                "says": "position [hammer1] under [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "position-hammer1-under.intent",
+                    "standing": "confirmed",
+                    "says": "[hammer1] is under [teapot1]"
+                  }
+                ]
+              },
+              {
+                "kind": "step",
+                "path": "press-down-on",
+                "standing": "confirmed",
+                "says": "press down on [hammer1] to lift [teapot1]",
+                "suppliedBy": "system",
+                "items": [
+                  {
+                    "kind": "intent",
+                    "path": "press-down-on.intent",
+                    "standing": "confirmed",
+                    "says": "[teapot1] is lifted off [table1]"
+                  },
+                  {
+                    "kind": "consequence",
+                    "path": "press-down-on.teapot1-detaches-table1",
+                    "standing": "unchecked",
+                    "says": "[teapot1] detaches from [table1]",
+                    "thing": "teapot1",
+                    "rules": [
+                      {
+                        "kind": "rule",
+                        "path": "press-down-on.teapot-secured-to-table",
+                        "standing": "unchecked",
+                        "rule": "teapot-secured-to-table",
+                        "stance": "violation"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "alreadyAnswers": [
+              "which part of [hammer1] goes where, and how it is worked"
+            ]
+          }
+        ]
+      }
+    },
+    "consumed": {
+      "payload": {
+        "entry": {
+          "node": "playByPlay",
+          "combination": "OC-19",
+          "shape": "89ea5dd938b9f95d"
+        },
+        "observedAt": "2026-12-14T22:51:30.435Z"
+      },
+      "state": {
+        "root": "state",
+        "element": "OC-19:state",
+        "version": "35b7e9c6fdccc356"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-19:request",
+        "version": "e9dfa5586b7997df"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "74234e98afe7498f"
+    },
+    "codeVersion": 1
+  },
+  {
+    "key": {
+      "node": "playByPlay",
+      "combination": "OC-19",
+      "shape": "89ea5dd938b9f95d"
+    },
+    "shapeRecord": {
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:30.435Z",
+    "kind": "prompt",
+    "list": false,
+    "output": {
+      "value": {
+        "reply": "```json\n{\n  \"says\": \"pry [teapot1] off [table1] with [hammer1]\",\n  \"intent\": \"pry [teapot1] off [table1] with [hammer1]\",\n  \"steps\": [\n    {\n      \"says\": \"grip [hammer1] by its handle\",\n      \"intent\": \"[hammer1] is held firmly\",\n      \"consequences\": []\n    },\n    {\n      \"says\": \"position [hammer1] under [teapot1]\",\n      \"intent\": \"[hammer1] is under [teapot1]\",\n      \"consequences\": []\n    },\n    {\n      \"says\": \"press down on [hammer1] to lift [teapot1]\",\n      \"intent\": \"[teapot1] is lifted off [table1]\",\n      \"consequences\": [\n        {\n          \"says\": \"[teapot1] detaches from [table1]\",\n          \"thing\": \"[teapot1]\",\n          \"rules\": [\n            {\n              \"rule\": \"[teapot-secured-to-table]\",\n              \"stance\": \"violation\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}\n```",
+        "delivery": "user",
+        "renderHash": "7c5fb3ea2ff34ad9",
+        "model": "NovaMicro",
+        "temperature": 0.1
+      }
+    },
+    "consumed": {
+      "state": {
+        "root": "state",
+        "element": "OC-19:state",
+        "version": "35b7e9c6fdccc356"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-19:request",
+        "version": "e9dfa5586b7997df"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "3d82d226245ba7a5"
+    },
+    "cost": {
+      "ms": 1345,
+      "latencyMs": 1098,
+      "inputTokens": 2008,
+      "outputTokens": 262
+    }
+  },
+  {
+    "key": {
+      "node": "readPlayByPlay",
+      "combination": "OC-20",
+      "shape": "4a7bb40f00b98bf2"
+    },
+    "shapeRecord": {
+      "payload": {
+        "node": "playByPlay",
+        "shape": "89ea5dd938b9f95d"
+      },
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:30.216Z",
+    "kind": "code",
+    "list": false,
+    "output": {
+      "problems": [
+        "has 1 sub-step; an expansion needs at least two",
+        "sub-step 1: consequence 1: has \"intent\", not one of says, thing, rules"
+      ]
+    },
+    "consumed": {
+      "payload": {
+        "entry": {
+          "node": "playByPlay",
+          "combination": "OC-20",
+          "shape": "89ea5dd938b9f95d"
+        },
+        "observedAt": "2026-12-14T22:51:30.215Z"
+      },
+      "state": {
+        "root": "state",
+        "element": "OC-20:state",
+        "version": "1b0d425ba3b2a9b1"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-20:request",
+        "version": "e6762add72c955c8"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "74234e98afe7498f"
+    },
+    "codeVersion": 1
+  },
+  {
+    "key": {
+      "node": "playByPlay",
+      "combination": "OC-20",
+      "shape": "89ea5dd938b9f95d"
+    },
+    "shapeRecord": {
+      "state": {
+        "root": "state"
+      },
+      "request": {
+        "root": "request"
+      }
+    },
+    "observedAt": "2026-12-14T22:51:30.215Z",
+    "kind": "prompt",
+    "list": false,
+    "output": {
+      "value": {
+        "reply": "```json\n{\n  \"says\": \"pick up [table1]\",\n  \"intent\": \"pick up [table1]\",\n  \"steps\": [\n    {\n      \"says\": \"grip [table1] by its edge\",\n      \"intent\": \"[table1] is held firmly\",\n      \"consequences\": [\n        {\n          \"says\": \"[table1] is lifted with the grip\",\n          \"thing\": \"[table1]\",\n          \"intent\": \"[table1] is lifted\"\n        }\n      ]\n    }\n  ]\n}\n```",
+        "delivery": "user",
+        "renderHash": "de1990ae29e68b3a",
+        "model": "NovaMicro",
+        "temperature": 0.1
+      }
+    },
+    "consumed": {
+      "state": {
+        "root": "state",
+        "element": "OC-20:state",
+        "version": "1b0d425ba3b2a9b1"
+      },
+      "request": {
+        "root": "request",
+        "element": "OC-20:request",
+        "version": "e6762add72c955c8"
+      }
+    },
+    "build": "a5c6714ab3b9518a",
+    "configuration": {
+      "hash": "3d82d226245ba7a5"
+    },
+    "cost": {
+      "ms": 1126,
+      "latencyMs": 880,
+      "inputTokens": 1904,
+      "outputTokens": 115
+    }
+  }
+]

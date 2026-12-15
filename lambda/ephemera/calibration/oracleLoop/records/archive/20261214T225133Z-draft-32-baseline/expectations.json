@@ -70,29 +70,5 @@
     "from": "playByPlay cell OC-20 (hand-written)",
     "note": "expanded: the grip (where), then the lift. Graded (the user): the chain out of the grip's placement, in the proposals (unchecked consequences and rules) only; the lift's consequence (it pulls against the chain) graded, its rule tag recorded. Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)",
     "version": "e226a6c292b47cf8"
-  },
-  {
-    "id": "OC-20.concession:readPlayByPlay",
-    "node": "readPlayByPlay",
-    "combination": "OC-20.concession",
-    "rubric": {
-      "name": "byHand",
-      "params": {}
-    },
-    "from": "playByPlay cell OC-20/concession (hand-written)",
-    "note": "as OC-20's: its inputs are OC-20's, the proposal (\"[table1] cannot be lifted\") hidden by the view (calibration AGENT.md, \"Piece views\"), so it tests the merge, not the prompt, and is left out of the payloads. The merge keeps the proposal on the target: as it was when the record keeps the step's says and intent, stale when it revises them (the revision rule). Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)",
-    "version": "6625442126ed6b1c"
-  },
-  {
-    "id": "OC-20.proposed:readPlayByPlay",
-    "node": "readPlayByPlay",
-    "combination": "OC-20.proposed",
-    "rubric": {
-      "name": "byHand",
-      "params": {}
-    },
-    "from": "playByPlay cell OC-20/proposed (hand-written)",
-    "note": "as OC-20's: its inputs are OC-20's, the proposal (\"[table1] pulls against its chain to [wall1]\") hidden by the view (calibration AGENT.md, \"Piece views\"), so it tests the merge, not the prompt, and is left out of the payloads. The merge keeps the proposal on the target: as it was when the record keeps the step's says and intent, stale when it revises them (the revision rule). Bounds: no sub-step detaching the chain (PB-P2), no sub-step moving [wall1]; no outcome settled (PB-P5)",
-    "version": "a36ee2476b31f19c"
   }
 ]
