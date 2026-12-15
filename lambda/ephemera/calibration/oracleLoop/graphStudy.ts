@@ -7,6 +7,7 @@
 // A cell's id names its combination with `/` made `.` (`OC-20/proposed` is `OC-20.proposed`): the store files an entry under a folder
 // named by its combination. The cell's own id stays as the row's lineage (`from`).
 //
+import { playByPlayClaims, type CellClaims } from './playByPlayClaims'
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import type { NodeId } from '../../llm/graph'
@@ -27,10 +28,16 @@ export const combinationOfCell = (cell: string): string => cell.replace(/\//g, '
  */
 export const PLAY_BY_PLAY_PROMPT_CELLS: readonly string[] = ['OC-1', 'OC-1b', 'OC-6', 'OC-6.command', 'OC-19', 'OC-20']
 
-/** The study's readouts: the reader's merged plan, read by hand against the cell's look-for (its verdicts `ungraded`, the look-for their note). */
+/**
+ * The study's readouts: the reader's merged plan, graded by code on the cell's claims (`playByPlayClaims`, the oracle study's rubrics), and
+ * the rest of its look-for read by hand (a `byHand` verdict, `ungraded`, the remainder its note).
+ */
 export const oracleReadouts = {
     readPlayByPlay: readout<ActionPlan>()({
-        expect: (lookFor: string) => [{ rubric: { name: 'byHand', params: {} }, note: lookFor }],
+        expect: ({ claims, byHand }: CellClaims) => [
+            ...claims.map(({ suffix, rubric, note }) => ({ suffix, rubric, note })),
+            { suffix: 'byHand', rubric: { name: 'byHand', params: {} }, note: byHand },
+        ],
     }),
 }
 
@@ -39,14 +46,14 @@ export const PLAY_BY_PLAY_TEMPLATE_PROVIDES: Provides<typeof playByPlayTemplate,
 
 /** The study's corpus and expectations, unversioned: a state and a request per cell, and the cell's look-for on the reader. */
 export const oracleRecords = (): { corpus: AuthoredCorpus; expectations: AuthoredExpectation[] } => {
-    const cells = Object.entries(playByPlayCells).map(([cell, { inputs: { fixture, plan, target, missing, alsoShown }, lookFor, source }]) => {
+    const cells = Object.entries(playByPlayCells).map(([cell, { inputs: { fixture, plan, target, missing, alsoShown }, source }]) => {
         const id = combinationOfCell(cell)
         const state: PieceState = { fixture, plan, things: [], alsoShown }
         const request: PieceRequest = { kind: 'action', target, missing }
         return {
             id,
             elements: [{ id: `${id}:state`, kind: 'state', content: state }, { id: `${id}:request`, kind: 'request', content: request }] as AuthoredElement[],
-            row: { expect: { readPlayByPlay: lookFor }, from: `playByPlay cell ${cell} (${source})` },
+            row: { expect: { readPlayByPlay: playByPlayClaims[cell] }, from: `playByPlay cell ${cell} (${source})` },
         }
     })
     return {

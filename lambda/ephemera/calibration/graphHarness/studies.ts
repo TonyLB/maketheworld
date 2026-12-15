@@ -3,6 +3,7 @@
 // lambda/ephemera where the CLIs run, its corpus, the templates its arms run, and how it grades (its expectations, its own rubrics, its
 // named totals).
 //
+import { planRubrics } from '../oracleLoop/planRubrics'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeExpectations, smokeReadouts } from '../graphRun/smoke/expectations'
 import { ORACLE_DRAFTS, oracleDraftConfig, oracleReadouts, oracleRecords } from '../oracleLoop/graphStudy'
@@ -40,6 +41,7 @@ export const studies: Readonly<Record<string, Study>> = {
         root: 'calibration/oracleLoop/records',
         ...versioned(oracleRecords()),
         readouts: oracleReadouts,
+        rubrics: planRubrics,
         templates: ['playByPlay'],
         drafts: { dir: ORACLE_DRAFTS, configFor: oracleDraftConfig },
     },

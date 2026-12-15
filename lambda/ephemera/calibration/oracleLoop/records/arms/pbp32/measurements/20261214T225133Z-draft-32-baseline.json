@@ -102,9 +102,5 @@
       "refused": 2,
       "of": 6
     }
-  },
-  "keep": {
-    "reason": "draft 32's mark on the harness (GH-12): a single run, confirmed by sample 20261215T123916Z-draft-32-baseline-sample-6 (32.notes.md, On the graph harness)",
-    "kind": "highWater"
   }
 }

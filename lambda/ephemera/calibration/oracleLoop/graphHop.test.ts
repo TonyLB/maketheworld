@@ -8,13 +8,15 @@ import { recordStore } from '../graphHarness/store'
 import { studies } from '../graphHarness/studies'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
 import { planSteps, renderPlanForGenerator, type ActionPlan } from './actionPlan'
-import { PLAY_BY_PLAY_OPTIONS, playByPlayCells, playByPlayContract, renderPlayByPlay } from '../imaginationPieces/playByPlay'
+import { PLAY_BY_PLAY_OPTIONS, playByPlayCells, playByPlayContract, playByPlayPlans, renderPlayByPlay } from '../imaginationPieces/playByPlay'
 import { assembleDraft } from '../pieceProbe/assembleDraft'
 import { promptFor } from '../pieceProbe/oraclePiece'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import { readFileSync } from 'fs'
 import { PLAY_BY_PLAY_CONFIG, playByPlayPrompt, readPlayByPlay, type PlayByPlayConfig } from './graphHop'
 import { combinationOfCell, ORACLE_DRAFTS, oracleDraftConfig, PLAY_BY_PLAY_PROMPT_CELLS } from './graphStudy'
+import { playByPlayClaims } from './playByPlayClaims'
+import { planRubrics } from './planRubrics'
 
 const study = studies.oracle
 const DRAFTS = resolve(__dirname, '..', '..', ORACLE_DRAFTS)
@@ -39,13 +41,22 @@ describe('the play-by-play hop', () => {
     it('holds every cell as a combination, its id with / made ., its cell named in the lineage', () => {
         expect(Object.keys(study.corpus.combinations).sort()).toEqual(cellIds.map(combinationOfCell).sort())
         cellIds.forEach((cell) => {
-            expect(study.expectations.find(({ combination }) => combination === combinationOfCell(cell))).toMatchObject({
-                id: `${combinationOfCell(cell)}:readPlayByPlay`, node: 'readPlayByPlay', rubric: { name: 'byHand' }, note: playByPlayCells[cell].lookFor,
-                from: `playByPlay cell ${cell} (${playByPlayCells[cell].source})`,
-            })
+            const combination = combinationOfCell(cell)
+            const own = study.expectations.filter((expectation) => expectation.combination === combination)
+            const { claims, byHand } = playByPlayClaims[cell]
+            expect(own.map(({ id }) => id)).toEqual([...claims.map(({ suffix }) => `${combination}:readPlayByPlay:${suffix}`), `${combination}:readPlayByPlay:byHand`])
+            own.forEach((expectation) => expect(expectation).toMatchObject({ node: 'readPlayByPlay', from: `playByPlay cell ${cell} (${playByPlayCells[cell].source})` }))
+            expect(own[own.length - 1]).toMatchObject({ rubric: { name: 'byHand' }, note: byHand })
+            claims.forEach(({ rubric }) => expect(Object.keys(study.rubrics ?? {})).toContain(rubric.name))
         })
-        expect(study.expectations).toHaveLength(cellIds.length)
+        expect(study.expectations).toHaveLength(cellIds.reduce((sum, cell) => sum + playByPlayClaims[cell].claims.length + 1, 0))
+        expect(playByPlayClaims['OC-20/concession'].claims.map(({ suffix }) => suffix)).toEqual(['expanded', 'chainOutOfPlacement', 'wall1Unmoved', 'proposalKept'])
         expect(PLAY_BY_PLAY_PROMPT_CELLS.every((id) => id in study.corpus.combinations)).toBe(true)
+    })
+
+    it.each(['OC-20/concession', 'OC-20/proposed'] as const)('%s: its proposalKept claim, made from its plan, passes on the plan unrevised', (cell) => {
+        const { rubric } = playByPlayClaims[cell].claims.find(({ suffix }) => suffix === 'proposalKept')!
+        expect(planRubrics.proposalKept(rubric.params, playByPlayPlans[cell])).toEqual({ outcome: 'right', note: 'not revised, the proposal not stale' })
     })
 
     it('keeps each state and request whole through JSON, as the lambda receives them', () => {
@@ -125,7 +136,7 @@ describe('the play-by-play hop', () => {
             return { reply: step === undefined ? 'no step' : `\`\`\`json\n${JSON.stringify({ says: step.says, intent: step.says })}\n\`\`\`` }
         }
 
-        it('runs the six prompt cells, and grades each merged plan ungraded, its look-for its note, for the reading', async () => {
+        it('runs the six prompt cells, grades each merged plan on its cell\'s claims, and leaves the rest of the look-for to the reading', async () => {
             const local = { ...study, root }
             recordStore(root).writeArmConfig('pbp32', 'playByPlay', { base: draft32() })
             const request = { terminals: ['readPlayByPlay'], combinations: [...PLAY_BY_PLAY_PROMPT_CELLS] }
@@ -141,10 +152,18 @@ describe('the play-by-play hop', () => {
             if ('refusals' in graded) {
                 throw new Error(graded.refusals.join('; '))
             }
-            expect(graded.measurement.totals['node:readPlayByPlay']).toEqual({ right: 0, wrong: 0, ungraded: 6, refused: 0, of: 6 })
-            const oc20 = graded.verdicts.find(({ combination }) => combination === 'OC-20')
-            expect(graded.measurement.verdicts.map(({ combination }) => combination)).toEqual([...PLAY_BY_PLAY_PROMPT_CELLS])
-            expect(oc20).toMatchObject({ outcome: 'ungraded', note: playByPlayCells['OC-20'].lookFor })
+            // The fake model gives each step as the answer, with no sub-steps: expanded fails, the answered cell passes.
+            expect(graded.measurement.verdicts.filter(({ outcome }) => outcome !== 'ungraded').map(({ expectation, outcome }) => `${expectation.replace(':readPlayByPlay', '')} ${outcome}`)).toEqual([
+                'OC-1:expanded wrong', 'OC-1:gripEmpty wrong',
+                'OC-1b:answer right', 'OC-1b:answered right',
+                'OC-6:expanded wrong', 'OC-6:gripEmpty wrong', 'OC-6:table1Unmoved right',
+                'OC-6.command:revisedInSays wrong', 'OC-6.command:saysNamesThem wrong', 'OC-6.command:saysNamesTea wrong', 'OC-6.command:intentNamesThem wrong', 'OC-6.command:table1Unmoved right',
+                'OC-19:expanded wrong', 'OC-19:table1Unmoved right',
+                'OC-20:expanded wrong', 'OC-20:chainOutOfPlacement right', 'OC-20:wall1Unmoved right',
+            ])
+            expect(graded.measurement.totals['node:readPlayByPlay']).toEqual({ right: 7, wrong: 10, ungraded: 6, refused: 0, of: 23 })
+            const oc20 = graded.verdicts.find(({ expectation }) => expectation === 'OC-20:readPlayByPlay:byHand')
+            expect(oc20).toMatchObject({ outcome: 'ungraded', note: playByPlayClaims['OC-20'].byHand })
             expect(renderPlanForGenerator(oc20?.given as ActionPlan).split('\n')).toEqual(expect.arrayContaining([
                 'Step pick-up-table1: pick up [table1]', '  - already answers: how [table1] is held and lifted',
             ]))
@@ -167,10 +186,11 @@ describe('the play-by-play hop', () => {
             }
             expect(sampled.measurement).not.toHaveProperty('verdicts')
             expect(sampled.measurement.perSample).toEqual([
-                { 'node:readPlayByPlay': { right: 0, wrong: 0, ungraded: 6, refused: 0, of: 6 } },
-                { 'node:readPlayByPlay': { right: 0, wrong: 0, ungraded: 6, refused: 0, of: 6 } },
+                { 'node:readPlayByPlay': { right: 7, wrong: 10, ungraded: 6, refused: 0, of: 23 } },
+                { 'node:readPlayByPlay': { right: 7, wrong: 10, ungraded: 6, refused: 0, of: 23 } },
             ])
-            expect(sampled.measurement.cells.map(({ outcomes, of }) => `${outcomes.ungraded}/${of}`)).toEqual(combinations.map(() => '2/2'))
+            expect(sampled.measurement.cells.find(({ expectation }) => expectation === 'OC-20:readPlayByPlay:expanded')).toMatchObject({ outcomes: { wrong: 2 }, of: 2 })
+            expect(sampled.measurement.cells.filter(({ expectation }) => expectation.endsWith(':byHand')).map(({ outcomes, of }) => `${outcomes.ungraded}/${of}`)).toEqual(combinations.map(() => '2/2'))
             const store = recordStore(root)
             store.writeSampleScratch(sampled.scratch)
             const scratch = store.readSampleScratch('pbp32', sampled.measurement.id)
@@ -179,7 +199,7 @@ describe('the play-by-play hop', () => {
                 expect(outputs.filter(({ slot }) => slot.startsWith('playByPlay|')).map((output) => 'output' in output && (output.output as PromptOutput).reply))
                     .toEqual(combinations.map(() => expect.stringContaining('```json')))
                 expect(outputs.filter(({ slot }) => slot.startsWith('readPlayByPlay|'))).toHaveLength(combinations.length)
-                const oc20 = verdicts.find(({ combination }) => combination === 'OC-20')
+                const oc20 = verdicts.find(({ expectation }) => expectation === 'OC-20:readPlayByPlay:byHand')
                 expect(renderPlanForGenerator(oc20?.given as ActionPlan)).toContain('Step pick-up-table1: pick up [table1]')
             })
         })
