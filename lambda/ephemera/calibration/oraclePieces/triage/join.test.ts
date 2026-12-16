@@ -1,12 +1,14 @@
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import { planSteps } from '../../oracleLoop/actionPlan'
-import { planFromCommand, renderTriage, triageContract, type TriageAnswer } from './triage'
+import { planFromCommand } from './triage'
+import { renderTriage, triageContract } from './singleCallReply'
+import type { Involves } from './guard'
 import type { BranchKind } from './branch'
 import { triageCorpus } from './corpus'
 import { joinTriage } from './join'
 
-/** A grounding of the command, as a reply's plan and match read by the contract: what the join reads of the grounding arm. */
-const groundingOf = async (fixture: string, command: string, reply: object): Promise<Pick<TriageAnswer, 'plan' | 'involved'>> => {
+/** A grounding of the command, as a reply's plan and match read (`singleCallReply.ts`): what the join reads of the grounding arm. */
+const groundingOf = async (fixture: string, command: string, reply: object): Promise<Involves> => {
     const plan = planFromCommand(command)
     const inputs = { fixture, plan, target: planSteps(plan)[0].path }
     const rendered = await renderTriage({ inputs })
@@ -80,14 +82,14 @@ describe('the join of the three', () => {
 
     describe('the corpus, through the join', () => {
         /** Each settled row with each branch readout it accepts alone and each grounding it accepts: the row's own arms. */
-        const cases = Object.entries(triageCorpus).flatMap(([id, row]) => (row.branch === undefined || row.route === undefined ? [] : (
-            [row.branch.alone ?? row.branch.shown].flat().flatMap((branch: BranchKind) => row.grounded.map((grounding) => [id, branch, grounding.says, row, grounding] as const))
+        const cases = Object.entries(triageCorpus).flatMap(([id, row]) => (row.expect.readBranch === undefined || row.expect.join === undefined ? [] : (
+            [row.expect.readBranch].flat().flatMap((branch: BranchKind) => row.expect.buildGrounding.map((grounding) => [id, branch, grounding.says, row, grounding] as const))
         )))
 
         it.each(cases)('%s, branch %s, "%s", gives its route', async (_id, branch, _says, row, { says, improvise }) => {
             const grounding = await groundingOf(row.fixture, row.command, { says, ...(improvise === undefined ? {} : { improvise }) })
-            const { kind, missing } = joinTriage({ branch, grounding, ...(row.reach === undefined ? {} : { reach: row.reach }) }, await fixtureScene(row.fixture))
-            expect({ kind, missing: missing.filter((arm) => arm !== 'reach') }).toEqual({ kind: row.route, missing: [] })
+            const { kind, missing } = joinTriage({ branch, grounding, ...(row.expect.readReach === undefined ? {} : { reach: row.expect.readReach }) }, await fixtureScene(row.fixture))
+            expect({ kind, missing: missing.filter((arm) => arm !== 'reach') }).toEqual({ kind: row.expect.join, missing: [] })
         })
     })
 })

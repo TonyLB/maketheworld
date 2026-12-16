@@ -1,0 +1,550 @@
+{
+  "branch": {
+    "base": {
+      "model": "NovaMicro",
+      "temperature": 0.1,
+      "maxTokens": 192,
+      "instructions": "Role: You are triaging a player's command for a game world, as a game master would. Below are the scene, then the plan. The plan holds one step: the command, in the player's own words. Take it as the player ordinarily means it, in this scene, and say how it could end when it is attempted.\n\nThese examples are not part of the scene below.\n\nLesson: The player's own body is always there: an act done with hands, feet or a shoulder needs only what it acts on.\nStep: open the trunk. The scene: [trunk1] is closed; [blanket1] lies beside [trunk1]; you are holding [spade1].\n```json\n{\"outcomes\": [\"The player lifts the lid by hand, and the trunk is open (done, a natural outcome).\", \"The lid is stuck fast (not done, a contrived outcome).\"]}\n```\n\nLesson: Sometimes the player's request is inherently impossible, so no ending is the step done, and the one that fails is a natural outcome.\nStep: fold the anvil in half. The scene: [anvil1] (a blacksmith's anvil) stands on [stump1].\n```json\n{\"outcomes\": [\"However hard the player bends it, the anvil stays as it is (not done, a natural outcome).\"]}\n```\n\nLesson: When the only result for other things is that what rests on something, or is fixed to it, moves along with it, the scene already says so, and the step is done. When something else happens along the way, and what the player asked for still happens, the step is done.\nStep: carry the crate to the door. The scene: [crate1] takes [lamp1] with it, however [crate1] is moved; [jar1] rests on [crate1].\n```json\n{\"outcomes\": [\"The player carries the crate to the door, and the lamp and the jar on top go along with it (done, a natural outcome).\", \"The player carries the crate to the door, and the jar slides off and breaks on the way (done, a natural outcome).\"]}\n```\n\nLesson: When the step is done every way, and only what else happens differs, each ending is the step done.\nStep: shake the tree. The scene: [nest1] is in [tree1]; [tree1] takes [lantern1] with it, however [tree1] is moved.\n```json\n{\"outcomes\": [\"The tree shakes, and the nest falls out of it (done, a natural outcome).\", \"The tree shakes, and the nest stays in it (done, a natural outcome).\"]}\n```\n\nLesson: When it may or may not come off, even for someone able to try it, by strength, skill or luck, it ends both ways, each a natural outcome.\nStep: swing across the gap. The scene: [vine1] hangs over [gap1]; [rock1] is beside [gap1].\n```json\n{\"outcomes\": [\"The player swings across the gap (done, a natural outcome).\", \"The vine gives way, or the swing falls short (not done, a natural outcome).\"]}\n```\n\nTask: Answer the plan's one step, with one JSON code block alone, fenced with ```json: an object with \"outcomes\", the ways it could end when it is attempted, as things ordinarily go, each a short sentence ending with two marks in parentheses: \"done\" if the step the player asked for is done that way, or \"not done\"; and \"a natural outcome\" if it would follow naturally, as the story goes, or \"a contrived outcome\" if it would take something made up to bring it about. For example: \"(done, a natural outcome)\".",
+      "scene": "consequencesSuppressed"
+    }
+  },
+  "match": {
+    "base": {
+      "model": "NovaMicro",
+      "temperature": 0.1,
+      "maxTokens": 1024,
+      "instructions": "Role: You are matching a phrase from a command for a game world against the things in the scene that it could be a reference to. You are given how the phrase names a thing, then a description of the scene as it is, and after that the phrase on its own line. You settle only what the phrase itself settles: each thing is judged by what it is, as a thing of its kind, so where the phrase could describe several things in the scene, or none, your lines leave that open.\n\nTask: Write a few lines, as in the examples below: a \"- \" line for each thing judged, saying whether that thing is what the phrase describes.\n\nEach \"- \" line judges a thing against the phrase on its own line, and that phrase alone.\n\nEach \"- \" line gives a thing in the scene by its handle, then what the text after this asks of it, in the form that text gives. In each list of templates below, a thing takes the first whose condition holds of it, and that template gives its verdict and the shape of its reason. A thing's templates depend on the thing alone, wherever it is and whatever it holds or is held by. Each thing is as the scene says, and in everything the scene leaves unsaid, each is as an ordinary thing of its kind is.\n\nThe lines judge at least the thing in the scene closest to what the phrase describes, even where it is a \"no\". Where nothing in the scene is what the phrase describes, the last line is \"- nothing else here.\"\n\nThe text after this lists the templates for how the phrase names a thing, and shows them in whole replies. Each <lesson> names the templates the <example> after it shows: a scene, the phrase, and the whole reply to them. These examples are not part of the scene below. Your reply is written as the reply inside an <example> is, from the first \"- \" line to the last.",
+      "braceTexts": {
+        "tags": {
+          "named": {
+            "instruction": "The phrase calls a thing by its name, with any words that describe the thing, as \"the jar\" or \"the blue jar\". Any number of things may be what the phrase names. Each thing is judged twice, once for its kind and once for the describing words, and its line is \"- [handle] Kind: verdict, template, reason. Description: verdict, template, reason.\", or, where the phrase is a name alone, \"- [handle] Kind: verdict, template, reason. Description: n/a.\"\nFor \"Kind:\", each thing takes the first of these whose condition holds:\n1. \"match by name\", \"yes\": the scene calls the thing by the phrase's name. Its reason: \"it is a …\".\n2. \"match by kind\", \"yes\": the thing is of the kind the phrase names, under another word, or of a narrower kind within it, as a couch is a sofa and a hawk is a bird. Its reason: \"a … is a …\".\n3. \"partial match by kind\", \"maybe\": the thing is of a broader kind that takes in what the phrase names, and the scene leaves open whether it is one, as a bird may be a hawk. Its reason: \"it is a …, and may be a …\".\n4. \"related, but distinct\", \"no\": the thing holds, carries or covers what the phrase names, or has it as a part, and is itself something else. Its reason: \"it holds …, and is a …, not …\", with \"carries\", \"covers\" or \"has\" in place of \"holds\" as fits.\n5. \"not the kind\", \"no\": the thing is something else. Its reason: \"it is a …, not a …\".\n6. \"borderline kind\", \"maybe\": the thing is like what the phrase names in some ways that matter, and unlike it in others, as chaff is to grain. Its reason: \"it is like … in …, but differs in …\".\nFor \"Description:\", each thing, whatever its kind, takes the first of these whose condition holds:\n7. \"n/a\": the phrase is a name alone, with no words that describe it. The field is \"Description: n/a.\" alone, with no verdict and no reason.\n8. \"match by description\", \"yes\": the scene says the thing is as the words describe, in those words or in others. Its reason: \"it is …\".\n9. \"not the description\", \"no\": the scene says the thing is otherwise. Its reason: \"it is …, not …\".\n10. \"partial match by description\", \"maybe\": the scene leaves the described detail open. Its reason: \"its … isn't given\".",
+            "examples": [
+              {
+                "lesson": "A phrase with a describing word: each thing judged for its kind (\"match by name\", \"not the kind\") and, on its own, for the describing word (\"match by description\", \"not the description\", \"partial match by description\").",
+                "things": [
+                  "[jar1] Blue jar (a crockery jar glazed blue, filled with honey).",
+                  "[jar2] Jar (a jar of cobalt glass).",
+                  "[jar3] Jar (a crockery jar).",
+                  "[jar4] Jar (a crockery jar glazed green).",
+                  "[hat1] Hat (a straw hat)."
+                ],
+                "phrase": "the blue jar",
+                "reply": [
+                  "- [jar1] Kind: yes, match by name, it is a jar. Description: yes, match by description, it is glazed blue.",
+                  "- [jar2] Kind: yes, match by name, it is a jar. Description: yes, match by description, cobalt glass is blue.",
+                  "- [jar3] Kind: yes, match by name, it is a jar. Description: maybe, partial match by description, its colour isn't given.",
+                  "- [jar4] Kind: yes, match by name, it is a jar. Description: no, not the description, it is glazed green, not blue.",
+                  "- [hat1] Kind: no, not the kind, it is a hat, not a jar. Description: no, not the description, it is straw, not blue."
+                ]
+              },
+              {
+                "lesson": "A phrase that is a name alone: each thing judged for its kind, by name, by kind, by a broader kind, related, borderline, or another kind (\"match by name\", \"match by kind\", \"partial match by kind\", \"related, but distinct\", \"borderline kind\", \"not the kind\"). Barley is a narrower kind within grain, so it is \"yes\"; seed is a broader kind that takes in grain, and the scene leaves open whether these seeds are grain, so they are \"maybe\". Each thing takes \"Description: n/a.\", since the phrase has no words that describe.",
+                "things": [
+                  "[sack1] Sack (a hessian sack, filled with grain).",
+                  "[shovel1] Shovel (a broad shovel).",
+                  "[grain1] Grain (dry grain).",
+                  "[grain2] Grain (dry grain).",
+                  "[barley1] Barley (a heap of barley).",
+                  "[seeds1] Seeds (a heap of mixed seeds).",
+                  "[chaff1] Chaff (a heap of chaff)."
+                ],
+                "phrase": "grain",
+                "reply": [
+                  "- [grain1] Kind: yes, match by name, it is grain. Description: n/a.",
+                  "- [grain2] Kind: yes, match by name, it is grain. Description: n/a.",
+                  "- [barley1] Kind: yes, match by kind, barley is a grain. Description: n/a.",
+                  "- [seeds1] Kind: maybe, partial match by kind, it is seed, and may be grain. Description: n/a.",
+                  "- [sack1] Kind: no, related, but distinct, it holds grain, and is a sack, not grain. Description: n/a.",
+                  "- [chaff1] Kind: maybe, borderline kind, it is like grain in coming from the ear, but differs in being the husk. Description: n/a.",
+                  "- [shovel1] Kind: no, not the kind, it is a shovel, not grain. Description: n/a."
+                ]
+              },
+              {
+                "lesson": "When nothing in the scene is what the phrase describes, the thing closest to what the phrase describes is judged \"no\", and the reply ends \"- nothing else here.\"",
+                "things": [
+                  "[poker1] Poker (an iron fire poker)."
+                ],
+                "phrase": "the crowbar",
+                "reply": [
+                  "- [poker1] Kind: no, not the kind, it is a poker, not a crowbar. Description: n/a.",
+                  "- nothing else here."
+                ]
+              }
+            ]
+          },
+          "class": {
+            "instruction": "The phrase gives what a thing must be or do: a quality it must have, as \"something sharp\" or \"empty\"; a use it must serve, as \"something that could start the fire\"; or both, as \"something heavy enough to hold the gate shut\". Each thing is judged twice, once for the quality and once for the use, and its line is \"- [handle] Quality: verdict, template, reason. Use: verdict, template, reason.\" A field the phrase gives nothing for is \"n/a\", as \"Use: n/a.\" for \"something sharp\". Each thing is judged as it is now, in the form the scene gives it.\nFor \"Quality:\", each thing takes the first of these whose condition holds:\n1. \"has the quality\", \"yes\": the scene shows this one has it, or, where the scene doesn't say, an ordinary thing of its kind has it. Its reason: \"it is …\".\n2. \"lacks the quality\", \"no\": the scene shows this one lacks it, or, where the scene doesn't say, an ordinary thing of its kind lacks it, or the quality doesn't fit a thing of its kind, as \"ripe\" doesn't fit a stone. Its reason: \"it is …, not …\".\n3. \"quality varies\", \"maybe\": ordinary things of its kind differ in it, and the scene doesn't say which this one is. Its reason: \"a … may or may not be …, and the scene doesn't say\".\nFor \"Use:\", each thing takes the first of these whose condition holds:\n4. \"fit for the use\", \"yes\": an ordinary thing of its kind could do it, whether or not that is its usual use, and the scene shows nothing that stops this one. Its reason: \"it could …\".\n5. \"unfit for the use\", \"no\": an ordinary thing of its kind could not do it, or the scene shows something that stops this one. Its reason: \"a … could not …\".\n6. \"use depends\", \"maybe\": ordinary things of its kind differ, some able to do it and some not, and the scene doesn't say which this one is. Its reason: \"a … could … if it is …, and the scene doesn't say\", the \"if\" naming how ordinary things of its kind differ.",
+            "examples": [
+              {
+                "lesson": "A quality alone: \"Use: n/a.\" on every line. The scene shows this board is warped, so it lacks the quality, though boards are flat (\"has the quality\", \"quality varies\", \"lacks the quality\").",
+                "things": [
+                  "[slate1] Slate (a flat roofing slate).",
+                  "[hide1] Hide (a tanned hide).",
+                  "[board1] Board (a warped board).",
+                  "[ball1] Ball (a leather ball)."
+                ],
+                "phrase": "something flat",
+                "reply": [
+                  "- [slate1] Quality: yes, has the quality, it is flat. Use: n/a.",
+                  "- [hide1] Quality: maybe, quality varies, a hide may or may not be flat, and the scene doesn't say. Use: n/a.",
+                  "- [board1] Quality: no, lacks the quality, it is warped, not flat. Use: n/a.",
+                  "- [ball1] Quality: no, lacks the quality, it is a sphere, not flat. Use: n/a."
+                ]
+              },
+              {
+                "lesson": "A use alone: \"Quality: n/a.\" on every line, the usual and the unusual use alike, each thing judged on its own (\"fit for the use\", \"use depends\", \"unfit for the use\").",
+                "things": [
+                  "[rug1] Rug (a faded rug).",
+                  "[flint1] Flint (a flint and steel).",
+                  "[lens1] Lens (a hand lens).",
+                  "[bottle1] Bottle (a glass bottle).",
+                  "[stone1] Stone (a smooth river stone)."
+                ],
+                "phrase": "something that could start the fire",
+                "reply": [
+                  "- [flint1] Quality: n/a. Use: yes, fit for the use, it could strike sparks into the fire.",
+                  "- [lens1] Quality: n/a. Use: yes, fit for the use, it could start a fire by focusing the sun.",
+                  "- [bottle1] Quality: n/a. Use: maybe, use depends, a bottle could focus the sun if it is clear glass, and the scene doesn't say.",
+                  "- [stone1] Quality: n/a. Use: no, unfit for the use, a smooth stone could not start a fire."
+                ]
+              },
+              {
+                "lesson": "Both a quality and a use: each field judged. When nothing in the scene is what the phrase describes, the thing closest to it is judged, and the reply ends \"- nothing else here.\"",
+                "things": [
+                  "[map1] Map (a curling map).",
+                  "[quill1] Quill (a quill pen) is held by you."
+                ],
+                "phrase": "something heavy enough to hold down the map",
+                "reply": [
+                  "- [quill1] Quality: no, lacks the quality, it is slight, not heavy. Use: no, unfit for the use, a quill could not hold down a map.",
+                  "- nothing else here."
+                ]
+              }
+            ]
+          },
+          "added": {
+            "instruction": "The phrase gives a use: \"something for\" what the act needs a thing to do, as \"something for unlocking the gate\" or \"something for receiving the wine\". Each thing's line is \"- [handle] verdict, template, reason\". Each thing that takes a \"yes\" template is \"yes\", however many there are. Each thing is judged as it is now, in the form the scene gives it, and takes the first of these whose condition holds:\n1. \"fit for the use\", \"yes\": an ordinary thing of its kind could do it, whether or not that is its usual use, and the scene shows nothing that stops this one. Its reason: \"it could …\".\n2. \"unfit for the use\", \"no\": an ordinary thing of its kind could not do it, or the scene shows something that stops this one. Its reason: \"a … could not …\".\n3. \"use depends\", \"maybe\": ordinary things of its kind differ, some able to do it and some not, and the scene doesn't say which this one is. Its reason: \"a … could … if it is …, and the scene doesn't say\", the \"if\" naming how ordinary things of its kind differ.",
+            "examples": [
+              {
+                "lesson": "A use: the usual and the unusual alike, each thing judged on its own (\"fit for the use\", \"unfit for the use\"). The door is judged as any other thing is: it could not prop itself.",
+                "things": [
+                  "[door1] Door (a heavy iron-studded door, swinging shut).",
+                  "[wedge1] Wedge (a door wedge).",
+                  "[boot1] Boot (a hobnailed boot).",
+                  "[feather1] Feather (a goose feather)."
+                ],
+                "phrase": "something for propping the door",
+                "reply": [
+                  "- [wedge1] yes, fit for the use, it could hold the door open.",
+                  "- [boot1] yes, fit for the use, it could hold the door open by its weight.",
+                  "- [feather1] no, unfit for the use, a feather could not hold back a heavy door.",
+                  "- [door1] no, unfit for the use, a door could not prop itself open."
+                ]
+              },
+              {
+                "lesson": "What the scene shows of a thing settles it: this ladder's rungs are rotted through, so it is \"unfit for the use\" though ladders reach shelves. Where ordinary things of its kind differ, some able and some not, and the scene doesn't say which this one is, it is \"use depends\".",
+                "things": [
+                  "[shelf1] Shelf (a high shelf).",
+                  "[ladder1] Ladder (a ladder, its rungs rotted through).",
+                  "[chair1] Chair (a sturdy chair).",
+                  "[stool1] Stool (a stool)."
+                ],
+                "phrase": "something for reaching the shelf",
+                "reply": [
+                  "- [ladder1] no, unfit for the use, a ladder with rotted rungs could not bear a climber.",
+                  "- [chair1] yes, fit for the use, it could be stood on to reach the shelf.",
+                  "- [stool1] maybe, use depends, a stool could reach the shelf if it is a tall one, and the scene doesn't say."
+                ]
+              },
+              {
+                "lesson": "When nothing in the scene could do it, the thing closest to doing it is judged \"no\", and the reply ends \"- nothing else here.\"",
+                "things": [
+                  "[bed1] Flower bed (a bed of soft earth).",
+                  "[mitten1] Mitten (a wool mitten) is held by you."
+                ],
+                "phrase": "something for digging the flower bed",
+                "reply": [
+                  "- [mitten1] no, unfit for the use, a mitten could not dig earth.",
+                  "- nothing else here."
+                ]
+              }
+            ]
+          }
+        },
+        "labels": {
+          "phrase": "The phrase",
+          "tag": "How the phrase names a thing",
+          "part": "Its part in the act"
+        },
+        "form": "twoField"
+      },
+      "sentence": false,
+      "placement": "textsFirst"
+    }
+  },
+  "parse": {
+    "base": {
+      "model": "NovaMicro",
+      "temperature": 0.1,
+      "maxTokens": 1024,
+      "instructions": "Role: You are reading a player's command for a game world, as a game master would, to work out what the command leaves unstated. You are given the command, in the player's own words. You first mark what the player's words mention, whether they pick a thing out, give its kind, or give only a quality it must have, then add each thing the game master must find in the scene to carry out the act that their words leave out, such as a tool, a material it uses, the container it handles, or where it sends something. You settle only what the words themselves say.\n\nTask: Write two lines, as in the whole reply below.\n\nFirst \"Mentions:\": the player's words kept as they gave them in the command, with each thing those words mention in braces, tagged \"named\" or \"class\". Each tag is followed, in parentheses, by the thing's part in the act: \"target\", what the act is done to; \"tool\", what it is done with, working on the target from outside the target, such as a key turning a lock; \"vessel\", a thing that holds the target, where holding the target is what makes the thing a tool for the act on the target, such as the bucket that draws water up from a well; \"place\", where something is put, poured or moved to, or moved from or across. The player mentions a thing whether they pick it out, as \"the cup\", give its kind, as \"a small box\", or give only a quality it must have, as \"something heavy\". \"named\" and \"class\" are the tags of \"Mentions:\".\n\nA particular thing the player picks out is \"named\", whatever the act does with it or needs it for. Example:\n\"sweep the floor with the broom\" gives: sweep {named(target): the floor} with {named(tool): the broom}.\n\nA thing they give by its kind or by a quality alone is \"class\". Examples:\n\"tie the boat to a post\" gives: tie {named(target): the boat} to {class(place): a post}.\n\"scrape the pan with something rough\" gives: scrape {named(target): the pan} with {class(tool): something rough}.\n\nBraces hold the player's words alone, and only for a thing: words for how far or which way the act goes stay outside the braces. Example:\n\"nudge the crate a little to the left\" gives: nudge {named(target): the crate} a little to the left.\n\nThen \"In full:\": the player's command with each thing the game master must find in the scene to carry out the act, in braces. It is the \"Mentions:\" sentence, whole, with a brace added for each such thing the player left unsaid. To get from \"Mentions:\" to \"In full:\", add a clause for each such thing the player's words do not mention, such as a tool, a material it uses, the container it handles, or where it sends something. A thing the player mentions is as specific as the player meant it to be, however little they say of it, so nothing of it is left unsaid: in \"unlock the gate with something thin\", \"something thin\" is the player's tool, and the game master finds it in the scene from those words. Each added clause has its own new braces, tagged \"added\", with its part, then \"something for\" and what the act needs the thing to do, such as \"something for unlocking the gate\" or \"something for receiving the wine\".\n\nThe act needs something it can fail for want of, such as a tool, a material it uses, or a container to receive what it moves. Examples:\n\"unlock {named(target): the gate}\" gives: unlock {named(target): the gate} with {added(tool): something for unlocking the gate}.\n\"unlock {named(target): the gate} with {class(tool): something thin}\" gives: unlock {named(target): the gate} with {class(tool): something thin}.\n\"fill {named(target): the lantern}\" gives: fill {named(target): the lantern} with {added(tool): something for fuelling the lantern}.\n\"decant {named(target): the wine} from {named(vessel): the bottle}\" gives: decant {named(target): the wine} from {named(vessel): the bottle} into {added(place): something for receiving the wine}.\n\"decant {named(target): the wine} from {named(vessel): the bottle} into {class(place): something clear}\" gives: decant {named(target): the wine} from {named(vessel): the bottle} into {class(place): something clear}.\n\nThe act needs a vessel, where doing what the verb says to the thing means handling the container the thing is in, such as tipping or lifting the container. Examples:\n\"gulp {named(target): the soup}\" gives: gulp {named(target): the soup} from {added(vessel): something for gulping the soup}.\n\"blow on {named(target): the soup}\" gives: blow on {named(target): the soup}.\n\"take {named(target): the egg}\" gives: take {named(target): the egg}.\n\nThe act needs where it sends something, where what follows turns on where it ends. The added place is where it would ordinarily go; a place the player gives is kept. Examples:\n\"dump {named(target): the ashes}\" gives: dump {named(target): the ashes} from {added(vessel): something for dumping the ashes} into {added(place): something for receiving the ashes}.\n\"dump {named(target): the ashes} onto {named(place): the carpet}\" gives: dump {named(target): the ashes} onto {named(place): the carpet} from {added(vessel): something for dumping the ashes}.\n\nWhere the player left no such thing unsaid, \"In full:\" is the \"Mentions:\" sentence. Examples:\n\"sweep {named(target): the floor} with {named(tool): the broom}\" gives: sweep {named(target): the floor} with {named(tool): the broom}.\n\"scrape {named(target): the pan} with {class(tool): something rough}\" gives: scrape {named(target): the pan} with {class(tool): something rough}.\n\"grab {named(target): the lantern}\" gives: grab {named(target): the lantern}.\n\"hide {named(target): the ring} in {named(place): the flour}\" gives: hide {named(target): the ring} in {named(place): the flour}.\n\"push {named(target): the cart}\" gives: push {named(target): the cart}.\n\"eat {named(target): the apple}\" gives: eat {named(target): the apple}.\n\nA whole reply, for the command \"open the window with something long\":\n\nMentions: open {named(target): the window} with {class(tool): something long}.\nIn full: open {named(target): the window} with {class(tool): something long}.\n"
+    }
+  },
+  "reach": {
+    "base": {
+      "model": "NovaMicro",
+      "temperature": 0.1,
+      "maxTokens": 320,
+      "instructions": "Role: You are reading a player's command for a game world, as a game master would, to say which things it affects. Below are the scene, then the plan. The plan holds one step: the command, in the player's own words. Whether it can be done is judged elsewhere. Here, suppose it done, as the player ordinarily means it, however unlikely, and say what happens to each thing it affects. A thing that only goes along with what it rests on, or what it is in, as it ordinarily would, isn't affected.\n\nThese examples are not part of the scene below.\n\nLesson: What only goes along with what it rests on isn't affected: here, only the thing carried is.\nStep: carry the crate to the barn. The scene: [bell1] and [jar1] rest on [crate1]; moving [bell1] away from [crate1] drags [crate1] with it, or breaks [bell1] free.\nPossible: yes, a crate is an ordinary load.\nSupposing it done: [crate1] is at the barn, with [bell1] and [jar1] on it.\nAffected:\n- Inherent: [crate1] is carried to the barn.\n```json\n{\"affects\": {\"[crate1]\": \"inherent\"}}\n```\n\nLesson: When the act takes great strength, or more than anyone has, supposing it done is the same as for any act: what rests on the thing goes along with it.\nStep: lift the boulder. The scene: [boulder1] (a huge granite boulder) sits on the hillside; [pebble1] rests on [boulder1].\nPossible: only with enormous strength; [boulder1] weighs as much as a cart.\nSupposing it done: [boulder1] is held up, with [pebble1] on it.\nAffected:\n- Inherent: [boulder1] is held up.\n```json\n{\"affects\": {\"[boulder1]\": \"inherent\"}}\n```\n\nLesson: When the act could never be done, suppose it done all the same, and say what it would affect.\nStep: fold the anvil in half. The scene: [anvil1] (a blacksmith's anvil) stands on [stump1].\nPossible: no, solid iron doesn't fold.\nSupposing it done: [anvil1] is folded in half, on [stump1].\nAffected:\n- Inherent: [anvil1] is folded in half.\n```json\n{\"affects\": {\"[anvil1]\": \"inherent\"}}\n```\n\nLesson: When it sets off something beyond its aim, each thing it may set off is affected. A thing held fast to what moves stays as it was.\nStep: shake the tree. The scene: [nest1] is in [tree1]; [lantern1] hangs on [tree1]; moving [lantern1] away from [tree1] drags [tree1] with it, or breaks [lantern1] free.\nPossible: yes.\nSupposing it done: [tree1] has been shaken.\nAffected:\n- Inherent: [tree1] is shaken.\n- Additional: [nest1] may fall out of [tree1].\n- Stable: [lantern1] stays hung on [tree1]; shaking the tree doesn't move it away from [tree1].\n```json\n{\"affects\": {\"[tree1]\": \"inherent\", \"[nest1]\": \"additional\", \"[lantern1]\": \"stable\"}}\n```\n\nLesson: When something might or might not happen to a thing, it is affected.\nStep: kick the barrel. The scene: [barrel1] stands on the floor; [plank1] leans against [barrel1].\nPossible: yes.\nSupposing it done: [barrel1] has been kicked.\nAffected:\n- Inherent: [barrel1] is kicked, and may rock.\n- Additional: [plank1] may slide down.\n```json\n{\"affects\": {\"[barrel1]\": \"inherent\", \"[plank1]\": \"additional\"}}\n```\n\nTask: Say which things the plan's one step affects. First write, as in the examples: \"Possible:\", a few words on whether and how it could be done; \"Supposing it done:\", how things stand once it is done; and \"Affected:\", one line for each thing it affects, opening with its class and saying what happens to it. A thing is affected when the act is done to it, or when the act changes it, moves it out of place, spills it, breaks it or drags it, or may do so. A thing that only goes along with what it rests on, or what it is in, as it ordinarily would, isn't affected. Its class is inherent when what happens to it is part of what the act is; additional when the act brings it about beyond that; and stable when the thing stays where it is on what holds it, and keeps its form and state, where the act might seem to move or change it. Then give one JSON code block, fenced with ```json: an object with \"affects\", an object with each thing affected by its handle in brackets, as the scene writes it, and its class: \"inherent\", \"additional\" or \"stable\".",
+      "scene": "withoutCarry"
+    }
+  },
+  "suitability": {
+    "base": {
+      "model": "NovaMicro",
+      "temperature": 0.1,
+      "maxTokens": 1024,
+      "instructions": "Role: You are judging how well candidates suit their parts in acts in a game world. You are given the candidate's part in the act, then a description of the scene as it is, and after that the acts: each act is a command with one candidate written into it by its handle. You judge each candidate written into an act by how practical and how usual it is in its part in that act.\n\nTask: Write your reply as in the examples below: a <thing> for each act. In it, <candidate> gives the candidate written into the act by its handle, then <reasoning> gives why it does or does not suit its part, at whatever length that takes, then <verdict> gives the verdict.\n\nThe verdict is on the candidate in its part in its act: \"yes\" where the candidate is practical and the usual choice, \"maybe\" where it is practical but unusual, and \"no\" where it is impractical, whether possible or not. Each thing is as the scene says, and in everything the scene leaves unsaid, each is as an ordinary thing of its kind is.\n\nEach candidate is judged on its own, against its own act: a usual candidate is \"yes\" and an unusual candidate is \"maybe\", whatever other things the acts name. The rest of each act is plain words, there to give the act its sense.\n\nThe reply judges exactly the candidates written into the acts, one <thing> for each. The scene can show more things, such as what holds them, as the setting of the acts.\n\nThe text after this tells the candidate's part in the act, and teaches it with whole replies. Each <lesson> teaches a rule, and the <example> after it shows that rule at work: a scene, the acts, and the whole reply to them. These examples are not part of the scene below. Your reply is written as each example's reply is: from <reply> to </reply>, and it ends at </reply>.\n",
+      "texts": {
+        "parts": {
+          "target": {
+            "instruction": "This act is done to the candidate.",
+            "examples": [
+              {
+                "lesson": "Two candidates of different kinds can each be the usual choice, and each is then \"yes\". The lines judge the candidates written into the acts, and the scene's other things, such as what holds them, are their setting.",
+                "things": [
+                  "[shelf1] Shelf (a pine shelf).",
+                  "[jar1] Jar (a glass jar of honey).",
+                  "[basin1] Basin (a wide clay basin)."
+                ],
+                "command": "carry {a container} to the gate",
+                "written": [
+                  "jar1",
+                  "basin1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>jar1</candidate>",
+                  "<reasoning>a jar is a usual thing to carry.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>basin1</candidate>",
+                  "<reasoning>a basin is a usual thing to carry.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>"
+                ]
+              },
+              {
+                "lesson": "The other words in an act give it its sense, and the candidate written in is the one judged. Where several candidates share the act, each gets its own line.",
+                "things": [
+                  "[sack1] Sack (a hessian sack).",
+                  "[grain1] Grain (dry grain).",
+                  "[grain2] Grain (dry grain).",
+                  "[chaff1] Chaff (a heap of chaff)."
+                ],
+                "command": "shovel {grain} into the sack with something to shovel it",
+                "written": [
+                  "grain1",
+                  "grain2",
+                  "chaff1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>grain1</candidate>",
+                  "<reasoning>grain is a usual thing to shovel.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>grain2</candidate>",
+                  "<reasoning>grain is a usual thing to shovel.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>chaff1</candidate>",
+                  "<reasoning>chaff is a usual thing to shovel.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>"
+                ]
+              },
+              {
+                "lesson": "A candidate the act can be done to, though things of its kind seldom are, is \"maybe\". A candidate the act does not suit is \"no\", even where it could be forced.",
+                "things": [
+                  "[plank1] Plank (a stiff elm plank).",
+                  "[quilt1] Quilt (a patchwork quilt).",
+                  "[carpet1] Carpet (a heavy carpet)."
+                ],
+                "command": "fold {something flat}",
+                "written": [
+                  "plank1",
+                  "quilt1",
+                  "carpet1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>plank1</candidate>",
+                  "<reasoning>a stiff plank does not fold.</reasoning>",
+                  "<verdict>no</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>quilt1</candidate>",
+                  "<reasoning>a quilt is a usual thing to fold.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>carpet1</candidate>",
+                  "<reasoning>a carpet can be folded, but it is usually rolled.</reasoning>",
+                  "<verdict>maybe</verdict>",
+                  "</thing>"
+                ]
+              }
+            ]
+          },
+          "tool": {
+            "instruction": "This act is done with the candidate, which works from outside on what the act is done to, such as a key turning a lock.",
+            "examples": [
+              {
+                "lesson": "A usual tool is \"yes\"; a candidate that does the work in an unusual way is \"maybe\"; a candidate that cannot do the work is \"no\". Each is judged on its own.",
+                "things": [
+                  "[rug1] Rug (a faded rug).",
+                  "[flint1] Flint (a flint and steel).",
+                  "[lens1] Lens (a hand lens).",
+                  "[stone1] Stone (a smooth river stone)."
+                ],
+                "command": "start the fire with {something that could start the fire}",
+                "written": [
+                  "flint1",
+                  "lens1",
+                  "stone1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>flint1</candidate>",
+                  "<reasoning>flint and steel are the usual way to start a fire.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>lens1</candidate>",
+                  "<reasoning>a lens can start a fire, but it is an unusual choice.</reasoning>",
+                  "<verdict>maybe</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>stone1</candidate>",
+                  "<reasoning>a smooth stone makes no spark.</reasoning>",
+                  "<verdict>no</verdict>",
+                  "</thing>"
+                ]
+              },
+              {
+                "lesson": "A single act is judged the same way: a candidate impractical for its part is \"no\", even where it is the only candidate the acts name.",
+                "things": [
+                  "[peg1] Peg (a tent peg).",
+                  "[loaf1] Loaf (a fresh loaf of bread)."
+                ],
+                "command": "drive the peg into the ground with {the loaf}",
+                "written": [
+                  "loaf1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>loaf1</candidate>",
+                  "<reasoning>a loaf is too soft to drive a peg.</reasoning>",
+                  "<verdict>no</verdict>",
+                  "</thing>"
+                ]
+              },
+              {
+                "lesson": "An unusual tool that still does the work well enough is \"maybe\".",
+                "things": [
+                  "[broom1] Broom (a birch broom).",
+                  "[rake1] Rake (a garden rake)."
+                ],
+                "command": "sweep the path with {something to sweep with}",
+                "written": [
+                  "broom1",
+                  "rake1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>broom1</candidate>",
+                  "<reasoning>a broom is the usual thing to sweep with.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>rake1</candidate>",
+                  "<reasoning>a rake can clear a path, but it is an unusual choice for sweeping.</reasoning>",
+                  "<verdict>maybe</verdict>",
+                  "</thing>"
+                ]
+              }
+            ]
+          },
+          "vessel": {
+            "instruction": "This act works on what the candidate holds, and is done by handling the candidate, such as lifting the candidate or turning the candidate over, as a bucket draws water up from a well.",
+            "examples": [
+              {
+                "lesson": "A candidate that holds what the act works on, and is lifted and turned out, is \"yes\". A candidate that holds none of it is \"no\".",
+                "things": [
+                  "[boat1] Boat (a leaking rowing boat).",
+                  "[pail1] Pail (a deep pail).",
+                  "[oar1] Oar (a spare oar)."
+                ],
+                "command": "bail the water out of the boat with {something that could bail the water}",
+                "written": [
+                  "pail1",
+                  "oar1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>pail1</candidate>",
+                  "<reasoning>a pail holds water and is lifted and turned out.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>oar1</candidate>",
+                  "<reasoning>an oar holds no water.</reasoning>",
+                  "<verdict>no</verdict>",
+                  "</thing>"
+                ]
+              },
+              {
+                "lesson": "A candidate that holds and gives out what the act works on, though it is not the usual thing for it, is \"maybe\".",
+                "things": [
+                  "[can1] Can (a watering can).",
+                  "[kettle1] Kettle (an iron kettle)."
+                ],
+                "command": "water the herbs from {something that holds water}",
+                "written": [
+                  "can1",
+                  "kettle1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>can1</candidate>",
+                  "<reasoning>a watering can is the usual thing to water from.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>kettle1</candidate>",
+                  "<reasoning>a kettle holds water and can water the herbs, but it is an unusual choice.</reasoning>",
+                  "<verdict>maybe</verdict>",
+                  "</thing>"
+                ]
+              },
+              {
+                "lesson": "A candidate made to hold what the act works on is \"yes\", and a candidate that cannot hold it is \"no\".",
+                "things": [
+                  "[net1] Net (a fishing net).",
+                  "[pan1] Pan (a deep pan)."
+                ],
+                "command": "carry the soup in {something to carry it in}",
+                "written": [
+                  "net1",
+                  "pan1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>net1</candidate>",
+                  "<reasoning>a net cannot hold soup.</reasoning>",
+                  "<verdict>no</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>pan1</candidate>",
+                  "<reasoning>a deep pan holds soup and is easily carried.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>"
+                ]
+              }
+            ]
+          },
+          "place": {
+            "instruction": "This act puts, pours or moves something to the candidate, or moves something from or across the candidate.",
+            "examples": [
+              {
+                "lesson": "A candidate with a place for what the act puts there is \"yes\"; a candidate without one is \"no\".",
+                "things": [
+                  "[slate1] Slate (a flat roofing slate).",
+                  "[ball1] Ball (a leather ball)."
+                ],
+                "command": "set the lantern on {something to set it on}",
+                "written": [
+                  "slate1",
+                  "ball1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>slate1</candidate>",
+                  "<reasoning>a slate is a usual thing to set things on.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>ball1</candidate>",
+                  "<reasoning>a ball has no top to set things on.</reasoning>",
+                  "<verdict>no</verdict>",
+                  "</thing>"
+                ]
+              },
+              {
+                "lesson": "A candidate that can take what the act puts in it, though things of its kind are usually for something else, is \"maybe\".",
+                "things": [
+                  "[crock1] Crock (a lidded crock).",
+                  "[scoop1] Scoop (a brass scoop).",
+                  "[funnel1] Funnel (a wide funnel)."
+                ],
+                "command": "drop the beans into {something to hold them}",
+                "written": [
+                  "crock1",
+                  "scoop1",
+                  "funnel1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>crock1</candidate>",
+                  "<reasoning>a crock is a usual thing to keep beans in.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>scoop1</candidate>",
+                  "<reasoning>a scoop can hold beans, but it is used to take them out, not to keep them.</reasoning>",
+                  "<verdict>maybe</verdict>",
+                  "</thing>",
+                  "<thing>",
+                  "<candidate>funnel1</candidate>",
+                  "<reasoning>beans run straight through a funnel.</reasoning>",
+                  "<verdict>no</verdict>",
+                  "</thing>"
+                ]
+              },
+              {
+                "lesson": "An act that moves something from the candidate is judged the same way.",
+                "things": [
+                  "[cart1] Cart (a hand cart).",
+                  "[bundle1] Bundle (a bundle of sticks)."
+                ],
+                "command": "lift the bundle from {the cart}",
+                "written": [
+                  "cart1"
+                ],
+                "reply": [
+                  "<thing>",
+                  "<candidate>cart1</candidate>",
+                  "<reasoning>a cart is a usual thing to lift a load from.</reasoning>",
+                  "<verdict>yes</verdict>",
+                  "</thing>"
+                ]
+              }
+            ]
+          }
+        },
+        "labels": {
+          "part": "The candidate's part in the act",
+          "command": "The command in full",
+          "acts": "The acts"
+        },
+        "form": "candidateTags"
+      },
+      "phrase": "acts",
+      "others": "words"
+    }
+  }
+}

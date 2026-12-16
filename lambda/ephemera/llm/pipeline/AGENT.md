@@ -30,7 +30,7 @@ This framework is **in-process** within Ephemera Lambda handlers unless a future
 
 It does **not** provide:
 
-- **DAGs**, parallel fan-out, dynamic branching, or visual workflow definitions.
+- **DAGs**, parallel fan-out, dynamic branching, or visual workflow definitions. For a graph of prompt and code nodes with fan-out over lists, use [`../graph/`](../graph/AGENT.md).
 - **Domain validation** for a feature (Coyote seam combine, Acme merge rules, etc.) --- that stays next to the domain; steps call existing parsers and validators.
 - A replacement for **Step Functions**, **SQS**, or other cross-Lambda orchestration by default.
 

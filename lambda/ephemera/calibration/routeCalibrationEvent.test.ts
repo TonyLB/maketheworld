@@ -74,6 +74,7 @@ describe('routeCalibrationEvent', () => {
             'OracleProbe',
             'PieceProbe',
             'CompositionProbe',
+            'GraphRun',
         ])
     })
 
@@ -93,6 +94,12 @@ describe('routeCalibrationEvent', () => {
         const response = await routeCalibrationEvent({ type: 'CompositionProbe', cases: ['nope'] })
         expect(response.statusCode).toBe(400)
         expect(JSON.parse(response.body).error).toContain('OC-6')
+    })
+
+    it('dispatches GraphRun, refusing an unknown template before any call', async () => {
+        const response = await routeCalibrationEvent({ type: 'GraphRun', template: 'nope' })
+        expect(response.statusCode).toBe(400)
+        expect(JSON.parse(response.body).problems[0]).toContain('smoke')
     })
 
     it('returns 400 for unknown event type', async () => {

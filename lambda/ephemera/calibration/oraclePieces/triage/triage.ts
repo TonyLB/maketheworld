@@ -1,23 +1,21 @@
 //
-// Triage (AGENT.triage.planning.md): the first screen on a command. Given the player's raw command, as a plan's one unchecked step, and the
-// whole scene, it says the step in full, and answers it: "No", with its reason, "Yes", or "Defer" to a more complicated judgment. The reply is
-// the step record (calibration AGENT.md, "The action plan"), its improvised things with it, all of it merged, and beside it the verdict. An
-// answered piece, its cells the corpus's rows (`corpus.ts`). What code makes of its answer is `guard.ts`'s, and the grade keeps
-// the branch, the branch after the guard and the grounding apart.
+// Triage (AGENT.triage.planning.md): the first screen on a command, as the three-way split (the branch, the grounding and reach, joined;
+// calibration AGENT.md, "The join of the three"). What its pieces share is here: the inputs (the player's command as a plan's one unchecked
+// step, and the scene), the aggregate verdict's kinds, the render on a wording, the verdict's reading, the step record's merge with its
+// match, the grounding's text, and the corpus's rows as cells. The single call that answered the whole of it in one reply, the first draft,
+// was retired on 2026-12-14, when its batches were found never committed; its prompt to beat, G60, was the
+// grounding alone all along.
 //
 import { ruleTagHandles } from '../../../dataSource/actions/sceneProse/composition/securingWording'
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
-import { replyJsonObject, type StageContract, type StageShown } from '../../../llm/stageContract'
-import { ambiguityProblems, bracketedReferences, fixtureScene, namedHandles, planHandles, planTexts } from '../../imaginationPieces/imaginationScene'
-import { plansText } from '../../imaginationPieces/plansText'
+import type { StageShown } from '../../../llm/stageContract'
+import { ambiguityProblems, bracketedReferences, namedHandles, planHandles, planTexts } from '../../imaginationPieces/imaginationScene'
 import { expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan, type ActionPlan, type MergeOptions, type PlanRenderOptions } from '../../oracleLoop/actionPlan'
 import { mergeStepRecord } from '../../oracleLoop/stepRecord'
-import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
-import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
+import type { PieceCell, PieceView } from '../../pieceProbe/oraclePiece'
 import { sceneRendererOf, taggedExplicitScene, type SceneWording } from '../../pieceProbe/sceneRenders'
 import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
-import { triageCorpus, type CorpusRow } from './corpus'
-import { guarded } from './guard'
+import { triageCorpus, type CorpusGrounding, type CorpusRow } from './corpus'
 import { JOINING_WORDS, wordsOf } from './joiningWords'
 
 export type TriageInputs = {
@@ -36,25 +34,10 @@ export type TriageInputs = {
 export const TRIAGE_AGGREGATE_KINDS = ['No', 'Defer', 'Consequences', 'Yes'] as const
 export type TriageKind = typeof TRIAGE_AGGREGATE_KINDS[number]
 
-/** The verdict from what can't see reach: the single call's answer, and the guard's on it. */
-export type TriageKindWithoutReach = Exclude<TriageKind, 'Consequences'>
+/** The kinds a verdict reads (`readVerdict`, the branch's): it can't be done, it is done as the plan says, or it is for a more complicated judgment. */
+export const TRIAGE_KINDS = ['No', 'Yes', 'Defer'] as const satisfies readonly TriageKind[]
 
-/** The single call's kinds of answer: it can't be done, it is done as the plan says, or it is for a more complicated judgment. */
-export const TRIAGE_KINDS = ['No', 'Yes', 'Defer'] as const satisfies readonly TriageKindWithoutReach[]
-
-/**
- * The things the reply's `match` says the act involves, each as a bracketed reference (`[cup1]`, `[cup1 | cup2]`): what it found in the scene,
- * then what it improvised. Beside the plan, never in it (the user, 2026-11-26), for the guard to read. Absent where the reply gave no `match`.
- */
-type Involved = { involved?: readonly string[] }
-
-/** Triage's answer: its kind, with what that kind needs, and on every kind the plan its reply merged into, and what its match found. */
-export type TriageAnswer =
-    | ({ kind: 'No'; reason: string; plan: ActionPlan } & Involved)
-    | ({ kind: 'Yes'; plan: ActionPlan } & Involved)
-    | ({ kind: 'Defer'; plan: ActionPlan } & Involved)
-
-/** An answer without its plan. */
+/** A verdict as read: its kind, and on "No" its reason. */
 export type TriageVerdict = { kind: 'No'; reason: string } | { kind: 'Yes' | 'Defer' }
 
 /** The authority for no kind, so everything it writes is unchecked. The rules a consequence may name are the ones the prompt shows, added per call. */
@@ -106,10 +89,6 @@ export const triageRenderOn = <Arm extends string>(
 ): string => (
     [sceneRendererOf(wording, options?.scene)(shownScene(viewed)), `The plan:\n${renderPlanForGenerator(viewPlan(plan, view.plan), planRender)}`].join('\n\n')
 ), prepareTriage)
-
-const renderViewedTriage = triageRenderOn(TRIAGE_WORDING)
-
-export const renderTriage = (cell: Pick<PieceCell<TriageInputs>, 'inputs'>): Promise<string> => renderViewedTriage(cell, undefined)
 
 const nonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 
@@ -235,27 +214,6 @@ export const mergeWithMatch = (record: Record<string, unknown>, match: unknown, 
 }
 
 /**
- * The reply's one object: the step record, merged into the plan (`mergeRecord`), the verdict beside it (`readVerdict`) and the match before
- * it (`readMatch`), both taken off first. A problem with any refuses the reply whole. The reason's handles aren't checked, and no kind has to
- * name any.
- */
-export const triageContract: StageContract<TriageInputs, TriageAnswer> = {
-    name: 'triage',
-    parse: (reply, shown) => {
-        const parsed = replyJsonObject(reply)
-        if ('malformed' in parsed) {
-            return { problems: [parsed.malformed] }
-        }
-        const { kind, reason, match, ...record } = parsed.object
-        const merged = mergeWithMatch(record, match, shown)
-        const verdict = readVerdict({ kind, reason })
-        return 'problems' in merged || 'problems' in verdict
-            ? { problems: [merged, verdict].flatMap((part) => ('problems' in part ? part.problems : [])) }
-            : { value: { ...verdict, plan: merged.plan, ...(merged.involved === undefined ? {} : { involved: merged.involved }) } }
-    },
-}
-
-/**
  * The step's grounding, as the cells' `expectedAspects` have it: the references its `says` makes, each once, sorted, an ambiguous one as its
  * sides sorted and joined, `cup1|cup2`, an improvised side written `improvised`, since its name is free (a mixed reference,
  * `hammer1|improvised`); then each wholly improvised one as `improvised`; or `none`. It can't see a handle in
@@ -288,80 +246,23 @@ export const addedWords = (plan: ActionPlan, command: string): string => {
 /** The player's command, as the input plan's one step has it. */
 export const commandOf = ({ plan }: TriageInputs): string => plan.steps.map(({ says }) => says).join(' ')
 
-/**
- * The probe's grade: the contract's answer, its kind as triage gave it, and beside it, tallied apart, the kind after the guard, the grounding,
- * what the match found and the words added to the player's (the last two no cell expects, so they are never graded); or the parse's
- * problems. The guard reads the fixture's full scene.
- */
-export const gradeTriage = async (reply: string, { inputs }: PieceCell<TriageInputs>, rendered: string): Promise<PieceGrade> => {
-    const parsed = triageContract.parse(reply, { input: inputs, rendered })
-    if ('problems' in parsed) {
-        return { malformed: parsed.problems.join('; ') }
-    }
-    const { kind, plan } = parsed.value
-    const after = guarded(parsed.value, await fixtureScene(inputs.fixture))
-    return { answer: kind, aspects: { afterGuard: after.kind, grounding: groundingOf(plan), matched: matchedOf(parsed.value), added: addedWords(plan, commandOf(inputs)) }, plan }
-}
-
-/** The groundings a row accepts, as the grade gives them. */
-export const acceptedGroundings = ({ grounded }: CorpusRow): string[] =>
+/** The groundings a row accepts (its `expect.buildGrounding`), as the grade gives them. */
+export const acceptedGroundings = (grounded: readonly CorpusGrounding[]): string[] =>
     grounded.map(({ says, improvise = [] }) => groundingText([says], improvise.map(({ handle }) => handle)))
 
 /**
- * A row as a cell: the command as a plan, and what its branch settles. The grounding is graded on a "Yes" or a "Defer" alone (the bar, as
- * the user agreed it), and tallied on a "No" and on an open row.
+ * A row as a cell: the command as a plan, in its scene, with what to look for. No expectation: each piece's cells add their own (the branch's
+ * the row's branch, the grounding's its accepted groundings, reach's its reach), since the single call's were retired with it.
  */
-const corpusCell = (row: CorpusRow): PieceCell<TriageInputs> => {
-    const { fixture, command, branch, from, lookFor } = row
+const corpusCell = ({ fixture, command, from, lookFor }: CorpusRow): PieceCell<TriageInputs> => {
     const plan = planFromCommand(command)
     const [{ path: target }] = planSteps(plan)
-    return {
-        inputs: { fixture, plan, target },
-        ...(branch === undefined ? {} : {
-            expected: branch.shown,
-            expectedAspects: { afterGuard: [branch.after], ...(branch.shown === 'No' ? {} : { grounding: acceptedGroundings(row) }) },
-        }),
-        lookFor,
-        source: `hand-written, from ${from}`,
-    }
+    return { inputs: { fixture, plan, target }, lookFor, source: `hand-written, from ${from}` }
 }
 
 /** The corpus's rows, by their ids there. */
 export const triageCells: Record<string, PieceCell<TriageInputs>> = Object.fromEntries(Object.entries(triageCorpus).map(([id, row]) => [id, corpusCell(row)]))
 
-/** It takes no options: the render and its settings are the view's. */
-const parseTriageOptions = (value: unknown): undefined | string => (value === undefined ? undefined : 'triage takes no options')
-
-/** As `playByPlay`'s, whose record its reply is with a verdict beside it. */
+/** The grounding calls' cap: the retired single call's, as `playByPlay`'s, whose record its reply was with a verdict beside it. */
 export const TRIAGE_MAX_TOKENS = 1024
 
-export const triage: OraclePiece<TriageInputs, undefined> = {
-    name: 'triage',
-    view: TRIAGE_VIEW,
-    merges: TRIAGE_MERGE,
-    answers: TRIAGE_KINDS,
-    maxTokens: TRIAGE_MAX_TOKENS,
-    cells: triageCells,
-    grade: gradeTriage,
-    parseOptions: parseTriageOptions,
-    render: renderTriage,
-}
-
-export const registeredTriage = registerPiece(triage)
-
-/** An answer for reading: the verdict, the one after the guard where it differs, the grounding, the words added to the player's where there are any, then the plan. */
-const renderAnswer = async (answer: TriageAnswer, inputs: TriageInputs): Promise<string> => {
-    const after = guarded(answer, await fixtureScene(inputs.fixture))
-    const added = addedWords(answer.plan, commandOf(inputs))
-    return [
-        answer.kind === 'No' ? `No: ${answer.reason}` : answer.kind,
-        ...(after.kind === answer.kind ? [] : [`after the guard: ${after.kind}`]),
-        `grounding: ${groundingOf(answer.plan)}`,
-        ...(answer.involved === undefined ? [] : [`matched: ${matchedOf(answer)}`]),
-        ...(added === 'none' ? [] : [`added: ${added}`]),
-        renderPlanForGenerator(answer.plan),
-    ].join('\n')
-}
-
-/** A batch's replies as their verdicts and merged plans, for reading (`read-plans`). */
-export const triagePlansText = plansText(triage, triageContract, renderAnswer)

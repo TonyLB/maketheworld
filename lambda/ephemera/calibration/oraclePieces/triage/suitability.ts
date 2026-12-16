@@ -25,7 +25,7 @@ import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { isArmOf, sceneOptionShape, sceneRendererOf } from '../../pieceProbe/sceneRenders'
 import { readUpstreamReplies, upstreamKeyedReplies, upstreamReply, type UpstreamReplies } from '../../pieceProbe/upstream'
 import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
-import type { CorpusRow, SuitsVerdict } from './corpus'
+import type { SuitsVerdict, TriageExpect } from './corpus'
 import { triageCorpus } from './corpus'
 import { triageGroundingCells } from './grounding'
 import { entryOf, readBraceItems, type NamedEntry, type Verdict } from './groundingLines'
@@ -110,7 +110,7 @@ export type SuitabilityOptions = {
 }
 
 /** A cell's inputs: the row's, and the corpus's expected suitability, which the grade reads and no render shows. */
-export type SuitabilityCellInputs = TriageInputs & { suits?: CorpusRow['suits'] }
+export type SuitabilityCellInputs = TriageInputs & { suits?: TriageExpect['readSuits'] }
 
 /** The fan-out's reading of a row, handed to the fan-in: the row's inputs, parse's reading, and each brace's match entry, by place. */
 export type SuitsRow = { inputs: TriageInputs; parse: TriageParse; entries: NamedEntry[] }
@@ -317,7 +317,7 @@ export const suitabilityContract: StageContract<SuitsInputs, Verdict[]> = {
 }
 
 /** The things-alone scene for a row: what the match's calls showed, so the merge checks the matched things against the whole scene. */
-const rowScene = withViewedScene(GROUNDING_ON_PARSE_VIEW.scene, (_cell: { inputs: TriageInputs }, _options: undefined, viewed) => thingsScene(shownScene(viewed)), prepareTriage)
+export const rowScene = withViewedScene(GROUNDING_ON_PARSE_VIEW.scene, (_cell: { inputs: TriageInputs }, _options: undefined, viewed) => thingsScene(shownScene(viewed)), prepareTriage)
 
 /**
  * The code node after the calls, the pipeline's join (FG-7): each brace's match entry folded with its suitability by its tag's rule, then
@@ -395,7 +395,7 @@ export const gradeSuitability = (result: TriageSuitability, cell: PieceCell<Suit
  */
 export const triageSuitabilityCells: Record<string, PieceCell<SuitabilityCellInputs, string>> = Object.fromEntries(
     Object.entries(triageGroundingCells).map(([id, { expected: groundings, ...cell }]) => {
-        const suits = triageCorpus[id]?.suits
+        const suits = triageCorpus[id]?.expect.readSuits
         return [id, {
             ...cell,
             inputs: { ...cell.inputs, ...(suits === undefined ? {} : { suits }) },

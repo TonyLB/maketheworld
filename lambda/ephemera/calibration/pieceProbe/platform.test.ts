@@ -4,6 +4,7 @@ import { gs3bSuitabilityOptions } from '../oraclePieces/triage/suitabilityFixtur
 import { cellRenders } from './fannedPiece'
 import { registerPiece, type RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
+import { unregisteredTriagePieces } from '../oraclePieces/triage/unregisteredPieces'
 import { PLATFORM_EXEMPT, PLATFORM_HOLDOUTS, type PlatformPart } from './platform'
 
 /** Options for the pieces that take none by default, the minimum a payload must name. */
@@ -15,7 +16,8 @@ const NAMED_OPTIONS: Record<string, unknown> = {
     'trial/ruling': { upstream: 'golden' },
 }
 
-const registered: [string, RegisteredPiece][] = Object.entries(pieces).flatMap(([name, entry]): [string, RegisteredPiece][] => (
+// The registry's pieces, and triage's out of it that the graph's nodes still render and read through (`unregisteredPieces.ts`, 2026-12-14).
+const registered: [string, RegisteredPiece][] = Object.entries({ ...pieces, ...unregisteredTriagePieces }).flatMap(([name, entry]): [string, RegisteredPiece][] => (
     entry.kind === 'family' ? Object.entries(entry.stages).map(([stage, piece]): [string, RegisteredPiece] => [`${name}/${stage}`, piece]) : [[name, entry]]
 ))
 
@@ -58,7 +60,7 @@ describe('the platform\'s holdouts (AGENT.md, "The platform\'s holdouts")', () =
     })
 
     it('has pieces wholly on it, so the list can empty', () => {
-        expect(registered.map(([id]) => id).filter((id) => !(id in PLATFORM_HOLDOUTS) && !PLATFORM_EXEMPT.includes(id))).toEqual(['playByPlay', 'triage', 'triageGrounding', 'triageGroundingOnParse', 'triageSuitability'])
+        expect(registered.map(([id]) => id).filter((id) => !(id in PLATFORM_HOLDOUTS) && !PLATFORM_EXEMPT.includes(id))).toEqual(['playByPlay', 'triageGrounding', 'triageGroundingOnParse', 'triageSuitability'])
     })
 
     it.each<[string, string, PlanView['reads'], MergeOptions | undefined, PlatformPart[]]>([

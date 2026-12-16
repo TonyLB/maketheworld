@@ -10,6 +10,7 @@ import { textHash } from '../textHash'
 import { cellRenders } from './fannedPiece'
 import type { RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
+import { unregisteredTriagePieces } from '../oraclePieces/triage/unregisteredPieces'
 
 /** A pin: the options it renders under, a label for them where their JSON is too long to name a test by, and each cell's hash. */
 type Pin = { options: unknown; label?: string; hashes: Record<string, string> }
@@ -253,7 +254,6 @@ const PINS: Record<string, Pin[]> = {
             'R-8': 'cf1a21f5', 'R-9': '8589c11f',
         } },
     ],
-    'triage': TRIAGE_PINS,
     'triageGrounding': [{ options: undefined, hashes: TRIAGE_GROUNDING_PINS }],
     // Its own wording's `actsEnabled` arm, from 2026-11-26: each securing as what it lets things do. The cells with no securing keep triage's pins.
     'triageBranch': [...TRIAGE_PINS, { options: { scene: 'actsEnabled' }, hashes: {
@@ -311,7 +311,9 @@ const PINS: Record<string, Pin[]> = {
     'triageReach': [{ options: undefined, hashes: TRIAGE_REACH_PINS }, { options: { scene: 'withoutCarry' }, hashes: TRIAGE_REACH_WITHOUT_CARRY_PINS }],
 }
 
-const registered: [string, RegisteredPiece][] = Object.entries(pieces).flatMap(([name, entry]): [string, RegisteredPiece][] => (
+// The registry's pieces, and triage's out of it that the graph's nodes still render through (`unregisteredPieces.ts`, 2026-12-14): their
+// pins hold the graph's prompts byte for byte. The single call's pins went with it.
+const registered: [string, RegisteredPiece][] = Object.entries({ ...pieces, ...unregisteredTriagePieces }).flatMap(([name, entry]): [string, RegisteredPiece][] => (
     entry.kind === 'family' ? Object.entries(entry.stages).map(([stage, piece]): [string, RegisteredPiece] => [`${name}/${stage}`, piece]) : [[name, entry]]
 ))
 
@@ -331,7 +333,7 @@ describe("every piece's render, pinned before the scene side joined the views", 
     })
     afterEach(() => jest.restoreAllMocks())
 
-    it('pins every registered piece, and only those', () => {
+    it('pins every registered piece and every unregistered triage piece, and only those', () => {
         expect(Object.keys(PINS).sort()).toEqual(registered.map(([id]) => id).sort())
     })
 

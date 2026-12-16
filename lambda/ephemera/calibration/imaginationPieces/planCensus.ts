@@ -1,7 +1,7 @@
 //
 // The consequence census of a `playByPlay` batch: how its replies fill the consequence and rule slots, and, where a reply reasons
 // before its JSON, whether the reasoning's decisions agree with the JSON. Pure: it reads the replies' JSON only, with no scene, so an
-// invented rule handle is read-plans' form check, not this. The CLI is `planCensusCli.ts` (`npm run plan-census`).
+// invented rule handle is read-plans' form check, not this. The CLI is `planCensusCli.ts` (`npm run calibration -- plan-census`).
 //
 import { splitMarkdownReasoningAndJson } from '../../llm/splitMarkdownReasoningAndJson'
 import type { ReadGroup } from '../pieceProbe/readPiece'

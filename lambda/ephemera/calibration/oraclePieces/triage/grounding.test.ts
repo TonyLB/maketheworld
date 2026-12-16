@@ -1,4 +1,5 @@
-import { renderTriage, triageCells } from './triage'
+import { triageCells } from './triage'
+import { renderTriage } from './singleCallReply'
 import { triageCorpus } from './corpus'
 import {
     builtFromLines, fixtureHandles, gradeTriageGrounding, renderTriageGrounding, triageGrounding, triageGroundingCells, triageGroundingContractOn,
@@ -161,7 +162,7 @@ describe('triage\'s grounding alone', () => {
         })
 
         it('grades every row right on each of its own accepted groundings', async () => {
-            const wrong = (await Promise.all(Object.entries(triageCorpus).flatMap(([id, { grounded }]) => grounded.map(async ({ says, improvise }) => {
+            const wrong = (await Promise.all(Object.entries(triageCorpus).flatMap(([id, { expect: { buildGrounding } }]) => buildGrounding.map(async ({ says, improvise }) => {
                 const { rendered } = await shownOf(id)
                 const grade = await gradeTriageGrounding(fenced({ says, ...(improvise === undefined ? {} : { improvised: improvise }) }), triageGroundingCells[id], rendered)
                 const expected = triageGroundingCells[id].expected

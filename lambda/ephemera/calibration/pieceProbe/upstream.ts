@@ -1,7 +1,7 @@
 //
 // An upstream piece's saved replies, carried in a payload's options (AGENT.triageParseGrounding.planning.md, TP-2): `{ upstream: { <piece>:
 // { <cell>: [<reply at repeat 1>, <reply at repeat 2>, …] } } }`. The replies are what a model wrote, copied out of a saved batch and never
-// read on the way (`replayUpstreamCli.ts`); the piece that takes them reads each with the upstream piece's own contract, in the Lambda, so
+// read on the way (`replayUpstream.ts`); the piece that takes them reads each with the upstream piece's own contract, in the Lambda, so
 // the edge from it reruns on every call. Repeat r of a row takes the reply at r: a payload that holds one upstream reply fixed across
 // repeats repeats it in the list, so which reply each call saw is in the payload itself.
 //

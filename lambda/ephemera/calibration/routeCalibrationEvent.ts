@@ -7,6 +7,7 @@ import { handleEmbeddingVerifyRepeat } from './objectMatch/handlers/verifyRepeat
 import { handleJudgeProbe } from './sceneReasoning/handlers/runJudgeProbe'
 import { handleOracleProbe } from './oracleLoop/handleOracleProbe'
 import { handleCompositionProbe } from './compositionProbe/handleCompositionProbe'
+import { handleGraphRun } from './graphRun/handleGraphRun'
 import { handlePieceProbe } from './pieceProbe/handlePieceProbe'
 import { handleSceneReasoningFixtures } from './sceneReasoning/handlers/runFixtures'
 import { handleSceneReasoningProbe } from './sceneReasoning/handlers/runProbe'
@@ -25,6 +26,7 @@ export const CALIBRATION_EVENT_TYPES = [
     'OracleProbe',
     'PieceProbe',
     'CompositionProbe',
+    'GraphRun',
 ] as const
 
 export type CalibrationEventType = (typeof CALIBRATION_EVENT_TYPES)[number]
@@ -74,6 +76,8 @@ export async function routeCalibrationEvent(event: {
             return handlePieceProbe(event as Parameters<typeof handlePieceProbe>[0])
         case 'CompositionProbe':
             return handleCompositionProbe(event as Parameters<typeof handleCompositionProbe>[0])
+        case 'GraphRun':
+            return handleGraphRun(event)
         default:
             return calibrationJsonResponse(400, {
                 error: `unknown calibration event type: ${String(event.type)}`,

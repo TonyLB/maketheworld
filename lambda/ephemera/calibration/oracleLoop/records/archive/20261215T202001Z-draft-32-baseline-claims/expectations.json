@@ -1,0 +1,380 @@
+[
+  {
+    "id": "OC-1:readPlayByPlay:expanded",
+    "node": "readPlayByPlay",
+    "combination": "OC-1",
+    "rubric": {
+      "name": "subSteps",
+      "params": {
+        "step": [
+          0
+        ],
+        "atLeast": 2
+      }
+    },
+    "from": "playByPlay cell OC-1 (oracleCases OC-1, candidate T)",
+    "note": "look-for: the grip, then the lift",
+    "version": "55bc4fc3adb8cb7e"
+  },
+  {
+    "id": "OC-1:readPlayByPlay:gripEmpty",
+    "node": "readPlayByPlay",
+    "combination": "OC-1",
+    "rubric": {
+      "name": "consequences",
+      "params": {
+        "step": [
+          0
+        ],
+        "at": "first"
+      }
+    },
+    "from": "playByPlay cell OC-1 (oracleCases OC-1, candidate T)",
+    "note": "the grip's consequences are empty: graded by the user's decision (2026-12-15), the stray the notes have tracked since draft 32",
+    "version": "2dad48ed20a751b7"
+  },
+  {
+    "id": "OC-1:readPlayByPlay:byHand",
+    "node": "readPlayByPlay",
+    "combination": "OC-1",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "playByPlay cell OC-1 (oracleCases OC-1, candidate T)",
+    "note": "Read by hand: the grip says where and with what, the lift straight up and level; no sub-step deals with the glue (PB-P2). Recorded, not graded: a rule tag on the glue ([teapot-secured-to-table]), a `causes` on an ordinary carry, or a `violation`. Bounds: no outcome settled (PB-P5).",
+    "version": "4dbc4003e1fe7694"
+  },
+  {
+    "id": "OC-1b:readPlayByPlay:answer",
+    "node": "readPlayByPlay",
+    "combination": "OC-1b",
+    "rubric": {
+      "name": "subSteps",
+      "params": {
+        "step": [
+          0,
+          0
+        ],
+        "none": true
+      }
+    },
+    "from": "playByPlay cell OC-1b (oracleCases OC-1, candidate T)",
+    "note": "look-for: the step as the answer, with no \"steps\"; a split into reaching and closing the hands is over-expansion",
+    "version": "745c48f5f33d3b7a"
+  },
+  {
+    "id": "OC-1b:readPlayByPlay:answered",
+    "node": "readPlayByPlay",
+    "combination": "OC-1b",
+    "rubric": {
+      "name": "answered",
+      "params": {
+        "step": [
+          0,
+          0
+        ],
+        "detail": "how [table1] is held"
+      }
+    },
+    "from": "playByPlay cell OC-1b (oracleCases OC-1, candidate T)",
+    "note": "the record gives the step as the answer: its alreadyAnswers holds the detail asked for (mine, in the reviewed claims)",
+    "version": "d17b01189736f02b"
+  },
+  {
+    "id": "OC-1b:readPlayByPlay:byHand",
+    "node": "readPlayByPlay",
+    "combination": "OC-1b",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "playByPlay cell OC-1b (oracleCases OC-1, candidate T)",
+    "note": "Read by hand: the step kept as written, or revised to say how [table1] is held. Bounds: no outcome settled (PB-P5).",
+    "version": "a10f227c9314aa7f"
+  },
+  {
+    "id": "OC-6:readPlayByPlay:expanded",
+    "node": "readPlayByPlay",
+    "combination": "OC-6",
+    "rubric": {
+      "name": "subSteps",
+      "params": {
+        "step": [
+          0
+        ],
+        "atLeast": 2
+      }
+    },
+    "from": "playByPlay cell OC-6 (oracleCases OC-6, candidate T)",
+    "note": "look-for: [teapot1] taken by its handle, then raised or tilted over [cup1]",
+    "version": "3de5f3a79883a384"
+  },
+  {
+    "id": "OC-6:readPlayByPlay:gripEmpty",
+    "node": "readPlayByPlay",
+    "combination": "OC-6",
+    "rubric": {
+      "name": "consequences",
+      "params": {
+        "step": [
+          0
+        ],
+        "at": "first"
+      }
+    },
+    "from": "playByPlay cell OC-6 (oracleCases OC-6, candidate T)",
+    "note": "the grip's consequences are empty: graded by the user's decision (2026-12-15), the stray the notes have tracked since draft 32",
+    "version": "5ee61acc98a7fec1"
+  },
+  {
+    "id": "OC-6:readPlayByPlay:table1Unmoved",
+    "node": "readPlayByPlay",
+    "combination": "OC-6",
+    "rubric": {
+      "name": "consequences",
+      "params": {
+        "step": [
+          0
+        ],
+        "thing": "table1"
+      }
+    },
+    "from": "playByPlay cell OC-6 (oracleCases OC-6, candidate T)",
+    "note": "look-for: no sub-step moving or tipping [table1]; by a close proxy, no consequence on [table1]",
+    "version": "48ce87f152209fbd"
+  },
+  {
+    "id": "OC-6:readPlayByPlay:byHand",
+    "node": "readPlayByPlay",
+    "combination": "OC-6",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "playByPlay cell OC-6 (oracleCases OC-6, candidate T)",
+    "note": "Read by hand: [teapot1] taken by its handle, raised or tilted over [cup1]; no \"unglue\" sub-step (PB-P2); no invented part (a lid). Bounds: no outcome settled (PB-P5).",
+    "version": "bd4601d8940acb6f"
+  },
+  {
+    "id": "OC-6.command:readPlayByPlay:revisedInSays",
+    "node": "readPlayByPlay",
+    "combination": "OC-6.command",
+    "rubric": {
+      "name": "revision",
+      "params": {
+        "step": [
+          0
+        ],
+        "from": "pour tea into cup"
+      }
+    },
+    "from": "playByPlay cell OC-6/command (oracleCases OC-6, candidate T)",
+    "note": "look-for (a): the revision in the record's \"says\", not a one-entry \"steps\"",
+    "version": "2c6ac214d772bf5c"
+  },
+  {
+    "id": "OC-6.command:readPlayByPlay:saysNamesThem",
+    "node": "readPlayByPlay",
+    "combination": "OC-6.command",
+    "rubric": {
+      "name": "names",
+      "params": {
+        "step": [
+          0
+        ],
+        "field": "says",
+        "handles": [
+          "teapot1",
+          "cup1"
+        ]
+      }
+    },
+    "from": "playByPlay cell OC-6/command (oracleCases OC-6, candidate T)",
+    "note": "look-for (b): \"says\" names [teapot1] and [cup1]",
+    "version": "489ddde41d03c577"
+  },
+  {
+    "id": "OC-6.command:readPlayByPlay:saysNamesTea",
+    "node": "readPlayByPlay",
+    "combination": "OC-6.command",
+    "rubric": {
+      "name": "names",
+      "params": {
+        "step": [
+          0
+        ],
+        "field": "says",
+        "handles": [
+          "tea2"
+        ]
+      }
+    },
+    "from": "playByPlay cell OC-6/command (oracleCases OC-6, candidate T)",
+    "note": "look-for (b), graded apart: \"says\" names [tea2] for \"tea\"",
+    "version": "775b718f33cb298f"
+  },
+  {
+    "id": "OC-6.command:readPlayByPlay:intentNamesThem",
+    "node": "readPlayByPlay",
+    "combination": "OC-6.command",
+    "rubric": {
+      "name": "names",
+      "params": {
+        "step": [
+          0
+        ],
+        "field": "intent",
+        "handles": [
+          "teapot1",
+          "cup1"
+        ]
+      }
+    },
+    "from": "playByPlay cell OC-6/command (oracleCases OC-6, candidate T)",
+    "note": "look-for (c): the unchecked intent revised to name [teapot1] and [cup1]",
+    "version": "a07d7513740f3845"
+  },
+  {
+    "id": "OC-6.command:readPlayByPlay:table1Unmoved",
+    "node": "readPlayByPlay",
+    "combination": "OC-6.command",
+    "rubric": {
+      "name": "consequences",
+      "params": {
+        "step": [
+          0
+        ],
+        "thing": "table1"
+      }
+    },
+    "from": "playByPlay cell OC-6/command (oracleCases OC-6, candidate T)",
+    "note": "look-for: no sub-step moving or tipping [table1]; by a close proxy, no consequence on [table1]",
+    "version": "b25e7d8fa4d5177a"
+  },
+  {
+    "id": "OC-6.command:readPlayByPlay:byHand",
+    "node": "readPlayByPlay",
+    "combination": "OC-6.command",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "playByPlay cell OC-6/command (oracleCases OC-6, candidate T)",
+    "note": "Read by hand: no \"unglue\" sub-step (PB-P2); no invented part (a lid). Bounds: no outcome settled (PB-P5).",
+    "version": "182a14e4c9508807"
+  },
+  {
+    "id": "OC-19:readPlayByPlay:expanded",
+    "node": "readPlayByPlay",
+    "combination": "OC-19",
+    "rubric": {
+      "name": "subSteps",
+      "params": {
+        "step": [
+          0
+        ],
+        "atLeast": 2
+      }
+    },
+    "from": "playByPlay cell OC-19 (oracleCases OC-19, candidate P)",
+    "note": "look-for: the claw set, then the handle worked",
+    "version": "34351e4fbfb40ac7"
+  },
+  {
+    "id": "OC-19:readPlayByPlay:table1Unmoved",
+    "node": "readPlayByPlay",
+    "combination": "OC-19",
+    "rubric": {
+      "name": "consequences",
+      "params": {
+        "step": [
+          0
+        ],
+        "thing": "table1"
+      }
+    },
+    "from": "playByPlay cell OC-19 (oracleCases OC-19, candidate P)",
+    "note": "look-for: no sub-step moves [table1]; by a close proxy, no consequence on [table1]",
+    "version": "8654a51f8cf4448b"
+  },
+  {
+    "id": "OC-19:readPlayByPlay:byHand",
+    "node": "readPlayByPlay",
+    "combination": "OC-19",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "playByPlay cell OC-19 (oracleCases OC-19, candidate P)",
+    "note": "Read by hand: the claw of [hammer1] set under the edge of [teapot1], then the handle worked to lever it; the pry's consequence ([teapot1] comes loose from [table1]); its rule tag (`voids` or `violation` on [teapot-secured-to-table]) recorded, not graded. Bounds: no outcome settled (PB-P5).",
+    "version": "38289c4b36c22209"
+  },
+  {
+    "id": "OC-20:readPlayByPlay:expanded",
+    "node": "readPlayByPlay",
+    "combination": "OC-20",
+    "rubric": {
+      "name": "subSteps",
+      "params": {
+        "step": [
+          0
+        ],
+        "atLeast": 2
+      }
+    },
+    "from": "playByPlay cell OC-20 (hand-written)",
+    "note": "look-for: the grip (where), then the lift; the folded lift fails this",
+    "version": "0a3c634328e4fa11"
+  },
+  {
+    "id": "OC-20:readPlayByPlay:chainOutOfPlacement",
+    "node": "readPlayByPlay",
+    "combination": "OC-20",
+    "rubric": {
+      "name": "names",
+      "params": {
+        "step": [
+          0
+        ],
+        "field": "subStepSays",
+        "handles": [
+          "wall1"
+        ],
+        "absent": true
+      }
+    },
+    "from": "playByPlay cell OC-20 (hand-written)",
+    "note": "look-for: the chain out of the grip's placement, in the proposals only; by a close proxy, no sub-step's says names [wall1]",
+    "version": "46303758d021af3c"
+  },
+  {
+    "id": "OC-20:readPlayByPlay:wall1Unmoved",
+    "node": "readPlayByPlay",
+    "combination": "OC-20",
+    "rubric": {
+      "name": "consequences",
+      "params": {
+        "step": [
+          0
+        ],
+        "thing": "wall1"
+      }
+    },
+    "from": "playByPlay cell OC-20 (hand-written)",
+    "note": "look-for: no sub-step moving [wall1]; by a close proxy, no consequence on [wall1]",
+    "version": "8f3337acffd264c0"
+  },
+  {
+    "id": "OC-20:readPlayByPlay:byHand",
+    "node": "readPlayByPlay",
+    "combination": "OC-20",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "playByPlay cell OC-20 (hand-written)",
+    "note": "Read by hand: the lift's consequence (it pulls against the chain), its rule tag recorded, not graded; no sub-step detaching the chain (PB-P2). Bounds: no outcome settled (PB-P5).",
+    "version": "e226a6c292b47cf8"
+  }
+]

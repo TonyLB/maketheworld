@@ -19,3 +19,8 @@ package-lock.json
 **/build/calibration.js
 **/build/calibration.js.map
 **/build/meta.json
+
+# Graph harness working sets: each arm's latest results, local only (GH-7, lambda/ephemera/calibration/graphHarness/AGENT.md)
+workingSet/
+# Graph harness sample scratch: a sample's verdicts and outputs while read, then deleted (GH-12)
+sampleScratch/

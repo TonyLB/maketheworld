@@ -1,0 +1,263 @@
+[
+  {
+    "id": "OC-1:state",
+    "kind": "state",
+    "content": {
+      "fixture": "teaTable",
+      "plan": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "things": [],
+      "alsoShown": [
+        "teapot1",
+        "cup1",
+        "saucer1"
+      ]
+    },
+    "version": "9787bdb56f9e9c99"
+  },
+  {
+    "id": "OC-1:request",
+    "kind": "request",
+    "content": {
+      "kind": "action",
+      "target": "pick-up-table1",
+      "missing": "how [table1] is held and lifted"
+    },
+    "version": "e6762add72c955c8"
+  },
+  {
+    "id": "OC-1b:state",
+    "kind": "state",
+    "content": {
+      "fixture": "teaTable",
+      "plan": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              },
+              {
+                "kind": "step",
+                "path": "grip-table1-by",
+                "standing": "confirmed",
+                "says": "grip [table1] by its edges",
+                "suppliedBy": "system",
+                "items": []
+              },
+              {
+                "kind": "step",
+                "path": "lift-table1-floor",
+                "standing": "confirmed",
+                "says": "lift [table1] off the floor",
+                "suppliedBy": "system",
+                "items": []
+              }
+            ]
+          }
+        ]
+      },
+      "things": [],
+      "alsoShown": [
+        "teapot1",
+        "cup1",
+        "saucer1"
+      ]
+    },
+    "version": "95252b8899e67b81"
+  },
+  {
+    "id": "OC-1b:request",
+    "kind": "request",
+    "content": {
+      "kind": "action",
+      "target": "grip-table1-by",
+      "missing": "how [table1] is held"
+    },
+    "version": "6ed56d487ec25912"
+  },
+  {
+    "id": "OC-6:state",
+    "kind": "state",
+    "content": {
+      "fixture": "teaTable",
+      "plan": {
+        "steps": [
+          {
+            "says": "pour [tea2] from [teapot1] into [cup1]",
+            "suppliedBy": "system",
+            "path": "pour-tea2-teapot1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour [tea2] from [teapot1] into [cup1]",
+                "path": "pour-tea2-teapot1.intent",
+                "standing": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "things": [],
+      "alsoShown": [
+        "table1"
+      ]
+    },
+    "version": "0d13640fc7a992d2"
+  },
+  {
+    "id": "OC-6:request",
+    "kind": "request",
+    "content": {
+      "kind": "action",
+      "target": "pour-tea2-teapot1",
+      "missing": "how [teapot1] is held and moved"
+    },
+    "version": "ee24d65d572ff9c7"
+  },
+  {
+    "id": "OC-6.command:state",
+    "kind": "state",
+    "content": {
+      "fixture": "teaTable",
+      "plan": {
+        "steps": [
+          {
+            "says": "pour tea into cup",
+            "suppliedBy": "system",
+            "path": "pour-tea-cup",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pour tea into cup",
+                "standing": "unchecked",
+                "path": "pour-tea-cup.intent"
+              }
+            ]
+          }
+        ]
+      },
+      "things": [],
+      "alsoShown": [
+        "table1",
+        "tea2",
+        "teapot1",
+        "cup1"
+      ]
+    },
+    "version": "f0fb41acae63f1f3"
+  },
+  {
+    "id": "OC-6.command:request",
+    "kind": "request",
+    "content": {
+      "kind": "action",
+      "target": "pour-tea-cup",
+      "missing": "how the tea is poured"
+    },
+    "version": "394666db0ae77b7a"
+  },
+  {
+    "id": "OC-19:state",
+    "kind": "state",
+    "content": {
+      "fixture": "teaTableHammerHeld",
+      "plan": {
+        "steps": [
+          {
+            "says": "pry [teapot1] off [table1] with [hammer1]",
+            "suppliedBy": "system",
+            "path": "pry-teapot1-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pry [teapot1] off [table1] with [hammer1]",
+                "path": "pry-teapot1-table1.intent",
+                "standing": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "things": [],
+      "alsoShown": []
+    },
+    "version": "35b7e9c6fdccc356"
+  },
+  {
+    "id": "OC-19:request",
+    "kind": "request",
+    "content": {
+      "kind": "action",
+      "target": "pry-teapot1-table1",
+      "missing": "which part of [hammer1] goes where, and how it is worked"
+    },
+    "version": "e9dfa5586b7997df"
+  },
+  {
+    "id": "OC-20:state",
+    "kind": "state",
+    "content": {
+      "fixture": "teaTableChained",
+      "plan": {
+        "steps": [
+          {
+            "says": "pick up [table1]",
+            "suppliedBy": "system",
+            "path": "pick-up-table1",
+            "standing": "confirmed",
+            "items": [
+              {
+                "kind": "intent",
+                "says": "pick up [table1]",
+                "path": "pick-up-table1.intent",
+                "standing": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "things": [],
+      "alsoShown": [
+        "wall1"
+      ]
+    },
+    "version": "1b0d425ba3b2a9b1"
+  },
+  {
+    "id": "OC-20:request",
+    "kind": "request",
+    "content": {
+      "kind": "action",
+      "target": "pick-up-table1",
+      "missing": "how [table1] is held and lifted"
+    },
+    "version": "e6762add72c955c8"
+  }
+]

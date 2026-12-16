@@ -82,7 +82,7 @@ export const triageReachContract: StageContract<TriageInputs, ReachEntry[]> = {
 
 
 /** Every handle any of a row's accepted groundings names, a joined reference's each: what the step itself involves, read openly. */
-export const groundedHandles = ({ grounded }: CorpusRow): SceneHandle[] => [...new Set(grounded.flatMap(({ says }) => (
+export const groundedHandles = ({ expect: { buildGrounding } }: CorpusRow): SceneHandle[] => [...new Set(buildGrounding.flatMap(({ says }) => (
     [...says.matchAll(/\[([^\]]+)\]/g)].flatMap(([, inner]) => inner.split('|').map((handle) => handle.trim()))
 )))]
 
@@ -133,7 +133,7 @@ export const gradeTriageReach = (reply: string, { inputs }: PieceCell<TriageInpu
  */
 export const triageReachCells: Record<string, PieceCell<TriageInputs>> = Object.fromEntries(
     Object.entries(triageCells).map(([id, { expected: _, expectedAspects: __, ...cell }]) => {
-        const { reach } = triageCorpus[id]
+        const reach = triageCorpus[id].expect.readReach
         return [id, reach === undefined ? cell : { ...cell, expected: reach }]
     }),
 )

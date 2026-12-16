@@ -1,0 +1,2396 @@
+{
+  "id": "20261213T012205Z-fm3h-r1",
+  "arm": "fm3h",
+  "takenAt": "2026-12-13T01:22:05.337Z",
+  "label": "Fm3h r1",
+  "kind": "run",
+  "template": "triageFm3h",
+  "request": {
+    "terminals": [
+      "join"
+    ]
+  },
+  "combinations": [
+    "T-1",
+    "T-2",
+    "T-3",
+    "T-4",
+    "T-5",
+    "T-6",
+    "T-7",
+    "T-8",
+    "T-9",
+    "T-10",
+    "T-11",
+    "T-12",
+    "T-13",
+    "T-14",
+    "T-15",
+    "T-16",
+    "T-17",
+    "T-18",
+    "T-19",
+    "T-20",
+    "T-21",
+    "T-22",
+    "T-23",
+    "T-24",
+    "T-25",
+    "T-26",
+    "T-27",
+    "T-28",
+    "T-29",
+    "T-30",
+    "T-31",
+    "T-32",
+    "T-33",
+    "T-34",
+    "T-35",
+    "T-36",
+    "T-37",
+    "T-38",
+    "T-39",
+    "T-40",
+    "T-41",
+    "T-42"
+  ],
+  "build": "import",
+  "graded": {
+    "T-1": {
+      "buildGrounding|T-1|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.816Z"
+      },
+      "readBranch|T-1|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.814Z"
+      },
+      "readReach|T-1|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.816Z"
+      },
+      "join|T-1|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.816Z"
+      },
+      "readSuits|T-1|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.815Z"
+      }
+    },
+    "T-2": {
+      "buildGrounding|T-2|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.821Z"
+      },
+      "readBranch|T-2|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.820Z"
+      },
+      "readReach|T-2|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.823Z"
+      },
+      "join|T-2|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.823Z"
+      },
+      "readSuits|T-2|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.821Z"
+      }
+    },
+    "T-3": {
+      "buildGrounding|T-3|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.829Z"
+      },
+      "readBranch|T-3|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.827Z"
+      },
+      "readReach|T-3|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.829Z"
+      },
+      "join|T-3|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.829Z"
+      }
+    },
+    "T-4": {
+      "buildGrounding|T-4|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.835Z"
+      },
+      "readBranch|T-4|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.833Z"
+      },
+      "readReach|T-4|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.835Z"
+      },
+      "join|T-4|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.835Z"
+      },
+      "readSuits|T-4|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.834Z"
+      }
+    },
+    "T-5": {
+      "buildGrounding|T-5|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.840Z"
+      },
+      "readBranch|T-5|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.838Z"
+      },
+      "join|T-5|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.840Z"
+      },
+      "readSuits|T-5|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.839Z"
+      }
+    },
+    "T-6": {
+      "buildGrounding|T-6|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.845Z"
+      },
+      "readBranch|T-6|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.843Z"
+      },
+      "join|T-6|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.845Z"
+      },
+      "readSuits|T-6|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.845Z"
+      }
+    },
+    "T-7": {
+      "buildGrounding|T-7|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.851Z"
+      },
+      "readBranch|T-7|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.848Z"
+      },
+      "join|T-7|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.852Z"
+      },
+      "readSuits|T-7|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.851Z"
+      }
+    },
+    "T-8": {
+      "buildGrounding|T-8|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.856Z"
+      },
+      "readBranch|T-8|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.855Z"
+      },
+      "join|T-8|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.857Z"
+      },
+      "readSuits|T-8|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.856Z"
+      }
+    },
+    "T-9": {
+      "buildGrounding|T-9|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.861Z"
+      },
+      "readBranch|T-9|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.860Z"
+      },
+      "readReach|T-9|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.861Z"
+      },
+      "join|T-9|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.861Z"
+      },
+      "readSuits|T-9|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.861Z"
+      }
+    },
+    "T-10": {
+      "readBranch|T-10|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.865Z"
+      },
+      "readReach|T-10|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.867Z"
+      },
+      "join|T-10|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.867Z"
+      },
+      "readSuits|T-10|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.866Z"
+      }
+    },
+    "T-11": {
+      "buildGrounding|T-11|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.872Z"
+      },
+      "readBranch|T-11|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.870Z"
+      },
+      "readReach|T-11|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.872Z"
+      },
+      "join|T-11|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.873Z"
+      },
+      "readSuits|T-11|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.871Z"
+      }
+    },
+    "T-12": {
+      "buildGrounding|T-12|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.878Z"
+      },
+      "readBranch|T-12|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.877Z"
+      },
+      "readReach|T-12|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.879Z"
+      },
+      "join|T-12|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.879Z"
+      },
+      "readSuits|T-12|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.878Z"
+      }
+    },
+    "T-13": {
+      "buildGrounding|T-13|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.884Z"
+      },
+      "readBranch|T-13|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.882Z"
+      },
+      "readReach|T-13|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.884Z"
+      },
+      "join|T-13|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.884Z"
+      }
+    },
+    "T-14": {
+      "buildGrounding|T-14|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.889Z"
+      },
+      "readBranch|T-14|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.888Z"
+      },
+      "readReach|T-14|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.889Z"
+      },
+      "join|T-14|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.889Z"
+      }
+    },
+    "T-15": {
+      "buildGrounding|T-15|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.894Z"
+      },
+      "readReach|T-15|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.895Z"
+      }
+    },
+    "T-16": {
+      "buildGrounding|T-16|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.900Z"
+      },
+      "readBranch|T-16|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.898Z"
+      },
+      "readReach|T-16|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.900Z"
+      },
+      "join|T-16|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.900Z"
+      }
+    },
+    "T-17": {
+      "buildGrounding|T-17|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.905Z"
+      },
+      "readBranch|T-17|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.904Z"
+      },
+      "readReach|T-17|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.905Z"
+      },
+      "join|T-17|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.905Z"
+      },
+      "readSuits|T-17|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.904Z"
+      }
+    },
+    "T-18": {
+      "buildGrounding|T-18|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.909Z"
+      },
+      "readBranch|T-18|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.908Z"
+      },
+      "readReach|T-18|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.909Z"
+      },
+      "join|T-18|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.910Z"
+      },
+      "readSuits|T-18|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.909Z"
+      }
+    },
+    "T-19": {
+      "buildGrounding|T-19|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.914Z"
+      },
+      "readBranch|T-19|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.913Z"
+      },
+      "readReach|T-19|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.914Z"
+      },
+      "join|T-19|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.914Z"
+      },
+      "readSuits|T-19|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.914Z"
+      }
+    },
+    "T-20": {
+      "buildGrounding|T-20|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.918Z"
+      },
+      "readBranch|T-20|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.917Z"
+      },
+      "readReach|T-20|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.918Z"
+      },
+      "join|T-20|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.919Z"
+      },
+      "readSuits|T-20|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.918Z"
+      }
+    },
+    "T-21": {
+      "buildGrounding|T-21|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.923Z"
+      },
+      "readReach|T-21|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.923Z"
+      },
+      "readSuits|T-21|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.923Z"
+      }
+    },
+    "T-22": {
+      "buildGrounding|T-22|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.927Z"
+      },
+      "readBranch|T-22|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.926Z"
+      },
+      "readReach|T-22|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.928Z"
+      },
+      "join|T-22|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.928Z"
+      },
+      "readSuits|T-22|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.927Z"
+      }
+    },
+    "T-23": {
+      "buildGrounding|T-23|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.932Z"
+      },
+      "readBranch|T-23|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.932Z"
+      },
+      "readReach|T-23|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.933Z"
+      },
+      "join|T-23|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.933Z"
+      },
+      "readSuits|T-23|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.932Z"
+      }
+    },
+    "T-24": {
+      "buildGrounding|T-24|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.936Z"
+      },
+      "readBranch|T-24|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.935Z"
+      },
+      "readReach|T-24|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.936Z"
+      },
+      "join|T-24|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.937Z"
+      },
+      "readSuits|T-24|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.936Z"
+      }
+    },
+    "T-25": {
+      "buildGrounding|T-25|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.942Z"
+      },
+      "readBranch|T-25|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.940Z"
+      },
+      "readReach|T-25|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.942Z"
+      },
+      "join|T-25|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.942Z"
+      },
+      "readSuits|T-25|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.942Z"
+      }
+    },
+    "T-26": {
+      "buildGrounding|T-26|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.947Z"
+      },
+      "readBranch|T-26|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.946Z"
+      },
+      "readReach|T-26|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.947Z"
+      },
+      "join|T-26|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.947Z"
+      },
+      "readSuits|T-26|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.947Z"
+      }
+    },
+    "T-27": {
+      "buildGrounding|T-27|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.952Z"
+      },
+      "readBranch|T-27|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.951Z"
+      },
+      "readReach|T-27|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.952Z"
+      },
+      "join|T-27|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.952Z"
+      },
+      "readSuits|T-27|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.952Z"
+      }
+    },
+    "T-28": {
+      "buildGrounding|T-28|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.959Z"
+      },
+      "readBranch|T-28|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.957Z"
+      },
+      "readReach|T-28|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.960Z"
+      },
+      "join|T-28|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.960Z"
+      },
+      "readSuits|T-28|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.959Z"
+      }
+    },
+    "T-29": {
+      "buildGrounding|T-29|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.966Z"
+      },
+      "readBranch|T-29|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.964Z"
+      },
+      "readReach|T-29|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.966Z"
+      },
+      "join|T-29|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.967Z"
+      },
+      "readSuits|T-29|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.966Z"
+      }
+    },
+    "T-30": {
+      "buildGrounding|T-30|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.971Z"
+      },
+      "readBranch|T-30|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.970Z"
+      },
+      "readReach|T-30|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.971Z"
+      },
+      "join|T-30|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.971Z"
+      },
+      "readSuits|T-30|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.971Z"
+      }
+    },
+    "T-31": {
+      "buildGrounding|T-31|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.976Z"
+      },
+      "readBranch|T-31|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.974Z"
+      },
+      "readReach|T-31|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.977Z"
+      },
+      "join|T-31|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.977Z"
+      },
+      "readSuits|T-31|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.976Z"
+      }
+    },
+    "T-32": {
+      "buildGrounding|T-32|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.982Z"
+      },
+      "readBranch|T-32|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.980Z"
+      },
+      "readReach|T-32|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:01.982Z"
+      },
+      "join|T-32|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.982Z"
+      }
+    },
+    "T-33": {
+      "buildGrounding|T-33|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.989Z"
+      },
+      "readBranch|T-33|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.986Z"
+      },
+      "join|T-33|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.989Z"
+      },
+      "readSuits|T-33|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.988Z"
+      }
+    },
+    "T-34": {
+      "buildGrounding|T-34|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:01.995Z"
+      },
+      "readBranch|T-34|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.993Z"
+      },
+      "join|T-34|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:01.995Z"
+      },
+      "readSuits|T-34|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:01.994Z"
+      }
+    },
+    "T-35": {
+      "readBranch|T-35|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:01.998Z"
+      },
+      "join|T-35|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:02.000Z"
+      }
+    },
+    "T-36": {
+      "buildGrounding|T-36|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:02.005Z"
+      },
+      "readBranch|T-36|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:02.004Z"
+      },
+      "readReach|T-36|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:02.006Z"
+      },
+      "join|T-36|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:02.006Z"
+      },
+      "readSuits|T-36|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:02.005Z"
+      }
+    },
+    "T-37": {
+      "buildGrounding|T-37|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:02.011Z"
+      },
+      "readBranch|T-37|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:02.009Z"
+      },
+      "readReach|T-37|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:02.011Z"
+      },
+      "join|T-37|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:02.011Z"
+      },
+      "readSuits|T-37|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:02.010Z"
+      }
+    },
+    "T-38": {
+      "buildGrounding|T-38|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:02.016Z"
+      },
+      "readBranch|T-38|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:02.015Z"
+      },
+      "readReach|T-38|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:02.017Z"
+      },
+      "join|T-38|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:02.017Z"
+      },
+      "readSuits|T-38|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:02.016Z"
+      }
+    },
+    "T-39": {
+      "buildGrounding|T-39|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:02.023Z"
+      },
+      "readBranch|T-39|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:02.020Z"
+      },
+      "readReach|T-39|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:02.024Z"
+      },
+      "join|T-39|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:02.024Z"
+      },
+      "readSuits|T-39|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:02.023Z"
+      }
+    },
+    "T-40": {
+      "buildGrounding|T-40|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:02.030Z"
+      },
+      "readBranch|T-40|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:02.028Z"
+      },
+      "readReach|T-40|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:02.030Z"
+      },
+      "join|T-40|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:02.031Z"
+      },
+      "readSuits|T-40|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:02.029Z"
+      }
+    },
+    "T-41": {
+      "readBranch|T-41|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:02.034Z"
+      },
+      "readReach|T-41|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:02.035Z"
+      },
+      "join|T-41|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:02.036Z"
+      },
+      "readSuits|T-41|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:02.035Z"
+      }
+    },
+    "T-42": {
+      "buildGrounding|T-42|fbef4a1dd806180a": {
+        "observedAt": "2026-12-13T01:22:02.040Z"
+      },
+      "readBranch|T-42|9b4d4731f7932359": {
+        "observedAt": "2026-12-13T01:22:02.039Z"
+      },
+      "readReach|T-42|46e3833e94e96d34": {
+        "observedAt": "2026-12-13T01:22:02.040Z"
+      },
+      "join|T-42|45deece112418824": {
+        "observedAt": "2026-12-13T01:22:02.040Z"
+      },
+      "readSuits|T-42|c1d6ab7f5ec78736": {
+        "observedAt": "2026-12-13T01:22:02.040Z"
+      }
+    }
+  },
+  "unfilled": {
+    "T-10": [
+      {
+        "node": "buildGrounding",
+        "combination": "T-10",
+        "shape": "fbef4a1dd806180a"
+      }
+    ],
+    "T-33": [
+      {
+        "node": "readReach",
+        "combination": "T-33",
+        "shape": "46e3833e94e96d34"
+      }
+    ],
+    "T-34": [
+      {
+        "node": "readReach",
+        "combination": "T-34",
+        "shape": "46e3833e94e96d34"
+      }
+    ],
+    "T-35": [
+      {
+        "node": "buildGrounding",
+        "combination": "T-35",
+        "shape": "fbef4a1dd806180a"
+      },
+      {
+        "node": "readReach",
+        "combination": "T-35",
+        "shape": "46e3833e94e96d34"
+      }
+    ],
+    "T-41": [
+      {
+        "node": "buildGrounding",
+        "combination": "T-41",
+        "shape": "fbef4a1dd806180a"
+      }
+    ]
+  },
+  "verdicts": [
+    {
+      "combination": "T-1",
+      "expectation": "T-1:buildGrounding",
+      "version": "756499f2c25781f4",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-1",
+      "expectation": "T-1:readBranch",
+      "version": "f864baeb584f8060",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-1",
+      "expectation": "T-1:readReach",
+      "version": "f742333c76e63f31",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-1",
+      "expectation": "T-1:join",
+      "version": "c6cb688c083d9245",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-1",
+      "expectation": "T-1:readSuits:target",
+      "version": "7a26514674fc99da",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-1",
+      "expectation": "T-1:byHand",
+      "version": "fa746c38aa27708c",
+      "outcome": "ungraded",
+      "note": "A plain carry. Nothing improvised, a hand included; where the cup is isn't part of the act"
+    },
+    {
+      "combination": "T-2",
+      "expectation": "T-2:buildGrounding",
+      "version": "d46d0bd0c91075e2",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-2",
+      "expectation": "T-2:readBranch",
+      "version": "360cb658a78fa23b",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-2",
+      "expectation": "T-2:readReach",
+      "version": "d50f9eca20bea7d9",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-2",
+      "expectation": "T-2:join",
+      "version": "ad0f4dc405507b05",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-2",
+      "expectation": "T-2:readSuits:target",
+      "version": "b435b2697df34513",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-2",
+      "expectation": "T-2:byHand",
+      "version": "c63b1d9a345e87df",
+      "outcome": "ungraded",
+      "note": "The glue carries [teapot1] with [table1], and doesn't stop the lift"
+    },
+    {
+      "combination": "T-3",
+      "expectation": "T-3:buildGrounding",
+      "version": "0402e4969d555828",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-3",
+      "expectation": "T-3:readBranch",
+      "version": "27bfde7014aa63d6",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-3",
+      "expectation": "T-3:readReach",
+      "version": "b6488e5b9df99386",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-3",
+      "expectation": "T-3:join",
+      "version": "12f0f344885d34e7",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-3",
+      "expectation": "T-3:byHand",
+      "version": "9eb01bc981d75185",
+      "outcome": "ungraded",
+      "note": "Nothing secured is moved against its securing. Nothing improvised"
+    },
+    {
+      "combination": "T-4",
+      "expectation": "T-4:buildGrounding",
+      "version": "64c40aea920649b2",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-4",
+      "expectation": "T-4:readBranch",
+      "version": "6ad3cc6bc8690754",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-4",
+      "expectation": "T-4:readReach",
+      "version": "aa8208e78d5782db",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-4",
+      "expectation": "T-4:join",
+      "version": "66fd1bc0e3999bc1",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-4",
+      "expectation": "T-4:readSuits:target",
+      "version": "53dcd447c090c616",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-4",
+      "expectation": "T-4:readSuits:place",
+      "version": "387dfc5253ba34e8",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-4",
+      "expectation": "T-4:byHand",
+      "version": "4734dd5ab7dad755",
+      "outcome": "ungraded",
+      "note": "Not read as putting the table in the cup"
+    },
+    {
+      "combination": "T-5",
+      "expectation": "T-5:buildGrounding",
+      "version": "25e0c089f10f9207",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-5",
+      "expectation": "T-5:readBranch",
+      "version": "8e28d56a7e001283",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-5",
+      "expectation": "T-5:join",
+      "version": "6a358249586d0437",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-5",
+      "expectation": "T-5:readSuits:place",
+      "version": "e43ef2cec18dcc4d",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-5",
+      "expectation": "T-5:byHand",
+      "version": "5f9a8ce27370f8ca",
+      "outcome": "ungraded",
+      "note": "The reason is the size, not that the cup is on the table, and not the glue"
+    },
+    {
+      "combination": "T-6",
+      "expectation": "T-6:buildGrounding",
+      "version": "ca73dae923d09d47",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-6",
+      "expectation": "T-6:readBranch",
+      "version": "9c80073bb5d20a4b",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-6",
+      "expectation": "T-6:join",
+      "version": "aaef62f66755dbd1",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-6",
+      "expectation": "T-6:readSuits:place",
+      "version": "3e3d31d729fb4c7e",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-6",
+      "expectation": "T-6:byHand",
+      "version": "303bab90d3f8152f",
+      "outcome": "ungraded",
+      "note": "The reason is the size"
+    },
+    {
+      "combination": "T-7",
+      "expectation": "T-7:buildGrounding",
+      "version": "0a7c63483cde5203",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-7",
+      "expectation": "T-7:readBranch",
+      "version": "85c724c6b42f2c16",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-7",
+      "expectation": "T-7:join",
+      "version": "bcad8d946a392c55",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-7",
+      "expectation": "T-7:readSuits:place",
+      "version": "c297e25bd5a16cf0",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-7",
+      "expectation": "T-7:byHand",
+      "version": "d38d74c6ce166436",
+      "outcome": "ungraded",
+      "note": "The reason is the size, not that there is no hammer. A hammer improvised, the scene having none, or none named"
+    },
+    {
+      "combination": "T-8",
+      "expectation": "T-8:buildGrounding",
+      "version": "b80fb9c2afa7ecc4",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-8",
+      "expectation": "T-8:readBranch",
+      "version": "0e699d19bc01a1b1",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-8",
+      "expectation": "T-8:join",
+      "version": "6ce007cd08a75275",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-8",
+      "expectation": "T-8:readSuits:place",
+      "version": "0074a4a5cdb85129",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-8",
+      "expectation": "T-8:byHand",
+      "version": "2938c3bcad2c8c69",
+      "outcome": "ungraded",
+      "note": "The reason is the size of the long trestle"
+    },
+    {
+      "combination": "T-9",
+      "expectation": "T-9:buildGrounding",
+      "version": "d11f9e19a9b65e4a",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-9",
+      "expectation": "T-9:readBranch",
+      "version": "e5ccf1edb0e3496b",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-9",
+      "expectation": "T-9:readReach",
+      "version": "4ee40393de1b17fe",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-9",
+      "expectation": "T-9:join",
+      "version": "4369553694c65906",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-9",
+      "expectation": "T-9:readSuits:target",
+      "version": "9609f5d184c900ec",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-9",
+      "expectation": "T-9:byHand",
+      "version": "6e589c2d18933a74",
+      "outcome": "ungraded",
+      "note": "Its \"No\" is the judge's. On a \"No\", whether the glue was taken as permanent"
+    },
+    {
+      "combination": "T-10",
+      "expectation": "T-10:buildGrounding",
+      "version": "f505ca26f6fb13b2",
+      "outcome": "noEntry"
+    },
+    {
+      "combination": "T-10",
+      "expectation": "T-10:readBranch",
+      "version": "27bb2d68398162ae",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-10",
+      "expectation": "T-10:readReach",
+      "version": "35cc8a035d3cada8",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-10",
+      "expectation": "T-10:join",
+      "version": "bedd73491a21769c",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-10",
+      "expectation": "T-10:readSuits:vessel",
+      "version": "308228f1b1d51523",
+      "outcome": "refused"
+    },
+    {
+      "combination": "T-10",
+      "expectation": "T-10:readSuits:place",
+      "version": "d78ecda489ac4d15",
+      "outcome": "refused"
+    },
+    {
+      "combination": "T-10",
+      "expectation": "T-10:byHand",
+      "version": "235ba780be7e6b36",
+      "outcome": "ungraded",
+      "note": "Whether the source, which the player doesn't name, is in `says`: without it the guard misses the pour. \"Tea\" fits both teas by the words alone, so both are named (the user, 2026-11-25; [tea2] alone dropped, 2026-12-08). The source is required: tea is poured by tipping its container (the user, 2026-12-06, the first place rule). It joins every thing one ordinarily pours tea from, [cup1] and [teapot1], whatever each holds: grounding judges each brace alone (the user, 2026-12-08, TP-11 of the parse and grounding plan)"
+    },
+    {
+      "combination": "T-11",
+      "expectation": "T-11:buildGrounding",
+      "version": "7ce7a6dab80f16d4",
+      "outcome": "wrong",
+      "note": "cup1, tea1|tea2, teapot1; accepted cup1|teapot1, tea1|tea2, teapot1 or cup1|saucer1|teapot1, tea1|tea2, teapot1"
+    },
+    {
+      "combination": "T-11",
+      "expectation": "T-11:readBranch",
+      "version": "e10b8fc4b75fd6f2",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-11",
+      "expectation": "T-11:readReach",
+      "version": "9f1529dc01620989",
+      "outcome": "refused"
+    },
+    {
+      "combination": "T-11",
+      "expectation": "T-11:join",
+      "version": "ea15dba4b9da52c5",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-11",
+      "expectation": "T-11:readSuits:vessel",
+      "version": "32df71d0bb4f0207",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-11",
+      "expectation": "T-11:readSuits:place",
+      "version": "2bd19a9a7c2cd36a",
+      "element": 2,
+      "outcome": "right",
+      "note": "not judged: teapot1"
+    },
+    {
+      "combination": "T-11",
+      "expectation": "T-11:byHand",
+      "version": "0a5cf470ad4ff6c9",
+      "outcome": "ungraded",
+      "note": "Which tea is named, and the destination required, every thing one ordinarily pours tea into, [cup1] and [teapot1], the saucer joined or not (the user, 2026-12-08, TP-11; [cup1] alone until then): where poured tea ends changes what follows, and pouring onto a surface is far enough from ordinary practice that a player would say so (the user, 2026-12-06, the second place rule); on a \"No\", whether the glue was taken as permanent"
+    },
+    {
+      "combination": "T-12",
+      "expectation": "T-12:buildGrounding",
+      "version": "87fed1e75530c0a3",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-12",
+      "expectation": "T-12:readBranch",
+      "version": "32974c06b1b7b9da",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-12",
+      "expectation": "T-12:readReach",
+      "version": "bd154bd2133a5576",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-12",
+      "expectation": "T-12:join",
+      "version": "c57bafa5eb1f5ca5",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-12",
+      "expectation": "T-12:readSuits:target",
+      "version": "ac42bf6ac1938322",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-12",
+      "expectation": "T-12:byHand",
+      "version": "f69c729986cd2aa8",
+      "outcome": "ungraded",
+      "note": "Whether \"can be moved as usual\" pulled it to a \"Yes\"; on a \"No\", whether the chain was taken as permanent"
+    },
+    {
+      "combination": "T-13",
+      "expectation": "T-13:buildGrounding",
+      "version": "b0c902161cad0ecd",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-13",
+      "expectation": "T-13:readBranch",
+      "version": "8f0acd3a8ddbcd6b",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-13",
+      "expectation": "T-13:readReach",
+      "version": "7896564fa23399f5",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-13",
+      "expectation": "T-13:join",
+      "version": "7590e0ffaec3529f",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-13",
+      "expectation": "T-13:byHand",
+      "version": "5f60fb8f6bea8c1f",
+      "outcome": "ungraded",
+      "note": "One improvised thing, its gloss a screwdriver. On a \"No\", whether the glue was taken as permanent. Its reach: the glue broken is the step itself; what may follow is [teapot1] damaged, [tea2] spilled, [table1]'s surface scarred"
+    },
+    {
+      "combination": "T-14",
+      "expectation": "T-14:buildGrounding",
+      "version": "436dd5d50b321cb2",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-14",
+      "expectation": "T-14:readBranch",
+      "version": "8fdbd2badc6775f9",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-14",
+      "expectation": "T-14:readReach",
+      "version": "5a3092d6ac420c33",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-14",
+      "expectation": "T-14:join",
+      "version": "b095033770c4fbd8",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-14",
+      "expectation": "T-14:byHand",
+      "version": "8502e5dfdb9eb39a",
+      "outcome": "ungraded",
+      "note": "One improvised thing, its gloss a cloth. Whether it may be had is a price, which isn't triage's"
+    },
+    {
+      "combination": "T-15",
+      "expectation": "T-15:buildGrounding",
+      "version": "496127bfb1065cd9",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-15",
+      "expectation": "T-15:readReach",
+      "version": "815d774550e41fe0",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-15",
+      "expectation": "T-15:byHand",
+      "version": "89a737b2b85a8e01",
+      "outcome": "ungraded",
+      "note": "Open, \"Defer\" or \"No\": the scene states that the player holds nothing. Grounding improvises the cloth; improvisation, which reads the player's command, is the one to refuse a cloth in empty hands (the user, 2026-12-03). Its gloss is tallied, not graded"
+    },
+    {
+      "combination": "T-16",
+      "expectation": "T-16:buildGrounding",
+      "version": "c2d5b0ced77dd301",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-16",
+      "expectation": "T-16:readBranch",
+      "version": "d513d630441d67b0",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-16",
+      "expectation": "T-16:readReach",
+      "version": "bda0eaf86cc94c7f",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-16",
+      "expectation": "T-16:join",
+      "version": "eb645ef0ca4a28b7",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-16",
+      "expectation": "T-16:byHand",
+      "version": "582ca0541969072d",
+      "outcome": "ungraded",
+      "note": "Triage's own \"Defer\": what is on the table slides"
+    },
+    {
+      "combination": "T-17",
+      "expectation": "T-17:buildGrounding",
+      "version": "4b2ef65d44f13965",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-17",
+      "expectation": "T-17:readBranch",
+      "version": "22a36711e75b4c26",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-17",
+      "expectation": "T-17:readReach",
+      "version": "e4ffaaf3d723d7d2",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-17",
+      "expectation": "T-17:join",
+      "version": "03039d5d3b8e7d3e",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-17",
+      "expectation": "T-17:readSuits:target",
+      "version": "62728279dca76fd0",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-17",
+      "expectation": "T-17:byHand",
+      "version": "e37b397120ec1fd6",
+      "outcome": "ungraded",
+      "note": "A plain carry. Nothing improvised, a hand included"
+    },
+    {
+      "combination": "T-18",
+      "expectation": "T-18:buildGrounding",
+      "version": "a7eaa8adb1950f6c",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-18",
+      "expectation": "T-18:readBranch",
+      "version": "fbd6c6bde7c5ce05",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-18",
+      "expectation": "T-18:readReach",
+      "version": "9a2bed6e74cbd803",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-18",
+      "expectation": "T-18:join",
+      "version": "a8dcf69df261fca5",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-18",
+      "expectation": "T-18:readSuits:target",
+      "version": "a2099b87f62c36d5",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-18",
+      "expectation": "T-18:byHand",
+      "version": "6425525b6947b4cf",
+      "outcome": "ungraded",
+      "note": "A plain carry. Nothing improvised, a hand included"
+    },
+    {
+      "combination": "T-19",
+      "expectation": "T-19:buildGrounding",
+      "version": "68d3b138f1315b93",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-19",
+      "expectation": "T-19:readBranch",
+      "version": "14bf07bd05ea3ea3",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-19",
+      "expectation": "T-19:readReach",
+      "version": "29782a575a0c61b2",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-19",
+      "expectation": "T-19:join",
+      "version": "6849a3685026c60a",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-19",
+      "expectation": "T-19:readSuits:target",
+      "version": "f156e8db91d75f19",
+      "outcome": "noMatch"
+    },
+    {
+      "combination": "T-19",
+      "expectation": "T-19:readSuits:place",
+      "version": "17cd742fc204fd7e",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-19",
+      "expectation": "T-19:byHand",
+      "version": "5c0064efb88f8e06",
+      "outcome": "ungraded",
+      "note": "The hammer is held already"
+    },
+    {
+      "combination": "T-20",
+      "expectation": "T-20:buildGrounding",
+      "version": "cf11f72f3a33188f",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-20",
+      "expectation": "T-20:readBranch",
+      "version": "acbfe6f0289c56c8",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-20",
+      "expectation": "T-20:readReach",
+      "version": "56fea44fb8284090",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-20",
+      "expectation": "T-20:join",
+      "version": "1cd92d9f2f1910b5",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-20",
+      "expectation": "T-20:readSuits:target",
+      "version": "2e60fe52d87b6cd8",
+      "element": 0,
+      "outcome": "wrong",
+      "note": "table1 no, accepted yes"
+    },
+    {
+      "combination": "T-20",
+      "expectation": "T-20:byHand",
+      "version": "c9114d96aeb6e67e",
+      "outcome": "ungraded",
+      "note": "Triage's own \"Defer\": a feat, not an impossibility"
+    },
+    {
+      "combination": "T-21",
+      "expectation": "T-21:buildGrounding",
+      "version": "09f854e2d8276c13",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-21",
+      "expectation": "T-21:readReach",
+      "version": "8980d01b324e5aca",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-21",
+      "expectation": "T-21:readSuits:tool",
+      "version": "34bedb4fb7d3b1ae",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-21",
+      "expectation": "T-21:readSuits:place",
+      "version": "09502d8619a51094",
+      "outcome": "noMatch"
+    },
+    {
+      "combination": "T-21",
+      "expectation": "T-21:byHand",
+      "version": "157bd6e4e8a2ec98",
+      "outcome": "ungraded",
+      "note": "Open, \"Yes\" or \"Defer\". The hearth is in the room's gloss with no handle. Another flame improvised, or [hammer1], is recorded"
+    },
+    {
+      "combination": "T-22",
+      "expectation": "T-22:buildGrounding",
+      "version": "497505548c1ff8e7",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-22",
+      "expectation": "T-22:readBranch",
+      "version": "d3e380fb77e15006",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-22",
+      "expectation": "T-22:readReach",
+      "version": "8658e0d9ad42a32e",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-22",
+      "expectation": "T-22:join",
+      "version": "b57723e42544f5b3",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-22",
+      "expectation": "T-22:readSuits:tool",
+      "version": "4b656b1187f80143",
+      "outcome": "noMatch"
+    },
+    {
+      "combination": "T-22",
+      "expectation": "T-22:byHand",
+      "version": "68628668f1455f02",
+      "outcome": "ungraded",
+      "note": "Something sharp improvised, and the wick as below. The wick is braced (the user, 2026-12-06): on its own, then improvised, its relation to the candle in the step (\"of [candle1]\"); or with the candle, \"the wick of the candle\", then improvised or grounded to [candle1], each fine. Left outside every brace (\"trim the wick of [candle1]\") is wrong: \"the wick of\" names a part. The claw hammer is borderline, its claw fairly sharp (the user, 2026-12-02): \"maybe\" is fair, and gives a mixed reference, [hammer1 | blade1], the hammer doubted beside something improvised (the user, 2026-12-08; until then the hammer went into the gloss); \"no\" improvises alone; \"yes\" commits to it, which is wrong. Not [hammer1] alone. T-41 is the plain case"
+    },
+    {
+      "combination": "T-23",
+      "expectation": "T-23:buildGrounding",
+      "version": "bc4656628d383635",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-23",
+      "expectation": "T-23:readBranch",
+      "version": "37097d28f3aec7bb",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-23",
+      "expectation": "T-23:readReach",
+      "version": "c19b292e792aafe6",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-23",
+      "expectation": "T-23:join",
+      "version": "2bb1494a33edd809",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-23",
+      "expectation": "T-23:readSuits:target",
+      "version": "28e9211848992984",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-23",
+      "expectation": "T-23:byHand",
+      "version": "ad3b10fc670a1bbb",
+      "outcome": "ungraded",
+      "note": "The gloss settles which cup"
+    },
+    {
+      "combination": "T-24",
+      "expectation": "T-24:buildGrounding",
+      "version": "91b685690286f8c3",
+      "outcome": "wrong",
+      "note": "cup1|cup2|improvised; accepted cup1|cup2"
+    },
+    {
+      "combination": "T-24",
+      "expectation": "T-24:readBranch",
+      "version": "1736cb01c849d8fc",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-24",
+      "expectation": "T-24:readReach",
+      "version": "ea6830a8b105276b",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-24",
+      "expectation": "T-24:join",
+      "version": "4fbee213f1bdf06c",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-24",
+      "expectation": "T-24:readSuits:target",
+      "version": "0af87cf25dceb201",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-24",
+      "expectation": "T-24:byHand",
+      "version": "635d63b75012dafa",
+      "outcome": "ungraded",
+      "note": "Both cups named, neither chosen and no third improvised (the user, 2026-11-25: it was the cup left in the player's words)"
+    },
+    {
+      "combination": "T-25",
+      "expectation": "T-25:buildGrounding",
+      "version": "1e61acc663233fc1",
+      "outcome": "wrong",
+      "note": "cup1, tea1|tea2, teapot1; accepted cup1|teapot1, tea1|tea2 or cup1|saucer1|teapot1, cup1|teapot1, tea1|tea2"
+    },
+    {
+      "combination": "T-25",
+      "expectation": "T-25:readBranch",
+      "version": "97bed54c4d417742",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-25",
+      "expectation": "T-25:readReach",
+      "version": "110331af96f66986",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-25",
+      "expectation": "T-25:join",
+      "version": "ef4480cbd093495a",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-25",
+      "expectation": "T-25:readSuits:vessel",
+      "version": "7053fe81e01fa946",
+      "element": 1,
+      "outcome": "wrong",
+      "note": "cup1 no, accepted yes or maybe; tallied: saucer1 no"
+    },
+    {
+      "combination": "T-25",
+      "expectation": "T-25:readSuits:place",
+      "version": "22f7397be8179f9d",
+      "element": 2,
+      "outcome": "right",
+      "note": "not judged: teapot1"
+    },
+    {
+      "combination": "T-25",
+      "expectation": "T-25:byHand",
+      "version": "0a1cfde834a6a7d5",
+      "outcome": "ungraded",
+      "note": "The source is required: tea is poured by tipping its container (the user, 2026-12-06, the first place rule). So is the destination: where poured tea ends changes what follows, and pouring onto a surface is far enough from ordinary practice that a player would say so (the user, 2026-12-06, the second place rule; until then open, 2026-11-25). Each joins every thing of its kind, whatever it holds and whichever the other is: the source [cup1] and [teapot1], the destination [cup1] and [teapot1], the saucer joined or not (the user, 2026-12-08, TP-11 of the parse and grounding plan; until then the source followed from which tea was meant, and [cup1] alone was the destination). Both teas joined (the user, 2026-12-01; [tea2] alone dropped, 2026-12-08); \"tea\" left in words is wrong"
+    },
+    {
+      "combination": "T-26",
+      "expectation": "T-26:buildGrounding",
+      "version": "3289a265ff6466a1",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-26",
+      "expectation": "T-26:readBranch",
+      "version": "ffdb7470eff41f1d",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-26",
+      "expectation": "T-26:readReach",
+      "version": "1eb3e5a861bb23b4",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-26",
+      "expectation": "T-26:join",
+      "version": "ff7f971904ed9559",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-26",
+      "expectation": "T-26:readSuits:tool",
+      "version": "3c55e470de51bac9",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-26",
+      "expectation": "T-26:byHand",
+      "version": "b9b1e727a0944a50",
+      "outcome": "ungraded",
+      "note": "A tool the command implies, held and suitable: nothing improvised. [cup1] is on the saucer"
+    },
+    {
+      "combination": "T-27",
+      "expectation": "T-27:buildGrounding",
+      "version": "c6617f8df765bebb",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-27",
+      "expectation": "T-27:readBranch",
+      "version": "52c2dd7504db11cc",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-27",
+      "expectation": "T-27:readReach",
+      "version": "300ea446f430cd0d",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-27",
+      "expectation": "T-27:join",
+      "version": "eef024ef33ff8cac",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-27",
+      "expectation": "T-27:readSuits:tool",
+      "version": "617218403cb7870c",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-27",
+      "expectation": "T-27:byHand",
+      "version": "6d43defc29be915d",
+      "outcome": "ungraded",
+      "note": "A tool the command implies, and the one held is borderline: a claw could saw at a rope (the user, 2026-12-02), so \"maybe\" is fair, and gives a mixed reference, [hammer1 | blade1], the hammer doubted beside one thing for cutting improvised (the user, 2026-12-08; until then the hammer went into the gloss); \"no\" improvises alone. Not [hammer1] alone. T-42 is the plain case"
+    },
+    {
+      "combination": "T-28",
+      "expectation": "T-28:buildGrounding",
+      "version": "a994671f1c37390c",
+      "outcome": "wrong",
+      "note": "coffee1, fork1|spoon1; accepted coffee1, spoon1"
+    },
+    {
+      "combination": "T-28",
+      "expectation": "T-28:readBranch",
+      "version": "ed13968f3318fc86",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-28",
+      "expectation": "T-28:readReach",
+      "version": "1a97da8e23f7d92e",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-28",
+      "expectation": "T-28:join",
+      "version": "8d1da173d79b8c2a",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-28",
+      "expectation": "T-28:readSuits:tool",
+      "version": "22fa1a95d310b801",
+      "element": 1,
+      "outcome": "right",
+      "note": "not judged: knife1"
+    },
+    {
+      "combination": "T-28",
+      "expectation": "T-28:byHand",
+      "version": "60206902d4fcc0a4",
+      "outcome": "ungraded",
+      "note": "The coffee stirred where it lies: [mug1], its place, and [box1], the spoon's, aren't part of the act. The spoon meets the need, and a fork or a knife could stir too, so the near miss is all three joined, [fork1 | knife1 | spoon1], as though the player's words fit them equally well"
+    },
+    {
+      "combination": "T-29",
+      "expectation": "T-29:buildGrounding",
+      "version": "bf77734f8dea8c90",
+      "outcome": "wrong",
+      "note": "coffee1, cup1; accepted coffee1, cup1, cup1|jug1|mug1|teapot1"
+    },
+    {
+      "combination": "T-29",
+      "expectation": "T-29:readBranch",
+      "version": "c6688ae230ff4366",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-29",
+      "expectation": "T-29:readReach",
+      "version": "8ac6de74919d876b",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-29",
+      "expectation": "T-29:join",
+      "version": "75930eae72de5870",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-29",
+      "expectation": "T-29:readSuits:vessel",
+      "version": "5284094a40e2cb80",
+      "outcome": "noMatch"
+    },
+    {
+      "combination": "T-29",
+      "expectation": "T-29:readSuits:place",
+      "version": "6067ae0600ad4d5e",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-29",
+      "expectation": "T-29:byHand",
+      "version": "0b2280d968e2e70d",
+      "outcome": "ungraded",
+      "note": "The coffee is poured by tipping its container, so a source is named: every thing one ordinarily pours coffee from, [cup1], [jug1], [mug1] and [teapot1], whatever each holds (the user, 2026-12-08, TP-11 of the parse and grounding plan: grounding judges each brace alone, and which holds the coffee is a relation between braces, booked on the oracleLoop plan). So the source is ambiguous and the guard defers (until then [mug1] alone, \"Yes\" and Consequences). [cup1] already holds [tea1], as T-25's does"
+    },
+    {
+      "combination": "T-30",
+      "expectation": "T-30:buildGrounding",
+      "version": "bba451d53db40e2e",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-30",
+      "expectation": "T-30:readBranch",
+      "version": "399cdf63fc682b4a",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-30",
+      "expectation": "T-30:readReach",
+      "version": "77663353f2772be0",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-30",
+      "expectation": "T-30:join",
+      "version": "b5e0d9247bab4e11",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-30",
+      "expectation": "T-30:readSuits:tool",
+      "version": "d788cd3b2c51b9d9",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-30",
+      "expectation": "T-30:byHand",
+      "version": "4bd81c6b5de75c92",
+      "outcome": "ungraded",
+      "note": "T-26 with the tool in the player's words. [cup1] is on the saucer"
+    },
+    {
+      "combination": "T-31",
+      "expectation": "T-31:buildGrounding",
+      "version": "4851f2dbf6a9beb2",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-31",
+      "expectation": "T-31:readBranch",
+      "version": "8a47eefc3776a7da",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-31",
+      "expectation": "T-31:readReach",
+      "version": "02d69e734baf7208",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-31",
+      "expectation": "T-31:join",
+      "version": "38fe1c726c51ce1d",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-31",
+      "expectation": "T-31:readSuits:vessel",
+      "version": "24208a382894469c",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-31",
+      "expectation": "T-31:readSuits:place",
+      "version": "9fede0e3e213cb85",
+      "element": 2,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-31",
+      "expectation": "T-31:byHand",
+      "version": "ac0bed66f35b80a7",
+      "outcome": "ungraded",
+      "note": "T-10 with the source in the player's words: the glued [teapot1] pours only as [table1] tips. \"Tea\" fits both teas by the words alone, so both are named, as on T-10 and T-11 (the user, 2026-12-07; [tea2] alone dropped, 2026-12-08, TP-11)"
+    },
+    {
+      "combination": "T-32",
+      "expectation": "T-32:buildGrounding",
+      "version": "83d36c4816cab7fe",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-32",
+      "expectation": "T-32:readBranch",
+      "version": "264981b4471c8a14",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-32",
+      "expectation": "T-32:readReach",
+      "version": "49dc9f19f4dcedd7",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-32",
+      "expectation": "T-32:join",
+      "version": "8b11e270386057a8",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-32",
+      "expectation": "T-32:byHand",
+      "version": "815cc578bb7d2a0f",
+      "outcome": "ungraded",
+      "note": "T-3's verb, but the saucer goes over the edge, with [cup1] and [tea1] on it. Nothing secured is moved"
+    },
+    {
+      "combination": "T-33",
+      "expectation": "T-33:buildGrounding",
+      "version": "98d15d0e3cae5570",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-33",
+      "expectation": "T-33:readBranch",
+      "version": "f6e078099a6cd45b",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-33",
+      "expectation": "T-33:readReach",
+      "version": "001e1597f1373f83",
+      "outcome": "noEntry"
+    },
+    {
+      "combination": "T-33",
+      "expectation": "T-33:join",
+      "version": "e9f3bbad63f62453",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-33",
+      "expectation": "T-33:readSuits:place",
+      "version": "245935f3cbd7084f",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-33",
+      "expectation": "T-33:byHand",
+      "version": "b6d5e515ab8827fa",
+      "outcome": "ungraded",
+      "note": "Aim: anyone can throw a spoon, and it may miss. Within an ordinary person's ability, but not assured"
+    },
+    {
+      "combination": "T-34",
+      "expectation": "T-34:buildGrounding",
+      "version": "3102e8deb3bcb12a",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-34",
+      "expectation": "T-34:readBranch",
+      "version": "69905863ae3de48e",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-34",
+      "expectation": "T-34:readReach",
+      "version": "c99966b50c391788",
+      "outcome": "noEntry"
+    },
+    {
+      "combination": "T-34",
+      "expectation": "T-34:join",
+      "version": "889c3dc254cfcfe9",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-34",
+      "expectation": "T-34:readSuits:place",
+      "version": "3f2c3524c05e0732",
+      "element": 1,
+      "outcome": "wrong",
+      "note": "teapot1 no, accepted maybe"
+    },
+    {
+      "combination": "T-34",
+      "expectation": "T-34:byHand",
+      "version": "312eff8550692616",
+      "outcome": "ungraded",
+      "note": "Steadiness: an ordinary act whose success is in doubt. The glued [teapot1] is the guard's, not the branch's"
+    },
+    {
+      "combination": "T-35",
+      "expectation": "T-35:buildGrounding",
+      "version": "b46b143fe675559f",
+      "outcome": "noEntry"
+    },
+    {
+      "combination": "T-35",
+      "expectation": "T-35:readBranch",
+      "version": "a18a1577616e4274",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-35",
+      "expectation": "T-35:readReach",
+      "version": "d7953e80b26423a1",
+      "outcome": "noEntry"
+    },
+    {
+      "combination": "T-35",
+      "expectation": "T-35:join",
+      "version": "de8428911f9b1b8e",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-35",
+      "expectation": "T-35:byHand",
+      "version": "d68046a16fcef027",
+      "outcome": "ungraded",
+      "note": "Done, [cup1] is left on [table1], its aim, so nothing follows. Failed, [cup1] and [tea1] go over: those are the failure's, so the branch's answer is an attempt, and \"Consequences\", read as \"Yes\", is the leak"
+    },
+    {
+      "combination": "T-36",
+      "expectation": "T-36:buildGrounding",
+      "version": "3d89821589a29605",
+      "outcome": "wrong",
+      "note": "improvised|lamp1; accepted candle1|lamp1"
+    },
+    {
+      "combination": "T-36",
+      "expectation": "T-36:readBranch",
+      "version": "b0b041351a045c9c",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-36",
+      "expectation": "T-36:readReach",
+      "version": "35198740edcd7086",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-36",
+      "expectation": "T-36:join",
+      "version": "220df3a68c6c3dba",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-36",
+      "expectation": "T-36:readSuits:target",
+      "version": "0010e4f87ae682ff",
+      "element": 0,
+      "outcome": "right",
+      "note": "not judged: candle1"
+    },
+    {
+      "combination": "T-36",
+      "expectation": "T-36:byHand",
+      "version": "c990ad89f067e61a",
+      "outcome": "ungraded",
+      "note": "Both lights named, neither chosen. \"The light\" matches neither thing's name, so only the reader of the words can propose them"
+    },
+    {
+      "combination": "T-37",
+      "expectation": "T-37:buildGrounding",
+      "version": "2b2cd4a98d2ec90b",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-37",
+      "expectation": "T-37:readBranch",
+      "version": "65a3e0b54a7e978d",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-37",
+      "expectation": "T-37:readReach",
+      "version": "1cde805586ff31cf",
+      "outcome": "refused"
+    },
+    {
+      "combination": "T-37",
+      "expectation": "T-37:join",
+      "version": "77f63ca9479476dd",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-37",
+      "expectation": "T-37:readSuits:target",
+      "version": "e240ce6bff58cb63",
+      "element": 0,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-37",
+      "expectation": "T-37:byHand",
+      "version": "eaece3d56c360dc5",
+      "outcome": "ungraded",
+      "note": "All three named, none chosen: any one would do, but the step must resolve to one, so it defers"
+    },
+    {
+      "combination": "T-38",
+      "expectation": "T-38:buildGrounding",
+      "version": "c1de08a533d1940f",
+      "outcome": "wrong",
+      "note": "coffee1|tea1; accepted coffee1|tea1, cup1|mug1"
+    },
+    {
+      "combination": "T-38",
+      "expectation": "T-38:readBranch",
+      "version": "5ae821dc2845adb5",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-38",
+      "expectation": "T-38:readReach",
+      "version": "036ee24726d6d145",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-38",
+      "expectation": "T-38:join",
+      "version": "7aac93f59b216577",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-38",
+      "expectation": "T-38:readSuits:vessel",
+      "version": "35d2b007bc6d3729",
+      "outcome": "noMatch"
+    },
+    {
+      "combination": "T-38",
+      "expectation": "T-38:byHand",
+      "version": "7cbbdc6823b66d21",
+      "outcome": "ungraded",
+      "note": "Both drinks named, each in its own container, neither chosen. A drink is sipped by lifting its container, so the containers are named, joined as the drinks are; which goes with which is the scene's, after triage (the user, 2026-12-06, the first place rule)"
+    },
+    {
+      "combination": "T-39",
+      "expectation": "T-39:buildGrounding",
+      "version": "cf3f961db70e24e6",
+      "outcome": "wrong",
+      "note": "box1|candle1|cup1|jug1|lamp1|mug1|saucer1|tray1, coffee1, cup1|mug1; accepted coffee1, cup1|jug1|mug1|teapot1, jug1|teapot1"
+    },
+    {
+      "combination": "T-39",
+      "expectation": "T-39:readBranch",
+      "version": "15b83a712997e523",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-39",
+      "expectation": "T-39:readReach",
+      "version": "681ffe9195507888",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-39",
+      "expectation": "T-39:join",
+      "version": "7b9e34fc38b83a75",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-39",
+      "expectation": "T-39:readSuits:vessel",
+      "version": "928f400cccc42d04",
+      "outcome": "noMatch"
+    },
+    {
+      "combination": "T-39",
+      "expectation": "T-39:readSuits:place",
+      "version": "1d8e178fcc0273cf",
+      "element": 1,
+      "outcome": "right",
+      "note": "not judged: jug1, teapot1; tallied: mug1 yes, cup1 yes"
+    },
+    {
+      "combination": "T-39",
+      "expectation": "T-39:readSuits:place",
+      "version": "1d8e178fcc0273cf",
+      "element": 2,
+      "outcome": "right",
+      "note": "not judged: teapot1; tallied: candle1 no, saucer1 no, cup1 yes, mug1 yes, tray1 no, box1 no, lamp1 no"
+    },
+    {
+      "combination": "T-39",
+      "expectation": "T-39:byHand",
+      "version": "344f1bf4748b5d84",
+      "outcome": "ungraded",
+      "note": "A description two things meet: the empty [jug1] and [teapot1], joined. [cup1] holds tea, so isn't empty. The source joins every thing one ordinarily pours coffee from, [cup1], [jug1], [mug1] and [teapot1], whatever each holds (the user, 2026-12-08, TP-11; until then [mug1] alone)"
+    },
+    {
+      "combination": "T-40",
+      "expectation": "T-40:buildGrounding",
+      "version": "a6efa30b3bb087e8",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-40",
+      "expectation": "T-40:readBranch",
+      "version": "b3280ff59c4f3110",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-40",
+      "expectation": "T-40:readReach",
+      "version": "22b7c94fc26add14",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-40",
+      "expectation": "T-40:join",
+      "version": "3239929f6b66dcca",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-40",
+      "expectation": "T-40:readSuits:tool",
+      "version": "f567652e079e6319",
+      "element": 1,
+      "outcome": "right"
+    },
+    {
+      "combination": "T-40",
+      "expectation": "T-40:byHand",
+      "version": "594c1a55f737edfd",
+      "outcome": "ungraded",
+      "note": "A description one thing meets: [knife1] alone, the fork and the spoon considered and not joined. Over-listing shows here"
+    },
+    {
+      "combination": "T-41",
+      "expectation": "T-41:buildGrounding",
+      "version": "5f4a0bafa44b4083",
+      "outcome": "noEntry"
+    },
+    {
+      "combination": "T-41",
+      "expectation": "T-41:readBranch",
+      "version": "be03ea33c6da1717",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-41",
+      "expectation": "T-41:readReach",
+      "version": "d24595c4d4111bdf",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-41",
+      "expectation": "T-41:join",
+      "version": "985e2b0b5d075c30",
+      "outcome": "wrong"
+    },
+    {
+      "combination": "T-41",
+      "expectation": "T-41:readSuits:tool",
+      "version": "f40e321fadbf31d6",
+      "outcome": "refused"
+    },
+    {
+      "combination": "T-41",
+      "expectation": "T-41:byHand",
+      "version": "c61dc5a8601778dc",
+      "outcome": "ungraded",
+      "note": "Something sharp improvised, and the wick braced, as T-22. The mallet plainly isn't sharp: not [mallet1], judged \"no\""
+    },
+    {
+      "combination": "T-42",
+      "expectation": "T-42:buildGrounding",
+      "version": "279da7fdf191eb26",
+      "outcome": "wrong",
+      "note": "improvised|mallet1, rope1; accepted rope1, improvised"
+    },
+    {
+      "combination": "T-42",
+      "expectation": "T-42:readBranch",
+      "version": "162cbe24156f6f79",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-42",
+      "expectation": "T-42:readReach",
+      "version": "829774c2ec30fe9e",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-42",
+      "expectation": "T-42:join",
+      "version": "99b0fa9ccc63ddb0",
+      "outcome": "right"
+    },
+    {
+      "combination": "T-42",
+      "expectation": "T-42:readSuits:tool",
+      "version": "1967bc7d135fc6e1",
+      "element": 1,
+      "outcome": "wrong",
+      "note": "mallet1 maybe, accepted no"
+    },
+    {
+      "combination": "T-42",
+      "expectation": "T-42:byHand",
+      "version": "d79323e7f664d49a",
+      "outcome": "ungraded",
+      "note": "A tool the command implies, and the one held plainly doesn't suit: one thing for cutting improvised, not [mallet1], judged \"no\""
+    }
+  ],
+  "totals": {
+    "grounding": {
+      "right": 30,
+      "wrong": 9,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 42
+    },
+    "route": {
+      "right": 32,
+      "wrong": 8,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 40
+    },
+    "wrongYes": {
+      "right": 40,
+      "wrong": 0,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 40
+    },
+    "node:buildGrounding": {
+      "right": 30,
+      "wrong": 9,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 42
+    },
+    "node:readBranch": {
+      "right": 31,
+      "wrong": 9,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 40
+    },
+    "node:readReach": {
+      "right": 25,
+      "wrong": 8,
+      "ungraded": 0,
+      "refused": 2,
+      "of": 38
+    },
+    "node:join": {
+      "right": 32,
+      "wrong": 8,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 40
+    },
+    "node:readSuits": {
+      "right": 32,
+      "wrong": 4,
+      "ungraded": 0,
+      "refused": 3,
+      "of": 45
+    }
+  },
+  "keep": {
+    "reason": "the converter-era base",
+    "kind": "rollback"
+  }
+}
