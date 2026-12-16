@@ -6,9 +6,9 @@
 
 **The record:**
 
-- the [performance tally](AGENT.designVariant.performance.md): 95 observations and 7 patterns;
+- the [performance tally](AGENT.practiceTally.md): 95 observations and 7 patterns;
 - the current variant's [candidate method findings](AGENT.designVariant.md#candidate-method-findings): 12 rows;
-- the [tuning proposals](AGENT.designVariant.tuning.md): TP-1 to TP-9, eight rows.
+- the tuning proposals (a file retired 2026-12-16): TP-1 to TP-9, eight rows.
 
 ## Predictions, written before grading
 
