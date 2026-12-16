@@ -150,6 +150,7 @@ What a reader of a plan does before building on it.
 - **A cited step is not mechanism until its state is checked.** Before building on another row or step, check its checkbox and read its final paragraph: this corpus puts withdrawals and "do not read this as settled" flags at the end of long cells.
 - **Search all of `taskPlanning/` before calling something unrecorded or blocked.** A decision is split across planning, proposal, discussion and corpus files that cite each other by row ID, so one plan shows one face of it. A contradiction between two files is itself a finding, recorded against the decision it threatens.
 - **Evidence bullets are not the specification.** "The two modules differ only by X" is there so a reviewer can trust the change; the phase's stated rule and its payoff test define it. Check a proposed shape against the payoff test first.
+- **A sketch in a slice's text is a starting point, not the design.** Before building to it, check it against the design's stated principle and the cases the roadmap names.
 - **"Field shape open" means design it.** Copying the producer's internal return shape onto a boundary type skips the decision. Ask whether each field exists for the consumer or only for the producer's plumbing, and whether each is still well-defined across the wider cases the type is being widened for.
 
 ## Recommended order checkboxes

@@ -2,7 +2,7 @@
 
 **Durability: temporary.** An implementation plan under [`taskPlanning/AGENT.md`](AGENT.md). Delete it when both slices are done, after a graduation sweep for inbound links.
 
-**Status (2026-12-16):** slice 1 in progress: 1.1 to 1.7 done; 1.8 (memory collapse) waits until they are reviewed and committed. The inventory below is complete (78 feedback memories, each once). D-1 to D-5 are decided.
+**Status (2026-12-16):** slice 1 done; slice 2 in progress: 2.1 done (tally at 9, Patterns table empty); 2.2 (the tally's rules) next. The inventory below is complete (78 feedback memories, each once). D-1 to D-5 are decided.
 
 ## Why
 
@@ -32,8 +32,8 @@ No code changes; there are no tests to run. Verification is by grep (see [Verifi
 
 | Slice | State |
 | --- | --- |
-| 1. Migration from memory | In progress: 1.1 to 1.7 done; 1.8 next, after commit |
-| 2. The tally review | Not started; waits on slice 1 |
+| 1. Migration from memory | Done 2026-12-16 |
+| 2. The tally review | In progress: 2.1 done; 2.2 next |
 
 ## Recommended order
 
@@ -72,20 +72,23 @@ Each line is checked off as it lands.
     - New paragraphs: `immer_draft_revocation` (mtw-utilities dynamoDB contract, `MultiKeyUpdate`); `mtwwml_tests_not_typechecked` (mtw-wml testing doc, with 1.2's addition); `diagnostics_sweeps_inline_eventbridge` (diagnostics steady-state invariants); `pre_rollout_status` (root Project Overview); `coyote_game_genre_dictated_outcomes` (`AGENT.CoyoteGame.md`, Core Player Loop); `shelving_future_obligations` (root taxonomy: a decision-tree line and a paragraph).
     - Root testing patterns: `cross_lambda_integration_test_convention` and `vscode_ts6_jest_globals`.
     - The two taskPlanning ones went with 1.5 (*Style recommendations*).
-- [ ] **1.8 Memory collapsed to pointers** (the user, 2026-12-16). The memory directory is not under version control, so nothing here deletes anything first.
-    - [ ] **Archive first:** copy the whole memory directory to `~/claude-memory-archive/<date>/` (a dated folder in the home directory), then compare file counts and contents with the source. The location is outside this repository and every git repository, so the archive can't be committed: it belongs to one login's collaboration, not to the repository. It is outside Claude Code's own folders, whose old session files are cleaned up periodically, and outside the macOS-protected folders (such as Documents), so the copy needs no extra app permission. Not the scratchpad, which is purged, and not inside the memory directory, where a copy could be recalled as live memory.
-    - [ ] **Collapse, one pointer per destination:** the migrated memories for each destination (root practice, `codeOrganization`, `taskPlanning/AGENT.md` and the design variant, `llm/`, calibration, and the contract/testing docs) are replaced by one pointer memory naming the doc and when to read it. The lesson text lives only in the repo, so the two can't drift. A partly mirrored memory is merged into its repo line first. Precedent: the "shipped and retired; rules in X" project memories.
-    - [ ] **What stays as is:** the collaboration group (11) and plan-status pointers. The memory index is updated to match.
+- [X] **1.8 Memory collapsed to pointers** (the user, 2026-12-16). Done 2026-12-16: 81 memories deleted (67 feedback, 14 project/reference), 6 pointer memories added, `bundled_option_clauses` trimmed to its collaboration half; the index matches the directory. The memory directory is not under version control, so nothing here deletes anything first.
+    - [X] **Archive first:** copy the whole memory directory to `~/claude-memory-archive/<date>/` (a dated folder in the home directory), then compare file counts and contents with the source. The location is outside this repository and every git repository, so the archive can't be committed: it belongs to one login's collaboration, not to the repository. It is outside Claude Code's own folders, whose old session files are cleaned up periodically, and outside the macOS-protected folders (such as Documents), so the copy needs no extra app permission. Not the scratchpad, which is purged, and not inside the memory directory, where a copy could be recalled as live memory.
+    - [X] **Collapse, one pointer per destination:** the migrated memories for each destination (root practice, `codeOrganization`, `taskPlanning/AGENT.md` and the design variant, `llm/`, calibration, and the contract/testing docs) are replaced by one pointer memory naming the doc and when to read it. The lesson text lives only in the repo, so the two can't drift. A partly mirrored memory is merged into its repo line first. Precedent: the "shipped and retired; rules in X" project memories.
+    - [X] **What stays as is:** the collaboration group (11) and plan-status pointers. The memory index is updated to match.
     - [ ] **Tuning is by push, measured by slice 2:** every lesson is available in full by pull, from the repo. Memory's job is how much of it to surface by push. If the tally shows corrections recurring on a lesson that's only behind a pointer, that lesson gets its own hook in memory, or its doc moves to where the work starts.
     - [ ] **The archive is kept at least until slice 2 is done.** Deleting it is a separate, later decision.
 
 ### Slice 2: the tally, against the practice docs
 
-To be sliced further when reached; the outline:
+2.1 is sliced below; the rest is an outline, sliced further when reached.
 
-- [ ] **2.1 Mint by cause.** The three clusters found 2026-12-16 (claims read off a stand-in for their source; restating the user's design changes it; present state read as the design), and any others a full pass finds. Each becomes a line in the practice file at the level where the failure happens, **or sharpens a line slice 1 already put there**. Where the tally shows a written fix kept failing (`proxy-read` recurred after its actuators were written), the line's wording or placement changes, not just its location. Contributing entries are deleted.
-- [ ] **2.2 The residue** evicted down to the cap.
-- [ ] **2.3 The tally's own rules:** its scope (design work only, or all work, and the name to match); its exit (a line in a practice file, in place of the design variant's admission bar alone); the `other`-tag mint rule; whether `miss`/`win` survive, since neither was ever logged.
+- [X] **2.1 Mint by cause.** The three clusters found 2026-12-16 (claims read off a stand-in for their source; restating the user's design changes it; present state read as the design), and any others a full pass finds. Each becomes a line in the practice file at the level where the failure happens, **or sharpens a line slice 1 already put there**. Where the tally shows a written fix kept failing (`proxy-read` recurred after its actuators were written), the line's wording or placement changes, not just its location. Contributing entries are deleted.
+    - [X] **2.1a Read: groupings by cause.** Done 2026-12-16: eleven groups and a residue of 9, below. One pass over all 116 observations and the seven minted Patterns rows, read against each other, not by tag. The result goes in [Tally groupings](#tally-groupings-plan-only) below (plan-only, deleted with the plan), one block per group: the cause in one sentence; its entries, each named by date and its opening words (the tally has no IDs, and dates repeat); the target, either a new line (file and section) or an existing line it sharpens; and, where the tally shows a written fix that kept failing, the proposed change to wording or placement. Entries that join no group are listed at the end as the expected residue, with the count the tally would stand at. Nothing outside this plan changes in 2.1a.
+    - [X] **2.1b Review** (the user). Approved across the board 2026-12-16. Groupings, targets and proposed lines are approved, changed or dropped block by block. Approving a block approves its target and its line, nothing bundled beside it.
+    - [X] **2.1c Write.** Done 2026-12-16: root `AGENT.practice.md` 30 to 37 lines (seven new, three sharpened); `llm/` literal line sharpened; "sketch is a starting point" in `taskPlanning/AGENT.md`; sourcing line in `/next-slice`; trigger line in the design variant. Tally 116 to **9** (the residue), and all seven Patterns rows deleted, leaving the table empty; the paragraph on the three seeded rows went with them. Each approved block: its line written or sharpened at its target; its entries deleted from the tally; a Patterns row it absorbs deleted (the tally's "Exit is deletion"). Then the tally's count is reported against its cap, and the Status line and Progress updated.
+- [ ] **2.2 The tally's own rules:** its scope (design work only, or all work, and the name to match); its exit (a line in a practice file, in place of the design variant's admission bar alone); the `other`-tag mint rule; whether `miss`/`win` survive, since neither was ever logged.
+- [ ] **2.3 The residue, reassessed after 2.1 and 2.2.** Evict only if the tally is still over its cap under 2.2's rules (its scope may drop entries, and its exit may change the cap). After 2.1 this may be a no-op.
 - [ ] **2.4 The tuning file's disposition:** each TP row closed, re-homed or deleted; the file kept or folded into the tally.
 - [ ] **2.5 The design variant's references:** its "Instrumentation" paragraph, the overlap with Candidate method findings (which the paragraph says has "not yet been reconciled"), and the proposed variant's PV-0 references to tally counts.
 - [ ] **2.6 Where a new correction is written.** Today a correction becomes a memory file by default, which is how 61 went unmirrored. After this: logged in the tally; consolidated into a practice file; memory only for collaboration preferences. Stated in the tally's rules and in the memory that governs logging.
@@ -112,6 +115,9 @@ Plan-only: decisions made in order to implement the slices. When one is decided,
 
 - **The entry form:** each lesson is a bold rule in one sentence, then its reason in one or two. No dates, plan IDs or slice provenance (they rot, and bare plan IDs are an anti-pattern under [`taskPlanning/AGENT.md`](AGENT.md)). An example is allowed when it names durable code. The reason is kept because every lesson here is a judgment, and a judgment without its reason cannot be applied at its edges.
 - **Practice files stay short enough to read at the start of work.** The tally's own evidence: an instruction at the top of a 200-line file did not fire 100 lines later. If a file grows past that, it is a signal for slice 2's consolidation, not for a second file.
+- **2.1 covers the Patterns table, not just the observations.** Five of its seven rows are causes slice 1 may already have written as practice lines (`proxy-read`, `Source-unread`, `framing-inherited`, `overbroad-inheritance`, `trigger-untested`); a row whose cause now has a line exits by deletion, as the tally's own rule says.
+- **An entry whose cause an existing practice line already states counts as a hit on that line, and is deleted with no three-hit threshold.** Every entry predates the slice 1 lines, so it adds nothing they lack except evidence that the fix failed, which 2.1a records as a wording or placement proposal. New lines still need three hits, the tally's mint rule.
+- **Groupings live in this plan, not the scratchpad.** The review may span sessions, and the scratchpad is purged; the section is deleted with the plan.
 - **The project-memory sweep (1.7) is in this plan.** It is the same problem (durable lessons bound to one login), smaller.
 
 ## Verification
@@ -122,6 +128,237 @@ From the repo root:
 - The new files are linked: `grep -rn "AGENT.practice.md" --include="AGENT*.md" .` (adjust to D-1's name) shows a link from each area's `AGENT.md` and from the root taxonomy.
 - No dangling links into deleted memory: `grep -rn "\.claude/projects" --include="*.md" .` returns nothing in tracked files.
 - After 1.8: `~/claude-memory-archive/<date>/` matches the pre-collapse memory directory (same file count; `diff -r` clean against it before the collapse); `git rev-parse` from it fails; the memory directory holds the collaboration group, plan-status pointers and one pointer per destination; the memory index matches it.
+
+## Tally groupings (plan only)
+
+Filled by 2.1a (2026-12-16); deleted with this plan. Every one of the 116 observations is in exactly one block below. Entries are named by date and opening words. **G** blocks are causes; each proposes a line, or a change to one, for review in 2.1b. Proposed text is mine until approved.
+
+**Totals:** 107 entries in G1 to G11; 9 residue. If every block is approved, the tally drops from 116 to **9**, and all seven Patterns rows exit (each block names the rows it absorbs), leaving the Patterns table empty. What the tally and its Patterns table become then is 2.2's question; 2.3 looks like a no-op.
+
+**Placement, across blocks:** the root `AGENT.practice.md` grows from 30 lines to about 37 (seven new lines, three sharpened). The tally's own evidence on placement (a rule at the top of a 200-line file didn't fire 100 lines later) is why G1 and G3 also propose a line where the work starts, not only a better-worded rule.
+
+### G1. Claims read off a stand-in (cluster 1): existing lines (27)
+
+**Cause:** a claim about code, a row or a definition asserted from a proxy for it: its name, a module path, a doc comment, a summary or gloss, a worked example, or the slice of a type in view.
+
+**Target:** already stated by root `AGENT.practice.md` "Answer a question about a mechanism from the mechanism" and "A phrase you coined is not evidence", and `taskPlanning/AGENT.md` "Working from a plan" (verify a row's claims; Getting Started reading; example is not definition). Entries are hits on those lines and are deleted.
+
+**The fix kept failing:** `proxy-read` recurred within hours of its actuators being written, once against a bold instruction in the Getting Started of the very file being read. **Proposed wording,** appended to the root "Answer … from the mechanism" line: *"Before a claim about code or a row goes into a plan or a reply, name the file, type or cell it was read from; a claim you cannot source is one to open first."* **Proposed placement:** the same sentence as one line in [`.claude/commands/next-slice.md`](../.claude/commands/next-slice.md), which is read at the moment plan work starts.
+
+**Absorbs Patterns rows:** `proxy-read`, `Source-unread`, `stale-premise`, `vocab-drift`.
+
+- 2026-08-31: "Read PR-10's edge-set collapse as covering the…"
+- 2026-09-09: "PR-12's update asserted presencePortStepsForMove was called from…"
+- 2026-09-10: "Graded a shipped-code finding (asset-publication containment population…"
+- 2026-09-15: "13th hit, hours after the pattern was…"
+- 2026-09-15: "14th, same conversation. Called per-bucket terminal rewriting…"
+- 2026-09-16: "15th, and a shared noun was the…"
+- 2026-09-16: "16th, and it violated the target file's…"
+- 2026-09-16: "17th, and THIRD this session --- opened…"
+- 2026-09-24: "Wrote into commandAttemptPhase's CA-3 that the relation…"
+- 2026-09-24: "Wrote "prose is built only when a…"
+- 2026-09-24: "Recorded the gloss as stored "beside shortName…"
+- 2026-10-01: "Called AGENT.edges.md:134 (legs share a chainId) and…"
+- 2026-10-01: "Said crossing dissolve was unbuilt (buildCrossingLegs returns…"
+- 2026-10-09: "Took result's "neither proceeds nor refuses" throw…"
+- 2026-10-10: "Claimed an object's direct host was unreadable…"
+- 2026-10-10: "Quoted rebuild D3 ("same binding may be…"
+- 2026-10-12: "Repeated the plan's "no route writes a…"
+- 2026-10-15: "Told the user the client wire "already…"
+- 2026-10-16: "Said the WML printer "should always place…"
+- 2026-10-16: "Told the user presence ids are scoped…"
+- 2026-10-17: "Wrote RI-2 option (b) (kernel swaps join…"
+- 2026-10-19: "Claimed Unplaced's cover is "the only place…"
+- 2026-10-27: "spanEmbeddings plan rejected DeferredCache as "earns its…"
+- 2026-10-30: "Told the user the actor/room cache merge…"
+- 2026-11-01: "Called the plank across two sawhorses "one…"
+- 2026-11-04: "Filed MOVING's first paragraph under acting-in-the-fiction from…"
+- 2026-12-09: "Fm1's inventory called its example words clear…"
+
+### G1b. Covered by other slice 1 lines (14)
+
+Each entry's cause is already a written line; no change proposed except the one marked.
+
+- **`taskPlanning/AGENT.md` Status-cell rule:**
+- 2026-09-11: "Ran an H1-fingerprint sweep across the P4/P5/P6…"
+- 2026-09-11: "Graded AB-11 from its body paragraph and…"
+- **`taskPlanning/AGENT.md` graduation sweep:**
+- 2026-09-09: "AGENT.presenceRefactor.planning.md closed 2026-09-05 with its content forwarded…"
+- **Root "A retired mechanism doesn't retire its questions":**
+- 2026-09-17: "18th. Asked to summarize the rebuild plan's…"
+- **Root "Deciding to supersede a mechanism is always available":**
+- 2026-09-16: "A correct descriptive finding used to foreclose…"
+- **codeOrganization "Don't classify data by today's operations":**
+- 2026-09-24: "Proposed "a fact is essential if no…"
+- **Root "A hazard you can't ground … is not a hazard":**
+- 2026-09-26: "Offered "values whose origin matters" as a…"
+- 2026-10-28: "edgeIdMinting EM-2 sweep called "withVerdict drops the…"
+- 2026-11-07: "Claimed narrative value risks overuse like the…"
+- **Root "Name the decision a measurement would change":**
+- 2026-10-23: "Said a misspelled qualifier's Identify result needed…"
+- **`llm/` "A focused prompt is read literally":** *proposed sharpening,* append *"Read each rule's sentence for every way it parses, not for what you meant by it."*
+- 2026-12-09: "Quoted Fm1's "describes each thing it fits,…"
+- 2026-12-09: "Asked to split the ambiguous holds sentence,…"
+- **codeOrganization "Extend an existing primitive before adding one":**
+- 2026-12-10: "I gave the class text a first…"
+- **Root "Fix a shared-code bug at its source"** (a modelling error designed around as a case):
+- 2026-11-02: "I kept PR-C5's association-only steamer chest as…"
+
+### G2. Restating someone's design changes it (cluster 2): new line (11)
+
+**Cause:** in restating the user's design I changed it: merged two jobs because they answer the same question, recast it into a familiar structure (weights, a subclass, two engines, a fixed architecture), or translated it into another vocabulary, and presented the result as the design or as a fix to it.
+
+**Proposed line,** root `AGENT.practice.md`, "The design, not the present state": *"**A restatement of someone's design must keep its outcomes.** Merging two jobs because they answer the same question, recasting a design into a familiar structure, or translating it into another vocabulary each changes it without saying so. Before offering a restatement or a "fix", find a case where the two would differ: if there is none it is elaboration, and if there is one it is a departure to flag."* The collaboration memory on flagging departures stays in memory; this line is the reasoning half.
+
+- 2026-10-18: "Offered with the user's PRESENCE#BASE (an always-present…"
+- 2026-10-19: "Presented four "fixes" to the user's parent-addressed…"
+- 2026-10-19: "Stated split's rule as two different conditions…"
+- 2026-11-07: "Proposed combining the user's two plausibility passes…"
+- 2026-11-07: "Restated the user's framing as a subclass…"
+- 2026-11-07: "Split respect (oracle) from reincorporation (engine); the…"
+- 2026-12-10: "The user asked to "return both" templates…"
+- 2026-12-10: "Fm3c's converter combined Micro's two field verdicts…"
+- 2026-12-10: "To give "match by kind" a direction…"
+- 2026-12-11: "For the graph harness I read "production…"
+- 2026-12-11: "On GH-6 (where the executor runs) I…"
+
+### G3. The representation at hand read as the design (cluster 3): sharpen + placement (20)
+
+**Cause:** the shape in front of me (a slice's sketch, today's code or caller count, the current catalog's diet, the last draft, the line I just wrote) taken as the design's shape, so the question was answered inside it.
+
+**Proposed wording,** root "Today's code is evidence about the present" becomes *"Today's code, a slice's sketch, the last draft or the line you just wrote is evidence about the present, never authority over the design."* (rest unchanged). **Proposed placement,** a bullet in `taskPlanning/AGENT.md` "Working from a plan": *"**A sketch in a slice's text is a starting point, not the design.** Before building to it, check it against the design's stated principle and the cases the roadmap names."* `framing-inherited` took 18 hits after its pattern was minted, which is the case for the second placement.
+
+**Absorbs Patterns row:** `framing-inherited`.
+
+- 2026-09-26: "Filed a project-wide style rule in lambda/ephemera/AGENT.implementation.md…"
+- 2026-09-30: "Planned GroundedReferent as a separate {referentType: 'grounded';…"
+- 2026-10-01: "AP-1 (commandAttemptPipeline) leaned "one member per plan…"
+- 2026-10-01: "Then said the LLM fallback is where…"
+- 2026-10-01: "Having settled one shared stage, still wrote…"
+- 2026-10-01: "AP-4 leaned the containment route out because…"
+- 2026-10-04: "Proposed fixing AP-13's double-dissolve by skipping the…"
+- 2026-10-07: "Framed AN-4 (attemptNarration) as "which slot a…"
+- 2026-10-12: "Found persistUpdateImprovisationObject Puts a whole Meta::Object row…"
+- 2026-10-19: "Listed presenceParents + subCover on a from…"
+- 2026-10-21: "Planning ConnectedTo Slice 5, proposed enforcing the…"
+- 2026-10-23: "qualifiedReferents' 'Dropped: ContainedByAssertion' bullet said an assertion…"
+- 2026-10-23: "qualifiedReferents Slice 2 put qualifier attachment inside…"
+- 2026-10-30: "Assessed actor-inventory merge as a world-loading change…"
+- 2026-10-30: "The actor's-cache plan (ISS8314), in its freshness…"
+- 2026-11-01: "Read AK-8's "Concepts never enter the catalog"…"
+- 2026-11-04: "Treated the six-section format as the baseline…"
+- 2026-11-06: "Read two-axes through v45's flat first-"yes" Answer,…"
+- 2026-12-09: "Fm1's jar reply line reads "[jar3] maybe,…"
+- 2026-12-10: "After Fm3h's run, I read "no class…"
+
+### G4. Text kept through a rewrite is asserted again: new line (3)
+
+**Cause:** in a rewrite or a strike, sentences kept beside the retired text read as the surviving remainder and were carried forward untested.
+
+**Proposed line,** root, "The design, not the present state": *"**Text kept through a rewrite is asserted again.** Retiring a section makes the sentences beside it read as what survives; test each kept sentence against the principles the rewrite serves, as you would a new one."*
+
+- 2026-09-11: "Struck AB-31's H1-era write sketch and explicitly…"
+- 2026-10-08: "Restating positions concepts.md, carried "membership is derived…"
+- 2026-10-08: "Same rewrite kept "A whole has its…"
+
+### G5. A legality verdict names its clause: new line (4)
+
+**Cause:** called a case inexpressible, valid or a coverage case without the rule that decides it: absence of a motive read as a prohibition, a case the contract forbids used as coverage, an argument from a state the invariant forbids, a reading legal by the rule but no longer the operation its name says.
+
+**Proposed line,** root, "Claims rest on their source": *"**A verdict of legal, illegal or unrepresentable names the clause that decides it.** No account of why anyone would build a case is not a rule against it, and a case the contract forbids is not a case to cover. A reading that passes the rule still has to be the operation its name says."*
+
+- 2026-09-11: "Told the user their own example was…"
+- 2026-10-07: "PNR-3 and Slice 0's Full-cover test cited…"
+- 2026-10-19: "Recommended reading a parent-scoped part move as…"
+- 2026-10-19: "Justified a union on same-parent collision with…"
+
+### G6. Options must change an outcome: new line (3)
+
+**Cause:** a question written up as a choice that the decided scheme already answered, or whose options had no difference at the grain in question.
+
+**Proposed line,** root, "Choosing the work": *"**A question offered as options must have options that change an outcome.** Before writing one up, state the answer the decided scheme forces; if it is one of the options, write the build item instead. A fork that dissolves on rereading what you already had was never a fork."*
+
+- 2026-09-16: "First live hit on a tag that…"
+- 2026-10-07: "Presented AN-3 as open with its pre-2026-10-06…"
+- 2026-10-22: "Asked the user to choose whether automatic…"
+
+### G7. One case is not the shape: new line (5)
+
+**Cause:** a local or partial fact (an emitter's arity-1 output, one graph's single root, one use phrase, the rare case in a thread's examples) generalized to a claim about the whole shape. The tally declared this mint-ready on 2026-09-18 and it was never minted.
+
+**Proposed line,** root, "Claims rest on their source": *"**A fact read from one case is not a claim about the shape.** One emitter's output, one graph's root or one example says nothing about depth, multi-hosting or frequency. Before generalizing, name the case that would break the claim and check it."*
+
+- 2026-09-17: "THREE instances in one session of one…"
+- 2026-09-18: "Fourth instance of the 2026-09-17 shape (local…"
+- 2026-10-17: "Said monotone covers need pinch-points "only on…"
+- 2026-10-20: "Claimed join is the only step that…"
+- 2026-12-09: "Said a class or added brace's phrase…"
+
+### G8. Carried by resemblance: sharpen (9)
+
+**Cause:** a rule, cost, caveat, guard or structure carried from a neighbouring case because it looked alike, without the property that justified it there.
+
+**Proposed wording,** root "Find what a restriction was drawn against before applying it to a new case" becomes *"…a restriction, cost or structure was drawn against…"*, with the added sentence *"Carry it only with the property that justified it; check that property, not the resemblance (a record's shape, a shared label)."*
+
+**Absorbs Patterns row:** `overbroad-inheritance`.
+
+- 2026-09-24: "Carried AB-37's summary-staleness cost onto the reasoning…"
+- 2026-10-07: "Keyed AN-8's shared captures on (unit, room,…"
+- 2026-10-12: "Designed createComponent to create the row only,…"
+- 2026-10-22: "Drafting the ConnectedTo topology corpus, called CT-C3…"
+- 2026-11-02: "Steamer chest (scene projection SP-2): I proposed…"
+- 2026-11-02: "Right after that correction, I carried the…"
+- 2026-12-09: "Reported the candle judged as its own…"
+- 2026-12-10: "I drafted Fm3f's class arm as named's…"
+- 2026-12-11: "For the two-field reader, I proposed putting…"
+
+### G9. Answer the question asked: new line (5)
+
+**Cause:** answered in a frame I had to hand rather than the question: a code review for a question about reasoning, evidence for one question treated as a go-ahead on another, a reply graded by its surface words rather than what it settles.
+
+**Proposed line,** root, "Claims rest on their source": *"**Answer the question that was asked.** Before grading or concluding, restate what the question would settle, and check that the answer settles it; where a judgment landed is not whether two things compete for it."*
+
+- 2026-09-26: "Graded commandAttemptPhase slice 1.5 as a code…"
+- 2026-09-26: "Treated the user's confirmation of four families…"
+- 2026-12-09: "Read match calling a container "maybe" (box1,…"
+- 2026-12-10: "I called the grain example's "[chaff1] maybe"…"
+- 2026-12-10: "Read Fm3's unused description templates as "they…"
+
+### G10. Your own last turns are evidence: new line (5)
+
+**Cause:** a new claim contradicted something already in my own output or the conversation: a limit recorded in the doc I had just written, a disqualifying observation in my own reply, my proposal two turns earlier, an option the user had already rejected.
+
+**Proposed line,** root, "Claims rest on their source": *"**Your own last turns are evidence.** A disqualifying observation in your reply, your proposal two turns back, an option already rejected, or a limit recorded in the doc you just wrote binds the next claim like any other source."*
+
+- 2026-09-04: "Wrote a plan recording six hypothetical-register failures,…"
+- 2026-10-19: "Endorsed the parent-addressed move ("holds up") after…"
+- 2026-10-19: "Proposed "joins only when the union changes…"
+- 2026-10-19: "Proposed repointing every Unplaced child to Base…"
+- 2026-10-20: "Explained F-R4's view rule with M4 (joining…"
+
+### G11. Test a trigger before attaching it: new line (1 entry, plus the Patterns row's 3)
+
+**Cause:** a re-open trigger that was already met (near-term roadmap), or that would open a different row.
+
+**Proposed line,** `taskPlanning/AGENT.designVariant.md` Open decisions, beside "Must decide X before building Y": *"**Test a re-open trigger before attaching it.** Ask whether its condition is already true, in today's code or the near roadmap, and whether it would reopen this row or a different one."*
+
+**Absorbs Patterns row:** `trigger-untested`.
+
+- 2026-10-30: "Said to defer "graph to cache, then…"
+
+### Residue (9)
+
+No cause shared with two other entries, or one the practice files don't fit. Stays in the tally.
+
+- 2026-09-09: "The presence plan's closed PH0 checklist still…"
+- 2026-10-07: "Rekeyed captures on (room, point) with the…"
+- 2026-10-07: "Argued put the coins hurriedly into the…"
+- 2026-10-19: "Wrote a corpus whose stated form was…"
+- 2026-10-23: "Proposed QR-4's qualifier as a nested objectSpan…"
+- 2026-11-07: "Wrote a drive probe as predicting a…"
+- 2026-12-09: "Said the saucer gap "belongs to the…"
+- 2026-12-09: "Read "draft Fm2b as the deletion" as…"
+- 2026-12-10: "I proposed Fm3e as tightening "partial match…"
 
 ## Inventory (plan only)
 

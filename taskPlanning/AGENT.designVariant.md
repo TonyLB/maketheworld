@@ -73,6 +73,8 @@ In this order. The control surface comes before the argument, because a cold rea
 
 **"Must decide X before building Y" is usually a prediction, not a gate.** Test it: does the *shape* of the framework depend on the answer, or only the content of a later entry? If only the content, build the framework with the cases it can justify today, name the axis, and let later entries answer it. **When a row's question is answered, close it.** A leftover consequence with no fork is a task for the slice that executes it, not a replacement question to keep the row Open; the tell is that every branch of the "question" can be stated and none needs weighing.
 
+**Test a re-open trigger before attaching it.** Ask whether its condition is already true, in today's code or the near roadmap, and whether it would reopen this row or a different one.
+
 **Record how a constraint arrived, because it prices re-opening:**
 
 | Kind | How it got here | What re-opening costs |
