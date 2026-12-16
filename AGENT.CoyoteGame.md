@@ -40,6 +40,8 @@ The strong existing IP frame is intentional:
    - then clears staged objects for the next attempt
 5. The system may remember a short summary of prior attempts so it can notice and reflect iterative changes in plan across runs.
 
+**Outcomes are dictated by the genre: nothing is decided fairly and nothing is random.** Every player command is a preparation command, and in preparation every *challenge* succeeds (the Coyote painstakingly lifts the gigantic boulder); only the physically *impossible* is refused (a motorcycle can't go on a shoebox). Execution is not a phase with player input: `wait` hands the staged contraption to the outcome pipeline, which judges it, separately from how player attempts are adjudicated, and it always fails in some specific way. So the Coyote Game needs no chance or contested adjudication and no phase switch for player commands; the model keeps an adjudication slot for later Make The World work.
+
 ## MVP World Model
 
 This MVP intentionally uses a very lightweight local framework.

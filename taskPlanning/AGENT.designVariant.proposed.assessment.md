@@ -6,9 +6,11 @@
 
 **The record:**
 
-- the [performance tally](AGENT.designVariant.performance.md): 95 observations and 7 patterns;
+- the [practice tally](AGENT.practiceTally.md): 95 observations and 7 patterns;
 - the current variant's [candidate method findings](AGENT.designVariant.md#candidate-method-findings): 12 rows;
-- the [tuning proposals](AGENT.designVariant.tuning.md): TP-1 to TP-9, eight rows.
+- the tuning proposals (a file retired 2026-12-16): TP-1 to TP-9, nine rows.
+
+**As of 2026-11-09.** On 2026-12-16 the tally entries and tags graded here were consolidated into practice lines and deleted, and the tuning file with them; the counts below stand as of this run.
 
 ## Predictions, written before grading
 
@@ -58,7 +60,7 @@ The grading is mine, so the P and R grades are the ones to spot-check.
 | **Adopted, not graded** | *Diagnoses age well and prescriptions age badly.* It is now the ledger's entry rule |
 | **N** | Locks reach only their readers; a correcting row records the correction on itself; staleness is a bad ordering signal; the end-of-day sweep; verify against the claim, not remembered wording; findings need a disposition pass; a vocabulary fix without the mechanism |
 
-### Tuning proposals (8)
+### Tuning proposals (9)
 
 | Grade | Proposal |
 | --- | --- |

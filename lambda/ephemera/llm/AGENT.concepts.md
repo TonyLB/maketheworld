@@ -56,6 +56,8 @@ Deterministic code may close only over **closed-world inputs**:
 
 **Not closed-world for semantic inference in code:** unbounded paraphrase, phrase-bucket defaults, or "absence of keyword implies operator X." Player command text is always **feedstock for semantic-reasoning hops**; it becomes closed-world only via the categories above (e.g. frozen template positive match), not because the client sent it.
 
+**A closed paraphrase list is a frozen template only when the phrasing really is enumerable.** `help`, `go home` and `wait` have a handful of fixed synonyms, so a closed list covers them. Descriptive phrasing ("peruse the room", "survey the room" for `look`) is open-ended: a hardcoded list misses most real phrasings and needs constant upkeep, so it belongs to semantic reasoning, not to a longer list.
+
 ### Not the same as other "trusted" in Ephemera
 
 | Term | Axis | Meaning |

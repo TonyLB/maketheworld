@@ -5,12 +5,15 @@
 - **Package testing**: `npm run test` (watch) or `npm run test -- --watchAll=false` (single run)
 - **Sandbox working directory**: Assume commands start at repo root; prefer `npm --prefix <path> run <script>` instead of `cd <path> && ...`
 - **Detailed testing procedures**: See below for comprehensive testing patterns and examples
+- **How to reason here**: [`AGENT.practice.md`](AGENT.practice.md) holds repository-wide lessons on reading evidence and judging designs; read it before design or review work
 
 ---
 
 ## Project Overview
 
 Make The World is a collaborative world-building platform that enables users to create, share, and interact with rich narrative environments. The system uses a custom World Markup Language (WML) for data representation and provides real-time interaction through a microservices architecture.
+
+**Pre-rollout.** There is one running instance (the maintainer's dev instance) and no external users or consumers, even of code that looks shipped (tested, on the live request path, a bus payload contract). So "this changes a shipped contract" is not by itself a reason to avoid a design: treat it as a same-codebase refactor. The risks that do apply are regressions in exercised behaviour and the size and reviewability of a change. Revisit this when the project reaches real rollout.
 
 ### Core Architecture
 - **WML System**: Custom markup language for world data representation
@@ -36,11 +39,12 @@ Use this section when **writing or updating** docs alongside code. Not every are
 | File | Records | Does not record |
 | --- | --- | --- |
 | **`AGENT.md`** | Highest-level identity: what this area is for, scope, non-goals, links to siblings | Method tables, file inventories, falsifiable rules, cross-repo link graphs |
-| **`AGENT.concepts.md`** | Mental models and vocabulary **originated or anchored** here | "Must / must not" obligations |
+| **`AGENT.concepts.md`** | Mental models and vocabulary **originated or anchored** here | "Must / must not" obligations; file and function names (implementation); history, dates and slice links (git, `taskPlanning/`) |
 | **`AGENT.contract.md`** | Falsifiable rules (internal and external) the system **must** abide by | Code maps, changelog status |
 | **`AGENT.navigation.md`** | Dense cross-area link backbone (mostly to **other** areas' doc nodes) | Local source file paths (use implementation) |
 | **`AGENT.implementation.md`** | How to **find** behavior in this area's source tree | Full code recapitulation; normative rules without contract link |
 | **`AGENT.planning.md`** | Non-normative future work | Steady-state truth (prefer `taskPlanning/` disposable plans) |
+| **`AGENT.practice.md`** | How to reason and judge well when working in this area: each lesson as a rule with its reason | Facts about the system (contract, concepts); how to test (testing) |
 
 **Common optional siblings** (not universal):
 
@@ -62,8 +66,24 @@ How to test (non-default conventions)?  -> AGENT.testing.md
 How to use from outside?                -> AGENT.usage.md
 Open fork to implement in a known slice? -> taskPlanning/ plan "Open decisions"
 Future or in-flight initiative?         -> taskPlanning/ AGENT.*.planning.md
+Future obligation that gates nothing?   -> AGENT.implementation.md, a "Shelved:" entry
+How to reason or judge well here?       -> AGENT.practice.md
 Identity, scope, entry links?           -> AGENT.md
 ```
+
+**Shelved obligations.** Something that is not a decision for the current plan and gates nothing, but must be picked up by future work, has no ideal home yet. The best available is a **"Shelved:"** entry in the owning area's `AGENT.implementation.md` (as in [`positions/AGENT.implementation.md`](lambda/ephemera/dataSource/positions/AGENT.implementation.md)), which survives the plan's deletion. Left as an Open row in a decision table, a prediction hardens into a blocker; the row keeps only a forwarding pointer.
+
+#### Practice files
+
+A practice file holds lessons about working in its area: how to read evidence, judge a design or tune a prompt there. It is not a record of the system; a lesson that turns out to be a fact about the system goes to contract or concepts.
+
+- **Entry form:** each lesson is a bold rule in one sentence, then its reason in one or two. The reason is kept because a judgment without its reason cannot be applied at its edges. No dates, plan IDs or slice provenance. An example is allowed when it names durable code.
+- **Kept short enough to read at the start of work.** A lesson far down a long file does not fire; a file that grows long needs consolidating, not a second file.
+- **Linked near the top of the area's `AGENT.md`**, so a reader of the area reaches it. A narrower area's practice file opens by pointing to the broader one it builds on.
+- **How a lesson arrives:** a correction is logged in the [practice tally](taskPlanning/AGENT.practiceTally.md); a line is minted or changed from its entries.
+- **Exception: an area whose own doc is already about how to work** (for example [`taskPlanning/AGENT.md`](taskPlanning/AGENT.md)) has no practice sibling. Its lessons are threaded into that doc, each at the section where it applies.
+
+The repository-wide file is [`AGENT.practice.md`](AGENT.practice.md).
 
 #### Header contract
 
@@ -78,6 +98,8 @@ Cursor rules, cross-package references, and integration checklists should cite *
 #### Touch policy (steady-state edits)
 
 When changing code, update **only** the bucket(s) that change affects --- often one, sometimes several (for example a new normative rule in `AGENT.contract.md` and a new module path in `AGENT.implementation.md`). Do not touch unrelated buckets. Default anti-pattern: appending everything to `AGENT.md` because it is the main file.
+
+**A pure refactor that forces an edit to `AGENT.concepts.md` is a sign the touched text is in the wrong file:** move it to implementation (names) or contract (rules) rather than updating it in place. Before writing a concepts sentence, check it for `.ts`/`.md` names, code identifiers, dates and slice numbers; each hit is a clause for another file.
 
 **Reference shapes:** [`packages/mtw-lambda-patterns/ts/messageBus/`](packages/mtw-lambda-patterns/ts/messageBus/) (pattern + implementation sibling); [`lambda/assets/messageBus/AGENT.md`](lambda/assets/messageBus/AGENT.md) (thin local index).
 
@@ -178,6 +200,8 @@ See [`../../../packages/mtw-lambda-patterns/ts/messageBus/AGENT.implementation.m
 - **Specific Files**: `npm run test:single -- src/path/to/test.ts` (client) or `npm run test -- src/path/to/test.ts` (packages)
 - **Test Coverage**: Follow existing test patterns and naming conventions
 - **Client Testing Standards**: See [`charcoal-client/AGENT.testing.md`](charcoal-client/AGENT.testing.md) for detailed Vitest patterns and React component testing
+- **Crossing a boundary**: no harness crosses a real Lambda or EventBridge boundary. To prove an event reaches another lambda's handler, round-trip the payload through the **real** wire serializer (the instance the receiving `app.ts` uses) into the **real** receiving DataSource and handler, mocking only leaf I/O (DynamoDB, S3), in a `<topic>.integration.test.ts` in the consuming package; [`lambda/assets/dataSource/contentUpdate.integration.test.ts`](lambda/assets/dataSource/contentUpdate.integration.test.ts) is the model. The real EventBridge leg stays a documented manual step. Within one lambda the same holds: a payload crossing a DataSource boundary gets its fixtures from the real producer and `toJSON`/`fromJSON`, never by hand.
+- **Editor-only `Cannot find name 'jest'`**: VS Code's bundled TypeScript 6 no longer auto-includes `@types/*` for files outside a tsconfig, and the packages' tsconfigs exclude test files. Point the editor at the workspace TypeScript (`typescript.tsdk`: `node_modules/typescript/lib`, in the gitignored `.vscode/settings.json`); don't add `@jest/globals` imports. When the repo itself moves to TypeScript 6, a tsconfig covering the tests with `"types": ["jest", "node"]` will be needed.
 
 #### **Sandbox Pinned to Repo Root**
 - **Default assumption**: In Cursor sandbox, shell commands are hard-pinned to the repository root.

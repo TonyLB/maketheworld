@@ -27,7 +27,7 @@ npm run test path/to/test.ts
 
 Both were found the expensive way and are recorded here because neither is visible from a passing run. (Recorded here 2026-08-23.)
 
-**`npx tsc --noEmit` is not sufficient.** This package's `*.integration.test.ts` files sit **outside** `tsconfig`, so a rename or a signature change can typecheck clean and still break the suite. Run the real suite, not just the compiler.
+**`npx tsc --noEmit` is not sufficient.** This package's `*.integration.test.ts` files sit **outside** `tsconfig`, so a rename or a signature change can typecheck clean and still break the suite. Run the real suite, not just the compiler. Integration tests mock collaborators by **path string** (`jest.mock('./manipulation/...')`), so after a rename or delete grep for the module's path as well as its exported symbol.
 
 **After any change that makes a shared field required, run `npm run test -- --clearCache` once before believing a green suite.** `ts-jest` caches type-check results per unchanged file, so fixtures that omit the new field keep reporting PASS until the cache happens to evict. This was observed across three consecutive full-suite runs over two days (`344 passed`) while two suites were in fact broken, and they failed identically on a clean `HEAD` checkout --- **the files that break are exactly the ones you did not touch, which is exactly what the cache keys on.**
 
@@ -35,116 +35,16 @@ Both were found the expensive way and are recorded here because neither is visib
 
 For complete project-wide testing guidance, see **[Project-Level Testing Documentation](../../AGENT.md#testing-patterns)**.
 
-## InternalCache Dependency Injection Pattern
+## Test seams: parameter or module mock
 
-### **The Challenge**
+**Choose the seam by the dependency's shape.**
 
-The `internalCache` is a global singleton that provides caching services across the lambda. While this works well in production, it can make unit testing difficult due to Jest's module caching behavior and the difficulty of mocking global instances.
+- **Pass it as a parameter, with a typed default (`typeof realFn`)**, when it is a narrow call out to a service (a Bedrock invoke, a DynamoDB `transactWrite`, a client, a timeout) or a behaviour production callers vary (`messageBus`, `streamEvent`, `getCurrentHost`). The fake is type-checked, it replaces one function, and a parameter passed down a call chain lets a test of the top replace the bottom.
+- **Module-mock it when it is a wide service read from deep in the call tree**, `internalCache` above all: `jest.mock('<relative path>/internalCache', ...)`, as about 80 test files do. A fake of it needs `as any` (the cache is a front for some 25 sub-caches), has to be passed through every layer, and a layer that misses it silently reads the real cache. No production caller ever passes a different cache, so such a parameter exists only for tests.
 
-### **Pattern Implementation**
+Before designing a seam, check how other tests already handle the dependency.
 
-We've implemented a **dependency injection pattern** that allows tests to inject mock instances while keeping production code clean:
-
-```typescript
-// In the function signature, add an optional override parameter
-export const perceptionMessage = async ({ 
-    payloads, 
-    messageBus, 
-    internalCacheOverride 
-}: { 
-    payloads: PerceptionRequestMessage[], 
-    messageBus: MessageBus,
-    internalCacheOverride?: any
-}): Promise<void> => {
-    // Use a local getter function to choose between override and default
-    const getCache = () => internalCacheOverride || internalCache
-    
-    // Use getCache() instead of internalCache directly throughout the function
-    const messageMetaForCharacter = await getCache().ComponentData.getAcrossAssets(ephemeraId, assetList)
-    // ... rest of the function
-}
-```
-
-### **Usage in Tests**
-
-```typescript
-// Create a mock instance with the methods you need
-const mockInternalCache = {
-    Global: {
-        get: jest.fn().mockResolvedValue(['Base'])
-    },
-    CharacterMeta: {
-        get: jest.fn().mockResolvedValue({
-            EphemeraId: 'CHARACTER#TESS',
-            Name: 'Tess',
-            assets: ['Personal'],
-            RoomId: 'ROOM#VORTEX',
-            // ... other properties
-        })
-    },
-    ComponentData: {
-        getAcrossAssets: jest.fn().mockResolvedValue({
-            [`ASSET#Base`]: new StandardMessage({
-                // ... component data
-            })
-        })
-    }
-} as any
-
-// Pass the mock to the function
-await perceptionMessage({ 
-    payloads: [/* test payload */], 
-    messageBus: messageBusMock,
-    internalCacheOverride: mockInternalCache
-})
-```
-
-### **Pattern Benefits**
-
-1. **Clean Production Code**: Production code uses the default `internalCache` instance without any test-specific logic
-2. **Reliable Testing**: Tests can inject completely controlled mock instances without worrying about module caching issues
-3. **Type Safety**: The pattern maintains TypeScript type checking
-4. **Minimal Changes**: Only requires adding an optional parameter and a local getter function
-
-## Implementation Guidelines
-
-### **When to Apply This Pattern**
-
-Use this dependency injection pattern for functions that:
-- Depend on `internalCache` for data retrieval
-- Require reliable unit testing with controlled inputs
-- Need to isolate cache behavior from business logic
-- Are part of complex event cascades that need predictable testing
-
-### **Implementation Steps**
-
-When implementing this pattern in other functions:
-
-1. **Add the optional parameter**: `internalCacheOverride?: any`
-2. **Create a local getter**: `const getCache = () => internalCacheOverride || internalCache`
-3. **Replace all `internalCache` calls**: Use `getCache()` instead
-4. **Update tests**: Create mock instances and pass them via `internalCacheOverride`
-5. **Document the pattern**: Add comments explaining the dependency injection approach
-
-### **Functions Ready for This Pattern**
-
-The following functions could benefit from this same dependency injection pattern:
-
-#### **Character Management Functions**
-- **`routeTrustedUiAction` / `actions`**: Uses `internalCache` for speech room precondition checks
-- **`dataSource/positions/navigate/`**: Uses `internalCache` for room and character validation during navigate execution
-- **`registerCharacter`**: Uses `internalCache` for character registration
-- **`guestCharacter`**: Uses `internalCache` for guest character handling
-
-#### **Content and State Functions**
-- **`fetchEphemera`**: Uses `internalCache` for character and room data
-- **`characterEvents`**: Uses `internalCache` for character state management
-- **`canonUpdate`**: Uses `internalCache` for canonical data updates
-- **`roomUpdate`**: Uses `internalCache` for room state updates
-
-#### **Map and Subscription Functions**
-- **`mapUpdate`**: Uses `internalCache` for map rendering
-- **`mapSubscription`**: Uses `internalCache` for map subscription logic
+**Shelved: the last two `internalCacheOverride` parameters.** [`perception/index.ts`](perception/index.ts) and [`dataSource/state/computeDefaultMarksForRoom.ts`](dataSource/state/computeDefaultMarksForRoom.ts) still take one; move their tests to a module mock and drop the parameter. **Trigger:** the next change to either function or its test.
 
 ## Testing Strategy for Real-Time Systems
 

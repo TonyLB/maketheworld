@@ -155,13 +155,14 @@ From [`AGENT.designVariant.md`](AGENT.designVariant.md). Linked, not copied, so 
 - [Graduating a resolved row](AGENT.designVariant.md#graduating-a-resolved-row): the mechanics, including "read the end of the Status cell" and "check the named destination".
 - [The companion-file ladder](AGENT.designVariant.md#the-companion-file-ladder): the four classes, the live/superseded table, DV-2a, forwarding pointers and link passes.
 - [Progress, and supersession](AGENT.designVariant.md#progress-and-supersession).
-- [Method findings are an output](AGENT.designVariant.md#method-findings-are-an-output-not-a-byproduct), with the candidate findings table and the tally and tuning instruments.
+- [Method findings are an output](AGENT.designVariant.md#method-findings-are-an-output-not-a-byproduct), with the candidate findings table and the practice tally.
 - [What it takes to add a rule](AGENT.designVariant.md#what-it-takes-to-add-a-rule) and [to remove one](AGENT.designVariant.md#what-it-takes-to-remove-one). The removal rule is expected to retire some upkeep clauses, which were earned against plans that ran on heavy argument, once lighter thought experiments stop producing that mass. Let disuse retire them; don't cut them in advance.
 
 ## Changes needed elsewhere if adopted
 
 - **Base [`AGENT.md`](AGENT.md),** lines 22 to 24: "a settled set of answers rather than code" becomes the orchestration framing, and the tier summary becomes Guess, Observed and Locked.
 - **[`AGENT.designVariant.md`](AGENT.designVariant.md):** replaced by this file, keeping the clauses listed above.
+- **This file's [Tiers](#tiers):** gains the current variant's "A Prototype is shaped by the place it will join" paragraph (under its graduation tiers), which this file replaces and so would otherwise drop.
 - **Live design plans** (oracle loop, presence, abstraction layers, edge abstractions): each gets a subsystem map and its rows a build column, at its next session. No sweep is needed.
 
 ## Open questions
@@ -190,4 +191,4 @@ Each is settled by doing the thing, not by argument.
 | Observed as a constraint kind, defined narrowly | Mine. The narrow definition comes from the [assessment](AGENT.designVariant.proposed.assessment.md): four tally entries read a built thing's shape as the design | Untested |
 | Future subsystems on the map, inherited by sub-plans | Your point, from the assessment: absences read as constraints in four tally entries, two of them in implementation plans | Untested |
 | Imagined consumers: welcome at any depth; labelled on the map, and what is derived from them inherits the label; argument can't promote them; every Prototype has a consumer that runs | Your points (2026-11-09): early design's "and then a miracle occurs" consumers are productive, and the error is imagined reasoning read at a higher standing than imagined. They replace two clauses of mine, one requiring consumers to be named first and one limiting imagined needs to shaping a first guess. Evidence in the [assessment](AGENT.designVariant.proposed.assessment.md#recognition-check-2026-11-09): strong outside the tally, a few tally entries | Untested |
-| Probes must have unknown outcomes; revision triggers tested on writing | Mine, from the assessment: one tally entry for each, and `trigger-untested`'s two tests | Untested |
+| Probes must have unknown outcomes; revision triggers tested on writing | Mine, from the assessment: one tally entry for each, and the two tests now in the variant's ["Test a re-open trigger before attaching it"](AGENT.designVariant.md#open-decisions-design--plan-only) | Untested |

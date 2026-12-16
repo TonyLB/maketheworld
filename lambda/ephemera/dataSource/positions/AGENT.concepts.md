@@ -174,6 +174,8 @@ A **Concept** (`CONCEPT#`, `<Concept />`) is a component that is **conceptual by
 
 **Physical forest.** Drop every Concept and each binding's parents lie on one host, so physical placement is a forest over hosts and every remaining multi-host shape is an association. Readers rely on it; nothing enforces it.
 
+A thing shown directly in two physical hosts (a cup on the table and in the place setting) is a placement slip before it is anything else: the fix is transitive placement (the cup in the place setting, the place setting on the table). Making one host a Concept is the right modelling only when the fiction says the host is conceptual. That its members are placed elsewhere never makes it one, since kind is not placement.
+
 **Not a referent.** Concepts are internal reasoning structure: the player acts on the physical members, never on the Concept.
 
 ### Wholes, parts, and ports

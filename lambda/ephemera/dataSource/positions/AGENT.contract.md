@@ -125,7 +125,7 @@ An attempt's lines come only from the narration units its actions' creators auth
 
 ### A move transfers one entity
 
-A move, and every presence step it compiles to, names exactly one entity (`moved` on the op, `objectId` on the executor's `transferMembership` step, the step's own `hostId` --- the mover's graph --- on the kernel's), for objects and characters alike. Anything the entity hosts lives in its own shard and travels with it.
+A move, and every presence step it compiles to, names exactly one entity (`moved` on the op, `objectId` on the executor's `transferMembership` step, the step's own `hostId` --- the mover's graph --- on the kernel's), for objects and characters alike. Anything the entity hosts lives in its own shard and travels with it. So the presence bindings a move mints are on the **mover's** graph: a host's own bindings are its bindings into the parents it is present at, never buckets over its own children, and a fixture that puts several bindings on a room's graph to partition the room's members describes nothing a write can produce. Two bindings on one graph arise from a thing present in two parents at once.
 
 - No step **may** widen a move to further entities, and narration **must not** count carried objects. Carrying is what hosting does, not something a move computes.
 - A boundary edge is a relational edge with the mover at one end and something staying behind at the other. Because only one entity moves, no relational edge has both ends moving: there is no interior edge for a move to carry.
