@@ -2,7 +2,7 @@
 
 **Durability: temporary.** An implementation plan under [`taskPlanning/AGENT.md`](AGENT.md). Delete it when both slices are done, after a graduation sweep for inbound links.
 
-**Status (2026-12-16):** drafted; slice 1 not started. The inventory below is complete (78 feedback memories, each once). D-1 to D-5 are decided.
+**Status (2026-12-16):** slice 1 in progress: 1.1 done, awaiting review before 1.2 to 1.7. The inventory below is complete (78 feedback memories, each once). D-1 to D-5 are decided.
 
 ## Why
 
@@ -32,7 +32,7 @@ No code changes; there are no tests to run. Verification is by grep (see [Verifi
 
 | Slice | State |
 | --- | --- |
-| 1. Migration from memory | Not started; all open decisions decided |
+| 1. Migration from memory | In progress: 1.1 done |
 | 2. The tally review | Not started; waits on slice 1 |
 
 ## Recommended order
@@ -42,7 +42,7 @@ Each line is checked off as it lands.
 ### Slice 1: memory into practice docs
 
 - [X] **1.0 Decide D-1 to D-4** (below), done 2026-12-16. D-5 can wait until 1.7.
-- [ ] **1.1 The schema slot.** In the [root taxonomy](../AGENT.md#agent-documentation-taxonomy): a row for the practice file in *File roles* (records: how to reason and judge well in this area, each lesson with its reason; does not record: facts about the system, which go to contract/concepts) and a line in the decision tree (*How to reason or judge well here? → practice*). State the entry form (see [Choices, mine](#choices-mine)) and that each area's `AGENT.md` links its practice file near the top, so a reader of the area reaches it. **State the exception (D-2):** where an area's own doc is already about how to work, its lessons are threaded into that doc at the section where each applies, and the area has no practice sibling. `taskPlanning/` is the first such area.
+- [X] **1.1 The schema slot** (done 2026-12-16; root `AGENT.practice.md` opened with its scope line only, filled in 1.4). In the [root taxonomy](../AGENT.md#agent-documentation-taxonomy): a row for the practice file in *File roles* (records: how to reason and judge well in this area, each lesson with its reason; does not record: facts about the system, which go to contract/concepts) and a line in the decision tree (*How to reason or judge well here? → practice*). State the entry form (see [Choices, mine](#choices-mine)) and that each area's `AGENT.md` links its practice file near the top, so a reader of the area reaches it. **State the exception (D-2):** where an area's own doc is already about how to work, its lessons are threaded into that doc at the section where each applies, and the area has no practice sibling. `taskPlanning/` is the first such area.
 - [ ] **1.2 Facts about the system** (Inventory group 5, 9 memories) into their contract, concepts or testing docs. These are not practice; they reached memory only because they were learned by correction.
 - [ ] **1.3 Code shape** (group 2b, 13) into [`AGENT.architecture.codeOrganization.md`](../AGENT.architecture.codeOrganization.md). Three are already there; two partly.
 - [ ] **1.4 Repo-wide reasoning** (group 2a, 12) into the root practice file, linked from root `AGENT.md`.

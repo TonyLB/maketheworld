@@ -5,6 +5,7 @@
 - **Package testing**: `npm run test` (watch) or `npm run test -- --watchAll=false` (single run)
 - **Sandbox working directory**: Assume commands start at repo root; prefer `npm --prefix <path> run <script>` instead of `cd <path> && ...`
 - **Detailed testing procedures**: See below for comprehensive testing patterns and examples
+- **How to reason here**: [`AGENT.practice.md`](AGENT.practice.md) holds repository-wide lessons on reading evidence and judging designs; read it before design or review work
 
 ---
 
@@ -41,6 +42,7 @@ Use this section when **writing or updating** docs alongside code. Not every are
 | **`AGENT.navigation.md`** | Dense cross-area link backbone (mostly to **other** areas' doc nodes) | Local source file paths (use implementation) |
 | **`AGENT.implementation.md`** | How to **find** behavior in this area's source tree | Full code recapitulation; normative rules without contract link |
 | **`AGENT.planning.md`** | Non-normative future work | Steady-state truth (prefer `taskPlanning/` disposable plans) |
+| **`AGENT.practice.md`** | How to reason and judge well when working in this area: each lesson as a rule with its reason | Facts about the system (contract, concepts); how to test (testing) |
 
 **Common optional siblings** (not universal):
 
@@ -62,8 +64,20 @@ How to test (non-default conventions)?  -> AGENT.testing.md
 How to use from outside?                -> AGENT.usage.md
 Open fork to implement in a known slice? -> taskPlanning/ plan "Open decisions"
 Future or in-flight initiative?         -> taskPlanning/ AGENT.*.planning.md
+How to reason or judge well here?       -> AGENT.practice.md
 Identity, scope, entry links?           -> AGENT.md
 ```
+
+#### Practice files
+
+A practice file holds lessons about working in its area: how to read evidence, judge a design or tune a prompt there. It is not a record of the system; a lesson that turns out to be a fact about the system goes to contract or concepts.
+
+- **Entry form:** each lesson is a bold rule in one sentence, then its reason in one or two. The reason is kept because a judgment without its reason cannot be applied at its edges. No dates, plan IDs or slice provenance. An example is allowed when it names durable code.
+- **Kept short enough to read at the start of work.** A lesson far down a long file does not fire; a file that grows long needs consolidating, not a second file.
+- **Linked near the top of the area's `AGENT.md`**, so a reader of the area reaches it. A narrower area's practice file opens by pointing to the broader one it builds on.
+- **Exception: an area whose own doc is already about how to work** (for example [`taskPlanning/AGENT.md`](taskPlanning/AGENT.md)) has no practice sibling. Its lessons are threaded into that doc, each at the section where it applies.
+
+The repository-wide file is [`AGENT.practice.md`](AGENT.practice.md).
 
 #### Header contract
 
