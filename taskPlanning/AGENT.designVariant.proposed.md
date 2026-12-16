@@ -162,6 +162,7 @@ From [`AGENT.designVariant.md`](AGENT.designVariant.md). Linked, not copied, so 
 
 - **Base [`AGENT.md`](AGENT.md),** lines 22 to 24: "a settled set of answers rather than code" becomes the orchestration framing, and the tier summary becomes Guess, Observed and Locked.
 - **[`AGENT.designVariant.md`](AGENT.designVariant.md):** replaced by this file, keeping the clauses listed above.
+- **This file's [Tiers](#tiers):** gains the current variant's "A Prototype is shaped by the place it will join" paragraph (under its graduation tiers), which this file replaces and so would otherwise drop.
 - **Live design plans** (oracle loop, presence, abstraction layers, edge abstractions): each gets a subsystem map and its rows a build column, at its next session. No sweep is needed.
 
 ## Open questions

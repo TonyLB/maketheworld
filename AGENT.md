@@ -13,6 +13,8 @@
 
 Make The World is a collaborative world-building platform that enables users to create, share, and interact with rich narrative environments. The system uses a custom World Markup Language (WML) for data representation and provides real-time interaction through a microservices architecture.
 
+**Pre-rollout.** There is one running instance (the maintainer's dev instance) and no external users or consumers, even of code that looks shipped (tested, on the live request path, a bus payload contract). So "this changes a shipped contract" is not by itself a reason to avoid a design: treat it as a same-codebase refactor. The risks that do apply are regressions in exercised behaviour and the size and reviewability of a change. Revisit this when the project reaches real rollout.
+
 ### Core Architecture
 - **WML System**: Custom markup language for world data representation
 - **Ephemera System**: Real-time game state and character interactions
@@ -37,7 +39,7 @@ Use this section when **writing or updating** docs alongside code. Not every are
 | File | Records | Does not record |
 | --- | --- | --- |
 | **`AGENT.md`** | Highest-level identity: what this area is for, scope, non-goals, links to siblings | Method tables, file inventories, falsifiable rules, cross-repo link graphs |
-| **`AGENT.concepts.md`** | Mental models and vocabulary **originated or anchored** here | "Must / must not" obligations |
+| **`AGENT.concepts.md`** | Mental models and vocabulary **originated or anchored** here | "Must / must not" obligations; file and function names (implementation); history, dates and slice links (git, `taskPlanning/`) |
 | **`AGENT.contract.md`** | Falsifiable rules (internal and external) the system **must** abide by | Code maps, changelog status |
 | **`AGENT.navigation.md`** | Dense cross-area link backbone (mostly to **other** areas' doc nodes) | Local source file paths (use implementation) |
 | **`AGENT.implementation.md`** | How to **find** behavior in this area's source tree | Full code recapitulation; normative rules without contract link |
@@ -64,9 +66,12 @@ How to test (non-default conventions)?  -> AGENT.testing.md
 How to use from outside?                -> AGENT.usage.md
 Open fork to implement in a known slice? -> taskPlanning/ plan "Open decisions"
 Future or in-flight initiative?         -> taskPlanning/ AGENT.*.planning.md
+Future obligation that gates nothing?   -> AGENT.implementation.md, a "Shelved:" entry
 How to reason or judge well here?       -> AGENT.practice.md
 Identity, scope, entry links?           -> AGENT.md
 ```
+
+**Shelved obligations.** Something that is not a decision for the current plan and gates nothing, but must be picked up by future work, has no ideal home yet. The best available is a **"Shelved:"** entry in the owning area's `AGENT.implementation.md` (as in [`positions/AGENT.implementation.md`](lambda/ephemera/dataSource/positions/AGENT.implementation.md)), which survives the plan's deletion. Left as an Open row in a decision table, a prediction hardens into a blocker; the row keeps only a forwarding pointer.
 
 #### Practice files
 
@@ -92,6 +97,8 @@ Cursor rules, cross-package references, and integration checklists should cite *
 #### Touch policy (steady-state edits)
 
 When changing code, update **only** the bucket(s) that change affects --- often one, sometimes several (for example a new normative rule in `AGENT.contract.md` and a new module path in `AGENT.implementation.md`). Do not touch unrelated buckets. Default anti-pattern: appending everything to `AGENT.md` because it is the main file.
+
+**A pure refactor that forces an edit to `AGENT.concepts.md` is a sign the touched text is in the wrong file:** move it to implementation (names) or contract (rules) rather than updating it in place. Before writing a concepts sentence, check it for `.ts`/`.md` names, code identifiers, dates and slice numbers; each hit is a clause for another file.
 
 **Reference shapes:** [`packages/mtw-lambda-patterns/ts/messageBus/`](packages/mtw-lambda-patterns/ts/messageBus/) (pattern + implementation sibling); [`lambda/assets/messageBus/AGENT.md`](lambda/assets/messageBus/AGENT.md) (thin local index).
 
@@ -192,6 +199,8 @@ See [`../../../packages/mtw-lambda-patterns/ts/messageBus/AGENT.implementation.m
 - **Specific Files**: `npm run test:single -- src/path/to/test.ts` (client) or `npm run test -- src/path/to/test.ts` (packages)
 - **Test Coverage**: Follow existing test patterns and naming conventions
 - **Client Testing Standards**: See [`charcoal-client/AGENT.testing.md`](charcoal-client/AGENT.testing.md) for detailed Vitest patterns and React component testing
+- **Crossing a boundary**: no harness crosses a real Lambda or EventBridge boundary. To prove an event reaches another lambda's handler, round-trip the payload through the **real** wire serializer (the instance the receiving `app.ts` uses) into the **real** receiving DataSource and handler, mocking only leaf I/O (DynamoDB, S3), in a `<topic>.integration.test.ts` in the consuming package; [`lambda/assets/dataSource/contentUpdate.integration.test.ts`](lambda/assets/dataSource/contentUpdate.integration.test.ts) is the model. The real EventBridge leg stays a documented manual step. Within one lambda the same holds: a payload crossing a DataSource boundary gets its fixtures from the real producer and `toJSON`/`fromJSON`, never by hand.
+- **Editor-only `Cannot find name 'jest'`**: VS Code's bundled TypeScript 6 no longer auto-includes `@types/*` for files outside a tsconfig, and the packages' tsconfigs exclude test files. Point the editor at the workspace TypeScript (`typescript.tsdk`: `node_modules/typescript/lib`, in the gitignored `.vscode/settings.json`); don't add `@jest/globals` imports. When the repo itself moves to TypeScript 6, a tsconfig covering the tests with `"types": ["jest", "node"]` will be needed.
 
 #### **Sandbox Pinned to Repo Root**
 - **Default assumption**: In Cursor sandbox, shell commands are hard-pinned to the repository root.

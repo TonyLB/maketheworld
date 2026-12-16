@@ -4,6 +4,8 @@ Dev-only **read-only** operator tooling reached by direct Lambda invoke. Three t
 
 **Layering:** this tree is Bedrock-backed operator tooling (Lambda invoke, corpus runs, snapshot JSON). Mocked parameter sweeps and admissibility A/B harnesses live in [`embeddingMatch/testing/`](../dataSource/actions/enrich/objectManipulation/embeddingMatch/testing/) --- see **Mocked calibration harnesses** in [`embeddingMatch/AGENT.md`](../dataSource/actions/enrich/objectManipulation/embeddingMatch/AGENT.md). Those harnesses feed the same locked constants; snapshots here are the durable record.
 
+**Practice** (running drafts, grading, keeping): [`AGENT.practice.md`](AGENT.practice.md), which opens by sending the reader to [`llm/AGENT.practice.md`](../llm/AGENT.practice.md).
+
 Production context: [`../dataSource/actions/enrich/objectManipulation/embeddingMatch/AGENT.md`](../dataSource/actions/enrich/objectManipulation/embeddingMatch/AGENT.md).
 
 ## Access
@@ -715,7 +717,7 @@ What the drafts have shown, for whoever writes the next prompt for Micro, groupe
 - **Renaming a value doesn't teach its criterion.** The play-by-play's rule stance went `consistent` → `effect` → `causes` over drafts 28 to 30, each with its definition, and the strays stayed flat. `consistent` was read as "the rule still holds", `effect` as any result of the step, and `causes` as "the rule is respected" ("lifts without violating the rule").
 - **Write pronouns out as nouns, in the instructions and in the inputs (user).** In the rule cell, "slides across [table1] as it tips" was read once as the two moving together; "as [table1] tips" was read right 3 of 3.
 - **Symmetric words, asymmetric inputs.** "A quoted line shows only what that line says", put in the trial's deciding step, was applied to the side that quoted nothing: its common-sense claim became "not specified". An instruction that reads as even-handed can fall on one side when the two inputs differ in form.
-- **Rules in positive terms (user).** No "do not" qualifying a positive instruction.
+- **Rules in positive terms (user):** the rule is in [`llm/AGENT.practice.md`](../llm/AGENT.practice.md).
 
 #### 6. Decisions and their defaults
 
@@ -741,7 +743,7 @@ What the drafts have shown, for whoever writes the next prompt for Micro, groupe
 - **Say that the action happens.** "For the action to happen" is the premise that keeps a method ordinary. Cut, the reply narrates an attempt and lets the rule settle it ("You attempt to lift the table, but the chain …").
 - **A focus that names a secured pair asks the rule's question.** "With a particular eye for how [teapot1] moves relative to [table1]", with "glued to" in the scene, gave "the teapot doesn't move relative to the table" 3 of 3.
 - **An action pictured as an action gets its motion.** With the pour shown as an action and its record change under it, the play-by-play tilted the teapot 3 of 3. Shown only as a record change, it didn't.
-- **Ask only for what the model alone can provide (user, 2026-11-19).** Code rebuilds verbs, wrappers, one-entry lists and targets. With the change language's verb, list and `to` supplied by code, the play-by-play's form went from 1 of 12 to 12 of 12 (draft 18).
+- **What only the model can provide (user, 2026-11-19; the rule is in [`llm/AGENT.practice.md`](../llm/AGENT.practice.md)).** With the change language's verb, list and `to` supplied by code, the play-by-play's form went from 1 of 12 to 12 of 12 (draft 18).
 - **A verdict on a labelled last line gets joined onto the line before it** (rule cell, 14 of 45 calls), even though each answer was right. A trailing fenced `json` block, read through `llm/`'s `splitMarkdownReasoningAndJson`, had none.
 
 #### 8. Running and reading a batch

@@ -69,6 +69,10 @@ In this order. The control surface comes before the argument, because a cold rea
 
 **Requirement rows and representation rows are different kinds.** *What must the model be able to express?* is answerable from the fiction with confidence. *What is the representation?* is not, and depends on the first. **A row asking both makes the answerable half unreachable** --- when a row resists, check whether it is conflating the two, and split it.
 
+**Scale the representation to the thinking.** Match a representation's complexity to how authors, players and the reasoning system think about a thing, not to reality's full detail or to what is hard to implement. In grading cases, an intricate representation for an intricate case is no fault; a simple case that needs a complex representation is. Before a grading criterion becomes a runtime rule, ask whether structure can decide it, or whether it is a judgment belonging to the caller that owns the meaning.
+
+**"Must decide X before building Y" is usually a prediction, not a gate.** Test it: does the *shape* of the framework depend on the answer, or only the content of a later entry? If only the content, build the framework with the cases it can justify today, name the axis, and let later entries answer it. **When a row's question is answered, close it.** A leftover consequence with no fork is a task for the slice that executes it, not a replacement question to keep the row Open; the tell is that every branch of the "question" can be stated and none needs weighing.
+
 **Record how a constraint arrived, because it prices re-opening:**
 
 | Kind | How it got here | What re-opening costs |
@@ -103,6 +107,8 @@ The failure this taxonomy exists to catch: a minimal primitive quietly accumulat
 | **XX-1** | One concept or several? | One substrate, distinct relation kinds above it | 2026-08-07 | [record](...discussion.planning.md#xx-1) |
 ```
 
+**A graduated verdict is one well-argued position until it is checked outside its own citations.** A row, its corpus case, the Settled register and the reasoning trail cite each other, so the verdict reads as resolved from inside, and graduation never checks it against shipped code or a sibling package touching the same construct. Before building on one, grep the construct's type, function and field names across the whole repository, not the plan's terms in the plan's directory.
+
 **The verdict cell is load-bearing and must be self-sufficient.** If a still-open row's reasoning depends on something, that something belongs in the verdict, not behind the link. The link is for readers asking *why*; the verdict is for readers asking *what may I assume*.
 
 ## Graduation tiers: when a decision licenses code
@@ -120,6 +126,8 @@ The failure this taxonomy exists to catch: a minimal primitive quietly accumulat
 **A rollback trigger is a clause, not a cost.** Latency, size and count surprises are the measurements the Prototype exists to take, and must never read as the bet failing. What fails the bet is a stated invariant proving unholdable. Naming a cost as a trigger makes every measurement look like a rollback signal, which is how a Prototype stops producing evidence and starts producing anxiety.
 
 **A proposal is not a lock, and a Prototype is not a graduation.**
+
+**A Prototype is shaped by the place it will join.** Read the production pipeline it will eventually sit in, and let that shape its inputs, cases and outputs; but don't wire it in, or move the work to another plan. Findings about the pipeline go as a note on the owning plan's row.
 
 ## The companion-file ladder
 
@@ -171,6 +179,8 @@ A design initiative produces two kinds of knowledge, and only one of them has a 
 
 - it clears the [admission bar](#what-it-takes-to-add-a-rule) --- promote it to this file, with its basis and date; or
 - it does not yet --- record it in [Candidate method findings](#candidate-method-findings) below with its **measured rate** and what would confirm it.
+
+**A process fix is a loop, not a rule.** Rules that contain bulk in one container move it to whichever container has no rule yet, and periodic review can't keep pace with errors made faster than they are read. Propose a sensor measurable without reading the doc, a setpoint, and an actuator cheaper than the deviation (a capped pool where adding forces eviction); make retirement cheap rather than creation hard.
 
 **Do not build a process discipline off one instance.** Record the rate and let a second occasion confirm or deflate it. A process rule taxes every future case to catch the one you just hit, so the ordinary case's cost is the thing to weigh, not the vividness of the failure.
 

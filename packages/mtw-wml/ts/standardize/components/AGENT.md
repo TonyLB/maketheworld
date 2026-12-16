@@ -161,6 +161,8 @@ A simple, optional plain-string data field (constructor, `fromJSON`, standardize
 
 `Gloss` ([`glossField.ts`](./glossField.ts)) is the second instantiation, present on `Character`, `Object`, `Room`, `Feature` and `Area` only: **optional on each of those five**, trimmed, and an **empty `Gloss` is treated as absent** (not an error) --- plain text only, no render markup. That trim/empty-is-absent behavior isn't part of the shared factory either (neither `StandardLiteral` nor the shared standardize consumer trims or drops-empty for any kind on its own); `glossField.ts` wraps the factory's `createFromJSON`/`standardizeConsumer` with a `normalizeGloss` step scoped to `Gloss` only, so `ShortName`'s behavior stays untouched. `Gloss` is a **reasoning-facing** field, not a render field --- see `lambda/ephemera`'s `actions/AGENT.concepts.md` (`CommandAttempt` section) for how downstream code uses it and why it's kept separate from player-facing `Description`/`Summary` prose.
 
+**`ShortName` and a Character's `displayName` are resolved independently: neither falls back to the other.** `ShortName` is what reasoning reads (LLM prompts, cache nodes, identity); `displayName` is what a player sees. A fallback between them (`shortName ?? displayName`, or the reverse) re-couples the reasoning and render facets this split exists to keep apart. The client's `componentDisplayLabel.ts` still falls back for Character display; that is debt to clean up, not a pattern to extend.
+
 ### StandardKey vs. StandardReference: Semantic Separation
 
 **CRITICAL ARCHITECTURAL PATTERN**: `StandardKey` and `StandardReference` serve fundamentally different roles and must be used appropriately:

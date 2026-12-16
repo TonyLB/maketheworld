@@ -48,6 +48,7 @@
 - **Lifecycle consistency model:** Character connection lifecycle is event-first and eventually consistent across lambdas. Short-lived divergence is acceptable; sweeps/findings are the convergence backstop.
 - **Ordering assumptions:** Intake and evaluation do not rely on ordered delivery across problem-report families. Behavior must remain correct under out-of-order and parallel processing.
 - **Malformed intake policy:** Invalid or partial inbound problem reports are logged and dropped without crashing handler execution.
+- **Sweeps build their own `EventBridgeClient`.** Each sweep's `emitFinding` constructs `new EventBridgeClient(...)` and a `PutEventsCommand` inline, rather than using the shared wrapper in `packages/mtw-utilities/ts/eventBridge/`. The wrapper reads `EVENT_BUS_NAME` from `process.env` once at import; the sweeps take `eventBusName` as a parameter read at call time, so tests can set it per test and override `emitFinding` like the rest of a sweep's `deps`. A new sweep follows this. Consolidating would mean changing the wrapper's env reads to call-time parameters first and touching every sweep at once: a separate cleanup, asked for explicitly.
 
 ## Room Occupancy Drift sweep (ephemera consistency diagnostics)
 

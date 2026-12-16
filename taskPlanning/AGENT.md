@@ -58,6 +58,8 @@ To start a migration: copy the template into the `taskPlanning/` subfolder that 
 
 **Rule of thumb:** If it would still be useful to a new contributor **after** this task is merged and the planning file deleted, it should live outside `taskPlanning/`, with the task plan pointing to it.
 
+**Code never goes in `taskPlanning/`.** A script for drafts or probes goes in the codebase beside the code it serves, as TypeScript with a pure, tested core and an npm script, importing shared helpers rather than copying them (a helper whose home drags in a heavy import chain gets its own leaf module). Code under `taskPlanning/` is not type-checked or tested, and duplicates what it should import. The codebase is single-language: no Python tools.
+
 ### Open decisions (implementation --- plan only)
 
 **Design-stage initiatives use the counterpart section instead** --- `## Open decisions (design --- plan only)`, with different columns and a **graduation** rule in place of *remove the row*. See [`AGENT.designVariant.md`](AGENT.designVariant.md#open-decisions-design--plan-only). The rest of this section still applies to them.
@@ -75,6 +77,8 @@ in `AGENT.contract.md` / `AGENT.implementation.md` and remove the row here.
 ```
 
 A short table is enough: **ID**, **decision**, **blocks slice**, **status** (Open / Decided / N/A).
+
+**A row's standing is its Status cell; its body is history.** The body often keeps a superseded argument verbatim while the Status cell already records the retraction or a re-derivation, so read the Status cell before the body when reporting whether a row is open, stale or needs re-arguing. Grade the status words: *untested* is not *decided against*.
 
 **Litmus tests** (where does this bullet go?):
 
@@ -97,6 +101,7 @@ A short table is enough: **ID**, **decision**, **blocks slice**, **status** (Ope
 - Open implementation forks in **`AGENT.concepts.md`** because they feel fuzzy (concepts are stable vocabulary, not unresolved engineering).
 - **Contract** clauses for behavior not yet shipped (wishlist normative text).
 - Dangling pointers ("see task plan history") after slimming a plan --- every plan-only item needs a **section name** or link.
+- **Bare plan-ID markers** (`PV1-3`, `LP2`) left in code or durable docs after their plan is deleted. Delete the tag if the sentence stands without it, or rewrite the sentence to say what the tag pointed at; git holds the history. An in-repo legend for an old plan's IDs is an earlier instance of the same drift, not precedent: a pattern already in the repo is not license until it is checked against this file.
 - Large option comparisons in the plan body --- use a root [**temporary analysis**](../AGENT.md#temporary-working-documents) doc linked from the decision row.
 
 ## Relationship to "Temporary Working Documents"
@@ -136,6 +141,17 @@ This pattern reduces avoidable failures from wrong cwd, wrong workspace scope, o
 
 **A payoff test should terminate at the observable output, not at the last internal representation before it.** A phase can verify persistence, a merge round trip, and every internal shape along the way, and still ship a feature no user can see --- the gap hides in precisely the layer no test reached. When a phase's payoff is "a player sees X," the test that proves it must assert on X, not on the richest intermediate the phase happened to produce. Earned the hard way by iteration 10 of the object-manipulation ladder, whose integration test asserted a merged `StandardObject` carried its `situations` facet while `look <object>` still rendered *No description* across four independent unclosed gaps.
 
+## Working from a plan
+
+What a reader of a plan does before building on it.
+
+- **Do the Getting Started reading before making claims, and name what was read.** If a listed doc is unread, say so rather than filling the gap from code. Check that a passage is the definition, not a worked example, before relying on it.
+- **Verify a row's claims about code before a decision rests on them.** Open the code, and its caller, not only the function named. Record the result on the row (confirmed, corrected, does not transfer). When fixing one stale claim, check the other claims in the same sentence: they share its provenance. A citation's freshness in the document does not bound its staleness; a same-day sibling change can already have invalidated it.
+- **A cited step is not mechanism until its state is checked.** Before building on another row or step, check its checkbox and read its final paragraph: this corpus puts withdrawals and "do not read this as settled" flags at the end of long cells.
+- **Search all of `taskPlanning/` before calling something unrecorded or blocked.** A decision is split across planning, proposal, discussion and corpus files that cite each other by row ID, so one plan shows one face of it. A contradiction between two files is itself a finding, recorded against the decision it threatens.
+- **Evidence bullets are not the specification.** "The two modules differ only by X" is there so a reviewer can trust the change; the phase's stated rule and its payoff test define it. Check a proposed shape against the payoff test first.
+- **"Field shape open" means design it.** Copying the producer's internal return shape onto a boundary type skips the decision. Ask whether each field exists for the consumer or only for the producer's plumbing, and whether each is still well-defined across the wider cases the type is being widened for.
+
 ## Recommended order checkboxes
 
 Every **`## Recommended order`** section (or similarly named ordered worklist, e.g. `Recommended order (server)`) should begin with a **short instruction line** (one sentence or two) placed immediately under the section heading and **before** the first checklist item. State that pending work uses `[ ]` and completed work uses `[X]`, and mention nested bullets if the section uses them (for example: mark each nested line `[X]` as it is done). Readers often open only the task plan; this line duplicates the minimum convention so they do not have to open [`taskPlanning/AGENT.md`](AGENT.md) for basics.
@@ -153,6 +169,10 @@ Apply checkboxes to **each actionable line** in that section (top-level steps an
 
 Agents that follow a task plan's **Getting Started** should treat **update Recommended order checkboxes in this document** as part of **done** for that slice of work, alongside verification commands.
 
+**Check off each part as it lands, not in a closing docs step.** A slice with review points ticks its sub-items, Status line and Progress row at each one; otherwise the plan falls behind the work at exactly the moments someone reads it. In a prompt-draft loop, each draft's design goes into the plan before it is built and its results onto its item as they land; a notes file is not a substitute.
+
+**The Recommended order is the tracker.** Each draft or slice gets its own checkbox sub-item with a one-line result and a link to its proposal or notes. Results kept only in proposal sections, or packed into one long prose item, leave the Recommended order, Status and Progress stale. When a proposal names slices, add them as unchecked sub-items in the same edit.
+
 ## Style recommendations
 
 - **Status line** at the top: in progress / blocked / done, and what step is next.
@@ -160,8 +180,18 @@ Agents that follow a task plan's **Getting Started** should treat **update Recom
 - **Relative links** to repo files (markdown links with paths from the task doc).
 - **ASCII punctuation** in new content (match project rules for quotes).
 - **Avoid** copying large blocks of architecture from package docs; link and add task-specific "what we are changing" only.
+- **A long row edited in several passes contradicts itself.** Edits to different parts of one very long line can't be seen together, so a later pass routinely undoes an earlier one. After editing a row, grep that line for phrases from each earlier pass. When a row amends a definition, grep the prose section whose vocabulary it uses too: prose has no ID, so no row sweep reaches it, and it is what gets copied out when a plan graduates.
+- **A row ID is not unique in its file.** The same ID appears in the decisions table, finding tables and summaries; a script that edits the first match can land in the wrong table. Pick the occurrence by its cell count, and check the result against `git show HEAD:<file>`.
+- **Heading anchors:** a `---` in a heading renders as an em dash, which the slugger drops, so `## Open decisions (design --- plan only)` is `#open-decisions-design--plan-only` (two hyphens). Copy an existing link's form rather than deriving the slug from the source; a naive slug checker reports the correct links as broken.
 
 ## When the task finishes
 
 1. Move any **lasting** explanations into the appropriate `AGENT.md` or code-adjacent doc.
-2. Remove or archive the task plan so `taskPlanning/` stays a **current** map of work, not a history museum (git retains history).
+2. **Run a graduation sweep before deleting.** Deletion strands two kinds of debt:
+   - **Inbound pointers:** grep the plan's filename repo-wide. A durable doc citing the plan needs the cited verdict graduated into its contract or implementation doc first; a peer plan citing it gets the outcome inlined.
+   - **Stale upstream premises:** the finished work often falsifies claims in the plans that spawned it ("X stays a roadmap" when X shipped, a deferral whose gate has now fired). Correct them in place.
+   - **The plan's own ID markers** in code and docs (see the anti-patterns above). Grep every ID shape the plan used, not only the common one.
+   - Then delete, and re-grep to confirm no hits.
+3. Remove or archive the task plan so `taskPlanning/` stays a **current** map of work, not a history museum (git retains history).
+
+**Any change that renames or deletes a file greps `](` for inbound links,** not only imports. Repointing a link is mechanical; a moved file often means the prose around the link is stale too, and re-describing it is editorial.
