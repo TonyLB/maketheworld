@@ -1,5 +1,5 @@
 //
-// The play-by-play's claims (the graph harness plan's 8d1c, decided with the user 2026-12-15): each cell's look-for split into the claims
+// The play-by-play's claims (decided with the user 2026-12-15): each cell's look-for split into the claims
 // code grades on the merged plan (`planRubrics.ts`) and the rest, read by hand. The cell's whole look-for stays in `playByPlayCells`, its
 // statement; the remainder here is what the reading covers once the claims are graded. Each claim's note says where it comes from: the
 // look-for, the look-for by a close proxy (a handle standing for what it means), or a claim the user decided to grade.

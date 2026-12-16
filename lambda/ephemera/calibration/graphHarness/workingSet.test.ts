@@ -190,7 +190,7 @@ describe('edits to an arm', () => {
             expect(slots()).toEqual(['echo S-2', 'readEcho S-2', 'shout S-2'])
         })
 
-        it('deletes every sample scratch file when it writes, and lists them when it does not: always eligible (GH-12)', async () => {
+        it('deletes every sample scratch file when it writes, and lists them when it does not: always eligible', async () => {
             await run()
             const store = recordStore(root)
             store.writeSampleScratch({ measurement: '20261212T110000Z-s', arm: 'base', takenAt: '2026-12-12T11:00:00.000Z', samples: [{ sample: 0, verdicts: [{ combination: 'S-1', expectation: 'S-1:readEcho', version: 'v1', sample: 0, outcome: 'wrong' as const, given: 'PEARL' }], outputs: [{ slot: 'echo|S-1|x', output: { reply: 'PEARL' } }] }] })

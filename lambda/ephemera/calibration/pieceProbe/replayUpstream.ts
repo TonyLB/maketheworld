@@ -2,7 +2,7 @@
 // Copies an upstream piece's replies out of its saved batches into a payload's options (AGENT.triageParseGrounding.planning.md, TP-2;
 // calibration AGENT.md, "A fanned piece"): `options.upstream.<piece>.<cell>`, a reply per repeat of the payload (`upstream.ts`). The
 // replies are copied as the model wrote them and never read here: the piece that takes them reads each with the upstream piece's
-// contract, in the Lambda, so one reader serves the probe, the join and the batch reader. Pure; its CLI was retired on 2026-12-14 (the graph harness plan, 8c3).
+// contract, in the Lambda, so one reader serves the probe, the join and the batch reader. Pure; its CLI was retired on 2026-12-14.
 //
 
 /**

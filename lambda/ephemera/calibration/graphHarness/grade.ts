@@ -1,6 +1,6 @@
 //
-// Grading (calibration/graphHarness/AGENT.md, "Grading"): a study's expectations applied to what a run recorded, leaving a measurement
-// (GH-1, GH-2, GH-10). Verdicts are derived: a matcher finds an expectation's element in a list node's output, and a named rubric judges it;
+// Grading (calibration/graphHarness/AGENT.md, "Grading"): a study's expectations applied to what a run recorded, leaving a measurement.
+// Verdicts are derived: a matcher finds an expectation's element in a list node's output, and a named rubric judges it;
 // a hand rubric's are ungraded here. Totals are named summaries in code; each node's own tally sits beside them, never summed into the
 // whole-system ones. Graders run here, locally, over returned results: production runs the same graph and never grades.
 //
@@ -206,7 +206,7 @@ const planOf = (args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' |
     return 'refusals' in planned ? planned : { template, store, records, slots: planned.slots }
 }
 
-/** A run's measurement: its verdicts recorded without what was given (GH-12), its totals counted from them. */
+/** A run's measurement: its verdicts recorded without what was given, its totals counted from them. */
 export const measurementOf = (
     args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' | 'label'>, takenAt: string, build: string, graded: Graded,
 ): RunMeasurement => {
@@ -235,7 +235,7 @@ export const sampleCellsOf = (verdicts: readonly Verdict[]): SampleCell[] => [..
     return new Map(cells).set(key, { ...found, outcomes: { ...found.outcomes, [outcome]: (found.outcomes[outcome] ?? 0) + 1 }, of: found.of + 1 })
 }, new Map<string, SampleCell>()).values()]
 
-/** A sampling's measurement: its summary (GH-12): the summed totals, each sample's, and each cell's counts; no verdicts, no outputs. */
+/** A sampling's measurement: its summary: the summed totals, each sample's, and each cell's counts; no verdicts, no outputs. */
 export const sampleSummaryOf = (
     args: Pick<GradeArgs, 'study' | 'arm' | 'template' | 'request' | 'label'>, takenAt: string, build: string,
     sampled: readonly (readonly Verdict[])[], extent: 'node' | 'chain',
@@ -286,7 +286,7 @@ export const grade = (args: GradeArgs): GradeReport => {
 export type SampleArgs = GradeArgs & {
     send: GraphRunSend
     times: number
-    /** `node`: every input held at its entry, so only the terminals vary; `chain`: the whole chain runs live (GH-10). */
+    /** `node`: every input held at its entry, so only the terminals vary; `chain`: the whole chain runs live. */
     extent: 'node' | 'chain'
     perCall?: number
 }
@@ -303,8 +303,8 @@ export type SampleReport = { refusals: string[] } | {
 }
 
 /**
- * Sampling (GH-10): the request run `times` more, recording nothing, each sample graded, and the grades summarized into one measurement
- * (GH-12). A slot a sample reused (an input held at its entry) is graded on that entry. The per-sample verdicts and the outputs are
+ * Sampling: the request run `times` more, recording nothing, each sample graded, and the grades summarized into one measurement.
+ * A slot a sample reused (an input held at its entry) is graded on that entry. The per-sample verdicts and the outputs are
  * returned as scratch, for the caller to write where it is asked to.
  */
 export const sample = async (args: SampleArgs): Promise<SampleReport> => {

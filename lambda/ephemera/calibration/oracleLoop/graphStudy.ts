@@ -1,5 +1,5 @@
 //
-// The oracle study (calibration/graphHarness/AGENT.md, "The oracle study"; the graph harness plan's 8d1): the oracle's pieces as hops,
+// The oracle study (calibration/graphHarness/AGENT.md, "The oracle study"): the oracle's pieces as hops,
 // over one corpus of states. A combination is a state and a request (`graphHop.ts`'s roles), so a hand-written plan is an input like any
 // other, never a pin, and a case's variants are distinct states. Its first hop is `playByPlay`, its corpus the piece's eight cells, its
 // readout the reader's merged plan, graded by hand against each cell's `lookFor`.

@@ -1,6 +1,6 @@
 //
 // The `GraphRun` calibration event (calibration AGENT.md, "Graph run"): a registered graph template run in the lambda, the production
-// executor (GH-6), under the calibration setting. The local side (calibration/graphHarness/runGraph.ts) finds the slots, sends the
+// executor, under the calibration setting. The local side (calibration/graphHarness/runGraph.ts) finds the slots, sends the
 // recorded prompt entries as candidates, and records what returns; this handler checks the payload, runs, and answers. Every refusal
 // happens before the first call.
 //
@@ -12,7 +12,7 @@ import {
 import { calibrationJsonResponse, type CalibrationRouteResponse } from '../calibrationResponse'
 import { graphTemplates } from './templates'
 
-/** Combinations one call may carry: the local side splits a run by combination to stay inside the Lambda's 120 s and 6 MB (GH-6). */
+/** Combinations one call may carry: the local side splits a run by combination to stay inside the Lambda's 120 s and 6 MB. */
 export const GRAPH_RUN_COMBINATION_CAP = 12
 
 /** Model calls one call may make; past it a slot is refused. A list makes the count unknowable before the run, so this is a backstop on spend. */
@@ -44,7 +44,7 @@ export type GraphRunOutcome = SlotOutcome
 
 export type GraphRunResponse = {
     template: string
-    /** The deployed bundle's stamp (GH-9's sensor for a missed version bump). */
+    /** The deployed bundle's stamp (the sensor for a missed version bump). */
     build: string
     /** The deployed code versions, by code node: the local side compares them with its working tree's. */
     codeVersions: Record<NodeId, number>

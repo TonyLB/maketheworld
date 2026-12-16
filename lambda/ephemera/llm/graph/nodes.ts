@@ -64,15 +64,15 @@ export const zipWithItems = <T, B, U>(
 /** A render built as two strings: the system instructions, and the user message. */
 export type RenderedParts = { system: string; user: string }
 
-/** What every prompt node's configuration holds, beside its own texts and options (GH-9). */
+/** What every prompt node's configuration holds, beside its own texts and options. */
 export type PromptConfigBase = { model: NovaModel; temperature: number; maxTokens: number }
 
-/** The temperature a prompt node runs at unless its configuration says otherwise (GH-9). */
+/** The temperature a prompt node runs at unless its configuration says otherwise. */
 export const DEFAULT_TEMPERATURE = 0.1
 
 /**
  * A prompt node's output as recorded: the raw reply, never edited; how it was delivered; the hash of what the model was shown (delivery
- * included), which identifies the prompt, and which a candidate carries to the lambda (GH-6); the reply-form variant its configuration
+ * included), which identifies the prompt, and which a candidate carries to the lambda; the reply-form variant its configuration
  * teaches (the tag a reader dispatches on); and the model and temperature it ran with. The text sent is not recorded: it is rebuilt from
  * the inputs and configuration, and `renderHash` says whether a rebuild is what was sent.
  */
@@ -127,7 +127,7 @@ export type PromptNode<Inputs, Config extends PromptConfigBase, Form> = {
 }
 
 /**
- * A code node: its code version (GH-9: bumped by hand whenever its output could differ), its built-in configuration, and its transform.
+ * A code node: its code version (bumped by hand whenever its output could differ), its built-in configuration, and its transform.
  * Its **optional ports** take a missing input as `undefined`: where the slot feeding one refused or was blocked, the node runs anyway (a join
  * that leaves out an arm with no answer). Every other port's missing input blocks it.
  */
@@ -246,7 +246,7 @@ export const renderPrompt = async <Inputs, Config extends PromptConfigBase, Form
 }
 
 /**
- * Whether a recorded prompt output is still what this render would give (GH-4's render check): the model would be shown the same text, with
+ * Whether a recorded prompt output is still what this render would give (the render check): the model would be shown the same text, with
  * the same model and temperature. A reply can change only if one of those does.
  */
 export const promptOutputMatches = (recorded: unknown, rendered: RenderedPrompt, config: PromptConfigBase): boolean => {

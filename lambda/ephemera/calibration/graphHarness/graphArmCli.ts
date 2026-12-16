@@ -9,7 +9,7 @@
 // A draft writes a node's base, or a variant, from the study's draft files; it never invokes the lambda. A merge adopts a variant as the
 // base, moving its entries so nothing is rerun, and sweeps what named the dropped variants. A prune deletes what can't be used again; with
 // --dry-run it asks the lambda which prompt entries are stale by render, and deletes those too; it also deletes the arm's sample scratch
-// files (GH-12), never refusing for them. A merge and a prune write unless --no-write, and refuse while an unkept measurement names an
+// files, never refusing for them. A merge and a prune write unless --no-write, and refuse while an unkept measurement names an
 // entry they would remove, unless --force.
 //
 import { resolve } from 'path'

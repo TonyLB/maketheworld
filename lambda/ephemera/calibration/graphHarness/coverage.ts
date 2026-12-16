@@ -2,7 +2,7 @@
 // Freshness of code entries, and the coverage report (calibration/graphHarness/AGENT.md). Because expectations are sparse, coverage is a
 // report, not an assumption: for a run request, which pins are provided and valid, stale by contract, never provided, or unpaired; and
 // which planned slots have a fresh entry, a stale one, or none. A prompt entry's freshness is the render check, which runs in the lambda
-// with the deployed code (GH-4, GH-6): given a dry run's findings (`runGraph` with `dryRun`) it is `fresh` or `staleByRender`, and
+// with the deployed code: given a dry run's findings (`runGraph` with `dryRun`) it is `fresh` or `staleByRender`, and
 // without them `unchecked`.
 //
 import {
@@ -36,7 +36,7 @@ const consumedText = (ref: ConsumedRef): string => {
 }
 
 /**
- * A code entry's freshness, a lookup (GH-4): stale by contract where its code version (GH-9) or configuration differs from the current
+ * A code entry's freshness, a lookup: stale by contract where its code version or configuration differs from the current
  * one; stale by shape where something it consumed no longer holds (an upstream entry replaced, a golden at a new version, an element
  * edited). Fresh otherwise.
  */

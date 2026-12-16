@@ -1,6 +1,6 @@
 //
-// The graph harness's record store (calibration/graphHarness/AGENT.md): the layers tools write, one JSON file per record, under a study's
-// root in the GH-7 layout. The hand-written layers (the corpus, matcher-and-rubric expectations) are TypeScript modules per study, not here.
+// The graph harness's record store (calibration/graphHarness/AGENT.md, "On disk"): the layers tools write, one JSON file per record, under
+// a study's root. The hand-written layers (the corpus, matcher-and-rubric expectations) are TypeScript modules per study, not here.
 //
 //   expectations/goldens/<node>/<combination>/v<n>.json        committed; one current (the highest n), the rest history
 //   expectations/named/<node>/<combination>/<name>.json        committed
@@ -8,7 +8,7 @@
 //   arms/<arm>/workingSet/<node>[@variant]/<combination>/<shape id>.json     ignored (`workingSet/`): one entry per slot
 //   arms/<arm>/workingSet/.build.json                          ignored: the build the working set was last recorded from
 //   arms/<arm>/measurements/<id>.json                          committed
-//   arms/<arm>/sampleScratch/<measurement id>.json             ignored (`sampleScratch/`): a sample's verdicts and outputs, while read (GH-12)
+//   arms/<arm>/sampleScratch/<measurement id>.json             ignored (`sampleScratch/`): a sample's verdicts and outputs, while read
 //
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
@@ -71,7 +71,7 @@ export const recordStore = (root: string) => {
         goldenHistory,
         currentGolden,
 
-        /** A golden written as the next version of its node and combination's; the earlier ones stay, as history (GH-3). */
+        /** A golden written as the next version of its node and combination's; the earlier ones stay, as history. */
         writeGolden: (golden: Omit<Golden, 'version'>): Golden => {
             const written = { ...golden, version: (currentGolden(golden.node, golden.combination)?.version ?? 0) + 1 }
             writeJson(join(goldenDirectory(golden.node, golden.combination), `v${written.version}.json`), written)
@@ -112,7 +112,7 @@ export const recordStore = (root: string) => {
             return canonicalJson(entry.key) === canonicalJson(key) ? entry : undefined
         },
 
-        /** An entry written into its slot, replacing the one there: a slot holds one entry (GH-4). */
+        /** An entry written into its slot, replacing the one there: a slot holds one entry. */
         writeEntry: (armName: string, entry: Entry): void => writeJson(entryPath(armName, entry.key), entry),
 
         /** A slot emptied: its entry deleted, where it has one (a prune, a merge's move). */
@@ -127,7 +127,7 @@ export const recordStore = (root: string) => {
             return new Map(entries.map((entry) => [slotId(entry.key), entry]))
         },
 
-        /** The build the arm's working set was last recorded from, with its code versions: GH-9's sensor for a missed version bump. */
+        /** The build the arm's working set was last recorded from, with its code versions: the sensor for a missed version bump. */
         readBuildMark: (armName: string): BuildMark | undefined => {
             const path = join(arm(armName), 'workingSet', '.build.json')
             return existsSync(path) ? readJson<BuildMark>(path) : undefined

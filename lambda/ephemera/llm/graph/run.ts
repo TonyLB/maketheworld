@@ -1,8 +1,8 @@
 //
 // The graph executor (llm/graph/AGENT.md): `slotsFor`'s plan executed in order, per combination, each output labelled by its slot key. A
 // node that refuses blocks what reads it in that combination only (unless it reads it on an optional port); other combinations run whole. The same code runs production and the
-// harness (GH-6): production passes nothing but the roots and gets the terminals; the harness's calibration setting returns every slot with
-// what it consumed, and its candidates are recorded prompt outputs, reused where the render check finds them fresh (GH-4). Recording is
+// harness: production passes nothing but the roots and gets the terminals; the harness's calibration setting returns every slot with
+// what it consumed, and its candidates are recorded prompt outputs, reused where the render check finds them fresh. Recording is
 // the local side's, never this module's; a prompt's render lives only during the run, for the readers downstream, and is dropped from
 // what the run returns.
 //
@@ -18,7 +18,7 @@ import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunReq
 import type { Template } from './template'
 
 /**
- * What a slot's output was computed from, port by port, for the consumed-input check (GH-4). `missing` is an optional port's input that
+ * What a slot's output was computed from, port by port, for the consumed-input check. `missing` is an optional port's input that
  * was blocked, so it read nothing; a refused input is an entry, since a refusal is an output.
  */
 export type ConsumedRef =
@@ -58,11 +58,11 @@ export type SlotOutcome =
     | { key: SlotKey; status: 'stale'; renders: PromptRender[] }
     | { key: SlotKey; status: 'blocked'; by: SlotKey[] }
 
-/** A node's configuration for a run: its base (absent, the node's built-in one) and its named variants (GH-9). */
+/** A node's configuration for a run: its base (absent, the node's built-in one) and its named variants. */
 export type NodeConfigurations = { base?: unknown; variants?: Readonly<Record<string, unknown>> }
 
 export type RunOptions = {
-    /** Each combination's root inputs, by role (GH-11). */
+    /** Each combination's root inputs, by role. */
     combinations: Readonly<Record<string, Readonly<Record<Role, unknown>>>>
     /** Each combination's corpus elements, by role, for what a slot consumed: which element, at which version. */
     elements?: Readonly<Record<string, Readonly<Record<Role, { element: string; version: string }>>>>
@@ -72,11 +72,11 @@ export type RunOptions = {
     pinVersions?: Readonly<Record<string, Readonly<Record<NodeId, number>>>>
     /** Configurations that override the nodes' built-in ones: what an arm's `config/` holds. */
     configurations?: Readonly<Record<NodeId, NodeConfigurations>>
-    /** Recorded prompt outputs, by slot id (`slotId`): reused where their render still matches (GH-6). */
+    /** Recorded prompt outputs, by slot id (`slotId`): reused where their render still matches. */
     candidates?: Readonly<Record<string, Candidate>>
     /** Render and compare, with model calls off: a prompt slot is reused where fresh, and `stale` where it would need a call. */
     dryRun?: boolean
-    /** Return every slot, with what it consumed (GH-6's calibration setting); otherwise the terminals' alone, as production runs. */
+    /** Return every slot, with what it consumed (the calibration setting); otherwise the terminals' alone, as production runs. */
     calibration?: boolean
     /** The most model calls the run may make; a call past it refuses its slot. Lists make the count unknowable before the run. */
     maxCalls?: number
@@ -214,7 +214,7 @@ export const recordedOutput = (kind: 'prompt' | 'code', list: boolean, output: u
     return (output as Listed<PromptOutput<unknown>>).map((element) => ('absent' in element ? element : { of: element.of, value: recordedPromptOutput(element.value) }))
 }
 
-/** The configuration a node runs under: its named variant's, where the run names one; else its base, or its built-in one (GH-9). */
+/** The configuration a node runs under: its named variant's, where the run names one; else its base, or its built-in one. */
 export const configurationFor = (template: Template, id: NodeId, variant: string | undefined, configurations: RunOptions['configurations']): unknown => {
     const { node } = template.nodes[id]
     const configured = configurations?.[id]
@@ -224,7 +224,7 @@ export const configurationFor = (template: Template, id: NodeId, variant: string
     return configured?.base ?? (node.kind === 'list' ? node.body.config : node.config)
 }
 
-/** A code node's code version (GH-9), a list's its body's; undefined for a prompt node, whose render check needs none. */
+/** A code node's code version, a list's its body's; undefined for a prompt node, whose render check needs none. */
 export const codeVersionOf = (template: Template, id: NodeId): number | undefined => {
     const { node } = template.nodes[id]
     const body = node.kind === 'list' ? node.body : node

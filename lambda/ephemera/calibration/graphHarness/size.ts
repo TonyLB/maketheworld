@@ -1,6 +1,6 @@
 //
-// The records' size (calibration/graphHarness/AGENT.md, "Size"; the harness plan's step 6): a sensor over a study's working sets, its
-// measurements, its archive and its expectations, so that retention's working (GH-8) can be watched. Retention is by deliberate acts
+// The records' size (calibration/graphHarness/AGENT.md, "Size"): a sensor over a study's working sets, its
+// measurements, its archive and its expectations, so that retention's working can be watched. Retention is by deliberate acts
 // (keeping and releasing, pruning measurements, deleting an arm's set when it graduates, merging variants), and each figure here points at
 // one of them:
 //
@@ -9,12 +9,12 @@
 //   open-question keeps          oldest first: release one whose question has closed
 //   bytes duplicated in keeps    the same entry copied into several keeps: whether the archive should share entries
 //   copies in the working set    a part of an entry's output equal to a part of an upstream entry's it read: carry it on a port instead
-//   sample scratch               a sample's verdicts and outputs, kept while read (GH-12): any not being worked with, delete (prune)
+//   sample scratch               a sample's verdicts and outputs, kept while read: any not being worked with, delete (prune)
 //
 // Bytes are files' sizes on disk (pretty-printed JSON), not git's packed sizes. Beside them, committed records carry an estimate of what git
 // would keep: each file's gzip size at level 9, summed. It is close for a keep alone (r1's: 87 KiB estimated, 95 KiB packed) and an upper
 // bound for related ones, since gzip reads file by file and packing shares across keeps (r2's: 87 KiB estimated, +32 KiB packed after r1).
-// Two setpoints are set on it (SIZE_SETPOINTS), each with the act its crossing calls for; crossing one warns, it refuses nothing. Committed and ignored are told apart (GH-7): working sets
+// Two setpoints are set on it (SIZE_SETPOINTS), each with the act its crossing calls for; crossing one warns, it refuses nothing. Committed and ignored are told apart: working sets
 // are local and replaced, everything else stays in git's history. Copies are counted in compact JSON's bytes, the part as its own value.
 //
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
@@ -52,7 +52,7 @@ export type ArmSize = {
     }
     /** Committed. */
     measurements: FileTally & { kept: number; unkept: number; oldestUnkept?: { id: string; takenAt: string } }
-    /** Ignored: samples' scratch (GH-12), always eligible for deletion; the oldest by when its sample was taken. */
+    /** Ignored: samples' scratch, always eligible for deletion; the oldest by when its sample was taken. */
     sampleScratch: FileTally & { oldest?: { id: string; takenAt: string } }
 }
 

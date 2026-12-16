@@ -1,8 +1,8 @@
 //
-// Triage's templates (the graph harness plan's steps 7 and 8c; the model's "Template Gs3B" and "Template Fm3h"), over the nodes in
+// Triage's templates, over the nodes in
 // graphNodes.ts. All three share branch, reach and the join. Fm3h and Gs3B share parse and the braces too: Fm3h matches each brace, then
 // judges suitability for the things matched, and folds the two; Gs3B makes one call per brace for both. `triageGrounding` grounds the
-// whole step in one call, with no parse (the G series: G41, G60). Different templates, so different arms (GH-8's variants rule).
+// whole step in one call, with no parse (the G series: G41, G60). Different templates, so different arms (an arm is one template).
 //
 import { defineTemplate } from '../../../llm/graph'
 import {

@@ -1,6 +1,6 @@
 //
 // The smoke study's expectations (calibration/graphHarness/AGENT.md, "The smoke study"): the reader should give the word in capitals. Its
-// one readout, `readEcho` (`readouts.ts`, the graph harness plan's 8c4), so the harness has no path a study takes alone.
+// one readout, `readEcho` (`readouts.ts`), so the harness has no path a study takes alone.
 //
 import type { Expectation } from '../../graphHarness/records'
 import { expectationsFrom, readout, type Provides } from '../../graphHarness/readouts'

@@ -1,6 +1,6 @@
 //
-// The oracle's pieces as hops on the graph library (calibration/graphHarness/AGENT.md, "The oracle study"; the graph harness plan's 8d0
-// and 8d1). A hop is one ask from an orchestrator's side, a state and a request in and a result out; on the harness it is a small template
+// The oracle's pieces as hops on the graph library (calibration/graphHarness/AGENT.md, "The oracle study").
+// A hop is one ask from an orchestrator's side, a state and a request in and a result out; on the harness it is a small template
 // whose roots are the state and the request (the composition probe's `PieceState` and `PieceRequest`, `piecePart.ts`), so any of its
 // nodes can be probed, pinned or tuned alone.
 //

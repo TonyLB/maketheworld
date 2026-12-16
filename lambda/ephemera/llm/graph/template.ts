@@ -1,6 +1,6 @@
 //
 // A template: named nodes and their wiring (llm/graph/AGENT.md). Each node names where each of its input ports reads from: another node's
-// output, or a corpus role (GH-11). `defineTemplate` checks every edge's types, as the state-seeking machines' `GraphFromNodes` infers a
+// output, or a corpus role. `defineTemplate` checks every edge's types, as the state-seeking machines' `GraphFromNodes` infers a
 // template's types from its nodes: a port fed by a node whose output it cannot take, a port left unwired, or a port the node does not have
 // is a type error. A producer whose tagged union has a variant its consumer does not take fails the same way.
 //

@@ -1,7 +1,7 @@
 //
 // Saved probe batches kept as fixtures (`fixtures/`): each file a probe run's results, its `body` a JSON string (or object) whose `read`
 // lists each call's cell, repeat and raw reply. Read by tests that check a reader against the replies Micro actually gave. The rest of the
-// saved batches (`batches/`, AGENT.triageGroundingReader.planning.md) were deleted on 2026-12-15 (the graph harness plan's step 9), when the
+// saved batches (`batches/`, AGENT.triageGroundingReader.planning.md) were deleted on 2026-12-15, when the
 // graph harness's archive held the marks; they are in git history at 3114d3477.
 //
 import { readFileSync } from 'fs'

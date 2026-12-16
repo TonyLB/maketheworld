@@ -1,5 +1,5 @@
 //
-// The archive (calibration/graphHarness/AGENT.md, "The archive"; GH-8). From lambda/ephemera:
+// The archive (calibration/graphHarness/AGENT.md, "The archive"). From lambda/ephemera:
 //
 //   npm run calibration -- graph-keep <study> <arm> keep <measurement id> --reason <text> --kind highWater|openQuestion|rollback
 //   npm run calibration -- graph-keep <study> <arm> release <measurement id>
@@ -9,7 +9,7 @@
 // A keep copies the measurement and its whole lineage to the study's archive/, refused where any of it has left the working set (a later
 // run replaced it; a rerun that changed nothing leaves it). A regrade grades the same entries under today's expectations into a
 // new measurement, written unless --no-write; compare the two with graph-read compare. A branch starts a new arm from a keep: its working
-// set seeded from the keep's entries and its config/ from the keep's (GH-7), so nothing is rerun.
+// set seeded from the keep's entries and its config/ from the keep's, so nothing is rerun.
 //
 import { resolve } from 'path'
 import { branch, keep, regrade, release } from './archive'

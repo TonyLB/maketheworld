@@ -1,6 +1,6 @@
 //
-// Rubrics (calibration/graphHarness/AGENT.md, "Grading"): named code, their data in the expectation record (the model's "Rubrics are code,
-// named, with parameters in the record"). A new kind of rubric is new code; a new expectation of an existing kind is data. The generic ones
+// Rubrics (calibration/graphHarness/AGENT.md, "Grading"): named code, their data in the expectation record.
+// A new kind of rubric is new code; a new expectation of an existing kind is data. The generic ones
 // live here; a study adds its own (triage's `acceptedGrounding`, in oraclePieces/triage/graphRubrics.ts).
 //
 import { canonicalJson } from '../../llm/graph'
@@ -32,7 +32,7 @@ export type HandleVerdict = { handle: string; verdict: string }
  * `perHandle`: the value is a list of things judged (`{ handle, verdict }`); right where every listed handle that was judged has an accepted
  * verdict. A listed handle not judged (the node was never asked it: triage's suitability judges only what the match found) and a thing
  * judged that isn't listed are tallied, not graded: named in the note (triage's `suits` rule, as its suitability grade reads it; confirmed
- * on real outputs in the harness plan's step 7, where a listed handle not judged had been counted wrong).
+ * on real outputs when triage moved onto the harness (2026-12-12), where a listed handle not judged had been counted wrong).
  */
 export const perHandle: Rubric = (params, value) => {
     const { verdicts } = params as { verdicts: Readonly<Record<string, readonly string[]>> }

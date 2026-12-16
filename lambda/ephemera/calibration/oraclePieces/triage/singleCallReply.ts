@@ -1,5 +1,5 @@
 //
-// For tests only: the retired single call's reading of a reply (2026-12-14, the graph harness plan, 8c3), kept so the code it composed is
+// For tests only: the retired single call's reading of a reply (2026-12-14), kept so the code it composed is
 // still tested together: the step record's merge with its match (`mergeWithMatch`) and the verdict (`readVerdict`), which the branch and
 // the grounding pieces use apart, and the guard's conditions (`guard.ts`), which the join applies. The render is the full scene in the
 // explicit wording (`TRIAGE_WORDING`), the single call's view. Nothing outside tests imports this.

@@ -1,8 +1,8 @@
 //
 // Triage's own rubrics and summaries for the graph harness (calibration/graphHarness/AGENT.md, "Grading"): beside the generic rubrics
-// (`oneOf`, `perHandle`, `byHand`). `acceptedGrounding` was written against `TriageGrounding` and confirmed on real outputs in the harness
-// plan's step 7, where its verdicts agree row by row with `combine-triage`'s. The summaries are the bar's whole-system counts: the
-// grounding over every row, the route over the rows with one, and a wrong "Yes" among those.
+// (`oneOf`, `perHandle`, `byHand`). `acceptedGrounding` was written against `TriageGrounding` and confirmed on real outputs when triage
+// moved onto the harness (2026-12-12), where its verdicts agree row by row with `combine-triage`'s. The summaries are the bar's
+// whole-system counts: the grounding over every row, the route over the rows with one, and a wrong "Yes" among those.
 //
 import { readPath, type Rubric } from '../../graphHarness/rubrics'
 import { summaryOver, tallyOf, type Summary } from '../../graphHarness/grade'

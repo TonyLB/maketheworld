@@ -3,7 +3,7 @@
 // calibration AGENT.md, "The join of the three"). What its pieces share is here: the inputs (the player's command as a plan's one unchecked
 // step, and the scene), the aggregate verdict's kinds, the render on a wording, the verdict's reading, the step record's merge with its
 // match, the grounding's text, and the corpus's rows as cells. The single call that answered the whole of it in one reply, the first draft,
-// was retired on 2026-12-14 (the graph harness plan, 8c3), when its batches were found never committed; its prompt to beat, G60, was the
+// was retired on 2026-12-14, when its batches were found never committed; its prompt to beat, G60, was the
 // grounding alone all along.
 //
 import { ruleTagHandles } from '../../../dataSource/actions/sceneProse/composition/securingWording'

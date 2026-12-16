@@ -27,7 +27,7 @@ export const expectationVersion = ({ node, combination, matcher, rubric }: Autho
 
 /**
  * Why a combination id can't be used: a slot's id joins node, combination and shape with `|` (`slotId`), and the store files an entry in
- * a folder named by its combination, so `|` and `/` are refused (the graph harness plan's 8d1: `OC-20/proposed` would nest a folder).
+ * a folder named by its combination, so `|` and `/` are refused (the oracle study's `OC-20/proposed` would nest a folder).
  */
 export const combinationIdProblems = (ids: readonly string[]): string[] => ids
     .filter((id) => /[|/\\]/.test(id) || id.trim() === '' || id.startsWith('.'))

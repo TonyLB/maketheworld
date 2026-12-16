@@ -1,5 +1,5 @@
 //
-// Triage's readouts (calibration/graphHarness/AGENT.md, "Readouts"; the graph harness plan's 8c4, 2026-12-14): the nodes the corpus judges
+// Triage's readouts (calibration/graphHarness/AGENT.md, "Readouts"; 2026-12-14): the nodes the corpus judges
 // a triage graph by, each with the output its expectations read, and how a row's `expect` for it becomes expectations. Every template of
 // the study provides them, checked at compile time below. `readSuits` is optional, since only Fm3h has a suitability reader: Gs3B judges
 // suitability inside its match call, and the grounding alone (`triageGrounding`, the G series) not at all. The branch's, reach's and the

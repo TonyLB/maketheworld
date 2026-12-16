@@ -118,7 +118,7 @@ describe('grading recorded results into a measurement', () => {
         expect(missLines(verdicts)).toContain('L-1 L-1:place [1]: wrong; given [{"handle":"cup","verdict":"yes"}]; cup yes, accepted no')
     })
 
-    it('records its verdicts without what was given: outputs live in the working set (GH-12)', async () => {
+    it('records its verdicts without what was given: outputs live in the working set', async () => {
         await recorded()
         const { measurement, verdicts } = graded()
         expect(outcomes(measurement.verdicts)).toEqual(outcomes(verdicts))

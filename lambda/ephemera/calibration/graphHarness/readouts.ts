@@ -1,5 +1,5 @@
 //
-// A study's readouts (calibration/graphHarness/AGENT.md, "Readouts"; the graph harness plan's 8c4, the user's, 2026-12-14): the nodes a
+// A study's readouts (calibration/graphHarness/AGENT.md, "Readouts"; the user's, 2026-12-14): the nodes a
 // study judges a graph by, each with the output type its expectations read, and how a corpus row's value for it becomes expectations. The
 // output side of the interface between a corpus and a graph, as the roles (`defineTemplate<Roles>`) are its input side: a template can
 // be judged against the study's corpus where it has every required readout as a node of that name whose output is the declared type

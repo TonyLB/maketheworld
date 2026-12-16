@@ -1,11 +1,12 @@
 //
 // Triage's corpus (AGENT.triage.planning.md, "The corpus"), as data: each command in its scene, and what the graph should give at each of
-// triage's readouts (`expect`, keyed by node: `graphReadouts.ts`; the graph harness plan's 8c4, 2026-12-14): how its step should be
+// triage's readouts (`expect`, keyed by node: `graphReadouts.ts`; 2026-12-14): how its step should be
 // grounded (`buildGrounding`), the branch alone (`readBranch`), reach (`readReach`), suitability's verdicts (`readSuits`), and the aggregate
 // verdict the three-way split's join should give (`join`, the route). A row with no branch is open between two, so it is tallied and not
 // graded. The rows and what each looks for were reviewed by the user, who alone revises them (2026-11-25). The single call's verdicts
-// (`shown`, `after`) were taken off the rows when it was retired (the user, 2026-12-14: the branch alone's field flattened). Until 8c4 each
-// expectation was a field of its own (`grounded`, `branch`, `reach`, `route`, `suits`), tied to its node only in graphRecords.ts.
+// (`shown`, `after`) were taken off the rows when it was retired (the user, 2026-12-14: the branch alone's field flattened). Until the
+// readouts (2026-12-14) each expectation was a field of its own (`grounded`, `branch`, `reach`, `route`, `suits`), tied to its node only in
+// graphRecords.ts.
 //
 import type { ImproviseEntry } from '../../oracleLoop/actionPlan'
 import type { TriageKind } from './triage'

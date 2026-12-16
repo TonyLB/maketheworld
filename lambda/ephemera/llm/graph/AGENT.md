@@ -1,6 +1,6 @@
 # Ephemera LLM graph library - AGENT
 
-`lambda/ephemera/llm/graph/` is a **dataflow graph of prompt and code nodes**: one generic engine, and each pipeline a declarative **template** of typed nodes and the edges between them. Development probes a run from any point A to any point B; production runs the same templates. It is the graph harness's library ([AGENT.graphHarness.planning.md](../../../../taskPlanning/lambda/ephemera/AGENT.graphHarness.planning.md), whose [model](../../../../taskPlanning/lambda/ephemera/AGENT.graphHarness.model.md) it implements).
+`lambda/ephemera/llm/graph/` is a **dataflow graph of prompt and code nodes**: one generic engine, and each pipeline a declarative **template** of typed nodes and the edges between them. Development probes a run from any point A to any point B; production runs the same templates. It is the graph harness's library ([`calibration/graphHarness/`](../../calibration/graphHarness/AGENT.md)).
 
 It borrows from charcoal-client's [state-seeking machines](../../../../charcoal-client/src/slices/stateSeekingMachine/documentation/README.md) the split between engine and template and the type inference (as `GraphFromNodes` infers a template's types from its nodes), not the executor: a state machine has one current state and one data bag, and this graph runs many nodes, each edge a typed handoff. For a linear chain of steps over one state object, [`../pipeline/`](../pipeline/AGENT.md) stays the lighter tool.
 
@@ -25,6 +25,8 @@ It borrows from charcoal-client's [state-seeking machines](../../../../charcoal-
 - **List node** (`list(body, over, when?)`): the body runs once per element of its `over` port's list, the other ports passed whole to each run; elements run in parallel. Its output is the whole list, one entry, never updated an element at a time. **A node outputs what it computed:** an element carries only what is its own, and what every element shares reaches the body on its own port, whole, rather than copied into each element (its output is stored, so a copy is stored once per element, per row). The harness's size sensor counts copies (calibration/graphHarness/AGENT.md, "Size").
 
 **The cost rule:** a code change never costs a model call unless it changes what a model is shown. Keeping readers out of prompt nodes is how.
+
+**Reading logic is code, not payload:** a node's reading tables (the two-field reader's, say) live with the node, in code; production gets no payload to carry them.
 
 ## Lists carry `of`
 
@@ -67,7 +69,7 @@ For one run request (`terminals`, `combinations`, `pins`, `variants`), which nod
 
 ## `runTemplate`: the executor
 
-The one executor, for production and the harness alike (GH-6). It executes `slotsFor`'s plan in order, per combination (combinations in parallel), and labels each slot's outcome by its key. Beside the outcomes it returns the pins the pairing check reported (`unpaired`).
+The one executor, for production and the harness alike. It executes `slotsFor`'s plan in order, per combination (combinations in parallel), and labels each slot's outcome by its key. Beside the outcomes it returns the pins the pairing check reported (`unpaired`).
 
 **Outcomes:**
 - `done`, with its output;
@@ -87,7 +89,7 @@ The one executor, for production and the harness alike (GH-6). It executes `slot
 - `codeVersion`, for code nodes;
 - `cost`, for new calls: wall time, plus Bedrock's latency and tokens where it reported them.
 
-**Candidates and the render check (GH-4):**
+**Candidates and the render check:**
 - `candidates` are recorded prompt outputs, by slot id, each `{ observedAt, output }`.
 - A prompt slot renders under its configuration (`renderPrompt`) and compares the render with the candidate (`promptOutputMatches`): the same render hash, model and temperature.
   - On a match it reuses the reply, with no call.
@@ -112,9 +114,9 @@ The one executor, for production and the harness alike (GH-6). It executes `slot
 
 ## Tests
 
-From `lambda/ephemera/`: `npm run test -- --watchAll=false llm/graph </dev/null`. [`slotsFor.test.ts`](slotsFor.test.ts) holds the model's worked example (template Fm3h, T-10, to `join`: fifteen slots in order) as its fixture, which fixes Fm3h's port names.
+From `lambda/ephemera/`: `npm run test -- --watchAll=false llm/graph </dev/null`. [`slotsFor.test.ts`](slotsFor.test.ts) holds a worked example (template Fm3h, T-10, to `join`: fifteen slots in order) as its fixture, which fixes Fm3h's port names.
 
 ## Navigation
 
 - Parent: [`../AGENT.md`](../AGENT.md) (ephemera LLM utilities).
-- The plan it serves: [AGENT.graphHarness.planning.md](../../../../taskPlanning/lambda/ephemera/AGENT.graphHarness.planning.md).
+- The harness it serves: [`calibration/graphHarness/`](../../calibration/graphHarness/AGENT.md).

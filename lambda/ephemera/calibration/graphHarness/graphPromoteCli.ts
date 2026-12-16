@@ -1,5 +1,5 @@
 //
-// Promotes reviewed entries to goldens, or keeps them as named inputs (calibration/graphHarness/AGENT.md, "Promotion"; GH-5): the user's
+// Promotes reviewed entries to goldens, or keeps them as named inputs (calibration/graphHarness/AGENT.md, "Promotion"): the user's
 // deliberate act. From lambda/ephemera:
 //
 //   npm run calibration -- graph-promote <study> <arm> --node <node> --combinations <id,…> [--pins …] [--variants …] [--named <name>] [--note <text>]

@@ -1,15 +1,15 @@
 //
 // Edits to an arm (calibration/graphHarness/AGENT.md, "Arms: drafts, merge and prune"): a draft written into a node's configuration, the
-// merge that adopts a variant as the base, and prune, the working set's general clean-up (GH-4's "Variants and the merge", GH-8).
+// merge that adopts a variant as the base, and prune, the working set's general clean-up.
 //
-// - A draft into the base is GH-9's "new instructions": the render check stales the old entries and the next run overwrites them. A draft
+// - A draft into the base is "new instructions": the render check stales the old entries and the next run overwrites them. A draft
 //   into a variant runs beside the base, in slots of its own.
 // - The merge moves the variant's entries into the base's slots, relabelling every entry below them, so nothing is rerun: the merged
 //   configuration is the base's now, so prompt entries render the same text and code entries carry the same configuration hash. Then the
 //   sweep: everything that names a dropped variant, at any depth, and the stale code entries downstream of the merged node.
 // - Prune deletes what can't be used again: entries under a variant gone from the config or a node gone from the study's templates (the
 //   size sensor's "unreachable", by the same rule), entries stranded by an upstream slot gone empty, stale code entries, and, given a dry
-//   run's findings, prompt entries stale by render. It also deletes every sample scratch file (GH-12): a scratch not being worked with is
+//   run's findings, prompt entries stale by render. It also deletes every sample scratch file: a scratch not being worked with is
 //   always eligible for deletion, so it never refuses for one.
 //
 // Each refuses while an unkept measurement still names an entry it would remove or move, unless forced: keep the measurement first.

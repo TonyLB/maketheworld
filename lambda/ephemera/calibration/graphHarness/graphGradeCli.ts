@@ -5,8 +5,8 @@
 //   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-grade … --sample <n> --extent node|chain [--scratch]
 //
 // Prints the totals, then every verdict that is not right, with what was given; writes the measurement to the arm's measurements/ unless
-// --no-write. A sample (GH-10) runs the request <n> more times on the lambda, recording nothing, grades each run, and writes its summary
-// (GH-12): the totals, each sample's, and each cell's counts. With --scratch it also writes the per-sample verdicts and every output the
+// --no-write. A sample runs the request <n> more times on the lambda, recording nothing, grades each run, and writes its summary:
+// the totals, each sample's, and each cell's counts. With --scratch it also writes the per-sample verdicts and every output the
 // samples produced to the arm's ignored sampleScratch/, for reading by hand; prune deletes it once read.
 //
 import { resolve } from 'path'

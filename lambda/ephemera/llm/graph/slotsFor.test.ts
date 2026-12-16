@@ -3,8 +3,8 @@ import { canonicalJson, shortHash } from './canonical'
 import { readableShape, shapeId, shapeRecordOf, slotsFor, type PlannedSlot, type SlotsContext } from './slotsFor'
 import type { Template } from './template'
 
-// Template Fm3h as the model drew it (AGENT.graphHarness.model.md, "A worked example"), with stub bodies: only the wiring matters to the
-// walk. These port names are the ones step 2 fixed.
+// Template Fm3h, worked from T-10 to `join` (fifteen slots in order), with stub bodies: only the wiring matters to the walk. These port
+// names are fixed here.
 const config = { model: 'NovaMicro' as const, temperature: 0.1, maxTokens: 10 }
 const prompt = promptNode({ config, render: () => '' })
 const code = codeNode({ version: 1, run: () => ({ value: null }) })

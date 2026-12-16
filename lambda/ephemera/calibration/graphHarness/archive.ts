@@ -1,10 +1,10 @@
 //
-// The archive, keeping and re-grading (calibration/graphHarness/AGENT.md, "The archive"; GH-8). Retention is by purpose: the working set
+// The archive, keeping and re-grading (calibration/graphHarness/AGENT.md, "The archive"). Retention is by purpose: the working set
 // is replaced run by run, and a deliberate keep copies a measurement out to the study's committed `archive/` with its whole lineage, every
 // entry it graded and everything those consumed (upstream entries, golden versions, named inputs, corpus elements), so nothing it points to
 // can change under it. A keep is one command with its reason; leaving the archive (`release`) is deliberate too. A kept result is re-graded
 // under the rows of the day (`regrade`), from the working set where its entries are still there, else from the archive. A new arm is
-// branched from a keep (`branch`, GH-7): its working set seeded from the keep's entries, and its configuration from the keep's, so it starts
+// branched from a keep (`branch`): its working set seeded from the keep's entries, and its configuration from the keep's, so it starts
 // with no rerun.
 //
 //   archive/<measurement id>/keep.json          the reason, the kind, when, the arm
@@ -132,8 +132,9 @@ export const lineageOf = (study: GradedStudy, arm: string, measurement: RunMeasu
 export type KeepArgs = { study: GradedStudy; arm: string; measurementId: string; reason: string; kind: KeepKind; now?: () => string }
 
 /**
- * A deliberate keep (GH-8): the measurement and its whole lineage copied to `archive/<id>/`, and the keep marked on the arm's measurement.
- * Refused, naming what is gone, where any of the lineage is no longer there: a replaced entry can't be reconstructed (GH-8's trade).
+ * A deliberate keep: the measurement and its whole lineage copied to `archive/<id>/`, and the keep marked on the arm's measurement.
+ * Refused, naming what is gone, where any of the lineage is no longer there: a replaced entry can't be reconstructed (the archive's trade:
+ * grades are kept, not outputs).
  */
 export const keep = (args: KeepArgs): { kept: Keep; lineage: Lineage } | { refusals: string[] } => {
     const store = recordStore(args.study.root)
@@ -142,7 +143,7 @@ export const keep = (args: KeepArgs): { kept: Keep; lineage: Lineage } | { refus
         return { refusals: [`no measurement ${args.measurementId} in arm ${args.arm}`] }
     }
     if (measurement.kind === 'sample') {
-        return { refusals: [`${measurement.id} is a sample: a sample confirms and is not kept (GH-12); keep a run as the mark`] }
+        return { refusals: [`${measurement.id} is a sample: a sample confirms and is not kept; keep a run as the mark`] }
     }
     if (args.reason.trim().length === 0) {
         return { refusals: ['a keep needs its reason'] }
@@ -207,7 +208,7 @@ export const regrade = (args: RegradeArgs): { measurement: RunMeasurement; verdi
         return { refusals: [`no measurement ${args.measurementId} in arm ${args.arm} or the archive`] }
     }
     if (original.kind === 'sample') {
-        return { refusals: [`${original.id} is a sample: its summary names no entries to grade again (GH-12)`] }
+        return { refusals: [`${original.id} is a sample: its summary names no entries to grade again`] }
     }
     const workingSet = store.workingSet(args.arm)
     const archived = listKeeps(args.study.root).flatMap(({ id }) => readLineage(args.study.root, id).entries)
@@ -249,7 +250,7 @@ export const regrade = (args: RegradeArgs): { measurement: RunMeasurement; verdi
 export type BranchArgs = { root: string; keepId: string; arm: string }
 
 /**
- * A new arm branched from a keep (GH-7): every entry of the keep's lineage written into the new arm's working set, each in its slot, and the
+ * A new arm branched from a keep: every entry of the keep's lineage written into the new arm's working set, each in its slot, and the
  * keep's configurations into its `config/`, so its entries are as fresh as they were when kept and nothing is rerun. Refused where the keep
  * isn't there, holds no configurations (one kept before keeps copied them), or the arm exists.
  */

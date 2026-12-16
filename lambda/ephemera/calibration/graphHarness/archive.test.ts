@@ -133,7 +133,7 @@ describe('the archive: keeping, releasing and re-grading', () => {
         expect(result.measurement.verdicts.map(({ combination, version }) => `${combination} ${version}`)).toEqual([`S-1 ${smokeExpectations[0].version}`, 'S-2 v2'])
     })
 
-    it('refuses to keep or regrade a sample: a sample confirms, and names no entries (GH-12)', async () => {
+    it('refuses to keep or regrade a sample: a sample confirms, and names no entries', async () => {
         await run()
         const sampled: SampleMeasurement = {
             id: '20261212T110000Z-sampled', arm: 'base', takenAt: '2026-12-12T11:00:00.000Z', kind: 'sample', samples: 2, extent: 'node', template: 'smoke',
@@ -144,11 +144,11 @@ describe('the archive: keeping, releasing and re-grading', () => {
         }
         recordStore(root).writeMeasurement(sampled)
         expect(keep({ study: study(), arm: 'base', measurementId: sampled.id, reason: 'six of six', kind: 'highWater', now })).toEqual({
-            refusals: [expect.stringContaining('is a sample: a sample confirms and is not kept (GH-12)')],
+            refusals: [expect.stringContaining('is a sample: a sample confirms and is not kept')],
         })
         expect(listKeeps(root)).toEqual([])
         expect(regrade({ study: study(), arm: 'base', measurementId: sampled.id, now })).toEqual({
-            refusals: [expect.stringContaining('is a sample: its summary names no entries to grade again (GH-12)')],
+            refusals: [expect.stringContaining('is a sample: its summary names no entries to grade again')],
         })
     })
 

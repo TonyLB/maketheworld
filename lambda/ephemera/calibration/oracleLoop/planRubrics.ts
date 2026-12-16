@@ -1,5 +1,5 @@
 //
-// The oracle study's rubrics (calibration/graphHarness/AGENT.md, "Studies"; the graph harness plan's 8d1c): deterministic claims about a
+// The oracle study's rubrics (calibration/graphHarness/AGENT.md, "Studies"): deterministic claims about a
 // merged action plan, the part of a cell's look-for code can grade, the rest read by hand. Generic over action plans, so the oracle's later
 // hops (`consequences`, `ruleCell`, the trial's stages) grade with them too. The harness never looks inside an output; these do.
 //

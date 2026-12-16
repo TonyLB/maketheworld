@@ -1,5 +1,5 @@
 //
-// `slotsFor`: the structural walk both sides of a run share (llm/graph/AGENT.md; GH-6). For one run request it answers which nodes will run,
+// `slotsFor`: the structural walk both sides of a run share (llm/graph/AGENT.md). For one run request it answers which nodes will run,
 // for which combinations, under which slot keys, in what order, from the template and the request alone, with the facts neither holds (a
 // combination's roles, which pins exist, the arm's variants) asked of a context. It reads no records, judges no freshness, and runs nothing.
 //
@@ -9,15 +9,15 @@ import type { Template, Wire } from './template'
 export type NodeId = string
 /** An input's name on its node. */
 export type Port = string
-/** A corpus role (GH-11). */
+/** A corpus role. */
 export type Role = string
 
-/** A supplied output: a node's current golden, or one of its named inputs (GH-4). */
+/** A supplied output: a node's current golden, or one of its named inputs. */
 export type Pin = { golden: NodeId } | { named: NodeId; name: string }
 
 export type RunRequest = {
     terminals: readonly NodeId[]
-    /** Combination ids (GH-11); a run is split by combination (GH-6). */
+    /** Combination ids; a run is split by combination. */
     combinations: readonly string[]
     /** The nodes whose outputs are supplied, not run. */
     pins?: Readonly<Record<NodeId, Pin>>
@@ -72,7 +72,7 @@ export type PlannedSlot = {
 }
 
 /**
- * The list a list node's golden or named input was written over (the pairing check, GH-4): its `over` port, where that port's list came
+ * The list a list node's golden or named input was written over (the pairing check): its `over` port, where that port's list came
  * from, and the versions of the goldens in that source, since a shape names goldens without their versions.
  */
 export type Over = { port: Port; source: Source; goldenVersions: Readonly<Record<NodeId, number>> }
@@ -245,7 +245,7 @@ export const overFor = (template: Template, request: RunRequest, context: SlotsC
 export type Unpaired = { combination: string; node: NodeId; pin: Pin; over: Over; reads: Source; problem: string }
 
 /**
- * The pairing check (GH-4), structural and reported, not refused: a list node's golden or named input is written over one list;
+ * The pairing check, structural and reported, not refused: a list node's golden or named input is written over one list;
  * supplied where the run reads its inputs from elsewhere, its elements may not line up with what the run reads beside it. For each pinned
  * node whose record names the list it was written over: the source the template's wire on that port would give in this run, compared with
  * the recorded one, goldens by version too. Where they differ, it is reported only if the run reaches some node of that source (as a slot,
@@ -295,8 +295,7 @@ export const unpairedPins = (template: Template, request: RunRequest, context: S
  * two terminals, is one slot; a pinned node stops the walk and gets none. With them, the pins the pairing check reports (`unpaired`). The
  * refusals instead, where the request cannot be planned.
  *
- * The roles check is over every root the template reads, not only the ones the walk reaches: a combination is the full set of root inputs
- * (GH-11).
+ * The roles check is over every root the template reads, not only the ones the walk reaches: a combination is the full set of root inputs.
  */
 export const slotsFor = (template: Template, request: RunRequest, context: SlotsContext): { slots: PlannedSlot[]; unpaired: Unpaired[] } | { refusals: string[] } => {
     const refused = refusals(template, request, context)

@@ -1,5 +1,5 @@
 //
-// Triage's nodes for the graph library (llm/graph/AGENT.md; the graph harness plan's step 7, after the model's "The shared nodes"): each
+// Triage's nodes for the graph library (llm/graph/AGENT.md): each
 // wraps the piece code the probes run today (renders, contracts, the fold, the grounding builder, the join), so a graph run shows Micro
 // what a probe showed it and reads its replies as the probe's fan-ins did. The templates are in graphTemplates.ts.
 //
@@ -8,11 +8,12 @@
 // as the fan-ins read a call's `rendered`.
 //
 // Each reader beside a list (`readMatch`, `readSuits`) is a code node over two lists paired by `of` (the library's rule for nodes reading
-// two lists), not a list node as the model drew it: a reply is read with its brace's words, and a list body sees only its own element.
+// two lists), not a list node, as first designed: a reply is read with its brace's words, and a list body sees only its own element.
 //
-// A node's output holds what it computed (the harness plan's 7e2): a list's element carries only what is its own (a brace's place, the
-// things it matched), and what every element shares (parse's reading, the match's entries, the roots) reaches a list body or a reader
-// on its own port, whole. The piece code's bundles (`BraceInputs`, `SuitsInputs`) are built inside the node that calls it, never output.
+// A node's output holds what it computed (llm/graph/AGENT.md, "Node types"): a list's element carries only what is its own (a brace's
+// place, the things it matched), and what every element shares (parse's reading, the match's entries, the roots) reaches a list body or a
+// reader on its own port, whole. The piece code's bundles (`BraceInputs`, `SuitsInputs`) are built inside the node that calls it, never
+// output.
 //
 // `join` takes its three arms on optional ports: an arm that refused, or was never asked, is left out, so the join says whether that
 // matters (calibration AGENT.md, "The join of the three").

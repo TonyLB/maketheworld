@@ -1,5 +1,5 @@
 //
-// Triage's drafts and the merge on real records (the graph harness plan's steps 8 and 9): a draft written from the drafts folder is the
+// Triage's drafts and the merge on real records (2026-12-12; on r2's keep since 2026-12-15): a draft written from the drafts folder is the
 // configuration r2's keep holds; and a variant of the match node, run on an arm branched from that keep with no model call, merged into the
 // base, leaves every code entry fresh and reproduces r2's marks with no rerun.
 //

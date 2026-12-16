@@ -135,7 +135,7 @@ describe('running a graph from the local side', () => {
         const behind = ok(await runGraph(args(lambda().send, { templates: { smoke: bumped } })))
         expect(behind.warnings).toEqual(['the deployed code versions differ from the working tree\'s (readEcho v1 deployed, v2 here): deploy before trusting freshness'])
         const rebuilt = ok(await runGraph(args(lambda('b2').send)))
-        expect(rebuilt.warnings).toEqual(['the deployed build changed (b1 to b2) and no code version did: if a code node\'s output could differ, bump its version (GH-9)'])
+        expect(rebuilt.warnings).toEqual(['the deployed build changed (b1 to b2) and no code version did: if a code node\'s output could differ, bump its version'])
     })
 
     it('calls every prompt slot afresh in a refresh, sending no candidates, and replaces its entry', async () => {

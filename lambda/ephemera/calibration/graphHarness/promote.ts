@@ -1,8 +1,8 @@
 //
-// Promotion (calibration/graphHarness/AGENT.md, "Promotion"; GH-5): a reviewed result becomes a golden only by the user's deliberate act.
+// Promotion (calibration/graphHarness/AGENT.md, "Promotion"): a reviewed result becomes a golden only by the user's deliberate act.
 // The entry in the slot a request plans for the node is written as the node's next golden version for the combination, with where it
 // came from; or, kept on purpose with no claim that it is right, as a named input. A code node's record carries the code version it was
-// written under (the contract, GH-3), a list node's the list it was written over (`over`, the pairing check).
+// written under (the contract), a list node's the list it was written over (`over`, the pairing check).
 //
 import { overFor, slotId, slotsFor, type RunRequest, type Template } from '../../llm/graph'
 import { graphTemplates } from '../graphRun/templates'

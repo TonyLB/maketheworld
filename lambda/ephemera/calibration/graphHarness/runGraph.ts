@@ -1,5 +1,5 @@
 //
-// The local side of a graph run (calibration/graphHarness/AGENT.md, "Running"; GH-6): find the run's slots (`slotsFor`), send the
+// The local side of a graph run (calibration/graphHarness/AGENT.md, "Running"): find the run's slots (`slotsFor`), send the
 // recorded prompt entries as candidates, split the run by combination, invoke the lambda's `GraphRun` for each batch, and record what
 // returns into the arm's working set, batch by batch, so a failure loses only its own batch and a rerun resumes from what was recorded.
 // The invoke is passed in (`send`), so tests need no AWS.
@@ -37,18 +37,18 @@ export type RunGraphArgs = {
      */
     gapMs?: number
     sleep?: (ms: number) => Promise<void>
-    /** A probe run (GH-9): these configurations override the arm's, and nothing is recorded. */
+    /** A probe run: these configurations override the arm's, and nothing is recorded. */
     probe?: Readonly<Record<NodeId, NodeConfigurations>>
     /** Render and compare, with model calls off; nothing is recorded. */
     dryRun?: boolean
     /**
-     * A sample (GH-10): nothing is recorded, and the terminals are called afresh. `node` sends every other prompt slot's entry as a
+     * A sample: nothing is recorded, and the terminals are called afresh. `node` sends every other prompt slot's entry as a
      * candidate, so only the terminals vary; `chain` sends none, so the whole chain runs live.
      */
     sample?: 'node' | 'chain'
     /**
-     * A refresh (GH-8's "rerun and replace"): no candidates are sent, so every prompt slot is called afresh and its entry replaced, as a
-     * repeat would not be (GH-10). Recorded, as a run is.
+     * A refresh ("rerun and replace"): no candidates are sent, so every prompt slot is called afresh and its entry replaced, as a
+     * repeat would not be. Recorded, as a run is.
      */
     refresh?: boolean
     templates?: Readonly<Record<string, Template>>
@@ -231,7 +231,7 @@ export const runGraph = async (args: RunGraphArgs): Promise<RunGraphReport> => {
         if (record) {
             const mark = store.readBuildMark(args.arm)
             if (mark !== undefined && mark.build !== response.build && canonicalJson(mark.codeVersions) === canonicalJson(deployed)) {
-                warnings.add(`the deployed build changed (${mark.build} to ${response.build}) and no code version did: if a code node's output could differ, bump its version (GH-9)`)
+                warnings.add(`the deployed build changed (${mark.build} to ${response.build}) and no code version did: if a code node's output could differ, bump its version`)
             }
             store.writeBuildMark(args.arm, { build: response.build, codeVersions: deployed })
         }
