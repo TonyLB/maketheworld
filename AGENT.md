@@ -80,6 +80,7 @@ A practice file holds lessons about working in its area: how to read evidence, j
 - **Entry form:** each lesson is a bold rule in one sentence, then its reason in one or two. The reason is kept because a judgment without its reason cannot be applied at its edges. No dates, plan IDs or slice provenance. An example is allowed when it names durable code.
 - **Kept short enough to read at the start of work.** A lesson far down a long file does not fire; a file that grows long needs consolidating, not a second file.
 - **Linked near the top of the area's `AGENT.md`**, so a reader of the area reaches it. A narrower area's practice file opens by pointing to the broader one it builds on.
+- **How a lesson arrives:** a correction is logged in the [practice tally](taskPlanning/AGENT.practiceTally.md); a line is minted or changed from its entries.
 - **Exception: an area whose own doc is already about how to work** (for example [`taskPlanning/AGENT.md`](taskPlanning/AGENT.md)) has no practice sibling. Its lessons are threaded into that doc, each at the section where it applies.
 
 The repository-wide file is [`AGENT.practice.md`](AGENT.practice.md).
