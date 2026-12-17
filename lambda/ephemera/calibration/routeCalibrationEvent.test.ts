@@ -75,6 +75,7 @@ describe('routeCalibrationEvent', () => {
             'PieceProbe',
             'CompositionProbe',
             'GraphRun',
+            'ToolLoopProbe',
         ])
     })
 
@@ -100,6 +101,12 @@ describe('routeCalibrationEvent', () => {
         const response = await routeCalibrationEvent({ type: 'GraphRun', template: 'nope' })
         expect(response.statusCode).toBe(400)
         expect(JSON.parse(response.body).problems[0]).toContain('smoke')
+    })
+
+    it('dispatches ToolLoopProbe, refusing an unknown case before any call', async () => {
+        const response = await routeCalibrationEvent({ type: 'ToolLoopProbe', cases: ['nope'] })
+        expect(response.statusCode).toBe(400)
+        expect(JSON.parse(response.body).error).toContain('TL-C1')
     })
 
     it('returns 400 for unknown event type', async () => {
