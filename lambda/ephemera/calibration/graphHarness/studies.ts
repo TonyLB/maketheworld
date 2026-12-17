@@ -6,6 +6,7 @@
 import { planRubrics } from '../oracleLoop/planRubrics'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeExpectations, smokeReadouts } from '../graphRun/smoke/expectations'
+import { toolLoopSmokeCorpus } from '../graphRun/toolLoopSmoke/corpus'
 import { ORACLE_DRAFTS, oracleDraftConfig, oracleReadouts, oracleRecords } from '../oracleLoop/graphStudy'
 import { TRIAGE_DRAFTS, triageDraftConfig } from '../oraclePieces/triage/graphDrafts'
 import { triageReadouts } from '../oraclePieces/triage/graphReadouts'
@@ -45,4 +46,5 @@ export const studies: Readonly<Record<string, Study>> = {
         templates: ['playByPlay'],
         drafts: { dir: ORACLE_DRAFTS, configFor: oracleDraftConfig },
     },
+    toolLoopSmoke: { root: 'calibration/graphRun/toolLoopSmoke/records', corpus: toolLoopSmokeCorpus, expectations: [], readouts: {}, templates: ['toolLoopSmoke'] },
 }

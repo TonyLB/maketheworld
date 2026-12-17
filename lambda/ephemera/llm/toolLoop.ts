@@ -6,6 +6,10 @@
 // Every failure in a tool call, the loop's own check or the handler's, goes back to the model as an error result it can recover from,
 // never a throw: models do hallucinate tool calls (Nova's tool-use guidance says so), and the caller is the one who validates them.
 //
+// The loop owns the tools' state. It starts from the caller's `initial`, each handler is a pure step from the state and its input to its
+// answer and the next state, and the loop threads the state through the calls in the order they were made, so no handler keeps state of
+// its own. A refused call leaves the state as it was. The state after each call is in the trace, and the last is the loop's `endState`.
+//
 
 import type { ContentBlock, Message, TokenUsage, ToolResultBlock, ToolResultContentBlock } from '@aws-sdk/client-bedrock-runtime'
 
@@ -21,10 +25,22 @@ export type ToolSpec = { name: string; description: string; inputSchema: ToolInp
 /** A tool's answer to one call: text or a JSON object for the model to read, or the reason the call failed. */
 export type ToolAnswer = { text: string } | { json: Record<string, unknown> } | { error: string }
 
-/** Runs one call of a tool, on input the loop has checked has the schema's required fields. A throw is answered as an error. */
-export type ToolHandler = (input: Record<string, unknown>) => ToolAnswer | Promise<ToolAnswer>
+/**
+ * One call's step: an answer for the model with the state the call leaves, or the reason it was refused, which leaves the state as it was.
+ * A tool whose state may be `undefined` (one with none) may leave `state` out, which leaves the state as it was.
+ */
+export type ToolStep<State> =
+    | (({ text: string } | { json: Record<string, unknown> }) & (undefined extends State ? { state?: State } : { state: State }))
+    | { error: string }
 
-export type LoopTool = { spec: ToolSpec; handle: ToolHandler }
+/**
+ * Runs one call of a tool, from the state the calls before it left, on input the loop has checked has the schema's required fields. Pure:
+ * everything it reads is its arguments, everything it changes is the state it returns. A throw is answered as an error.
+ */
+export type ToolHandler<State> = (state: State, input: Record<string, unknown>) => ToolStep<State> | Promise<ToolStep<State>>
+
+/** A tool: what the model is told, and its handler. A tool with no state has `State` `undefined`. */
+export type LoopTool<State = undefined> = { spec: ToolSpec; handle: ToolHandler<State> }
 
 /** What one round sends: the conversation so far, and the tools on offer. */
 export type ToolLoopRoundCall = { messages: Message[]; tools: ToolSpec[] }
@@ -38,21 +54,21 @@ export type ToolLoopRound = (call: ToolLoopRoundCall) => Promise<ToolLoopRoundRe
 /** One tool call the model asked for. `input` is as the model sent it, unchecked. */
 export type ToolCall = { toolUseId: string; name: string; input: unknown }
 
-/** The answer sent back to one tool call; an `error` answer went back with `status: 'error'`. */
-export type ToolCallResult = { toolUseId: string; answer: ToolAnswer }
+/** The answer sent back to one tool call (an `error` answer went back with `status: 'error'`), and the state the call left, where it wasn't refused. */
+export type ToolCallResult<State = unknown> = { toolUseId: string; answer: ToolAnswer; state?: State }
 
 /** A round the model answered: what it said, its stop reason, the tool calls it asked for and the answers sent back, its usage. */
-export type AnsweredRoundTrace = {
-    ms: number; text: string; reasoning?: string; stopReason: string; calls: ToolCall[]; results: ToolCallResult[]; usage?: TokenUsage; latencyMs?: number
+export type AnsweredRoundTrace<State = unknown> = {
+    ms: number; text: string; reasoning?: string; stopReason: string; calls: ToolCall[]; results: ToolCallResult<State>[]; usage?: TokenUsage; latencyMs?: number
 }
 
 /** One round as it happened: its wall time, and either why it failed or what the model said, asked for, and was answered. */
-export type ToolLoopRoundTrace = AnsweredRoundTrace | { ms: number; error: string }
+export type ToolLoopRoundTrace<State = unknown> = AnsweredRoundTrace<State> | { ms: number; error: string }
 
 /**
  * How the loop stopped. `endTurn`: the model ended its turn. `otherStop`: any other stop reason but a tool call (`max_tokens`,
  * `malformed_tool_use`, ...), named. `roundCap`: the model still asked for tools after the last round allowed (that round's calls were
- * answered, so the trace and any state the handlers keep include them). `failed`: a round failed, or its reply could not be answered.
+ * answered, so the trace and the end state include them). `failed`: a round failed, or its reply could not be answered.
  * `refused`: the loop's settings were refused before any call.
  */
 export type ToolLoopStop =
@@ -67,18 +83,21 @@ export type ToolLoopCost = { ms: number; latencyMs?: number; inputTokens?: numbe
 
 /**
  * What a loop gives back. `text` and `reasoning` are the last answered round's, unedited (Nova writes a `<thinking>` block before its
- * tool calls; reading or dropping it is the caller's job); empty where no round was answered.
+ * tool calls; reading or dropping it is the caller's job); empty where no round was answered. `endState` is the state the last call
+ * that wasn't refused left: `initial` where none was made.
  */
-export type ToolLoopResult = { text: string; reasoning?: string; stop: ToolLoopStop; trace: ToolLoopRoundTrace[]; cost: ToolLoopCost }
+export type ToolLoopResult<State = undefined> = {
+    text: string; reasoning?: string; stop: ToolLoopStop; endState: State; trace: ToolLoopRoundTrace<State>[]; cost: ToolLoopCost
+}
 
-export type RunToolLoopParams = {
+export type RunToolLoopParams<State = undefined> = {
     /** The conversation to start from, usually one `user` message. */
     messages: Message[];
-    tools: LoopTool[];
+    tools: LoopTool<State>[];
     /** The most rounds (model calls) the loop makes. */
     maxRounds: number;
     round: ToolLoopRound;
-}
+} & (undefined extends State ? { /** The tools' state before any call. */ initial?: State } : { /** The tools' state before any call. */ initial: State })
 
 const SCHEMA_TOP_LEVEL_KEYS = ['type', 'properties', 'required']
 
@@ -94,7 +113,7 @@ export const toolSpecProblems = ({ name, inputSchema }: ToolSpec): string[] => {
 }
 
 /** Why the loop's settings are refused before any call, or none. */
-const settingsProblems = ({ tools, maxRounds }: RunToolLoopParams): string[] => {
+const settingsProblems = <State>({ tools, maxRounds }: { tools: LoopTool<State>[]; maxRounds: number }): string[] => {
     const names = tools.map(({ spec }) => spec.name)
     const repeated = names.filter((name, index) => names.indexOf(name) !== index)
     return [
@@ -108,8 +127,8 @@ const isInputObject = (input: unknown): input is Record<string, unknown> => (
     typeof input === 'object' && input !== null && !Array.isArray(input)
 )
 
-/** Answers one tool call: the loop's check (a known tool, the required fields present), then the handler, whose throw is an error. */
-const answerCall = async (tools: LoopTool[], { name, input }: ToolCall): Promise<ToolAnswer> => {
+/** Steps one tool call from the state: the loop's check (a known tool, the required fields present), then the handler, whose throw is an error. */
+const stepCall = async <State>(tools: LoopTool<State>[], state: State, { name, input }: ToolCall): Promise<ToolStep<State>> => {
     const tool = tools.find(({ spec }) => spec.name === name)
     if (tool === undefined) {
         return { error: `There is no tool named "${name}". The tools are: ${tools.map(({ spec }) => spec.name).join(', ')}.` }
@@ -122,14 +141,14 @@ const answerCall = async (tools: LoopTool[], { name, input }: ToolCall): Promise
         return { error: `The input to "${name}" is missing required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}.` }
     }
     try {
-        return await tool.handle(input)
+        return await tool.handle(state, input)
     } catch (err) {
         return { error: err instanceof Error ? err.message : String(err) }
     }
 }
 
 /** One answer as Converse's `toolResult` block. */
-const toolResultBlock = ({ toolUseId, answer }: ToolCallResult): { toolResult: ToolResultBlock } => ({
+const toolResultBlock = ({ toolUseId, answer }: ToolCallResult<unknown>): { toolResult: ToolResultBlock } => ({
     toolResult: 'error' in answer
         ? { toolUseId, content: [{ text: answer.error }], status: 'error' }
         : { toolUseId, content: ['text' in answer ? { text: answer.text } : { json: answer.json as ToolResultContentBlock.JsonMember['json'] }] },
@@ -144,8 +163,8 @@ const readReply = (content: ContentBlock[]): { text: string; reasoning?: string;
     return { text, ...(reasoning.length === 0 ? {} : { reasoning }), calls, unanswerable: uses.length - calls.length }
 }
 
-const sumCost = (startedAt: number, trace: ToolLoopRoundTrace[]): ToolLoopCost => {
-    const total = (read: (round: AnsweredRoundTrace) => number | undefined) => {
+const sumCost = (startedAt: number, trace: ToolLoopRoundTrace<unknown>[]): ToolLoopCost => {
+    const total = (read: (round: AnsweredRoundTrace<unknown>) => number | undefined) => {
         const values = trace.flatMap((round) => ('error' in round ? [] : [read(round)])).filter((value): value is number => value !== undefined)
         return values.length === 0 ? undefined : values.reduce((sum, value) => sum + value, 0)
     }
@@ -164,19 +183,21 @@ const sumCost = (startedAt: number, trace: ToolLoopRoundTrace[]): ToolLoopCost =
  * Runs a tool loop: sends the conversation, answers each tool call the reply holds (in order, one `user` turn of results), and sends
  * again, until the model ends its turn, stops for another reason, a round fails, or `maxRounds` rounds are made.
  */
-export const runToolLoop = async (params: RunToolLoopParams): Promise<ToolLoopResult> => {
+export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<State>): Promise<ToolLoopResult<State>> => {
     const startedAt = Date.now()
+    const initial = (params as { initial?: State }).initial as State
     const problems = settingsProblems(params)
     if (problems.length > 0) {
-        return { text: '', stop: { kind: 'refused', problems }, trace: [], cost: { ms: 0 } }
+        return { text: '', stop: { kind: 'refused', problems }, endState: initial, trace: [], cost: { ms: 0 } }
     }
     const { tools, maxRounds, round } = params
     const specs = tools.map(({ spec }) => spec)
 
     let messages = params.messages
-    let trace: ToolLoopRoundTrace[] = []
+    let state = initial
+    let trace: ToolLoopRoundTrace<State>[] = []
     let said: { text: string; reasoning?: string } = { text: '' }
-    const finish = (stop: ToolLoopStop): ToolLoopResult => ({ ...said, stop, trace, cost: sumCost(startedAt, trace) })
+    const finish = (stop: ToolLoopStop): ToolLoopResult<State> => ({ ...said, stop, endState: state, trace, cost: sumCost(startedAt, trace) })
 
     for (let made = 1; made <= maxRounds; made += 1) {
         const roundStart = Date.now()
@@ -192,10 +213,17 @@ export const runToolLoop = async (params: RunToolLoopParams): Promise<ToolLoopRe
             : unanswerable > 0
                 ? `the reply holds ${unanswerable} tool call(s) without a toolUseId, which cannot be answered`
                 : calls.length === 0 ? 'the reply stopped for a tool call but holds none' : undefined
-        const results: ToolCallResult[] = []
+        const results: ToolCallResult<State>[] = []
         if (reply.stopReason === 'tool_use' && unanswerableProblem === undefined) {
             for (const call of calls) {
-                results.push({ toolUseId: call.toolUseId, answer: await answerCall(tools, call) })
+                const step = await stepCall(tools, state, call)
+                if ('error' in step) {
+                    results.push({ toolUseId: call.toolUseId, answer: step })
+                } else {
+                    const { state: given, ...answer } = step as ({ text: string } | { json: Record<string, unknown> }) & { state?: State }
+                    state = 'state' in step ? given as State : state
+                    results.push({ toolUseId: call.toolUseId, answer, ...(state === undefined ? {} : { state }) })
+                }
             }
         }
         trace = [...trace, {

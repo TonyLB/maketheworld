@@ -3,9 +3,11 @@
 //
 export { canonicalJson, configHash, shortHash } from './canonical'
 export {
-    callPrompt, codeNode, DEFAULT_TEMPERATURE, list, listed, listsAlign, mapListed, promptNode, promptOutputMatches, recordedPromptOutput, renderPrompt, runPromptNode, zipListed, zipWithItems,
+    callPrompt, callToolLoop, codeNode, DEFAULT_TEMPERATURE, list, listed, listsAlign, mapListed, promptNode, promptOutputMatches, toolLoopNode, recordedPromptOutput, renderPrompt, runPromptNode, zipListed, zipWithItems,
     type AnyNode, type CodeNode, type Converse, type ConverseCall, type ConverseCost, type RenderedPrompt, type InputsOf, type ListElement, type Listed, type ListNode,
     type NodeResult, type Of, type OutputOf, type PromptConfigBase, type PromptNode, type PromptOutput, type RecordedPromptOutput, type RenderedParts,
+    type ConverseTools, type ConverseToolsCall, type PromptTools, type RecordedToolLoopOutput, type ToolLoopConfig, type ToolLoopFields, type ToolLoopNode,
+    type ToolLoopOutput, type ToolLoopStopKind,
 } from './nodes'
 export { defineTemplate, type Template, type TemplateEntry, type Wire } from './template'
 export {
@@ -14,6 +16,6 @@ export {
     type Over, type PinRecord, type SlotsContext, type Source, type Unpaired,
 } from './slotsFor'
 export {
-    bedrockConverse, codeVersionOf, configurationFor, outcomeOf, recordedOutput, runTemplate,
-    type Candidate, type ConsumedRef, type NodeConfigurations, type Origin, type Provenance, type RunOptions, type RunResult, type SlotOutcome, type PromptRender,
+    bedrockConverse, bedrockConverseTools, codeVersionOf, configurationFor, outcomeOf, recordedOutput, runTemplate,
+    type Candidate, type ConsumedRef, type NodeConfigurations, type Origin, type Provenance, type RunOptions, type RunResult, type SlotOutcome, type SlotTrace, type PromptRender,
 } from './run'

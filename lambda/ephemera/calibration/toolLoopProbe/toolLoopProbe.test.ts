@@ -13,15 +13,15 @@ describe('stubMoveTool', () => {
     const tool = stubMoveTool(HANDLES, [{ thing: 'cup1', to: 'table1', reason: 'There is no room on [table1].' }, { thing: 'teapot1', reason: 'Glued.' }])
 
     it('acknowledges a move between known handles, with or without brackets', async () => {
-        expect(await tool.handle({ thing: '[cup1]', to: 'teapot1' })).toEqual({ text: '[cup1] is now on [teapot1].' })
+        expect(await tool.handle(undefined, { thing: '[cup1]', to: 'teapot1' })).toEqual({ text: '[cup1] is now on [teapot1].' })
     })
 
     it('refuses an unknown handle, a non-string field, a move onto itself, and the case\'s refusals', async () => {
-        expect(await tool.handle({ thing: '[spoon1]', to: '[saucer1]' })).toEqual({ error: 'There is no [spoon1] in the scene.' })
-        expect(await tool.handle({ thing: 3, to: 'saucer1' })).toEqual({ error: 'thing and to must each be a handle, given as a string.' })
-        expect(await tool.handle({ thing: 'cup1', to: 'cup1' })).toEqual({ error: '[cup1] cannot be moved onto or into itself.' })
-        expect(await tool.handle({ thing: 'cup1', to: 'table1' })).toEqual({ error: 'There is no room on [table1].' })
-        expect(await tool.handle({ thing: 'teapot1', to: 'saucer1' })).toEqual({ error: 'Glued.' })
+        expect(await tool.handle(undefined, { thing: '[spoon1]', to: '[saucer1]' })).toEqual({ error: 'There is no [spoon1] in the scene.' })
+        expect(await tool.handle(undefined, { thing: 3, to: 'saucer1' })).toEqual({ error: 'thing and to must each be a handle, given as a string.' })
+        expect(await tool.handle(undefined, { thing: 'cup1', to: 'cup1' })).toEqual({ error: '[cup1] cannot be moved onto or into itself.' })
+        expect(await tool.handle(undefined, { thing: 'cup1', to: 'table1' })).toEqual({ error: 'There is no room on [table1].' })
+        expect(await tool.handle(undefined, { thing: 'teapot1', to: 'saucer1' })).toEqual({ error: 'Glued.' })
     })
 
     it('reads a handle bare', () => {
@@ -76,7 +76,7 @@ describe('the cases\' outcomes', () => {
 const toolUse = (toolUseId: string, input: unknown, name = 'move'): ContentBlock => ({ toolUse: { toolUseId, name, input: input as never } })
 
 describe('gradeRun and barOf', () => {
-    const result = (trace: ToolLoopResult['trace'], stop: ToolLoopResult['stop'] = { kind: 'endTurn' }): ToolLoopResult => ({ text: 'Done.', stop, trace, cost: { ms: 5, inputTokens: 100, outputTokens: 20 } })
+    const result = (trace: ToolLoopResult['trace'], stop: ToolLoopResult['stop'] = { kind: 'endTurn' }): ToolLoopResult => ({ text: 'Done.', stop, endState: undefined, trace, cost: { ms: 5, inputTokens: 100, outputTokens: 20 } })
 
     it('reads the calls and their answers from the trace, and counts the protocol aspects', () => {
         const run = result([

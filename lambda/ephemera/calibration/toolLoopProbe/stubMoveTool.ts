@@ -1,7 +1,7 @@
 //
 // The tool-loop probe's stub `move` tool: it checks both handles against the scene's handle table, and answers with a fixed sentence. It
 // moves nothing and renders nothing after, since the probe asks only whether Micro can use tools at all (the tool-loop plan's Slice 2).
-// The real handler, the dry run with the scene after the moves, replaces it later without touching the loop.
+// The real handler, the dry run with the scene after the moves, replaces it later without touching the loop. It has no state.
 //
 import type { LoopTool, ToolSpec } from '../../llm/toolLoop'
 
@@ -29,7 +29,7 @@ export const bareHandle = (given: string): string => given.trim().replace(/^\[(.
 /** The stub tool over a scene's handles (bare), refusing the case's refusals. */
 export const stubMoveTool = (handles: readonly string[], refusals: readonly StubRefusal[] = []): LoopTool => ({
     spec: moveToolSpec,
-    handle: ({ thing, to }) => {
+    handle: (_state, { thing, to }) => {
         if (typeof thing !== 'string' || typeof to !== 'string') {
             return { error: 'thing and to must each be a handle, given as a string.' }
         }

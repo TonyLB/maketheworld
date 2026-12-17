@@ -13,21 +13,17 @@ const moveSpec = {
     },
 }
 
-/** A move tool over a tiny world, recording what it was asked to do. */
-const moveTool = (): LoopTool & { moves: Record<string, unknown>[] } => {
-    const moves: Record<string, unknown>[] = []
-    return {
-        moves,
-        spec: moveSpec,
-        handle: (input) => {
-            if (input.thing === '[cup9]') {
-                return { error: '[cup9] is not here' }
-            }
-            moves.push(input)
-            return { text: `${input.thing} is now on ${input.to}` }
-        },
-    }
-}
+type Moves = Record<string, unknown>[]
+
+/** A move tool over a tiny world whose state is the moves made so far: each call a pure step from it. */
+const moveTool = (): LoopTool<Moves> => ({
+    spec: moveSpec,
+    handle: (moves, input) => (
+        input.thing === '[cup9]'
+            ? { error: '[cup9] is not here' }
+            : { text: `${input.thing} is now on ${input.to}`, state: [...moves, input] }
+    ),
+})
 
 const toolUse = (toolUseId: string, input: unknown, name = 'move'): ContentBlock => ({ toolUse: { toolUseId, name, input: input as never } })
 const reply = (content: ContentBlock[], stopReason: string, extra: Partial<ToolLoopRoundReply> = {}): ToolLoopRoundReply => ({ content, stopReason, ...extra })
@@ -50,7 +46,7 @@ describe('runToolLoop', () => {
     it('ends after one round when the model calls no tool', async () => {
         const { round, calls } = scripted(reply([{ text: 'Nothing to do.' }], 'end_turn', { usage: { inputTokens: 10, outputTokens: 3, totalTokens: 13 }, latencyMs: 200 }))
         const tool = moveTool()
-        const result = await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round })
+        const result = await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 4, round })
         expect(result).toMatchObject({
             text: 'Nothing to do.',
             stop: { kind: 'endTurn' },
@@ -58,7 +54,7 @@ describe('runToolLoop', () => {
             cost: { inputTokens: 10, outputTokens: 3, latencyMs: 200 },
         })
         expect(calls).toHaveLength(1)
-        expect(tool.moves).toEqual([])
+        expect(result.endState).toEqual([])
     })
 
     it('answers one call, sends the result back, and ends; the messages each round sees are exact', async () => {
@@ -68,12 +64,12 @@ describe('runToolLoop', () => {
             reply([{ text: 'Done.' }], 'end_turn', { usage: { inputTokens: 30, outputTokens: 2, totalTokens: 32 }, latencyMs: 50 }),
         )
         const tool = moveTool()
-        const result = await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round })
+        const result = await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 4, round })
 
         expect(result.stop).toEqual({ kind: 'endTurn' })
         expect(result.text).toBe('Done.')
         expect(result.cost).toMatchObject({ inputTokens: 40, outputTokens: 7, latencyMs: 150 })
-        expect(tool.moves).toEqual([{ thing: '[cup1]', to: '[shelf1]' }])
+        expect(result.endState).toEqual([{ thing: '[cup1]', to: '[shelf1]' }])
         expect(calls[0]).toEqual({ messages: start, tools: [moveSpec] })
         expect(calls[1]).toEqual({
             messages: [
@@ -97,8 +93,8 @@ describe('runToolLoop', () => {
             reply([{ text: 'Done.' }], 'end_turn'),
         )
         const tool = moveTool()
-        await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round })
-        expect(tool.moves).toEqual([{ thing: '[saucer1]', to: '[table1]' }, { thing: '[cup1]', to: '[shelf1]' }])
+        const result = await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 4, round })
+        expect(result.endState).toEqual([{ thing: '[saucer1]', to: '[table1]' }, { thing: '[cup1]', to: '[shelf1]' }])
         expect(calls[1].messages.slice(-1)).toEqual([{
             role: 'user',
             content: [
@@ -122,11 +118,11 @@ describe('runToolLoop', () => {
             reply([{ text: 'Done.' }], 'end_turn'),
         )
         const tool = moveTool()
-        const result = await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round })
+        const result = await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 4, round })
         expect(result.stop).toEqual({ kind: 'endTurn' })
         expect(calls[1].messages.slice(-1)[0].content).toEqual([{ toolResult: { toolUseId: 't1', content: [{ text: '[cup9] is not here' }], status: 'error' } }])
         expect(result.trace[0]).toMatchObject({ results: [{ toolUseId: 't1', answer: { error: '[cup9] is not here' } }] })
-        expect(tool.moves).toEqual([{ thing: '[cup1]', to: '[shelf1]' }])
+        expect(result.endState).toEqual([{ thing: '[cup1]', to: '[shelf1]' }])
     })
 
     it('answers a handler that throws as an error', async () => {
@@ -147,8 +143,8 @@ describe('runToolLoop', () => {
             reply([], 'end_turn'),
         )
         const tool = moveTool()
-        const result = await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round })
-        expect(tool.moves).toEqual([])
+        const result = await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 4, round })
+        expect(result.endState).toEqual([])
         expect(result.trace[0]).toMatchObject({
             results: [
                 { toolUseId: 'a', answer: { error: 'There is no tool named "teleport". The tools are: move.' } },
@@ -164,11 +160,11 @@ describe('runToolLoop', () => {
             reply([toolUse('t2', { thing: '[cup1]', to: '[table1]' })], 'tool_use'),
         )
         const tool = moveTool()
-        const result = await runToolLoop({ messages: start, tools: [tool], maxRounds: 2, round })
+        const result = await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 2, round })
         expect(result.stop).toEqual({ kind: 'roundCap', maxRounds: 2 })
         expect(calls).toHaveLength(2)
         expect(result.trace).toHaveLength(2)
-        expect(tool.moves).toHaveLength(2)
+        expect(result.endState).toHaveLength(2)
     })
 
     it('stops on a failed round, keeping the trace up to it and the last answered text', async () => {
@@ -176,7 +172,7 @@ describe('runToolLoop', () => {
             reply([{ text: '<thinking>Move it.</thinking>' }, toolUse('t1', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use', { usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 } }),
             { error: 'ModelErrorException: invalid sequence as part of ToolUse' },
         )
-        const result = await runToolLoop({ messages: start, tools: [moveTool()], maxRounds: 4, round })
+        const result = await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round })
         expect(result.stop).toEqual({ kind: 'failed', error: 'ModelErrorException: invalid sequence as part of ToolUse' })
         expect(result.text).toBe('<thinking>Move it.</thinking>')
         expect(result.trace).toHaveLength(2)
@@ -187,37 +183,36 @@ describe('runToolLoop', () => {
     it('names any other stop reason, and runs no tool on it', async () => {
         const { round } = scripted(reply([{ text: 'Move the' }, toolUse('t1', { thing: '[cup1]', to: '[shelf1]' })], 'max_tokens'))
         const tool = moveTool()
-        const result = await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round })
+        const result = await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 4, round })
         expect(result.stop).toEqual({ kind: 'otherStop', stopReason: 'max_tokens' })
-        expect(tool.moves).toEqual([])
+        expect(result.endState).toEqual([])
     })
 
     it('fails, running no handler, when a tool-use reply holds a call it cannot answer or none', async () => {
         const tool = moveTool()
         const noId = scripted(reply([toolUse('t1', { thing: '[cup1]', to: '[shelf1]' }), { toolUse: { toolUseId: undefined, name: 'move', input: {} } }], 'tool_use'))
-        expect((await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round: noId.round })).stop).toEqual({
-            kind: 'failed', error: 'the reply holds 1 tool call(s) without a toolUseId, which cannot be answered',
-        })
+        const withoutId = await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 4, round: noId.round })
+        expect(withoutId.stop).toEqual({ kind: 'failed', error: 'the reply holds 1 tool call(s) without a toolUseId, which cannot be answered' })
+        expect(withoutId.endState).toEqual([])
         const none = scripted(reply([{ text: 'I will move it.' }], 'tool_use'))
-        expect((await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round: none.round })).stop).toEqual({
+        expect((await runToolLoop({ messages: start, tools: [tool], initial: [], maxRounds: 4, round: none.round })).stop).toEqual({
             kind: 'failed', error: 'the reply stopped for a tool call but holds none',
         })
-        expect(tool.moves).toEqual([])
     })
 
     it('keeps reasoning content apart from the text', async () => {
         const { round } = scripted(reply([{ reasoningContent: { reasoningText: { text: 'hmm' } } }, { text: 'Done.' }], 'end_turn'))
-        const result = await runToolLoop({ messages: start, tools: [moveTool()], maxRounds: 4, round })
+        const result = await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round })
         expect(result).toMatchObject({ text: 'Done.', reasoning: 'hmm' })
     })
 
     it('refuses before any call a schema outside Nova\'s subset, repeated tool names, or a bad round cap', async () => {
         const { round, calls } = scripted()
-        const wide: LoopTool = {
+        const wide: LoopTool<Moves> = {
             spec: { ...moveSpec, name: 'wide', inputSchema: { ...moveSpec.inputSchema, additionalProperties: false } as never },
-            handle: () => ({ text: '' }),
+            handle: (moves) => ({ text: '', state: moves }),
         }
-        const result = await runToolLoop({ messages: start, tools: [moveTool(), moveTool(), wide], maxRounds: 0, round })
+        const result = await runToolLoop({ messages: start, tools: [moveTool(), moveTool(), wide], initial: [], maxRounds: 0, round })
         expect(calls).toHaveLength(0)
         expect(result).toEqual({
             text: '',
@@ -229,9 +224,47 @@ describe('runToolLoop', () => {
                     'tool names repeat (move)',
                 ],
             },
+            endState: [],
             trace: [],
             cost: { ms: 0 },
         })
+    })
+})
+
+describe('the tools\' state, owned by the loop', () => {
+    it('threads the state through the calls in order, leaves it as it was on a refusal, and gives the state after each call in the trace', async () => {
+        const { round } = scripted(
+            reply([toolUse('a', { thing: '[cup1]', to: '[shelf1]' }), toolUse('b', { thing: '[cup9]', to: '[shelf1]' })], 'tool_use'),
+            reply([toolUse('c', { thing: '[saucer1]', to: '[shelf1]' })], 'tool_use'),
+            reply([{ text: 'Done.' }], 'end_turn'),
+        )
+        const before = [{ thing: '[pot1]', to: '[table1]' }]
+        const result = await runToolLoop({ messages: start, tools: [moveTool()], initial: before, maxRounds: 4, round })
+        expect(result.endState).toEqual([...before, { thing: '[cup1]', to: '[shelf1]' }, { thing: '[saucer1]', to: '[shelf1]' }])
+        expect(before).toEqual([{ thing: '[pot1]', to: '[table1]' }])
+        expect(result.trace[0]).toMatchObject({
+            results: [
+                { toolUseId: 'a', answer: { text: '[cup1] is now on [shelf1]' }, state: [...before, { thing: '[cup1]', to: '[shelf1]' }] },
+                { toolUseId: 'b', answer: { error: '[cup9] is not here' } },
+            ],
+        })
+        expect(result.trace[0]).not.toHaveProperty('results.1.state')
+    })
+
+    it('gives the initial state back where no call was made, or the loop was refused', async () => {
+        const quiet = scripted(reply([{ text: 'Nothing to do.' }], 'end_turn'))
+        expect((await runToolLoop({ messages: start, tools: [moveTool()], initial: [{ thing: 'x' }], maxRounds: 4, round: quiet.round })).endState).toEqual([{ thing: 'x' }])
+        const refused = await runToolLoop({ messages: start, tools: [moveTool()], initial: [{ thing: 'x' }], maxRounds: 0, round: quiet.round })
+        expect(refused.endState).toEqual([{ thing: 'x' }])
+    })
+
+    it('keeps the state when a stateless tool leaves it out', async () => {
+        const tool: LoopTool = { spec: moveSpec, handle: () => ({ text: 'ok' }) }
+        const { round } = scripted(reply([toolUse('t1', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'), reply([], 'end_turn'))
+        const result = await runToolLoop({ messages: start, tools: [tool], maxRounds: 4, round })
+        expect(result.endState).toBeUndefined()
+        expect(result.trace[0]).toMatchObject({ results: [{ toolUseId: 't1', answer: { text: 'ok' } }] })
+        expect(result.trace[0]).not.toHaveProperty('results.0.state')
     })
 })
 

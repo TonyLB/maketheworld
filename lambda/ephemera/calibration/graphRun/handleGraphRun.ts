@@ -6,8 +6,8 @@
 //
 import { readFileSync } from 'fs'
 import {
-    bedrockConverse, codeVersionOf, runTemplate, shortHash,
-    type Candidate, type Converse, type NodeConfigurations, type NodeId, type Role, type RunRequest, type SlotOutcome, type Template,
+    bedrockConverse, bedrockConverseTools, codeVersionOf, runTemplate, shortHash,
+    type Candidate, type Converse, type ConverseTools, type NodeConfigurations, type NodeId, type Role, type RunRequest, type SlotOutcome, type Template,
 } from '../../llm/graph'
 import { calibrationJsonResponse, type CalibrationRouteResponse } from '../calibrationResponse'
 import { graphTemplates } from './templates'
@@ -51,12 +51,12 @@ export type GraphRunResponse = {
     /** The pins the pairing check reported. */
     unpaired: string[]
     dryRun: boolean
-    /** Model calls made. */
+    /** Model calls made, a tool loop's rounds included. */
     calls: number
     outcomes: Record<string, GraphRunOutcome[]>
 }
 
-export type GraphRunDeps = { converse?: Converse; templates?: Readonly<Record<string, Template>>; build?: string }
+export type GraphRunDeps = { converse?: Converse; converseTools?: ConverseTools; templates?: Readonly<Record<string, Template>>; build?: string }
 
 let stamp: string | undefined
 
@@ -140,6 +140,11 @@ export const handleGraphRun = async (event: Record<string, unknown>, deps: Graph
         calls += 1
         return converse(call)
     }
+    const converseTools = deps.converseTools ?? bedrockConverseTools
+    const countedTools: ConverseTools = async (call) => {
+        calls += 1
+        return converseTools(call)
+    }
     const byCombination = <T>(read: (value: { [role: string]: GraphRunRoot }) => T) =>
         Object.fromEntries(Object.entries(payload.roots).map(([combination, byRole]) => [combination, read(byRole)]))
     const pinnedOf = <T>(read: (value: GraphRunPinned) => T | undefined) => Object.fromEntries(Object.entries(payload.pinned ?? {}).map(([combination, byNode]) =>
@@ -158,6 +163,7 @@ export const handleGraphRun = async (event: Record<string, unknown>, deps: Graph
         calibration: true,
         maxCalls: GRAPH_RUN_CALL_CAP,
         converse: counted,
+        converseTools: countedTools,
     })
     if ('refusals' in result) {
         return calibrationJsonResponse(400, { error: 'GraphRun refused', problems: result.refusals })
