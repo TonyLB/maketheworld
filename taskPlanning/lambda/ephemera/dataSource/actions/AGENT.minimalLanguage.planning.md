@@ -1,6 +1,6 @@
 # Minimal language: the steel thread's stage 2
 
-**Status (2026-12-18): Slice 1 done.** The tools are in [`dataSource/actions/commandTools/`](../../../../../lambda/ephemera/dataSource/actions/commandTools/). SL-7 decided (a). Next: Slice 2, the node and its reader.
+**Status (2026-12-18): Slice 2 done.** The tools, the node and its reader are in [`dataSource/actions/commandTools/`](../../../../../lambda/ephemera/dataSource/actions/commandTools/); `PromptTools.result` is in `llm/graph/nodes.ts`. Next: Slice 3, the study on Micro, whose corpus and rubric are reviewed with the user before the run.
 
 A sub-plan of [oracleLoop](AGENT.oracleLoop.planning.md)'s booked **steel thread to the app**: its stage 2, "a command language for the first simple acts". An implementation plan under [`taskPlanning/AGENT.md`](../../../../AGENT.md). It inherits oracleLoop's premises, and returns its findings there (oracleLoop "How we work").
 
@@ -57,7 +57,7 @@ Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, w
    - [X] **Review point:** the tools' wording and the prompt (Slice 1 and 2 drafts below) reviewed with the user: approved as written (2026-12-18).
 1. [X] **Slice 1: The tools (pure, no model).** In a new production-safe folder (SL-6), with no calibration imports: `dataSource/actions/commandTools/` (`commandTools.ts`, `refusalWording.ts`, `sceneAfter.ts`).
    - [X] **The state:** `{ world, handles, moves, end? }` (`CommandToolsState`; `world` is a `SceneWorld`, below). A test checks it survives a JSON round trip.
-     - `world` is what the fold needs to build the scene: the actor, the room, its exits, the starting graphs as field payloads, and the things' names. It is plain data, so the render hash can cover it (canonical JSON). It has the shape of a `SceneFixture` less its `name` (`worldBuilders.ts`): the study takes it from a fixture, and stage 4 assembles it from live data (graphs and the component aggregate's names), booked there.
+     - `world` is what the fold needs to build the scene: the actor, the room, its exits, the starting graphs as field payloads, and the things' names. It is plain data, so the render hash can cover it (canonical JSON). It has the shape of a `SceneFixture` less its `name` (`worldBuilders.ts`): the study takes it from a fixture. It is the steel thread's stand-in, not stage 4's shape: see Known limits, "The tools fold the whole world", and the seam booked on oracleLoop stage 4.
      - `handles` is the scene's handle table.
      - `moves` are the `ProposedMove`s accepted so far, in order.
      - `end` is `{ narration }` or `{ cannotRecord: reason }`.
@@ -93,22 +93,22 @@ Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, w
      - calls after `end` refused;
      - the specs within Nova's subset (`toolSpecProblems` empty);
      - the wording table covering every code listed.
-2. [ ] **Slice 2: The node and its reader.**
-   - [ ] **The node** (`toolLoopNode`):
-     - **Inputs:** the scene and its handle table, the starting graphs, the actor's name (SL-4), and the command.
-     - **`initial`** picks out `{ graphs, handles, moves: [] }`.
+2. [X] **Slice 2: The node and its reader** (`commandNode.ts`).
+   - [X] **The node** (`commandNode`):
+     - **Inputs:** the scene and its handle table, the starting graphs, the actor's name (SL-4), and the command. Built as `{ scene, actorName, command }`, where `scene` is a `CommandScene`, `{ world, scene, handles }`, made by `commandSceneOf(world)`: The handles come from the fold (a short name's slug, numbered by where the walk first places the thing), the fold's reads are async, and `initial` is synchronous, so it cannot fold. Folding once upstream also gives the render and the tools one handle table by construction, as stage 4's will be the scene the player was shown.
+     - **`initial`** picks out `{ world, handles, moves: [] }`.
      - **The render** is the scene in the explicit render, a line naming the actor ("In the scene, "you" is <name>, the player's character."), then "The player's command: <command>", then the instruction (mine, to review at Slice 0's review point): "Carry out the player's command with the tools. When the moves are made, call `finish` with one sentence saying what happened. If the tools cannot carry it out, call `cannotRecord` with the reason." It says nothing about how to format a call (Nova's guidance). The explicit render is `renderComposedScene(constraintsAsFacts, viewed)`, all from `dataSource/actions/sceneProse/`; calibration's `explicitScene` is that one line.
      - **Config:** Micro, temperature 0, `topK` 1, 1024 tokens, `maxRounds` 6 (stage 1's 5, plus the finishing call). Tools version 1.
-   - [ ] **The reader** (a code node) turns the node's `result` (SL-5: the moves and `end`) and `stop` into the executor's result:
+   - [X] **The reader** (`readCommand`, over `readCommandResult`) turns the node's `result` (SL-5: the moves and `end`) and `stop` into the executor's result:
      - `{ kind: 'act', moves, narration }` when `end` is a narration, the moves non-empty;
      - `{ kind: 'cannotRecord', reason }`;
      - `{ kind: 'unfinished', stop }` for any loop that ended without `end`, which stage 4 sends to Abstain, as it does `cannotRecord`.
-     A narration with no moves is `act` with none ("already so", TL-C3's kind), for stage 4 to decide on.
-   - [ ] **`PromptTools.result`** (SL-5), in `llm/graph/nodes.ts`: an optional `result(endState)`; given, the output carries `result` in place of `endState`, and `OutputOf` types it; absent, `endState` as today (`toolLoopSmoke` unchanged). The render hash is unchanged. Its tests in `toolLoopNode.test.ts`: the output's type, the recorded output holding the result and no state. The executor's `result` is `{ moves, end }`.
-   - [ ] **Tests** (fake rounds), in the shape of `toolLoopNode.test.ts`:
+     A narration with no moves is `act` with none ("already so", TL-C3's kind), for stage 4 to decide on. `end` decides, whatever the stop: an end reached at the round cap is that end.
+   - [X] **`PromptTools.result`** (SL-5), in `llm/graph/nodes.ts`: an optional `result(endState)`; given, the output carries `result` in place of `endState`, and `OutputOf` types it; absent, `endState` as today (`toolLoopSmoke` unchanged). The render hash is unchanged. Its tests in `toolLoopNode.test.ts`: the output's type, the recorded output holding the result and no state. The executor's `result` is `{ moves, end }` (`CommandResult`). Built with a `Result` type parameter, `never` when absent; `ToolLoopFields` gives `endState` or `result` by it. The trace still holds the full states. Four tests: the type, the record, the trace, the unchanged hash.
+   - [X] **Tests** (`commandNode.test.ts`, 9, scripted fake rounds), in the shape of `toolLoopNode.test.ts`:
      - the render and `initial`;
      - an act, a `cannotRecord`, an unfinished loop and a refused move then a good one, each through the reader;
-     - reuse on an unchanged scene, and a rerun on a changed graph the text doesn't show.
+     - reuse on an unchanged scene, and a rerun on a changed graph the text doesn't show (a host the fold never reaches).
 3. [ ] **Slice 3: The study, on Micro.**
    - [ ] **A study** (`minimalLanguage`, in `calibration/graphRun/`, registered as `toolLoopSmoke` is: the template list, the study list, the expected strings in their tests):
      - **Nodes:** a code node building a fixture's scene, handles and graphs; the executor node; the reader.
@@ -147,6 +147,7 @@ Plan-only: decisions we are making in order to implement the next slice(s). When
 
 - **No boundary dissolves.** The sandbox derives none (`proposedMoves.ts`), so a mover with an ordinary boundary edge is refused (`unresolvedDissolveEdge`) where the shared stage would add the dissolve after lowering. The study's fixtures avoid such edges. Stage 4 meets it, booked there at Slice 4.
 - **"The floor" anchors the room as a surface** (the user, 2026-12-18). Being in a room means being *somewhere in it*, other than the named places it could be and isn't; it does not mean being on the floor. The tools say "the floor" in three places, all mine: `move`'s description ("onto the floor"), `to`'s ("or the floor"), and the move-made line ("Moved: [cup1] from [saucer1] to the floor."). The scene itself says "In the Parlour there is…". The user's view is that "The saucer is now in the Parlour" is the more elegant wording, and that inventing a floor may hamper the later work on ambiguity (what an unplaced thing's position allows). It is watched, not changed (the user, 2026-12-18): "the floor" was the natural phrase while we talked about action phrases, which is exactly why it wants a later, concerted effort to find language both natural and fully correct, and that effort doesn't side-track the steel thread. Slice 3's rubric reads for it (`lookFor`), and Slice 4 books it on oracleLoop beside stage 5's increments.
+- **The tools fold the whole world** (the user, 2026-12-18: record a clean seam, so the current fold doesn't make `ludicCache`'s next development harder). `SceneWorld` holds every host's graph; `buildSceneWorld` rebuilds the room's cache from them (`buildLudicCache` from the room) where production reads the room's stored row and folds only the actor half; and `sceneAfter` folds the whole world again after every move. `ludicCache`'s direction is a cache stored to a depth of recursion, fetched as one object, folded with the actor's own entry, and keeping what nesting has been paid attention to, so a deep room is not folded whole each time. **The seam:** every fold in the tools goes through `sceneOf` and `sceneAfter` (`commandTools/sceneAfter.ts`), and nothing else reads `world.graphs` but the dry run. When the stored cache lands, the world becomes that cache plus the shards a move can reach (the dry run already needs only local ones: the mover, its host, the destination, and their ancestors for the cycle check), and `sceneAfter` becomes `ludicCache`'s own "the cache after these moves". The scene tree is not a second structure: `sceneFromCache` projects whatever cache it is given, per call, never stored. Booked on oracleLoop stage 4 (the world is not assembled by fetching every shard) and on [attentionHistory](../positions/AGENT.attentionHistory.planning.md) (the command tools as a consumer).
 - **A legal outcome still needs review:** the kernel checks mechanism, not sense ("Finding out by trying", oracleLoop's proposal record). Stage 3's bar is where that shows.
 
 ## Verification
@@ -154,7 +155,7 @@ Plan-only: decisions we are making in order to implement the next slice(s). When
 From `lambda/ephemera/`:
 
 - Slice 1: `npm run test -- --watchAll=false dataSource/actions/commandTools dataSource/positions </dev/null`, and `npx tsc --noEmit -p .`. Run 2026-12-18 over `dataSource/actions dataSource/positions calibration llm`: 351 suites, 5,355 tests, tsc clean.
-- Slice 2: add `llm/graph`.
+- Slice 2: add `llm/graph`. Run 2026-12-18 over `dataSource/actions dataSource/positions calibration llm`: 352 suites, 5,368 tests, tsc clean.
 - Slice 3: add `calibration/graphRun calibration/graphHarness`. After the user's deploy, the run through `npm run calibration -- graph-run` under the calibration profile.
 - After a shared type becomes required anywhere: `npm run test -- --clearCache` once before trusting a green suite (AGENT.testing.md).
 
@@ -164,6 +165,6 @@ From `lambda/ephemera/`:
 | --- | --- |
 | 0: Reading, baseline, decisions | Done (2026-12-18) |
 | 1: The tools | Done (2026-12-18) |
-| 2: The node and reader | Not started |
+| 2: The node and reader | Done (2026-12-18) |
 | 3: The study on Micro | Not started |
 | 4: Docs and hand-back | Not started |
