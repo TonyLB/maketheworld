@@ -800,6 +800,15 @@ From the [tool-loop probe](#tool-loop-probe)'s batch (six cases, 3 repeats each,
 - **Given an obstacle, it builds a workaround:** asked to pour from the glued teapot, it never tried the tea, and moved the saucer to the actor and the table onto the saucer (both legal in the sandbox) before giving up.
 - **The tools' "the floor" reaches the narration:** "Robin drops the hammer on the floor." for "Drop the hammer.", where the scene says only "in the Parlour" (a watch item, [tryToPersist, Known limits](../dataSource/actions/tryToPersist/AGENT.md#known-limits)).
 
+**On the reworded `move`** (the study's first graded run, kept as `persist1`, 2026-12-18; graded by its `placed` readout, [Studies](graphHarness/AGENT.md#studies)): 7 of 11 right, the same count as run 1 but not the same cases.
+
+- **The rewording fixed the phrases:** "Put the cup on the floor" moved the cup to "the floor" and finished, where run 1 ran to the round cap.
+- **"Already so" moved to `cannotRecord`:** "Make sure the cup is on the saucer" ended `cannotRecord` ("The cup is already on the saucer."), where run 1 finished with no move. Greedy decoding gives the same reply to the same prompt, not to a reworded one: any change to a tool's description is a new prompt for every case.
+- **The thing-on-a-thing failure persists:** "Pick up the cup" took the saucer and then the cup to the actor, narrated "Robin picked up the cup."; "Put the cup on the table" tried the saucer twice (both refused) before the cup; "Put the saucer on top of the cup" moved the saucer to the floor, was refused the cycle, and gave up saying the tools don't allow it.
+- **The pour gave up with no move** ("The moves available cannot carry out the command to pour tea."), where run 1 built a workaround first.
+- **A missing `how` is read and fixed:** twice the first call left it out, and the next call gave it.
+- **The narration matches the moves** in every finished run but the cup picked up; its tense is mixed (past in most, present once), where `finish`'s example is present.
+
 ### Known behaviour of the built judge
 
 Not failures, but worth reading for in any run.

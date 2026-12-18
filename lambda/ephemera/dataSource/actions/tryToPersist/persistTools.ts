@@ -88,8 +88,8 @@ export const bareHandle = (given: string): string => given.trim().replace(/^\[(.
 
 const ENDED = 'The command has already ended; no more tools can be called.'
 
-/** A place named for the model: a thing by its handle, the actor "you", the room "the floor". */
-const placeName = (state: PersistToolsState, id: string): string => {
+/** A place named for the model: a thing by its handle, the actor "you", the room "the floor". The study grades by it too. */
+export const placeName = (state: Pick<PersistToolsState, 'world' | 'handles'>, id: string): string => {
     if (id === state.world.actorId) {
         return 'you'
     }

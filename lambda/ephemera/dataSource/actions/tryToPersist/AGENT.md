@@ -1,6 +1,6 @@
 # `dataSource/actions/tryToPersist/`: the try-to-persist prompt
 
-**Status:** Prototype on the steel thread (oracleLoop's Slice 4.5 bookings, stages 2 and 3; built 2026-12-17 to 18). Production-safe code, imported by no production path yet: stage 4 wires it in. Its study is `tryToPersist` on the graph harness ([calibration/graphHarness/AGENT.md](../../../calibration/graphHarness/AGENT.md#studies)).
+**Status:** Prototype on the steel thread (oracleLoop's Slice 4.5 bookings, stages 2 and 3; built 2026-12-17 to 18). Production-safe code, imported by no production path yet: stage 4 wires it in. Its study is `tryToPersist` on the graph harness ([calibration/graphHarness/AGENT.md](../../../calibration/graphHarness/AGENT.md#studies)), which grades a run on where it left things, against the mark `persist1`: a change to the tools or the prompt is measured there before it ships.
 
 **What it is.** JF-8's direction, "finding out by trying": Micro carries out a player's command by attempting moves in the command sandbox, and what it can't record is passed on. The input is a command triage has routed "Yes". The output is the moves and one narration line, which stage 4 lowers to a `CommandAttempt` for the shared stage to expand, dry-run again, commit and deliver.
 

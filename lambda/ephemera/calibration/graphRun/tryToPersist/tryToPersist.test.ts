@@ -9,7 +9,10 @@ import type { ConverseTools, ConverseToolsCall } from '../../../llm/graph'
 import { runGraph, type GraphRunSend } from '../../graphHarness/runGraph'
 import { recordStore } from '../../graphHarness/store'
 import { handleGraphRun } from '../handleGraphRun'
-import { tryToPersistCases, tryToPersistCorpus, tryToPersistRubric } from './corpus'
+import { grade } from '../../graphHarness/grade'
+import { studies } from '../../graphHarness/studies'
+import { tryToPersistCases, tryToPersistCorpus } from './corpus'
+import { tryToPersistRows } from './expectations'
 
 // The try-to-persist study end to end, with fake rounds: the local side runs the template through `GraphRun`, records what returns, and
 // the trace rides in the response, never in the records.
@@ -47,8 +50,8 @@ describe('the try-to-persist study', () => {
         request: { terminals: ['read'], combinations: ['TP-10'] }, send: send(converseTools),
     })
 
-    it('has a rubric line for every case, and a combination per case on its fixture', () => {
-        expect(Object.keys(tryToPersistRubric).sort()).toEqual(Object.keys(tryToPersistCases).sort())
+    it('has an expectation row for every case, and a combination per case on its fixture', () => {
+        expect(Object.keys(tryToPersistRows).sort()).toEqual(Object.keys(tryToPersistCases).sort())
         expect(tryToPersistCorpus.combinations['TP-10'].roles).toEqual({ fixture: 'teaTableHammerHeld', actorName: 'actor', command: 'TP-10' })
     })
 
@@ -93,5 +96,19 @@ describe('the try-to-persist study', () => {
         const attempt = report.responses[0].outcomes['TP-10'].find(({ key }) => key.node === 'attempt')
         expect(attempt).toMatchObject({ origin: 'reused' })
         expect(attempt).not.toHaveProperty('traces')
+    })
+
+    it('grades the run on where it left things: TP-10\'s hammer on the table is right', async () => {
+        const request = { terminals: ['placed'], combinations: ['TP-10'] }
+        const report = await runGraph({ study: { root, corpus: tryToPersistCorpus }, arm: 'base', template: 'tryToPersist', request, send: send(fakeMicro().converseTools) })
+        if ('refusals' in report) {
+            throw new Error(report.refusals.join('; '))
+        }
+        const graded = grade({ study: { ...studies.tryToPersist, root }, arm: 'base', template: 'tryToPersist', request })
+        if ('refusals' in graded) {
+            throw new Error(graded.refusals.join('; '))
+        }
+        expect(graded.unreached).toEqual([])
+        expect(graded.verdicts.map(({ expectation, outcome }) => [expectation, outcome])).toEqual([['TP-10:placed', 'right'], ['TP-10:byHand', 'ungraded']])
     })
 })
