@@ -3,7 +3,7 @@
 // (`dryRunProposedMoves`) and answers with the whole scene after it; `finish` ends the command with one narration line; `cannotRecord` ends it
 // with nothing changed. Each handler is a pure step over the state (`runToolLoop`, `llm/toolLoop.ts`), which is plain data: the world the
 // scene is folded from, the starting handle table, the moves accepted so far, and how the command ended. No handler holds a graph between
-// calls: each one rebuilds the graphs from the world and dry-runs the accepted moves again.
+// calls: each one dry-runs the accepted moves again, reading only the shards they reach.
 //
 // The moves are what the command produces. The dry run says what they are expected to do; applying them is the caller's, later, as a graph
 // mutation. A `cannotRecord` drops whatever moves were accepted: an act is passed on whole or not at all.
@@ -13,20 +13,20 @@ import type { EphemeraHostingKind } from '@tonylb/mtw-interfaces/ts/ephemeraMeta
 import type { EphemeraMembershipHostId } from '@tonylb/mtw-interfaces/ts/ephemeraPositionAdjacency'
 
 import type { LoopTool, ToolSpec, ToolStep } from '../../../llm/toolLoop'
-import type { SceneWorld } from '../../positions/ludicCache/sceneWorld'
 import type { SceneHandleTable } from '../../positions/ludicCache/sceneModel'
 import { parentHostsOf } from '../../positions/ludicGraph/presenceParent'
-import { dryRunProposedMoves, type ProposedMove } from '../../positions/manipulation/proposedMoves'
+import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
+import { dryRunInWorld, graphInWorld, type PersistWorld } from './persistWorld'
 import { refusalText } from './refusalWording'
-import { explicitSceneText, sceneAfter, worldGraphs } from './sceneAfter'
+import { explicitSceneText, sceneAfter } from './sceneAfter'
 
 /** How a command ended: with its one narration line, or with the reason it could not be recorded. */
 export type PersistEnd = { narration: string } | { cannotRecord: string }
 
 /** The tools' state. Plain data, so a render hash can cover it. */
 export type PersistToolsState = {
-    /** What the fold needs to build the scene: the graphs as the command started. */
-    world: SceneWorld
+    /** Where the scene and the dry run read from: a world carrying its graphs, or one read from storage (persistWorld.ts). */
+    world: PersistWorld
     /** The starting scene's handles, which every scene after keeps. */
     handles: SceneHandleTable
     /** The moves accepted so far, in order. */
@@ -126,18 +126,18 @@ const currentPlaceOf = async (
     state: PersistToolsState,
     moved: EphemeraMembershipHostId
 ): Promise<{ host: EphemeraMembershipHostId; kind?: EphemeraHostingKind } | { error: string }> => {
-    const sofar = await dryRunProposedMoves(state.moves, worldGraphs(state.world))
+    const sofar = await dryRunInWorld(state.world, state.moves)
     if (sofar.verdict !== 'legal') {
         throw new Error(`persistTools: the accepted moves no longer dry-run (${sofar.reason})`)
     }
-    const hosts = [...new Set((sofar.graphs.get(moved)?.presenceNodes ?? []).flatMap(parentHostsOf))].filter((host) => host !== moved)
+    const hosts = [...new Set((await graphInWorld(state.world, sofar.graphs, moved)).presenceNodes.flatMap(parentHostsOf))].filter((host) => host !== moved)
     if (hosts.length === 0) {
         return { error: `${placeName(state, moved)} is not on or in anything it can be moved from.` }
     }
     if (hosts.length > 1) {
         return { error: `${placeName(state, moved)} is in more than one place.` }
     }
-    const kind = sofar.graphs.get(hosts[0])?.hostingKindOf(moved)
+    const kind = (await graphInWorld(state.world, sofar.graphs, hosts[0])).hostingKindOf(moved)
     return { host: hosts[0], ...(kind !== undefined ? { kind } : {}) }
 }
 

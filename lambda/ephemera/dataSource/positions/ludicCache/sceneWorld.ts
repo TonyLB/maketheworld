@@ -49,7 +49,7 @@ const componentOf = (id: string, { shortName, gloss }: SceneWorldNames[string]):
 }
 
 /** The fold's reads, from the world: its graphs and its names. `label` names the world in the error for a host it does not hold. */
-const worldDeps = ({ graphs, names }: SceneWorld, label: string): Required<BuildLudicCacheDeps> => {
+export const worldDeps = ({ graphs, names }: SceneWorld, label: string): Required<BuildLudicCacheDeps> => {
     const payloads = new Map(graphs)
     return {
         getLudicGraph: async (hostId: EphemeraMembershipHostId) => {

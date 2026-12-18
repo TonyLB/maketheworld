@@ -53,7 +53,8 @@ export type BuildLudicCacheDeps = EnumerateLudicCacheShardsDeps & {
     getComponentAggregate?: ComponentAggregateMergedCache['get']
 }
 
-const defaultDeps = (): Required<BuildLudicCacheDeps> => ({
+/** The fold's reads from storage: the invocation's graph memo and component aggregate. */
+export const defaultLudicCacheDeps = (): Required<BuildLudicCacheDeps> => ({
     getLudicGraph: (hostId) => internalCache.Positions.getLudicGraph(hostId),
     getComponentAggregate: (perspectives) => internalCache.ComponentAggregate.get(perspectives),
 })
@@ -78,7 +79,7 @@ export const buildLudicCache = async (
     assetStack: readonly string[],
     deps: BuildLudicCacheDeps = {}
 ): Promise<{ cache: EphemeraLudicCacheData; stats: BuildLudicCacheStats }> => {
-    const resolvedDeps = { ...defaultDeps(), ...deps }
+    const resolvedDeps = { ...defaultLudicCacheDeps(), ...deps }
     const { hostIds, graphs, shardFetchCount, maxDepth } = await enumerateLudicCacheShards(seedHostId, resolvedDeps)
 
     // Pass 1: the only I/O in this loop (resolveComponentCacheFields, via componentCacheNode), run

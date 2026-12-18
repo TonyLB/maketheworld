@@ -8,18 +8,29 @@
 // run, and the commit is the caller's, after lowering.
 //
 import { codeNode, toolLoopNode, type OutputOf, type ToolLoopStopKind } from '../../../llm/graph'
-import type { SceneWorld } from '../../positions/ludicCache/sceneWorld'
-import type { SceneHandleTable, SceneModel } from '../../positions/ludicCache/sceneModel'
+import type { ActorLudicCache } from '../../positions/ludicCache/actorCache'
+import type { SceneExit, SceneHandleTable, SceneModel } from '../../positions/ludicCache/sceneModel'
 import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
 import { persistTools, type PersistEnd, type PersistToolsState } from './persistTools'
+import type { PersistWorld } from './persistWorld'
 import { explicitSceneText, sceneOf } from './sceneAfter'
 
 /** A scene as the try-to-persist node takes it: the world it folds from, the scene folded, and its handles, which the tools keep. */
-export type PersistScene = { world: SceneWorld; scene: SceneModel; handles: SceneHandleTable }
+export type PersistScene = { world: PersistWorld; scene: SceneModel; handles: SceneHandleTable }
 
 /** The world folded into the scene the node shows and the handles its tools start from. */
-export const persistSceneOf = async (world: SceneWorld): Promise<PersistScene> => {
+export const persistSceneOf = async (world: PersistWorld): Promise<PersistScene> => {
     const { scene, handles } = await sceneOf(world)
+    return { world, scene, handles }
+}
+
+/**
+ * The scene from the command's own actor cache (the room's stored row and the actor's fold, as the handler read it), with a stored world
+ * for the tools to read on from. The same scene `persistSceneOf` folds for that world, without reading the cache again.
+ */
+export const persistSceneFromCache = (actorCache: ActorLudicCache, exits?: SceneExit[]): PersistScene => {
+    const world: PersistWorld = { roomId: actorCache.roomId, actorId: actorCache.actorId, ...(exits !== undefined ? { exits } : {}) }
+    const { scene, handles } = actorCache.scene({ exits })
     return { world, scene, handles }
 }
 

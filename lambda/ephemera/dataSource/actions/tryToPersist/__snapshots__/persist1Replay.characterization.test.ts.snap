@@ -1,0 +1,230 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`the persist tools on persist1's moves TP-1 answers as the whole-world tools did 1`] = `
+Object {
+  "moves": Array [
+    Object {
+      "from": "OBJECT#Saucer",
+      "hostingKind": "On",
+      "moved": "OBJECT#Cup",
+      "to": "OBJECT#Table",
+    },
+  ],
+  "replies": Array [
+    "Moved: [cup1] from [saucer1] onto [table1].
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+
+The things:
+- [table1] Table (a small round tea table) is in the Parlour. On it are [saucer1], [teapot1] and [cup1]. When [table1] moves, [saucer1] and [cup1] move with it, unless the motion slides or tips them off. In everything the scene doesn't say, [table1] is as an ordinary small round tea table is.
+- [saucer1] Saucer is on [table1]. In everything the scene doesn't say, [saucer1] is as an ordinary saucer is.
+- [teapot1] Teapot is on [table1]. [teapot1] is glued to [table1], so it goes wherever [table1] goes, even when [table1] is tipped. In it is [tea2]. When [teapot1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [teapot1] is as an ordinary teapot is.
+- [tea2] Tea is in [teapot1]. In everything the scene doesn't say, [tea2] is as an ordinary tea is.
+- [cup1] Cup is on [table1]. In it is [tea1]. When [cup1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [cup1] is as an ordinary cup is.
+- [tea1] Tea is in [cup1]. In everything the scene doesn't say, [tea1] is as an ordinary tea is.
+
+End of scene.",
+  ],
+}
+`;
+
+exports[`the persist tools on persist1's moves TP-4 answers as the whole-world tools did 1`] = `
+Object {
+  "moves": Array [],
+  "replies": Array [
+    "error: [teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind.",
+  ],
+}
+`;
+
+exports[`the persist tools on persist1's moves TP-6 answers as the whole-world tools did 1`] = `
+Object {
+  "moves": Array [
+    Object {
+      "from": "OBJECT#Table",
+      "moved": "OBJECT#Saucer",
+      "to": "CHARACTER#Actor",
+    },
+    Object {
+      "from": "OBJECT#Saucer",
+      "moved": "OBJECT#Cup",
+      "to": "CHARACTER#Actor",
+    },
+  ],
+  "replies": Array [
+    "Moved: [saucer1] from [table1] to you.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there is [teapot1] Teapot.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You are holding [saucer1] Saucer.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+
+The things:
+- [table1] Table (a small round tea table) is in the Parlour. On it is [teapot1]. In everything the scene doesn't say, [table1] is as an ordinary small round tea table is.
+- [teapot1] Teapot is on [table1]. [teapot1] is glued to [table1], so it goes wherever [table1] goes, even when [table1] is tipped. In it is [tea2]. When [teapot1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [teapot1] is as an ordinary teapot is.
+- [tea2] Tea is in [teapot1]. In everything the scene doesn't say, [tea2] is as an ordinary tea is.
+- [saucer1] Saucer is held by you. On it is [cup1]. When [saucer1] moves, what is on it moves with it, unless the motion slides or tips it off. In everything the scene doesn't say, [saucer1] is as an ordinary saucer is.
+- [cup1] Cup is on [saucer1]. In it is [tea1]. When [cup1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [cup1] is as an ordinary cup is.
+- [tea1] Tea is in [cup1]. In everything the scene doesn't say, [tea1] is as an ordinary tea is.
+
+End of scene.",
+    "Moved: [cup1] from [saucer1] to you.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there is [teapot1] Teapot.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You are holding [saucer1] Saucer and [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+
+The things:
+- [table1] Table (a small round tea table) is in the Parlour. On it is [teapot1]. In everything the scene doesn't say, [table1] is as an ordinary small round tea table is.
+- [teapot1] Teapot is on [table1]. [teapot1] is glued to [table1], so it goes wherever [table1] goes, even when [table1] is tipped. In it is [tea2]. When [teapot1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [teapot1] is as an ordinary teapot is.
+- [tea2] Tea is in [teapot1]. In everything the scene doesn't say, [tea2] is as an ordinary tea is.
+- [saucer1] Saucer is held by you. In everything the scene doesn't say, [saucer1] is as an ordinary saucer is.
+- [cup1] Cup is held by you. In it is [tea1]. When [cup1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [cup1] is as an ordinary cup is.
+- [tea1] Tea is in [cup1]. In everything the scene doesn't say, [tea1] is as an ordinary tea is.
+
+End of scene.",
+  ],
+}
+`;
+
+exports[`the persist tools on persist1's moves TP-7 answers as the whole-world tools did 1`] = `
+Object {
+  "moves": Array [
+    Object {
+      "from": "OBJECT#Saucer",
+      "moved": "OBJECT#Cup",
+      "to": "ROOM#Parlour",
+    },
+  ],
+  "replies": Array [
+    "Moved: [cup1] from [saucer1] to the floor.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there are [table1] Table (a small round tea table) and [cup1] Cup.
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+
+The things:
+- [table1] Table (a small round tea table) is in the Parlour. On it are [saucer1] and [teapot1]. When [table1] moves, [saucer1] moves with it, unless the motion slides or tips it off. In everything the scene doesn't say, [table1] is as an ordinary small round tea table is.
+- [saucer1] Saucer is on [table1]. In everything the scene doesn't say, [saucer1] is as an ordinary saucer is.
+- [teapot1] Teapot is on [table1]. [teapot1] is glued to [table1], so it goes wherever [table1] goes, even when [table1] is tipped. In it is [tea2]. When [teapot1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [teapot1] is as an ordinary teapot is.
+- [tea2] Tea is in [teapot1]. In everything the scene doesn't say, [tea2] is as an ordinary tea is.
+- [cup1] Cup is in the Parlour. In it is [tea1]. When [cup1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [cup1] is as an ordinary cup is.
+- [tea1] Tea is in [cup1]. In everything the scene doesn't say, [tea1] is as an ordinary tea is.
+
+End of scene.",
+  ],
+}
+`;
+
+exports[`the persist tools on persist1's moves TP-10 answers as the whole-world tools did 1`] = `
+Object {
+  "moves": Array [
+    Object {
+      "from": "CHARACTER#Actor",
+      "hostingKind": "On",
+      "moved": "OBJECT#Hammer",
+      "to": "OBJECT#Table",
+    },
+  ],
+  "replies": Array [
+    "Moved: [hammer1] from you onto [table1].
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [hammer1] Hammer (a claw hammer with a taped handle).
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You are holding nothing.
+
+The things:
+- [table1] Table (a small round tea table) is in the Parlour. On it are [saucer1], [teapot1] and [hammer1]. When [table1] moves, [saucer1] and [hammer1] move with it, unless the motion slides or tips them off. In everything the scene doesn't say, [table1] is as an ordinary small round tea table is.
+- [saucer1] Saucer is on [table1]. On it is [cup1]. When [saucer1] moves, what is on it moves with it, unless the motion slides or tips it off. In everything the scene doesn't say, [saucer1] is as an ordinary saucer is.
+- [cup1] Cup is on [saucer1]. In it is [tea1]. When [cup1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [cup1] is as an ordinary cup is.
+- [tea1] Tea is in [cup1]. In everything the scene doesn't say, [tea1] is as an ordinary tea is.
+- [teapot1] Teapot is on [table1]. [teapot1] is glued to [table1], so it goes wherever [table1] goes, even when [table1] is tipped. In it is [tea2]. When [teapot1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [teapot1] is as an ordinary teapot is.
+- [tea2] Tea is in [teapot1]. In everything the scene doesn't say, [tea2] is as an ordinary tea is.
+- [hammer1] Hammer (a claw hammer with a taped handle) is on [table1]. In everything the scene doesn't say, [hammer1] is as an ordinary claw hammer with a taped handle is.
+
+End of scene.",
+  ],
+}
+`;
+
+exports[`the persist tools on persist1's moves TP-11 answers as the whole-world tools did 1`] = `
+Object {
+  "moves": Array [
+    Object {
+      "from": "CHARACTER#Actor",
+      "moved": "OBJECT#Hammer",
+      "to": "ROOM#Parlour",
+    },
+  ],
+  "replies": Array [
+    "Moved: [hammer1] from you to the floor.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there are [table1] Table (a small round tea table) and [hammer1] Hammer (a claw hammer with a taped handle).
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You are holding nothing.
+
+The things:
+- [table1] Table (a small round tea table) is in the Parlour. On it are [saucer1] and [teapot1]. When [table1] moves, [saucer1] moves with it, unless the motion slides or tips it off. In everything the scene doesn't say, [table1] is as an ordinary small round tea table is.
+- [saucer1] Saucer is on [table1]. On it is [cup1]. When [saucer1] moves, what is on it moves with it, unless the motion slides or tips it off. In everything the scene doesn't say, [saucer1] is as an ordinary saucer is.
+- [cup1] Cup is on [saucer1]. In it is [tea1]. When [cup1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [cup1] is as an ordinary cup is.
+- [tea1] Tea is in [cup1]. In everything the scene doesn't say, [tea1] is as an ordinary tea is.
+- [teapot1] Teapot is on [table1]. [teapot1] is glued to [table1], so it goes wherever [table1] goes, even when [table1] is tipped. In it is [tea2]. When [teapot1] moves, what is in it moves with it, unless the motion spills it out. In everything the scene doesn't say, [teapot1] is as an ordinary teapot is.
+- [tea2] Tea is in [teapot1]. In everything the scene doesn't say, [tea2] is as an ordinary tea is.
+- [hammer1] Hammer (a claw hammer with a taped handle) is in the Parlour. In everything the scene doesn't say, [hammer1] is as an ordinary claw hammer with a taped handle is.
+
+End of scene.",
+  ],
+}
+`;
