@@ -15,7 +15,7 @@ import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import {
     PLAY_BY_PLAY_MAX_TOKENS, PLAY_BY_PLAY_OPTIONS, playByPlay, playByPlayContract, renderPlayByPlay, type PlayByPlayInputs, type PlayByPlayOptions,
 } from '../imaginationPieces/playByPlay'
-import type { ActionPlan } from './actionPlan'
+import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /** A hop's roots: the state it reads, and the request it answers. */
 export type HopRoles = { state: PieceState; request: PieceRequest }

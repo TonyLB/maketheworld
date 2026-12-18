@@ -1,4 +1,4 @@
-import { planFromActions, type ActionPlan } from '../oracleLoop/actionPlan'
+import { planFromActions, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import { applyResult, startState, type HopRecord, type LoopState } from './loopState'
 import type { Mock } from './mocks'

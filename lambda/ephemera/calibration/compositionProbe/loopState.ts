@@ -4,7 +4,7 @@
 //
 import type { HopResult, PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import type { ReadCall } from '../pieceProbe/readPiece'
-import type { ActionPlan } from '../oracleLoop/actionPlan'
+import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /**
  * One hop: the piece probe's record of a call (the reply, and its form problems or its error), with what stands in for a cell. A mocked

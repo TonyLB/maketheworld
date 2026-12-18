@@ -14,8 +14,8 @@ import { ruleTagHandles } from '../../dataSource/actions/sceneProse/composition/
 import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
 import {
     expansionClosed, mergeStepChanges, planOf, planSteps, renderPlanForGenerator, viewPlan, type ActionPlan, type MergeOptions, type Standing,
-} from '../oracleLoop/actionPlan'
-import { mergeStepRecord } from '../oracleLoop/stepRecord'
+} from '../../dataSource/actions/actionPlan/actionPlan'
+import { mergeStepRecord } from '../../dataSource/actions/actionPlan/stepRecord'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { piecePart, requested } from '../pieceProbe/piecePart'
 import { caseActions, caseSource, imaginationOptionsParser, listedTwice, namedHandles, planHandles, planSceneHandles, type ImaginationOptions } from './imaginationScene'

@@ -5,7 +5,7 @@
 // explicit wording (`TRIAGE_WORDING`), the single call's view. Nothing outside tests imports this.
 //
 import { replyJsonObject, type StageContract } from '../../../llm/stageContract'
-import type { ActionPlan } from '../../oracleLoop/actionPlan'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceCell } from '../../pieceProbe/oraclePiece'
 import { mergeWithMatch, readVerdict, TRIAGE_WORDING, triageRenderOn, type TriageInputs, type TriageVerdict } from './triage'
 

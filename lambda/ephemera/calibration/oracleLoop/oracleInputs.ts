@@ -2,10 +2,8 @@
 // What passes into the oracle (oracleLoop Slice 3, a Prototype): Slice 2's type sketch, as far as the cases in scope use it. A guess,
 // revised by the drafts that read it. A field resting on an open row is marked with it. Nothing in production reads these types.
 //
-import type { ProposedMove } from '../../dataSource/positions/manipulation/proposedMoves'
+import type { CandidateStep, Supplier } from '../../dataSource/actions/actionPlan/candidateStep'
 
-/** Who supplied a step, or named a slot. */
-export type Supplier = 'player' | 'system'
 
 /** Something a candidate needs that isn't established (JF-6 sets what counts). Found by the oracle. */
 export type Slot = {
@@ -17,22 +15,6 @@ export type Slot = {
 
 /** An improvised fact that fills a slot: an object as the common case (a bar-rag), or a fact (the trees' canopy). */
 export type Improvisation = { fills: Slot; proposes: string }
-
-/**
- * An action in words, and where the kernel knows it, the record change it makes, which the dry run checks. Every record change has an
- * action in the fiction behind it (something puts the saucer in your hands), while an action need not change the record (waving a flag),
- * or makes a change the kernel can't compute (a pry, a tilt). Slice 2's sketch, restored: Slice 3 had made a step one or the other.
- */
-export type CandidateStep = {
-    says: string
-    change?: ProposedMove
-    /**
-     * The handles of the rules the action sets out to void (L-31): the generator's declared intent, which the oracle judges, both whether
-     * the action voids the rule and when. A guess about what the engine will emit.
-     */
-    voids?: readonly string[]
-    suppliedBy: Supplier // JF-16
-}
 
 export type Candidate = {
     id: string

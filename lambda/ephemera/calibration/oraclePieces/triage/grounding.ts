@@ -19,7 +19,7 @@ import type { SceneHandle } from '../../../dataSource/positions/ludicCache/scene
 import type { StageContract, StageParse, StageShown } from '../../../llm/stageContract'
 import { replyJsonObject } from '../../../llm/stageContract'
 import { fixtureScene, namedHandles } from '../../imaginationPieces/imaginationScene'
-import type { ActionPlan } from '../../oracleLoop/actionPlan'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { explicitScene, type SceneWording } from '../../pieceProbe/sceneRenders'

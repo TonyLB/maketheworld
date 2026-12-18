@@ -1,4 +1,4 @@
-import type { ActionPlan, StepItem } from './actionPlan'
+import type { ActionPlan, StepItem } from '../../dataSource/actions/actionPlan/actionPlan'
 import { answered, consequences, names, proposalKept, revision, stepAt, subSteps } from './planRubrics'
 
 // Small merged plans by hand: one step, its intent, and sub-steps with consequences, as the merge leaves them.

@@ -10,7 +10,8 @@ import { INVARIANT, type RuleWording } from '../../dataSource/actions/sceneProse
 import { buildSceneFixture, type SceneFixture } from '../../dataSource/positions/ludicCache/sceneFixtures'
 import type { ProposedMove } from '../../dataSource/positions/manipulation/proposedMoves'
 import { proposalAfter } from '../sceneReasoning/proposedOutcomeBlocks'
-import type { Candidate, CandidateStep, OracleRoundInput } from './oracleInputs'
+import type { CandidateStep } from '../../dataSource/actions/actionPlan/candidateStep'
+import type { Candidate, OracleRoundInput } from './oracleInputs'
 
 export type OracleFraming = {
     answerToBeat: string

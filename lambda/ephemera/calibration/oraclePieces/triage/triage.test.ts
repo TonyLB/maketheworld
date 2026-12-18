@@ -1,4 +1,4 @@
-import { planOf, planSteps, type ActionPlan } from '../../oracleLoop/actionPlan'
+import { planOf, planSteps, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import type { PieceCell } from '../../pieceProbe/oraclePiece'
 import { acceptedGroundings, addedWords, groundingOf, matchedOf, planFromCommand, triageCells, TRIAGE_AGGREGATE_KINDS, type TriageInputs } from './triage'

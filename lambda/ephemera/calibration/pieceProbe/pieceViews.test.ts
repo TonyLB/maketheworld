@@ -11,7 +11,7 @@
 import {
     AUTHORITY, expansionClosed, mergeStepChanges, planOf, planSteps, REPLACEABLE, rewordingClosed, RULE_STANCES, STEP_ITEM_KINDS, viewPlan,
     type ActionPlan, type AuthoredKind, type MergeOptions, type PlanAuthor, type PlanView, type StepItem, type StepNode,
-} from '../oracleLoop/actionPlan'
+} from '../../dataSource/actions/actionPlan/actionPlan'
 import { isDeepStrictEqual } from 'util'
 import { securingWords } from '../../dataSource/actions/sceneProse/sceneRules'
 import { viewedSceneModel, type ViewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'

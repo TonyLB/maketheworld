@@ -15,7 +15,7 @@ import { NON_RULE_CELL_WORDING, type NonRuleCellInputs } from '../nonRuleCell'
 import { armsOf, isArmOf, type JudgeOrExplicit } from '../../pieceProbe/sceneRenders'
 import { fitsCurrentContract, renderArguedParts } from './rebuttal'
 import { arguedAsRebutted, TRIAL_VERDICTS, trialCases, type TrialArgument, type TrialRebuttalReply, type TrialVerdict } from './trialCases'
-import { NO_PLAN_VIEW } from '../../oracleLoop/actionPlan'
+import { NO_PLAN_VIEW } from '../../../dataSource/actions/actionPlan/actionPlan'
 
 /** What the verdict stage reads: the non-rule cell's inputs, the argument, and the rebuttal of it. */
 export type TrialVerdictInput = NonRuleCellInputs & { argument: TrialArgument; rebuttal: TrialRebuttalReply }

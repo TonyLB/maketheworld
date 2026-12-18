@@ -3,7 +3,7 @@
 // explicit arms, and the handles a plan names. Both pieces are reducers on the action plan, replying in its change language.
 //
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import { itemTexts, type ActionPlan } from '../oracleLoop/actionPlan'
+import { itemTexts, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 import { oracleCases } from '../oracleLoop/oracleCases'
 import { isArmOf, JUDGE_OR_EXPLICIT, sceneOptionShape, type JudgeOrExplicit } from '../pieceProbe/sceneRenders'
 

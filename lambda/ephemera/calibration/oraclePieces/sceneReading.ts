@@ -12,7 +12,7 @@ import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from 
 import { isArmOf, JUDGE_OR_EXPLICIT, sceneOptionShape, sceneRendererOf, type JudgeOrExplicit, type SceneWording } from '../pieceProbe/sceneRenders'
 import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
 import { nonRuleCellCells } from './nonRuleCell'
-import { NO_PLAN_VIEW } from '../oracleLoop/actionPlan'
+import { NO_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
 
 export type SceneReadingInputs = { fixture: string; question: string }
 

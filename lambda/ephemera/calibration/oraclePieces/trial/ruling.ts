@@ -15,7 +15,7 @@ import { parseUpstreamOptions, pickStageInput, type StageInput, type UpstreamOpt
 import { matchQuote, NON_RULE_CELL_WORDING, quotables, renderNonRuleCell, type NonRuleCellInputs } from '../nonRuleCell'
 import { fitsCurrentContract } from './rebuttal'
 import { rulingOutcome, TRIAL_OUTCOMES, TRIAL_RULINGS, trialCases, type TrialArgument, type TrialCase, type TrialOutcome, type TrialRuling } from './trialCases'
-import { NO_PLAN_VIEW } from '../../oracleLoop/actionPlan'
+import { NO_PLAN_VIEW } from '../../../dataSource/actions/actionPlan/actionPlan'
 
 /** A ruling cell's inputs: the non-rule cell's, and the argument whose question is asked, from either source. */
 export type TrialRulingInputs = NonRuleCellInputs & { against: StageInput<TrialArgument> }

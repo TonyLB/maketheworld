@@ -5,7 +5,7 @@
 // each reply's form, and a reader reads the replies against each cell's `lookFor`).
 //
 import type { StageContract } from '../../llm/stageContract'
-import type { MergeOptions, PlanView } from '../oracleLoop/actionPlan'
+import type { MergeOptions, PlanView } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceGrade } from './pieceAnswer'
 import type { PiecePart } from './piecePart'
 import type { SceneView, SceneWording } from './sceneRenders'

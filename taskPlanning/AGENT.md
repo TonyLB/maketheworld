@@ -78,6 +78,8 @@ in `AGENT.contract.md` / `AGENT.implementation.md` and remove the row here.
 
 A short table is enough: **ID**, **decision**, **blocks slice**, **status** (Open / Decided / N/A).
 
+A row written during discussion names the code it rests on, as a new plan's text does (Creating a new task planning document, step 8).
+
 **A row's standing is its Status cell; its body is history.** The body often keeps a superseded argument verbatim while the Status cell already records the retraction or a re-derivation, so read the Status cell before the body when reporting whether a row is open, stale or needs re-arguing. Grade the status words: *untested* is not *decided against*.
 
 **Litmus tests** (where does this bullet go?):
@@ -124,6 +126,7 @@ Add `AGENT.development.md` when a subtree has non-obvious tooling (Vitest vs Jes
 5. **Follow the root [Getting Started pattern for complex tasks](../AGENT.md#getting-started-pattern-for-complex-tasks)** for the body: foundations, integration points, tests, baseline commands.
 6. **Use the area `AGENT.development.md`** (or package testing docs) for **exact** test commands; do not rely on Jest-only examples from generic templates when the package uses Vitest or another runner.
 7. **Include Progress** (table or checklist), **Recommended order** (with checkboxes and an intro line per **Recommended order checkboxes** below), **Open decisions (implementation --- plan only)** when the next slice has unresolved forks, and **Verification** so status is visible without rereading the whole file.
+8. **Source every claim about code as you write it** ([`AGENT.practice.md`: Answer a question about a mechanism from the mechanism](../AGENT.practice.md)): the Goal, a slice's text and each decision row name the file, type or cell they were read from. Drafting a whole plan, or a row during discussion, has no `/next-slice` to prompt it.
 
 ## Getting Started testing-doc pattern
 

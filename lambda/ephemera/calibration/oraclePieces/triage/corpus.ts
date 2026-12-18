@@ -8,7 +8,7 @@
 // readouts (2026-12-14) each expectation was a field of its own (`grounded`, `branch`, `reach`, `route`, `suits`), tied to its node only in
 // graphRecords.ts.
 //
-import type { ImproviseEntry } from '../../oracleLoop/actionPlan'
+import type { ImproviseEntry } from '../../../dataSource/actions/actionPlan/actionPlan'
 import type { TriageKind } from './triage'
 import type { BranchKind } from './branch'
 

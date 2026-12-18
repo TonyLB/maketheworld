@@ -2,7 +2,7 @@
 // A CompositionProbe response for reading (`read-chains`): each chain hop by hop, its plans as a generator reads them. It builds nothing
 // again: a hop's plan is the one the run left, not a replay of its reply.
 //
-import { renderPlanForGenerator, type ActionPlan } from '../oracleLoop/actionPlan'
+import { renderPlanForGenerator, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import type { Hop } from './loopState'
 import type { StopReason } from './next'

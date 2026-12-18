@@ -10,7 +10,7 @@ import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneMod
 import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
 import {
     bracketChanges, mergeStepChanges, planOf, planSteps, renderPlanForGenerator, viewPlan, WHOLE_PLAN_VIEW, type ActionPlan, type MergeOptions,
-} from '../oracleLoop/actionPlan'
+} from '../../dataSource/actions/actionPlan/actionPlan'
 import { oracleCases } from '../oracleLoop/oracleCases'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { piecePart, requested } from '../pieceProbe/piecePart'

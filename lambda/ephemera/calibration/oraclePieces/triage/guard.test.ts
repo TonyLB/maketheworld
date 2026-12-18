@@ -1,6 +1,6 @@
 import type { SceneEntry, SceneHandle, SceneModel, SceneRelation, SceneRelationTarget } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
-import { planSteps, type ActionPlan } from '../../oracleLoop/actionPlan'
+import { planSteps, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { planFromCommand } from './triage'
 import { renderTriage, triageContract, type TriageAnswer } from './singleCallReply'
 import { triageCorpus, type CorpusGrounding, type CorpusRow } from './corpus'

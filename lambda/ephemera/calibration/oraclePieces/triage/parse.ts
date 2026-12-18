@@ -9,7 +9,7 @@
 // prose around them. It is graded by aspect tallies, with no reference list (TP-3).
 //
 import type { StageContract } from '../../../llm/stageContract'
-import { planSteps, viewPlan } from '../../oracleLoop/actionPlan'
+import { planSteps, viewPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { withViewedScene } from '../../pieceProbe/viewedRender'

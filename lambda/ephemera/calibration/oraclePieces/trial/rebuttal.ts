@@ -16,7 +16,7 @@ import { matchQuote, NON_RULE_CELL_WORDING, normalizeStep, quotables, renderNonR
 import type { JudgeOrExplicit, Securing } from '../../pieceProbe/sceneRenders'
 import { parseRebuttal, type ParsedRebuttal } from './rebuttalSentence'
 import { TRIAL_RULINGS, trialCases, type TrialArgument, type TrialRebuttalReply } from './trialCases'
-import { NO_PLAN_VIEW } from '../../oracleLoop/actionPlan'
+import { NO_PLAN_VIEW } from '../../../dataSource/actions/actionPlan/actionPlan'
 
 export type { TrialArgument, TrialRebuttalReply } from './trialCases'
 export { parseRebuttal, TRIAL_REBUTTAL_SOURCES, type ParsedRebuttal, type TrialRebuttalSource } from './rebuttalSentence'

@@ -16,10 +16,9 @@
 // intent, its sub-steps, its `execution` possibility) is overwritten while it is unchecked, and claims (consequences, rules) accumulate.
 // Beside the steps, a plan holds the things improvised for what its steps need and the scene lacks, each under a handle of its own.
 //
-import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import { replyJsonObject, type StageContract } from '../../llm/stageContract'
-import type { NonRuleStep } from '../oraclePieces/nonRuleCell'
-import type { CandidateStep } from './oracleInputs'
+import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
+import { replyJsonObject, type StageContract } from '../../../llm/stageContract'
+import type { CandidateStep } from './candidateStep'
 
 /** The kinds of openness a possibility can have: `execution`, whether the actor manages what the condition says. */
 export const OPENNESS_KINDS = ['execution'] as const
@@ -271,32 +270,6 @@ export const planFromCandidateSteps = (steps: readonly CandidateStep[]): ActionP
 /** The imagination's actions; the strings don't say who supplied them (mine: the system). */
 export const planFromActions = (actions: readonly string[]): ActionPlan =>
     planFromCandidateSteps(actions.map((says) => ({ says, suppliedBy: 'system' })))
-
-/**
- * The trial's steps: an intended step right after a method step becomes, on that step, an intent and an intended consequence of
- * its text, before the step's own lines. An intended step with no method step before it stays a step, with an intent of its own text.
- * Each `consequences` line is an unintended consequence. Who supplied a step isn't said (mine: the system).
- */
-export const planFromNonRuleSteps = (steps: readonly NonRuleStep[]): ActionPlan => {
-    const built = steps.reduce<{ step: CandidateStep; role: NonRuleStep['role']; intent?: string; lines: readonly string[] }[]>((acc, { says, role, consequences = [] }) => {
-        const last = acc[acc.length - 1]
-        if (role === 'intended' && last?.role === 'method') {
-            if (last.intent !== undefined) {
-                throw new Error(`One intent per step: "${says}" follows "${last.step.says}", which already has "${last.intent}"`)
-            }
-            return [...acc.slice(0, -1), { ...last, intent: says, lines: [...last.lines, ...consequences] }]
-        }
-        return [...acc, { step: { says, suppliedBy: 'system' }, role, ...(role === 'intended' ? { intent: says } : {}), lines: consequences }]
-    }, [])
-    return planOf(built.map(({ step, role, intent, lines }) => ({
-        step,
-        items: [
-            ...(intent === undefined ? [] : [{ kind: 'intent' as const, says: intent }]),
-            ...(intent === undefined || role === 'intended' ? [] : [{ kind: 'consequence' as const, says: intent, intended: true as const }]),
-            ...lines.map((says) => ({ kind: 'consequence' as const, says })),
-        ],
-    })))
-}
 
 /**
  * A text with each bare handle bracketed: `teapot1` becomes `[teapot1]`, as every prompt writes it (CQ-P5, in

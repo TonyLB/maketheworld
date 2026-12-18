@@ -1,5 +1,5 @@
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
-import { planOf, type ActionPlan } from '../oracleLoop/actionPlan'
+import { planOf, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 import { handlePieceProbe } from '../pieceProbe/handlePieceProbe'
 import type { ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { pieces } from '../pieceProbe/pieces'

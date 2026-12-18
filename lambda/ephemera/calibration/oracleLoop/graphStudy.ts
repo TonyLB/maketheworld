@@ -16,7 +16,7 @@ import type { AuthoredCorpus, AuthoredElement, AuthoredExpectation } from '../gr
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
 import { assembleDraft } from '../pieceProbe/assembleDraft'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
-import type { ActionPlan } from './actionPlan'
+import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 import { PLAY_BY_PLAY_CONFIG, type playByPlayTemplate } from './graphHop'
 
 /** A cell's combination id: its own, with `/` made `.`. */

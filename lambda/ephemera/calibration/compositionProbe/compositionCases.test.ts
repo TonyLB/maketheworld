@@ -1,4 +1,4 @@
-import { planOf, planSteps, mergeStepChanges, type ActionPlan, type MergeOptions } from '../oracleLoop/actionPlan'
+import { planOf, planSteps, mergeStepChanges, type ActionPlan, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
 import { CONSEQUENCES_MERGE } from '../imaginationPieces/consequences'
 import { PLAY_BY_PLAY_MERGE } from '../imaginationPieces/playByPlay'
 import type { PieceState } from '../pieceProbe/piecePart'

@@ -9,7 +9,7 @@
 //
 import type { RubricRef } from '../graphHarness/records'
 import { playByPlayCells, playByPlayPlans } from '../imaginationPieces/playByPlay'
-import type { ConsequenceItem, StepNode } from './actionPlan'
+import type { ConsequenceItem, StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
 import { stepAt, type StepAt } from './planRubrics'
 
 /** One graded claim on a cell's merged plan: its id suffix, its rubric, and where it comes from. */

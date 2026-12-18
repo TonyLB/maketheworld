@@ -13,7 +13,7 @@ import { replyJsonObject } from '../../llm/stageContract'
 import type { PieceGrade } from '../pieceProbe/pieceAnswer'
 import { isArmOf, JUDGE_OR_EXPLICIT, sceneOptionShape, sceneRendererOf, type JudgeOrExplicit, type Securing, type SceneWording } from '../pieceProbe/sceneRenders'
 import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
-import { NO_PLAN_VIEW } from '../oracleLoop/actionPlan'
+import { NO_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /**
  * A step's role (the step layout): `intended`, what the player's request states; `method`, a step the system supplies to carry it out.

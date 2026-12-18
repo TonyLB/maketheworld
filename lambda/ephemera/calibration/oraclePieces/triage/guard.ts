@@ -7,7 +7,7 @@
 import { hostsOf, judgeRules } from '../../../dataSource/actions/sceneProse/sceneRules'
 import type { SceneHandle, SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { ambiguousReferences, namedHandles } from '../../imaginationPieces/imaginationScene'
-import type { ActionPlan } from '../../oracleLoop/actionPlan'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 
 /**
  * What a grounding says the act involves: its plan, and what its match found, each as a bracketed reference (`[cup1]`, `[cup1 | cup2]`),

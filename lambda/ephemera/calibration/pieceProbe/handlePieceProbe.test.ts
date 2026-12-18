@@ -1,6 +1,6 @@
 import { replyJsonObject } from '../../llm/stageContract'
-import { planOf, planSteps, type MergeOptions } from '../oracleLoop/actionPlan'
-import { mergeStepRecord } from '../oracleLoop/stepRecord'
+import { planOf, planSteps, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
+import { mergeStepRecord } from '../../dataSource/actions/actionPlan/stepRecord'
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
 import { gradeFannedRow, type AnyFannedPiece } from './fannedPiece'
 import { handlePieceProbe } from './handlePieceProbe'

@@ -4,7 +4,7 @@
 // language, supplying the verbs, the list, `to` and the detail answered, and merges it. Shared by the pieces that reply with it: a piece
 // whose reply holds fields beside the record takes them off first, so a key that is no one's is still refused.
 //
-import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
+import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
 import { bracketChanges, improvisedHandles, mergeStepChanges, planSteps, type ActionPlan, type MergeOptions } from './actionPlan'
 
 /** The record's keys: the step restated, its sub-steps, and what the step as a whole brings about. */
