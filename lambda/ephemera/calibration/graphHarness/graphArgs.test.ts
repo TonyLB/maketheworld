@@ -16,7 +16,7 @@ describe('the graph CLIs\' arguments', () => {
 
     it('say everything that is wrong at once', () => {
         expect(parseGraphArgs(['nope', '--terminals'], studies)).toEqual({ problems: [
-            'the study must be one of: smoke, triage, oracle',
+            'the study must be one of: smoke, triage, oracle, toolLoopSmoke',
             'an arm is required',
             '--terminals is required',
             '--template is required: the study runs none',
@@ -43,7 +43,7 @@ describe('graph-arm\'s arguments', () => {
     it('say what is wrong', () => {
         expect(parseArmCommand(['smoke', 'base'], studies)).toEqual({ problems: ['an action is required: draft, merge or prune'] })
         expect(parseArmCommand(['nope', 'base', 'draft', 'echo', '--variant'], studies)).toEqual({ problems: [
-            'the study must be one of: smoke, triage, oracle', 'draft needs a node and a draft', '--variant needs a name',
+            'the study must be one of: smoke, triage, oracle, toolLoopSmoke', 'draft needs a node and a draft', '--variant needs a name',
         ] })
         expect(parseArmCommand(['smoke', 'base', 'draft', 'echo', 'D1', '--keep', 'x'], studies)).toEqual({ problems: ['unexpected argument --keep', 'unexpected argument x'] })
         expect(parseArmCommand(['triage', 'fm3h', 'merge', 'match'], studies)).toEqual({ problems: [

@@ -11,6 +11,7 @@ import { handleGraphRun } from './graphRun/handleGraphRun'
 import { handlePieceProbe } from './pieceProbe/handlePieceProbe'
 import { handleSceneReasoningFixtures } from './sceneReasoning/handlers/runFixtures'
 import { handleSceneReasoningProbe } from './sceneReasoning/handlers/runProbe'
+import { handleToolLoopProbe } from './toolLoopProbe/handleToolLoopProbe'
 import { calibrationJsonResponse, type CalibrationRouteResponse } from './calibrationResponse'
 
 export const CALIBRATION_EVENT_TYPES = [
@@ -27,6 +28,7 @@ export const CALIBRATION_EVENT_TYPES = [
     'PieceProbe',
     'CompositionProbe',
     'GraphRun',
+    'ToolLoopProbe',
 ] as const
 
 export type CalibrationEventType = (typeof CALIBRATION_EVENT_TYPES)[number]
@@ -78,6 +80,8 @@ export async function routeCalibrationEvent(event: {
             return handleCompositionProbe(event as Parameters<typeof handleCompositionProbe>[0])
         case 'GraphRun':
             return handleGraphRun(event)
+        case 'ToolLoopProbe':
+            return handleToolLoopProbe(event as Parameters<typeof handleToolLoopProbe>[0])
         default:
             return calibrationJsonResponse(400, {
                 error: `unknown calibration event type: ${String(event.type)}`,

@@ -1,14 +1,12 @@
 //
-// Shared Bedrock Runtime Converse call: text in, aggregated text out, timeout and error mapping.
+// Bedrock Runtime Converse, text in and aggregated text out: a reader over `sendBedrockConverse`, which owns the request, the
+// timeout and the error mapping.
 //
 
-import {
-    BedrockRuntimeClient,
-    ConverseCommand,
-    type ConverseCommandInput,
-    type Message,
-    type TokenUsage,
-} from '@aws-sdk/client-bedrock-runtime'
+import type { TokenUsage } from '@aws-sdk/client-bedrock-runtime'
+import { sendBedrockConverse, type NovaReasoningEffort, type SendBedrockConverseParams } from './sendBedrockConverse'
+
+export type { NovaReasoningEffort }
 
 export type InvokeBedrockConverseTextSuccess = {
     success: true;
@@ -28,32 +26,8 @@ export type InvokeBedrockConverseTextResult =
     | InvokeBedrockConverseTextSuccess
     | InvokeBedrockConverseTextFailure
 
-export type NovaReasoningEffort = 'low' | 'medium' | 'high'
-
-export type InvokeBedrockConverseTextParams = {
-    modelId: string;
-    messages: Message[];
-    maxTokens: number;
-    temperature: number;
-    timeoutMs: number;
-    client?: BedrockRuntimeClient;
-    /** When true, sends model-specific extended-reasoning request fields (Amazon Nova today). Default false. */
-    extendedThinking?: boolean;
-    /** Used with `extendedThinking` for Nova only; defaults to `medium`. */
-    reasoningEffort?: NovaReasoningEffort;
-    /** System instructions, sent as Converse's `system: [{ text }]`. Absent, the request carries no `system` key. */
-    system?: string;
-}
-
-let defaultClient: BedrockRuntimeClient | undefined
-
-const getDefaultClient = (): BedrockRuntimeClient => {
-    if (!defaultClient) {
-        const region = process.env.AWS_REGION
-        defaultClient = new BedrockRuntimeClient(region ? { region } : {})
-    }
-    return defaultClient
-}
+/** The text call's settings: the shared core's, without tools or top-k. */
+export type InvokeBedrockConverseTextParams = Omit<SendBedrockConverseParams, 'toolConfig' | 'topK'>
 
 function isRecord(v: unknown): v is Record<string, unknown> {
     return typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -98,96 +72,29 @@ function extractBodyAndReasoningFromResponse(response: {
         : { body }
 }
 
-/** Heuristic: Amazon Nova model ids used with Converse (e.g. Coyote hypothesis). */
-function isAmazonNovaConverseModelId(modelId: string): boolean {
-    const id = modelId.toLowerCase()
-    return id.includes('amazon.nova') || id.includes('.nova-') || id.includes('nova-lite') || id.includes('nova-pro')
-}
-
-function novaExtendedThinkingRequestFields(effort: NovaReasoningEffort): Record<string, unknown> {
-    return {
-        reasoningConfig: {
-            type: 'enabled',
-            maxReasoningEffort: effort,
-        },
-    }
-}
-
 /**
- * Invokes Bedrock Converse with the given messages and inference settings.
- * Uses the Lambda region when constructing a default client.
+ * Invokes Bedrock Converse with the given messages and inference settings, and returns the reply's text (and reasoning, where the
+ * model gave some). Uses the Lambda region when constructing a default client.
  */
 export async function invokeBedrockConverseText(
     params: InvokeBedrockConverseTextParams
 ): Promise<InvokeBedrockConverseTextResult> {
-    const {
-        modelId,
-        messages,
-        maxTokens,
-        temperature,
-        timeoutMs,
-        client: clientOpt,
-        extendedThinking = false,
-        reasoningEffort = 'medium',
-        system,
-    } = params
-
-    const client = clientOpt ?? getDefaultClient()
-
-    const abortController = new AbortController()
-    const timeoutId = setTimeout(() => abortController.abort(), timeoutMs)
-
-    if (extendedThinking && !isAmazonNovaConverseModelId(modelId)) {
-        clearTimeout(timeoutId)
-        return {
-            success: false,
-            errorMessage: `extendedThinking is not supported for modelId "${modelId}" (only Amazon Nova Converse models in this build)`,
-        }
+    const sent = await sendBedrockConverse(params)
+    if (!sent.success) {
+        return sent
     }
-
-    const input: ConverseCommandInput = {
-        modelId,
-        messages,
-        inferenceConfig: {
-            maxTokens,
-            temperature,
-        },
+    const { response } = sent
+    const { body, reasoningContent } = extractBodyAndReasoningFromResponse(response)
+    const success: InvokeBedrockConverseTextSuccess = {
+        success: true,
+        body,
+        usage: response.usage,
     }
-
-    if (system !== undefined) {
-        input.system = [{ text: system }]
+    if (reasoningContent !== undefined) {
+        success.reasoningContent = reasoningContent
     }
-
-    if (extendedThinking && isAmazonNovaConverseModelId(modelId)) {
-        input.additionalModelRequestFields = novaExtendedThinkingRequestFields(
-            reasoningEffort
-        ) as ConverseCommandInput['additionalModelRequestFields']
+    if (response.metrics?.latencyMs !== undefined) {
+        success.latencyMs = response.metrics.latencyMs
     }
-
-    try {
-        const command = new ConverseCommand(input)
-        const response = await client.send(command, { abortSignal: abortController.signal })
-        clearTimeout(timeoutId)
-        const { body, reasoningContent } = extractBodyAndReasoningFromResponse(response)
-        const success: InvokeBedrockConverseTextSuccess = {
-            success: true,
-            body,
-            usage: response.usage,
-        }
-        if (reasoningContent !== undefined) {
-            success.reasoningContent = reasoningContent
-        }
-        if (response.metrics?.latencyMs !== undefined) {
-            success.latencyMs = response.metrics.latencyMs
-        }
-        return success
-    } catch (err) {
-        clearTimeout(timeoutId)
-        const message = err instanceof Error ? err.message : String(err)
-        const isTimeout = err instanceof Error && err.name === 'AbortError'
-        return {
-            success: false,
-            errorMessage: isTimeout ? `Bedrock request timed out after ${timeoutMs}ms` : message,
-        }
-    }
+    return success
 }

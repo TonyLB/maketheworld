@@ -1,10 +1,12 @@
 //
 // The graph library's node types (llm/graph/AGENT.md): two node types, prompt and code, and one wrapper, list. A prompt node renders its
-// inputs and makes one model call; its reader is a separate code node. A code node is a deterministic transform. A list node runs its body
+// inputs and makes one model call, or, given tools, runs a tool loop (`toolLoopNode`); its reader is a separate code node. A code node is a deterministic transform. A list node runs its body
 // once per element of one input list, and its output is the whole list, each element naming the input element it came from (`of`).
 //
+import type { Message } from '@aws-sdk/client-bedrock-runtime'
 import { canonicalJson, shortHash } from './canonical'
 import type { NovaModel } from '../novaModel'
+import { runToolLoop, type LoopTool, type ToolLoopCost, type ToolLoopRoundReply, type ToolLoopRoundTrace, type ToolSpec } from '../toolLoop'
 
 /** What a node gives: its value, or every problem that refused it. A refusal is an output, not a crash. */
 export type NodeResult<T> = { value: T } | { problems: string[] }
@@ -99,8 +101,8 @@ export type PromptOutput<Form = undefined> = RecordedPromptOutput<Form> & {
     body?: string
 }
 
-/** A prompt output as recorded: its render (and body) dropped. */
-export const recordedPromptOutput = <Form>(output: PromptOutput<Form>): RecordedPromptOutput<Form> => {
+/** A prompt output as recorded: its render (and body) dropped; a tool loop's fields kept. */
+export const recordedPromptOutput = <Output extends PromptOutput<unknown>>(output: Output): Omit<Output, 'render' | 'body'> => {
     const { render: _render, body: _body, ...recorded } = output
     return recorded
 }
@@ -124,7 +126,44 @@ export type PromptNode<Inputs, Config extends PromptConfigBase, Form> = {
     render: (inputs: Inputs, config: Config) => string | RenderedParts | Promise<string | RenderedParts>
     form?: (config: Config) => Form
     instructions?: (config: Config) => string
+    /** Where present, the node runs a tool loop instead of one call (`toolLoopNode`); its configuration is then a `ToolLoopConfig`. */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    tools?: PromptTools<Inputs, Config, any>
 }
+
+/**
+ * A prompt node's tools: a version bumped by hand whenever a handler's answers or end state could differ (its code is part of what the
+ * render check compares); `initial`, which picks the tools' starting state out of the node's inputs (usually one port, the scene; at most
+ * a few assembled into one record), pure; and the tools, fixed. A handler reads only its state and its call's input, never the node's
+ * inputs: what it needs of them is in the starting state, which is all the render check needs to cover of them. The handlers are pure
+ * steps whose state the loop owns (`llm/toolLoop.ts`).
+ */
+export type PromptTools<Inputs, Config, State> = {
+    version: number
+    initial: (inputs: Inputs, config: Config) => State
+    tools: LoopTool<State>[]
+}
+
+/** A tool-loop node's configuration: a prompt's, with the most rounds its loop makes and, for Nova's greedy decoding, `topK` (1, with temperature 0). */
+export type ToolLoopConfig = PromptConfigBase & { maxRounds: number; topK?: number }
+
+/** A prompt node with tools: it runs a tool loop, and its output carries the loop's end state and how it stopped (`ToolLoopOutput`). */
+export type ToolLoopNode<Inputs, Config extends ToolLoopConfig, Form, State> = Omit<PromptNode<Inputs, Config, Form>, 'tools'> & {
+    tools: PromptTools<Inputs, Config, State>
+}
+
+/** How a recorded tool loop stopped: the model ended its turn, stopped for another reason, or still asked for tools at the round cap. */
+export type ToolLoopStopKind = 'endTurn' | 'otherStop' | 'roundCap'
+
+/**
+ * What a tool-loop node records beside a prompt's fields (`reply` is the last answered round's text, raw): the end state the handlers
+ * built, how the loop stopped, and how many rounds it made. The trace is never in it: it rides on the slot's outcome (`SlotOutcome`).
+ */
+export type ToolLoopFields<State> = { endState: State; stop: ToolLoopStopKind; rounds: number }
+
+export type RecordedToolLoopOutput<Form, State> = RecordedPromptOutput<Form> & ToolLoopFields<State>
+
+export type ToolLoopOutput<Form, State> = PromptOutput<Form> & ToolLoopFields<State>
 
 /**
  * A code node: its code version (bumped by hand whenever its output could differ), its built-in configuration, and its transform.
@@ -159,7 +198,9 @@ export type AnyNode = AnyBodyNode | ListNode<any, any>
 type BodyInputs<N> = N extends PromptNode<infer I, any, any> ? I : N extends CodeNode<infer I, any, any> ? I : never
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type BodyOutput<N> = N extends PromptNode<any, any, infer F> ? PromptOutput<F> : N extends CodeNode<any, infer O, any> ? O : never
+type BodyOutput<N> = N extends ToolLoopNode<any, any, infer F, infer S> ? ToolLoopOutput<F, S>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    : N extends PromptNode<any, any, infer F> ? PromptOutput<F> : N extends CodeNode<any, infer O, any> ? O : never
 
 /** A node's inputs, by port: a list node's `over` port takes a list of its body's input. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -167,7 +208,7 @@ export type InputsOf<N> = N extends ListNode<infer B, infer P>
     ? Omit<BodyInputs<B>, P> & { [K in P]: Listed<BodyInputs<B>[P]> }
     : BodyInputs<N>
 
-/** A node's output: a prompt node's `PromptOutput`, a code node's value, a list node's list of its body's. */
+/** A node's output: a prompt node's `PromptOutput` (a tool-loop node's `ToolLoopOutput`), a code node's value, a list node's list of its body's. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type OutputOf<N> = N extends ListNode<infer B, any> ? Listed<BodyOutput<B>> : BodyOutput<N>
 
@@ -175,6 +216,11 @@ export type OutputOf<N> = N extends ListNode<infer B, any> ? Listed<BodyOutput<B
 export const promptNode = <Inputs, Config extends PromptConfigBase, Form = undefined>(
     definition: Omit<PromptNode<Inputs, Config, Form>, 'kind'>,
 ): PromptNode<Inputs, Config, Form> => ({ kind: 'prompt', ...definition })
+
+/** A prompt node with tools. Its inputs are inferred from `render`'s parameter, its form from `form`, its tools' state from `tools.initial`. */
+export const toolLoopNode = <Inputs, Config extends ToolLoopConfig, State, Form = undefined>(
+    definition: Omit<ToolLoopNode<Inputs, Config, Form, State>, 'kind'>,
+): ToolLoopNode<Inputs, Config, Form, State> => ({ kind: 'prompt', ...definition })
 
 /**
  * The value type of what a `run` returns, read from its `{ value }` branch alone. Inferring it through `NodeResult<Output>` instead would
@@ -214,6 +260,14 @@ export type ConverseCost = { ms: number; latencyMs?: number; inputTokens?: numbe
 /** The model call a run makes, injected: Bedrock by default (`run.ts`), a fake in tests. */
 export type Converse = (call: ConverseCall) => Promise<({ reply: string } | { error: string }) & { cost?: ConverseCost }>
 
+/** One tool-loop round as the library makes it: the node's model settings, the conversation so far, and the tools on offer. */
+export type ConverseToolsCall = {
+    model: NovaModel; temperature: number; maxTokens: number; topK?: number; system?: string; messages: Message[]; tools: ToolSpec[]
+}
+
+/** The tool-loop round a run makes, injected: Bedrock by default (`run.ts`), a fake in tests. Counted against the run's calls as one call. */
+export type ConverseTools = (call: ConverseToolsCall) => Promise<ToolLoopRoundReply | { error: string }>
+
 /** What a render sends: the joined text for reading, and the call's messages. */
 export const renderedCall = (rendered: string | RenderedParts): { render: string; delivery: 'user' | 'system'; prompt: string; system?: string } => (
     typeof rendered === 'string'
@@ -228,9 +282,21 @@ const withInstructions = (instructions: string, rendered: string | RenderedParts
 
 /**
  * A prompt node's render under its configuration: what would be sent, and the hash of what the model would be shown (delivery included);
- * where the node names its instructions, the render without them too (`body`).
+ * where the node names its instructions, the render without them too (`body`). For a node with tools the hash covers, beside the text,
+ * all that can change the loop's course: the tools' specs and version, the round cap, `topK`, and the starting state, the only part of the
+ * node's inputs a handler sees, which the text may not show whole (a scene's hidden parts).
  */
 export type RenderedPrompt = ReturnType<typeof renderedCall> & { renderHash: string; body?: string }
+
+/** What of a tool-loop node the render hash covers beside the text. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const toolsHashed = <Inputs>(tools: PromptTools<Inputs, any, unknown>, inputs: Inputs, config: ToolLoopConfig) => ({
+    version: tools.version,
+    specs: tools.tools.map(({ spec }) => spec),
+    maxRounds: config.maxRounds,
+    topK: config.topK,
+    initial: tools.initial(inputs, config),
+})
 
 export const renderPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
     node: PromptNode<Inputs, Config, Form>, inputs: Inputs, config: Config,
@@ -238,9 +304,10 @@ export const renderPrompt = async <Inputs, Config extends PromptConfigBase, Form
     const rendered = await node.render(inputs, config)
     const instructions = node.instructions?.(config)
     const sent = renderedCall(instructions === undefined ? rendered : withInstructions(instructions, rendered))
+    const tools = node.tools === undefined ? undefined : toolsHashed(node.tools, inputs, config as unknown as ToolLoopConfig)
     return {
         ...sent,
-        renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt })),
+        renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt, ...(tools === undefined ? {} : { tools }) })),
         ...(instructions === undefined ? {} : { body: renderedCall(rendered).render }),
     }
 }
@@ -272,20 +339,58 @@ export const callPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
     if ('error' in reply) {
         return { result: { problems: [`model call: ${reply.error}`] }, ...cost }
     }
+    return { result: { value: promptOutput(node, rendered, config, reply.reply) }, ...cost }
+}
+
+/** A prompt output from a reply and the render it answered. */
+const promptOutput = <Inputs, Config extends PromptConfigBase, Form>(
+    node: Pick<PromptNode<Inputs, Config, Form>, 'form'>, rendered: RenderedPrompt, config: Config, reply: string,
+): PromptOutput<Form> => ({
+    reply,
+    render: rendered.render,
+    delivery: rendered.delivery,
+    renderHash: rendered.renderHash,
+    form: (node.form === undefined ? undefined : node.form(config)) as Form,
+    model: config.model,
+    temperature: config.temperature,
+    ...(rendered.body === undefined ? {} : { body: rendered.body }),
+})
+
+/**
+ * A tool-loop node's render run as a loop: the render's user text as the first message (its system text as `system`, under system
+ * delivery), the node's tools from the starting state its inputs give, each round made through `converseTools`. Its output is the last answered round's reply, raw, with the
+ * end state and how the loop stopped; its trace is returned beside the result, never in it. A failed loop (a failed round, the run's call
+ * cap reached) refuses the node as a failed call does; a refused one (settings or specs the loop refuses) refuses it with the problems.
+ */
+export const callToolLoop = async <Inputs, Config extends ToolLoopConfig, Form, State>(
+    node: ToolLoopNode<Inputs, Config, Form, State>, rendered: RenderedPrompt, inputs: Inputs, config: Config, converseTools: ConverseTools,
+): Promise<{ result: NodeResult<ToolLoopOutput<Form, State>>; cost: ToolLoopCost; trace: ToolLoopRoundTrace<State>[] }> => {
+    const loop = await runToolLoop<State>({
+        messages: [{ role: 'user', content: [{ text: rendered.prompt }] }],
+        tools: node.tools.tools,
+        initial: node.tools.initial(inputs, config),
+        maxRounds: config.maxRounds,
+        round: ({ messages, tools }) => converseTools({
+            model: config.model,
+            temperature: config.temperature,
+            maxTokens: config.maxTokens,
+            ...(config.topK === undefined ? {} : { topK: config.topK }),
+            ...(rendered.system === undefined ? {} : { system: rendered.system }),
+            messages,
+            tools,
+        }),
+    } as Parameters<typeof runToolLoop<State>>[0])
+    const { stop, cost, trace } = loop
+    if (stop.kind === 'failed') {
+        return { result: { problems: [`model call: ${stop.error}`] }, cost, trace }
+    }
+    if (stop.kind === 'refused') {
+        return { result: { problems: stop.problems.map((problem) => `tool loop: ${problem}`) }, cost, trace }
+    }
     return {
-        result: {
-            value: {
-                reply: reply.reply,
-                render: rendered.render,
-                delivery: rendered.delivery,
-                renderHash: rendered.renderHash,
-                form: (node.form === undefined ? undefined : node.form(config)) as Form,
-                model: config.model,
-                temperature: config.temperature,
-                ...(rendered.body === undefined ? {} : { body: rendered.body }),
-            },
-        },
-        ...cost,
+        result: { value: { ...promptOutput(node, rendered, config, loop.text), endState: loop.endState, stop: stop.kind, rounds: trace.length } },
+        cost,
+        trace,
     }
 }
 

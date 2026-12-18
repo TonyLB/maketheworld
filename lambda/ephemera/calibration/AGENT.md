@@ -21,7 +21,7 @@ Handlers are read-only: Bedrock embed + compare (or, for the scene probe, Bedroc
 - **`CalibrationAgentGroup`,** unnamed so stacks can coexist: `lambda:InvokeFunction` on that function (unqualified), and `logs:FilterLogEvents` and `logs:GetLogEvents` on its log group. Nothing else. Its member is a hand-made IAM user with an access key and no console access. A stack with a member in the group can't be deleted until the member is removed.
 - **Stack outputs** name each one: `CalibrationFunctionName`, `CalibrationAgentGroupName`, `CalibrationLogGroupName`.
 
-**Calibration depends on no `messageBus` listener** and loads none of `app.ts`'s data-source side-effect imports: a listener would reach past the Bedrock-only role, so a probe that needs one is a defect in the probe. The bundle still holds the store clients (`mtw-utilities` `dynamoDB`, `eventBridge`, `apiClient`) through production imports, and their environment variables are unset here, so they're harmless unless a probe calls one. A probe that reaches a store on this function fails with `AccessDenied`, which is the sensor. Swept 2026-11-29: every type in `CALIBRATION_EVENT_TYPES`, every registered piece and each trial stage ran once on it with no `AccessDenied` in any response or log. That includes the paths that build fixture scenes, dry-run proposals, fold an after scene and run chains. A new probe type gets its own run on this function before it is relied on. `GraphRun` had its run 2026-12-12: the smoke study's two runs and a dry run, clean in responses and log.
+**Calibration depends on no `messageBus` listener** and loads none of `app.ts`'s data-source side-effect imports: a listener would reach past the Bedrock-only role, so a probe that needs one is a defect in the probe. The bundle still holds the store clients (`mtw-utilities` `dynamoDB`, `eventBridge`, `apiClient`) through production imports, and their environment variables are unset here, so they're harmless unless a probe calls one. A probe that reaches a store on this function fails with `AccessDenied`, which is the sensor. Swept 2026-11-29: every type in `CALIBRATION_EVENT_TYPES`, every registered piece and each trial stage ran once on it with no `AccessDenied` in any response or log. That includes the paths that build fixture scenes, dry-run proposals, fold an after scene and run chains. A new probe type gets its own run on this function before it is relied on. `GraphRun` had its run 2026-12-12: the smoke study's two runs and a dry run, clean in responses and log. `ToolLoopProbe` had its run 2026-12-17 (`TL-C1` once, no `AccessDenied`), and `GraphRun` with a tool loop the same day (the `toolLoopSmoke` study).
 
 **Why a separate function:** invoke rights on `EphemeraFunction` amount to its whole role. The handler takes caller-shaped EventBridge and API Gateway payloads after the calibration early return, so anyone who may invoke it may write its tables, put events and start its state machine.
 
@@ -528,6 +528,22 @@ It has one judge. With several, two things have no rule yet: which judge goes af
 
 **The trace** is the piece probe's record of each call, plus the piece, its request, whether it was mocked, the rendered text with its hash, and the plan after the hop as data.
 
+### Tool-loop probe
+
+`ToolLoopProbe` asks whether a model can use tools at all, through `llm/`'s tool loop ([`llm/AGENT.md`](../llm/AGENT.md), `runToolLoop`), with a stub tool: the protocol (well-formed calls, answers read, a stop of its own), not a command language. The harness is [`toolLoopProbe/`](toolLoopProbe/). Read-only, Bedrock alone.
+
+```json
+{ "type": "ToolLoopProbe", "cases": ["TL-C1", "TL-C4b"], "repeats": 3, "model": "NovaMicro" }
+```
+
+- **The scene** is the `teaTable` fixture through the explicit render (`scene: 'D'` the compact tree). **The prompt** is the scene, "The player's command: <command>", then "Carry out the command in the scene with the tools you have. When it is done, or cannot be done, say so in one sentence.", with nothing about how to call a tool (Nova's guidance: such instructions conflict with its own).
+- **The stub tool** ([`stubMoveTool.ts`](toolLoopProbe/stubMoveTool.ts)): `move(thing, to)`, handles with or without brackets. It refuses a handle not in the scene, a move onto itself, and the case's named refusals, each with its reason, and otherwise answers that the move was made. It moves nothing.
+- **The cases** ([`toolLoopCases.ts`](toolLoopProbe/toolLoopCases.ts)), each a command with its good, border and wrong lines as code: `TL-C1` one move, `TL-C2` order matters, `TL-C3` already so, `TL-C4a` refused with no other way, `TL-C4b` refused with another way, `TL-C5` an absent thing.
+- **Defaults:** every case, 3 repeats, `NovaMicro`, temperature 0 and `topK` 1 (Nova's greedy decoding for tool use, not the library's 0.1), 5 rounds (the most allowed). 15 s a round, 1024 tokens, at most 30 runs a batch, all concurrent; every refusal before the first call.
+- **Grading** ([`toolLoopGrade.ts`](toolLoopProbe/toolLoopGrade.ts)): each run's outcome (good, border, wrong, or unread, never good by elimination), its protocol aspects (well-formed calls, handles from the render, stopped on its own, no refused call repeated) and its tallies (rounds, calls, the most calls in a turn, tokens, latency). **The bar** is the protocol aspects alone: every call well-formed, every run stopped on its own, at most one failed round in the batch, no refused call repeated.
+- **Returns:** the settings, the scene's hash, the tool's spec, `bar`, `cases` (each with its outcome counts), `runs` (each with its outcome, last text, aspects, tallies, calls, stop and whole trace), and the first case's prompt.
+- **What Micro did:** [Tool use](#9-tool-use) under Writing prompts for Nova Micro. The same tool and cases run on the graph harness as the `toolLoopSmoke` study ([Studies](graphHarness/AGENT.md#studies)).
+
 ### Graph run
 
 `GraphRun` runs a registered graph template ([`graphRun/templates.ts`](graphRun/templates.ts)) in the lambda under the calibration setting. It uses the [graph library](../llm/graph/AGENT.md)'s executor, the same code production uses. The harness's local side builds the payload, invokes, and records what returns ([`graphHarness/`](graphHarness/AGENT.md), `npm run calibration -- graph-run`). Grading, reading, keeping, branching and promoting what it recorded are local, with no invoke but a sample's (`graph-grade`, `graph-read`, `graph-keep`, `graph-promote`; [graphHarness AGENT.md](graphHarness/AGENT.md#grading)), and so are the records' size (`graph-size`, [Size](graphHarness/AGENT.md#size)), and edits to an arm: a draft into a node's configuration, merging a variant, and pruning the working set (`graph-arm`, [Arms](graphHarness/AGENT.md#arms-drafts-merge-and-prune)). Triage runs as the `triage` study, its templates `triageFm3h`, `triageGs3B` and `triageGrounding` ([Studies](graphHarness/AGENT.md#studies)). The handler is [`graphRun/handleGraphRun.ts`](graphRun/handleGraphRun.ts).
@@ -539,7 +555,7 @@ It has one judge. With several, two things have no rule yet: which judge goes af
 
 A root's `version` is its element's content hash ([Versions](graphHarness/AGENT.md#versions)), a string since 2026-12-13: a lambda deployed before then refuses it.
 
-**The templates:** `smoke`; triage's `triageFm3h`, `triageGs3B` and `triageGrounding`; and the oracle study's hop `playByPlay` (2026-12-14: [The oracle study](graphHarness/AGENT.md#studies)), whose roots are a state and a request, so a lambda deployed before then refuses it as an unknown template.
+**The templates:** `smoke`; triage's `triageFm3h`, `triageGs3B` and `triageGrounding`; the oracle study's hop `playByPlay` (2026-12-14: [The oracle study](graphHarness/AGENT.md#studies)), whose roots are a state and a request, so a lambda deployed before then refuses it as an unknown template; and `toolLoopSmoke` (2026-12-17), a prompt with tools over the tool-loop probe's stub.
 
 **Optional fields:**
 - `pinned`: by combination and node, `{ output, version? }`;
@@ -553,15 +569,15 @@ A root's `version` is its element's content hash ([Versions](graphHarness/AGENT.
 - more than **12 combinations** (`GRAPH_RUN_COMBINATION_CAP`), since the local side splits a run by combination;
 - anything `slotsFor` refuses.
 
-**The call cap** is 96 model calls an invocation (`GRAPH_RUN_CALL_CAP`); a call past it refuses its slot. A list makes the count unknowable in advance.
+**The call cap** is 96 model calls an invocation (`GRAPH_RUN_CALL_CAP`), a tool loop's every round counted as a call; a call past it refuses its slot. A list or a loop makes the count unknowable in advance.
 
 **Returns:**
 - `build`: a hash of the running bundle, the sensor for a missed code-version bump;
 - `codeVersions`: by code node;
 - `unpaired`: the pairing check's warnings;
 - `dryRun`;
-- `calls`: the model calls made;
-- `outcomes`: for each combination, every slot's outcome, with its provenance (`origin`, `observedAt`, `consumed`, `configHash`, `codeVersion`, `cost`). A reused output is left out, since the caller holds it.
+- `calls`: the model calls made, each tool-loop round one;
+- `outcomes`: for each combination, every slot's outcome, with its provenance (`origin`, `observedAt`, `consumed`, `configHash`, `codeVersion`, `cost`), and a tool loop's `traces` where one ran. A reused output is left out, since the caller holds it. The local side never records a trace ([graph library](../llm/graph/AGENT.md), "A prompt node with tools"): read it from the response.
 
 **Iterating on a draft, and keeping one (decided 2026-12-15):**
 - **Iterate on single runs:** each draft is one `graph-run` and `graph-grade`, compared (`graph-read compare`) with its predecessor and with the mark.
@@ -650,12 +666,13 @@ The judge prompt in code is v45 (2026-11-06): [`frame/frameJudge.ts`](../dataSou
 
 **Micro is the target (user, 2026-11-09).** The project is meant for hobbyists running communities, and Nova 2 Lite is slower and several times the price, so cost is weighed at that scale. A prompt may be developed on Lite when Micro is costing too much time, but it then owes a calibration pass back to Micro once the problem is understood. A task can be left on Lite only after that pass has been made in earnest and Micro still can't do it.
 
-What the drafts have shown, for whoever writes the next prompt for Micro, grouped by mechanism so a new failure can be named in these terms. Attributions are the user's where marked. The evidence comes from five series, cited by series and draft:
+What the drafts have shown, for whoever writes the next prompt for Micro, grouped by mechanism so a new failure can be named in these terms. Attributions are the user's where marked. The evidence comes from six series, cited by series and draft:
 - **the judge,** v29 to v45 (2026-11-05 to 2026-11-06);
 - **the oracle,** drafts 1 to 12 (2026-11-09 to 2026-11-10; [`oracleLoopDrafts/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/iterations.md));
 - **the rule cell,** drafts 1 to 3 (2026-11-10; [`ruleCell/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/ruleCell/iterations.md));
 - **the play-by-play,** drafts 1 to 33b (2026-11-10 to 2026-11-21; [`playByPlay/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/playByPlay/iterations.md)), a generator read by hand;
-- **the trial's verdict,** drafts 1 to 7 (2026-11-16; [`trial/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/trial/iterations.md)), a judge choosing between an argument and its rebuttal.
+- **the trial's verdict,** drafts 1 to 7 (2026-11-16; [`trial/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/trial/iterations.md)), a judge choosing between an argument and its rebuttal;
+- **the tool-loop probe,** one batch of 18 runs and its graph-harness rerun (2026-12-17; [Tool-loop probe](#tool-loop-probe)), tool use with a stub tool, no notes kept.
 
 #### 1. What Micro reads
 
@@ -763,6 +780,16 @@ What the drafts have shown, for whoever writes the next prompt for Micro, groupe
 - **`npm run calibration -- read-plans`** prints each reply's merged plan, with its form problems ([A read piece](#a-read-piece)).
 - **`npm run calibration -- read-batch [--as <label>] <results.json>... [--as <label> <results.json>...] > reading.md`** prints a piece's batches as one markdown page for a person (the user, 2026-11-30; `pieceProbe/readBatch.ts`): a summary table, a column per batch and repeat with code's reading and ✓ or ✗; then each cell under its title, its expected answer and look-for, its question as the model saw it after the instructions (the cell rendered again under the batch's options, collapsed, and flagged where the render no longer matches the batch's inputs hash), and each batch's reply: any prose before the JSON block as a quote, then the piece's own reading of the block (a registration's optional `reading`: a cell's title, a reply as markdown lines; `triageBranch` lists the endings with their marks) or the block pretty-printed. Files after `--as <label>` are one batch, such as a payload split by cells; every batch must be of one piece. A batch run on an option its piece no longer takes (G5's `block`) is rendered on the defaults, and its header line says so (2026-11-30). Write it to the scratchpad and give the person its full path.
 - **`npm run calibration -- plan-census`** counts how `playByPlay` replies fill their slots across batches, and reads each reasoning line against its JSON ([A read piece](#a-read-piece)). It reads one line per decision; a reply that answers as a questionnaire reads as absent, so check its absent counts by hand.
+
+#### 9. Tool use
+
+From the [tool-loop probe](#tool-loop-probe)'s batch (six cases, 3 repeats each, temperature 0, `topK` 1, the explicit render) and the `toolLoopSmoke` study's run on the same cases.
+
+- **Micro can use tools.** Over 18 runs: every call well-formed, every handle from the render, every run ended its turn on its own (no round cap, no other stop, no failed round, no `ModelErrorException`), and no refused call repeated. 1 to 3 rounds a run; about 1,060 input tokens a round (the scene, sent again each round) and 100 to 240 output tokens a run; 0.7 to 2.2 s a run.
+- **It reads an error answer and stops.** Given a refusal it believed (`TL-C4a`, the glued teapot), it made the call once, then said why it couldn't.
+- **It leaves out what is already so, and what isn't there.** `TL-C3` (already on the saucer) and `TL-C5` (no spoon) made no call and said so; it invented no handle.
+- **Repeats were identical** at temperature 0 and `topK` 1, as greedy decoding should give, so one run a case shows its behaviour; a tuning comparison still wants repeats once the temperature is raised.
+- **Its one failure: it read the tool as unable to move a thing off one thing and onto another** ("the tool 'move' does not directly support moving an object from one object to another"). `TL-C1` made a needless `move(saucer1, table1)` (the saucer was there already) before the right move; `TL-C2` made the same needless move, then said the tools don't support it; `TL-C4b` (take the cup off the saucer, the table refused) made no call, never considering another destination. The cause is the tool's description and a command ("off") that names no destination, so it belongs to the command language and its tools' wording, not to the protocol.
 
 ### Known behaviour of the built judge
 

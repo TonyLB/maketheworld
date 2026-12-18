@@ -6,13 +6,15 @@
 // the local side's, never this module's; a prompt's render lives only during the run, for the readers downstream, and is dropped from
 // what the run returns.
 //
+import { bedrockToolLoopRound } from '../bedrockToolLoopRound'
 import { invokeBedrockConverseText } from '../invokeBedrockConverseText'
 import { novaModelToBedrockModelId } from '../novaModel'
+import type { ToolLoopRoundTrace } from '../toolLoop'
 import { canonicalJson, configHash } from './canonical'
 import {
-    callPrompt, promptOutputMatches, recordedPromptOutput, renderPrompt, shownPromptOutput,
-    type AnyBodyNode, type Converse, type ConverseCost, type ListElement, type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput,
-    type RecordedPromptOutput,
+    callPrompt, callToolLoop, promptOutputMatches, recordedPromptOutput, renderPrompt, shownPromptOutput,
+    type AnyBodyNode, type Converse, type ConverseCost, type ConverseTools, type ListElement, type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput,
+    type RecordedPromptOutput, type ToolLoopConfig, type ToolLoopNode,
 } from './nodes'
 import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey, type Unpaired } from './slotsFor'
 import type { Template } from './template'
@@ -48,13 +50,20 @@ export type Provenance = {
 export type PromptRender = { of?: Of; render: string; renderHash: string }
 
 /**
+ * A tool loop's rounds as they happened, for diagnosis: what the model said and asked for, the answers and the state after each call;
+ * for a list prompt, the element it is for. It rides on the slot's outcome and is never recorded nor read downstream.
+ */
+export type SlotTrace = { of?: Of; trace: ToolLoopRoundTrace[] }
+
+/**
  * What became of one slot: its output, its refusal, stale (a dry run's prompt slot that would need a call, with the renders that would be
  * sent: one, or a list prompt's changed elements'), or blocked by the slots it reads that refused, were blocked, or were stale. A dry run's
  * fresh prompt slot carries its renders too (each element's, for a list), the text its recorded reply was sent, since none is recorded.
+ * A tool-loop slot whose loop ran carries its traces, done or refused (a reused output has none).
  */
 export type SlotOutcome =
-    | ({ key: SlotKey; status: 'done'; output: unknown; renders?: PromptRender[] } & Provenance)
-    | ({ key: SlotKey; status: 'refused'; problems: string[] } & Provenance)
+    | ({ key: SlotKey; status: 'done'; output: unknown; renders?: PromptRender[]; traces?: SlotTrace[] } & Provenance)
+    | ({ key: SlotKey; status: 'refused'; problems: string[]; traces?: SlotTrace[] } & Provenance)
     | { key: SlotKey; status: 'stale'; renders: PromptRender[] }
     | { key: SlotKey; status: 'blocked'; by: SlotKey[] }
 
@@ -78,10 +87,15 @@ export type RunOptions = {
     dryRun?: boolean
     /** Return every slot, with what it consumed (the calibration setting); otherwise the terminals' alone, as production runs. */
     calibration?: boolean
-    /** The most model calls the run may make; a call past it refuses its slot. Lists make the count unknowable before the run. */
+    /**
+     * The most model calls the run may make, a tool loop's rounds included; a call past it refuses its slot. Lists and loops make the count
+     * unknowable before the run.
+     */
     maxCalls?: number
     /** The model call; Bedrock by default. */
     converse?: Converse
+    /** A tool loop's round; Bedrock by default. */
+    converseTools?: ConverseTools
     /** The time an output is observed at; now by default. */
     now?: () => string
 }
@@ -117,6 +131,16 @@ export const bedrockConverse: Converse = async ({ model, prompt, system, tempera
     }
 }
 
+/** A tool loop's round on Bedrock, through `bedrockToolLoopRound`. */
+export const bedrockConverseTools: ConverseTools = ({ model, temperature, maxTokens, topK, system, messages, tools }) => bedrockToolLoopRound({
+    modelId: novaModelToBedrockModelId(model),
+    maxTokens,
+    temperature,
+    timeoutMs: CONVERSE_TIMEOUT_MS,
+    ...(topK === undefined ? {} : { topK }),
+    ...(system === undefined ? {} : { system }),
+})({ messages, tools })
+
 /** Several calls' cost as one: wall time, latency and tokens summed. */
 const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | undefined => {
     const present = costs.filter((cost): cost is ConverseCost => cost !== undefined)
@@ -134,9 +158,9 @@ const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | u
  * One body run: its result, or `stale` (a dry run's prompt that would need a call); whether a recorded reply was reused; what it cost; in a
  * dry run, a prompt's render, fresh or stale.
  */
-type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost; renders?: PromptRender[] }
+type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost; renders?: PromptRender[]; traces?: SlotTrace[] }
 
-type RunContext = { converse: Converse; dryRun: boolean }
+type RunContext = { converse: Converse; converseTools: ConverseTools; dryRun: boolean }
 
 const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, candidate: unknown, context: RunContext): Promise<BodyRun> => {
     try {
@@ -151,6 +175,11 @@ const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, cand
         }
         if (context.dryRun) {
             return { result: 'stale', reused: false, ...renders }
+        }
+        if (body.tools !== undefined) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const looped = await callToolLoop(body as ToolLoopNode<any, ToolLoopConfig, any, unknown>, rendered, inputs, config as ToolLoopConfig, context.converseTools)
+            return { result: looped.result, reused: false, cost: looped.cost, traces: [{ trace: looped.trace }] }
         }
         const called = await callPrompt(body, rendered, promptConfig, context.converse)
         return { result: called.result, reused: false, ...(called.cost === undefined ? {} : { cost: called.cost }) }
@@ -188,6 +217,8 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
     const stale = runs.some((run) => 'result' in run && run.result === 'stale')
     const renders = runs.flatMap((run) => ('renders' in run && (!stale || run.result === 'stale') ? (run.renders ?? []).map((render) => ({ of: run.of, ...render })) : []))
     const withRenders = context.dryRun ? { renders } : {}
+    const traces = runs.flatMap((run) => ('traces' in run ? (run.traces ?? []).map((trace) => ({ of: run.of, ...trace })) : []))
+    const withTraces = traces.length === 0 ? {} : { traces }
     if (stale) {
         return { result: 'stale', reused: false, ...withRenders, ...withCost }
     }
@@ -195,15 +226,15 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
         ? run.result.problems.map((problem) => `${canonicalJson(run.of)}: ${problem}`)
         : []))
     if (problems.length > 0) {
-        return { result: { problems }, reused: false, ...withCost }
+        return { result: { problems }, reused: false, ...withCost, ...withTraces }
     }
     const value: Listed<unknown> = runs.map((run) => ('absent' in run ? run : { of: run.of, value: (run.result as { value: unknown }).value }))
     const reused = candidate !== undefined && runs.every((run) => 'absent' in run || run.reused)
         && canonicalJson(recordedOutput(node.body.kind, true, value)) === canonicalJson(candidate)
-    return { result: { value }, reused, ...withRenders, ...withCost }
+    return { result: { value }, reused, ...withRenders, ...withCost, ...withTraces }
 }
 
-/** A slot's output as it leaves the run: a prompt's (each element's, for a list) with its render dropped (`recordedPromptOutput`). */
+/** A slot's output as it leaves the run: a prompt's (each element's, for a list) with its render dropped (`recordedPromptOutput`); a tool loop's fields kept. */
 export const recordedOutput = (kind: 'prompt' | 'code', list: boolean, output: unknown): unknown => {
     if (kind === 'code') {
         return output
@@ -231,15 +262,18 @@ export const codeVersionOf = (template: Template, id: NodeId): number | undefine
     return body.kind === 'code' ? body.version : undefined
 }
 
-/** A model call wrapped to count: past the cap, a call is refused without being made. */
-const capped = (converse: Converse, maxCalls: number | undefined): Converse => {
+/**
+ * The run's one call budget: each call it wraps, a single prompt's or a tool loop's round, counts against the one cap; past it, a call is
+ * refused without being made. One counter for the run, since combinations and list elements run in parallel.
+ */
+const callBudget = (maxCalls: number | undefined) => {
     let made = 0
-    return async (call) => {
+    return <Call, Reply>(call: (sent: Call) => Promise<Reply>) => async (sent: Call): Promise<Reply | { error: string }> => {
         if (maxCalls !== undefined && made >= maxCalls) {
             return { error: `the run's call cap (${maxCalls}) is reached` }
         }
         made += 1
-        return converse(call)
+        return call(sent)
     }
 }
 
@@ -259,7 +293,12 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
     if ('refusals' in planned) {
         return planned
     }
-    const context: RunContext = { converse: capped(options.converse ?? bedrockConverse, options.maxCalls), dryRun: options.dryRun ?? false }
+    const capped = callBudget(options.maxCalls)
+    const context: RunContext = {
+        converse: capped(options.converse ?? bedrockConverse),
+        converseTools: capped(options.converseTools ?? bedrockConverseTools),
+        dryRun: options.dryRun ?? false,
+    }
     const now = options.now ?? (() => new Date().toISOString())
     const outcomes = await Promise.all(request.combinations.map(async (combination): Promise<[string, SlotOutcome[]]> => {
         const byId = new Map<string, SlotOutcome>()
@@ -305,11 +344,12 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
                 ...(codeVersion === undefined ? {} : { codeVersion }),
                 ...(run.cost === undefined ? {} : { cost: run.cost }),
             }
+            const traces = run.traces === undefined ? {} : { traces: run.traces as SlotTrace[] }
             const outcome: SlotOutcome = run.result === 'stale'
                 ? { key: slot.key, status: 'stale', renders: run.renders ?? [] }
                 : 'problems' in run.result
-                    ? { key: slot.key, status: 'refused', problems: run.result.problems, ...provenance }
-                    : { key: slot.key, status: 'done', output: run.result.value, ...provenance, ...(run.renders === undefined ? {} : { renders: run.renders }) }
+                    ? { key: slot.key, status: 'refused', problems: run.result.problems, ...provenance, ...traces }
+                    : { key: slot.key, status: 'done', output: run.result.value, ...provenance, ...(run.renders === undefined ? {} : { renders: run.renders }), ...traces }
             byId.set(slotId(slot.key), outcome)
             done.push(outcome.status === 'done' ? { ...outcome, output: recordedOutput(slot.kind, slot.list, outcome.output) } : outcome)
         }
