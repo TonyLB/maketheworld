@@ -10,9 +10,10 @@
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../../pieceProbe/oraclePiece'
 import { parseProblems, replyJsonObject, type StageContract } from '../../../llm/stageContract'
 import { matchQuote, NON_RULE_CELL_WORDING, quotables, renderNonRuleCell, type NonRuleCellInputs } from '../nonRuleCell'
-import { isArmOf, sceneOptionShape, SECURINGS, type JudgeOrExplicit, type Securing } from '../../pieceProbe/sceneRenders'
+import { type JudgeOrExplicit } from '../../pieceProbe/sceneRenders'
+import { isArmOf, sceneOptionShape, SECURINGS, type Securing } from '../../../dataSource/actions/sceneProse/sceneView'
 import { TRIAL_RULINGS, trialCases, type TrialArgument, type TrialRuling } from './trialCases'
-import { NO_PLAN_VIEW } from '../../oracleLoop/actionPlan'
+import { NO_PLAN_VIEW } from '../../../dataSource/actions/actionPlan/actionPlan'
 
 const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 

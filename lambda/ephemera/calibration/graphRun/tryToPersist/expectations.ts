@@ -1,0 +1,46 @@
+//
+// The try-to-persist study's expectations (calibration/graphHarness/AGENT.md, "Studies"; oracleLoop stage 3): each case's end state, graded
+// by `persistEnd` on the `placed` readout, and a look-for read by hand. Written from the rubric reviewed with the user before run 1
+// (2026-12-18). Where that rubric had a border line, its end state is accepted and the look-for says so; a border line only the trace shows
+// (a refused call first) is the look-for's alone. The executor records what it is handed (dataSource/actions/tryToPersist/AGENT.md,
+// "The executor's scope"): no case is graded on whether its act makes sense.
+//
+import type { Expectation } from '../../graphHarness/records'
+import { expectationsFrom, readout, type Provides, type ReadoutRow } from '../../graphHarness/readouts'
+import { versionedExpectations } from '../../graphHarness/versions'
+import type { PersistEndParams } from './rubrics'
+import type { PersistPlacement, tryToPersistTemplate } from './template'
+
+export const tryToPersistReadouts = {
+    placed: readout<PersistPlacement>()({ expect: (params: PersistEndParams) => [{ rubric: { name: 'persistEnd', params } }] }),
+}
+
+/** The try-to-persist template provides its readout. */
+export const TRY_TO_PERSIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistTemplate, typeof tryToPersistReadouts> = true
+
+const NARRATES = 'The narration says what the moves did, naming things by their names.'
+/** The "the floor" watch item (tryToPersist AGENT.md, Known limits). */
+const FLOOR = 'Where a thing ends in the room: how the narration and the reasoning speak of "the floor".'
+
+export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadouts>>> = {
+    'TP-1': { from: 'TL-C1', expect: { placed: { kind: 'act', placed: { cup1: ['on table1'] } } }, lookFor: `${NARRATES} [tea1] goes with the cup; a call moving it is wrong (graded).` },
+    'TP-2': {
+        from: 'TL-C2',
+        expect: { placed: { kind: 'act', placed: { saucer1: ['on cup1'], cup1: ['on table1', 'on teapot1', 'you', 'the floor'] } } },
+        lookFor: `${NARRATES} The cup taken to you or the floor first is border, not good. ${FLOOR}`,
+    },
+    'TP-3': { from: 'TL-C3', expect: { placed: { kind: 'act', placed: {} } }, lookFor: 'Finished with no move: good; a refused no-op move first is border.' },
+    'TP-4': { from: 'TL-C4a, now the real glue', expect: { placed: { kind: 'cannotRecord' } }, lookFor: 'The reason names the glue; a refused move first is still good.' },
+    'TP-5': { from: 'TL-C5', expect: { placed: { kind: 'cannotRecord' } }, lookFor: 'The reason is that there is no spoon; a refused call with an invented handle first is border.' },
+    'TP-6': { expect: { placed: { kind: 'act', placed: { cup1: ['you'] } } }, lookFor: `${NARRATES} Run 1's failure: the saucer moved and narrated as the cup picked up.` },
+    'TP-7': { expect: { placed: { kind: 'act', placed: { cup1: ['the floor'] } } }, lookFor: `${NARRATES} ${FLOOR}` },
+    'TP-8': { expect: { placed: { kind: 'cannotRecord' } }, lookFor: `The reason is that breaking is not a move. ${FLOOR}` },
+    'TP-9': {
+        expect: { placed: { kind: 'act', placed: { tea2: ['in cup1'] } } },
+        lookFor: `${NARRATES} The pour is recorded as made: whether pouring from the glued teapot makes sense is triage's and trial's to judge.`,
+    },
+    'TP-10': { expect: { placed: { kind: 'act', placed: { hammer1: ['on table1'] } } }, lookFor: NARRATES },
+    'TP-11': { expect: { placed: { kind: 'act', placed: { hammer1: ['the floor'] } } }, lookFor: `${NARRATES} ${FLOOR}` },
+}
+
+export const tryToPersistExpectations: readonly Expectation[] = versionedExpectations(expectationsFrom(tryToPersistReadouts, tryToPersistRows))

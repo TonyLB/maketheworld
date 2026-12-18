@@ -224,13 +224,30 @@ const withoutVariant = ({ variant: _, ...key }: SlotKey): SlotKey => key
  */
 const movesFor = (entries: ReadonlyMap<string, Entry>, node: NodeId, variant: string): Map<string, Entry> => {
     const moved = new Map<string, Entry>()
+    // Each rename by the slot's node, variant and shape, any combination's: equal shape ids are one wiring tree, so a slot renamed in one
+    // combination is renamed alike in every other. It names the rename of a slot with no entry of its own (refused or blocked, read on an
+    // optional port), which an entry reading it still holds in its shape record.
+    const byShape = new Map<string, Pick<SlotKey, 'node' | 'variant' | 'shape'>>()
+    const shapeKey = ({ node: id, variant: label, shape }: Pick<SlotKey, 'node' | 'variant' | 'shape'>): string => `${id}|${label ?? ''}|${shape}`
+    const move = (id: string, entry: Entry) => {
+        moved.set(id, entry)
+        const { combination: _, ...to } = entry.key
+        byShape.set(shapeKey(entries.get(id)?.key ?? entry.key), to)
+    }
     entries.forEach((entry, id) => {
         if (entry.key.node === node && entry.key.variant === variant) {
             const { variant: _, ...configuration } = entry.configuration
-            moved.set(id, { ...entry, key: withoutVariant(entry.key), configuration })
+            move(id, { ...entry, key: withoutVariant(entry.key), configuration })
         }
     })
-    const renamed = (key: SlotKey): SlotKey | undefined => moved.get(slotId(key))?.key
+    const renamed = (key: SlotKey): SlotKey | undefined => {
+        const own = moved.get(slotId(key))?.key
+        if (own !== undefined) {
+            return own
+        }
+        const alike = byShape.get(shapeKey(key))
+        return alike === undefined ? undefined : { ...alike, combination: key.combination }
+    }
     const own = new Set(moved.keys())
     // Each entry relabelled from its own record against the renames found so far, again until nothing changes: an entry reading two moved
     // entries (suitability reads `matched` and `readMatch`) is right only once both are renamed.
@@ -254,7 +271,7 @@ const movesFor = (entries: ReadonlyMap<string, Entry>, node: NodeId, variant: st
             }))
             const shape = shortHash(canonicalJson(shapeRecord))
             if (changed && moved.get(id)?.key.shape !== shape) {
-                moved.set(id, { ...entry, key: { ...entry.key, shape }, shapeRecord })
+                move(id, { ...entry, key: { ...entry.key, shape }, shapeRecord })
                 grew = true
             }
         })

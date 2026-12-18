@@ -159,6 +159,48 @@ describe('a tool-loop prompt node in a template', () => {
     })
 })
 
+describe('a tool-loop node whose tools give a `result`', () => {
+    /** The shelf alone, without the scene the handler reads. */
+    const shelvedNode = () => toolLoopNode({ ...placeNode(), tools: { ...placeNode().tools, result: ({ shelf }: Shelf) => ({ shelved: shelf }) } })
+    const readShelved = codeNode({ version: 1, run: ({ placed }: { placed: OutputOf<ReturnType<typeof shelvedNode>> }) => ({ value: placed.result.shelved.join(',') }) })
+    const shelvedTemplate = defineTemplate<Roles>()({
+        place: { node: shelvedNode(), inputs: { scene: { root: 'scene' }, command: { root: 'command' }, note: { root: 'note' } } },
+        readShelf: { node: readShelved, inputs: { placed: { node: 'place' } } },
+    })
+
+    it('types its output with the result in place of the end state (`OutputOf`)', () => {
+        const output: OutputOf<ReturnType<typeof shelvedNode>> = {
+            reply: 'done', render: 'PLACE cup', delivery: 'user', renderHash: 'h', form: undefined, model: 'NovaMicro', temperature: 0,
+            result: { shelved: ['cup'] }, stop: 'endTurn', rounds: 2,
+        }
+        // @ts-expect-error the end state is not in the output
+        expect(output.endState).toBeUndefined()
+        expect(output.result.shelved).toEqual(['cup'])
+    })
+
+    it('records the result and no end state, and a reader downstream reads it', async () => {
+        const { result } = run({}, shelvedTemplate)
+        const place = outcome(await result, 'place') as Extract<SlotOutcome, { status: 'done' }>
+        expect(place.output).toEqual({
+            reply: 'done', delivery: 'user', renderHash: expect.any(String), form: undefined, model: 'NovaMicro', temperature: 0,
+            result: { shelved: ['cup', 'saucer'] }, stop: 'endTurn', rounds: 3,
+        })
+        expect(outcome(await result, 'readShelf')).toMatchObject({ status: 'done', output: 'cup,saucer' })
+    })
+
+    it('keeps the full states in the trace', async () => {
+        const { result } = run({}, shelvedTemplate)
+        const place = outcome(await result, 'place') as Extract<SlotOutcome, { status: 'done' }>
+        expect(place.traces?.[0].trace[1]).toMatchObject({ results: [{ state: { scene: ['cup', 'saucer'], shelf: ['cup', 'saucer'] } }] })
+    })
+
+    it('leaves the render hash as it was without the result', async () => {
+        const plain = outcome(await run().result, 'place') as { output: { renderHash: string } }
+        const shelved = outcome(await run({}, shelvedTemplate).result, 'place') as { output: { renderHash: string } }
+        expect(shelved.output.renderHash).toBe(plain.output.renderHash)
+    })
+})
+
 describe('a tool-loop node\'s reuse, dry run and call cap', () => {
     it('reuses a recorded loop whose render matches: no round, no trace, the output read downstream', async () => {
         const { rounds, result } = run({ candidates: await recorded() })

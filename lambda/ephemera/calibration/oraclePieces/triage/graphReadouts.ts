@@ -8,11 +8,12 @@
 import type { Listed } from '../../../llm/graph'
 import { readout, type Provides } from '../../graphHarness/readouts'
 import type { HandleVerdict } from '../../graphHarness/rubrics'
-import type { BranchKind } from './branch'
-import type { ReachKind, TriageExpect } from './corpus'
+import type { BranchKind } from '../../../dataSource/actions/triage/branch'
+import type { TriageExpect } from './corpus'
+import type { ReachKind } from '../../../dataSource/actions/triage/reach'
 import type { triageFm3hTemplate, triageGroundingTemplate, triageGs3BTemplate } from './graphTemplates'
-import type { TriageGrounding } from './grounding'
-import type { TriageKind } from './triage'
+import type { TriageGrounding } from '../../../dataSource/actions/triage/grounding'
+import type { TriageKind } from '../../../dataSource/actions/triage/triage'
 
 const asList = <T>(value: T | readonly T[]): readonly T[] => (Array.isArray(value) ? value : [value as T])
 

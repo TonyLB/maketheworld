@@ -7,7 +7,7 @@
 // corpus run: 8 of 74 replies dropped only the opener), its text before the first item read past as ever.
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
-import type { Verdict } from './groundingLines'
+import type { Verdict } from '../../../dataSource/actions/triage/groundingLines'
 
 /**
  * A suitability reply's forms: the verdict first on the item's line (Fs1's); the reasoning first and the verdict on its own line (arm A);

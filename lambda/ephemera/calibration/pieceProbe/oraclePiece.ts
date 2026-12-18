@@ -5,10 +5,10 @@
 // each reply's form, and a reader reads the replies against each cell's `lookFor`).
 //
 import type { StageContract } from '../../llm/stageContract'
-import type { MergeOptions, PlanView } from '../oracleLoop/actionPlan'
+import type { MergeOptions, PlanView } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceGrade } from './pieceAnswer'
 import type { PiecePart } from './piecePart'
-import type { SceneView, SceneWording } from './sceneRenders'
+import type { SceneView, SceneWording } from '../../dataSource/actions/sceneProse/sceneView'
 
 /**
  * A piece's view (calibration AGENT.md, "Piece views"): what of the shared state its inputs show. The plan side: the plan kinds

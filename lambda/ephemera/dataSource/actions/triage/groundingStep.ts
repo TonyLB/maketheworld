@@ -8,8 +8,8 @@
 // `[hammer1 | something-sharp1]`, ambiguous and improvised at once (GR-6, the user, 2026-12-08). Whether an entry is improvised is what `Named:` says; a handle it names that the
 // scene lacks is passed on as written, for the contract's checks to refuse against the things the prompt showed.
 //
-import type { ImproviseEntry } from '../../oracleLoop/actionPlan'
-import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
+import type { ImproviseEntry } from '../actionPlan/actionPlan'
+import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
 import type { GroundingLines, NamedEntry } from './groundingLines'
 
 /** The block built: the step as said, each thing by its handle; the references the scene meets, each once; and the things improvised. */

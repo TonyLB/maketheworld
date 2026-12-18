@@ -10,6 +10,8 @@ This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding
 
 **Why paused (the user, 2026-12-11):** focused grounding is proven enough to be the base to work from. Prompt work stops for long enough to build a general-purpose, re-entrable test and execution harness (the graph harness, [`calibration/graphHarness/`](../../../../../lambda/ephemera/calibration/graphHarness/AGENT.md), built 2026-12-11 to 2026-12-15 from the oracleLoop booking), and tuning resumes on it. This plan stays open and paused, not retired.
 
+**The return's aim (the user, 2026-12-18):** the steel thread's production triage is G41 (the user's choice for [oracleLoop](AGENT.oracleLoop.planning.md) stage 4, in production since 2026-12-18; its grounding is passed to the executor unread, so a richer one reaches it with no rewiring). Tuning resumes with the intent of judgment comparable to G41's with richer data (parse's braced `inFull`, a `NamedEntry` per brace with its candidate handles and suitability's verdicts), as a step toward tuning the try-to-persist executor, which could read that data to choose what to move. The richer data is the reason to replace G41 in production, so it is measured on the triage study and on the `tryToPersist` study (against `persist1`) alike.
+
 **The base: [Fm3h](oracleLoopDrafts/triage/Fm3h.notes.md)** (the user, 2026-12-11):
 - **Match:** `Fm3h.ask.txt` and `Fm3h.texts.json`. It has three tag texts: `named` as two fields (Kind and Description, Fm3e), `class` as two fields (Quality and Use), and `added` as use templates (Fm3g).
 - **Suitability:** [Fs2b2](oracleLoopDrafts/triage/Fs2b2.notes.md), the `<thing>`/`<candidate>`/`<reasoning>`/`<verdict>` form.
@@ -45,6 +47,11 @@ Fm3g's and Fm3h's totals are the same under the code's fold as under FG-8's what
 2. Fm3h's two repeats, as Fm3g had.
 3. T-41's improvise path and T-35's diagnosis. T-41 is re-booked here from the graph harness, open, not done (agreed by the user 2026-12-13, its step 8f): the harness gives the tools to address it, an edit to a node (`fold` or `buildGrounding`) under the harness, and the improvise design is this plan's.
 4. The open arms, each its own row in Slice 4 or Booked: the added text's judgments, "empty" as a pending relation, the "partial match by kind" reorder, and the Use field untested.
+5. **The wrong "Yes" a confident grounding miss lets through** (booked by the user, 2026-12-18, from production triage's first run). G41 on production's nodes, kept as `20261218T204123Z-triage-prod1` (`rollback`, arm `g41`), gave two wrong "Yes", where the G41 keep gave none. Both are grounding misses that leave a plan with no ambiguous reference and nothing improvised, so neither the guard nor the join has anything to defer on:
+   - **T-22**, "trim the wick with something sharp": grounded `trim [candle1] of [candle1] with [hammer1]`, committing to the hammer alone, which the row calls wrong. The G41 keep's grounding was refused, so its join left the row out.
+   - **T-29**, "pour the coffee into the cup": the source grounded as [mug1] alone, not every thing one pours coffee from (TP-11). The G41 keep had the same miss, and its branch's wrong "Defer" hid it.
+
+   With triage wired in (2026-12-18), a "Yes" goes on to the try-to-persist step. These are the rows where the focused design's richer data should tell: a "maybe" on the hammer gives the mixed reference `[hammer1 | blade1]`, and a source judged per brace joins every container. So a focused draft is read on T-22 and T-29 beside `triage-prod1`, and the obligation's "no wrong Yes" holds against that keep as well as against G41's.
 
 **The toolbench (scratchpad only, at risk):** the converters (`convertFm3h.mjs` and earlier, retired as the base's reader; their counted lists of disagreements and hedges are a reading tool the harness may want), the payload makers, the run scripts, the per-cell comparisons and the previews. Their jobs are the harness requirements on the oracleLoop booking. Committed and safe: every batch in `calibration/oraclePieces/triage/batches/` (with r2's payloads as run templates), every draft's ask, texts and notes, `combine-triage`, `replay-upstream` and the two-field reader. Nothing the return needs is in the scratchpad.
 
@@ -78,7 +85,7 @@ None of these changed how much of the prompt is about the brace being judged, or
    - In [`groundingOnParse.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/groundingOnParse.ts): `BraceTexts`, `braceBlock` and `renderBrace` (what each call is shown, and in what order), `fanOutGroundingOnParse`, and the options parser.
    - In [`handlePieceProbe.ts`](../../../../../lambda/ephemera/calibration/pieceProbe/handlePieceProbe.ts): `runFannedPiece`. The shared instructions and each call's render go as one user message.
    - [`upstream.ts`](../../../../../lambda/ephemera/calibration/pieceProbe/upstream.ts): the replay holds one reply per piece, cell and repeat.
-   - [`groundingLines.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/groundingLines.ts): `readBraceItems`. A missing `Suits:` line is tallied, never refused.
+   - [`groundingLines.ts`](../../../../../lambda/ephemera/dataSource/actions/triage/groundingLines.ts): `readBraceItems`. A missing `Suits:` line is tallied, never refused.
 6. **Testing doc:** [`lambda/ephemera/AGENT.md`](../../../../../lambda/ephemera/AGENT.md). If commands conflict, follow it. From `lambda/ephemera/`, run `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null`. **Baseline:** both pass before the first edit.
 7. **Probes:** `npm run calibration -- invoke-probe` with the `mtw-dev-agent` profile. The user deploys. Batches run in the background, 30 s apart. Results go to a scratchpad file read with `jq`. A run's record is the harness's (its arm's measurements and keeps): saved batches are no longer copied into the repo (2026-12-15).
 

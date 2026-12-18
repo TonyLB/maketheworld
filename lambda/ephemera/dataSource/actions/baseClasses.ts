@@ -28,7 +28,8 @@ import { invokeBedrockObjectManipulationEnrich } from '../../generateExample/inv
 import { invokeBedrockParseCommand } from '../../generateExample/invokeBedrockParseCommand'
 import type { CharacterSpeechDisplayProtocol } from './publishedEvents'
 import type { ObjectManipulationCatalogEntry } from './actorObjectCatalog'
-import type { ActorPlanningReads } from '../positions/ludicCache/actorCache'
+import type { ActorLudicCache, ActorPlanningReads } from '../positions/ludicCache/actorCache'
+import type { Converse, ConverseTools } from '../../llm/graph'
 import { isCompilePass, isPersistentCommandRoot, type CompilePass, type PersistentCommandRoot } from './persistentCommand/payload'
 import type { ObjectManipulationPositionsReadDeps } from './enrich/objectManipulation/membershipObservation'
 import type { MutationKernelStep } from '../positions/manipulation/kernel/kernelStep'
@@ -114,6 +115,17 @@ export type ParseCommandAbstainResult = {
     confidence: ParseCommandConfidence
     /** Optional machine reason (e.g. noMatch); not required for player copy. */
     reason?: string
+}
+
+/**
+ * A line of information for the player, on the command's own bubble, with nothing changed: a rung's answer that is neither an
+ * Error (policy or legality) nor an Abstain (not understood). The try-to-persist rung's: an act with no moves to make, or a reason the
+ * moves available cannot carry the command out.
+ */
+export type ParseCommandInfoResult = {
+    type: 'Info'
+    message: string
+    confidence: ParseCommandConfidence
 }
 
 export type ParseCommandNavigationResult = {
@@ -374,6 +386,7 @@ export type ParseCommandResult =
     | ParseCommandErrorResult
     | ParseCommandConsultResult
     | ParseCommandAbstainResult
+    | ParseCommandInfoResult
     | ParseCommandNavigationResult
     | ParseCommandHomeResult
     | ParseCommandAcmeOrderResult
@@ -465,6 +478,12 @@ export function isParseCommandAbstainResult(
         return true
     }
     return typeof result.reason === 'string'
+}
+
+export function isParseCommandInfoResult(
+    result: ParseCommandResult
+): result is ParseCommandInfoResult {
+    return result.type === 'Info' && typeof result.message === 'string' && isParseConfidence(result.confidence)
 }
 
 export function isParseCommandAwaitRoadrunnerResult(
@@ -741,6 +760,22 @@ export type ParseCommandInput = {
     actorCache?: ActorPlanningReads
     /** Coyote-wide **`stableKey`** occupancy for Acme order enrich (omit or **[]** when unknown). */
     occupiedStableKeys?: readonly string[]
+    /**
+     * The actor's cache, for the try-to-persist rung's scene and the stored world its tools read on from (`persistRung.ts`). The handler
+     * passes it only while the rung is enabled, so its absence is the ladder without the rung.
+     */
+    actorScene?: ActorSceneReads
+}
+
+/** What the try-to-persist rung reads of the actor's cache: where the actor is, and the scene. */
+export type ActorSceneReads = Pick<ActorLudicCache, 'roomId' | 'actorId' | 'scene'>
+
+/** The try-to-persist rung's injectables (`persistRung.ts`): its model calls, as Acme's are, and its own reads. Defaults: Bedrock and `internalCache`. */
+export type PersistRungDeps = {
+    converse?: Converse
+    converseTools?: ConverseTools
+    isCoyoteGameRoom?: (roomId: EphemeraRoomId) => Promise<boolean>
+    actorName?: (characterId: EphemeraCharacterId) => Promise<string | undefined>
 }
 
 export type ParseCommandDeps = {
@@ -760,4 +795,6 @@ export type ParseCommandDeps = {
     debugAcmeOrderEnrichRationale?: boolean;
     /** When set, Acme enrich bootstrap/emit/finalize thinking jobs (see enrich/acmeOrder/acmeOrderThinkingPersistence). */
     messageBus?: Pick<MessageBus, 'publish'>;
+    /** The try-to-persist rung's model calls and reads. */
+    persistRung?: PersistRungDeps;
 }

@@ -1,6 +1,6 @@
 import { fannedResult } from '../../pieceProbe/fannedPiece'
 import { registeredTriageGroundingOnParse, type TriageGroundingOnParse } from './groundingOnParse'
-import type { NamedEntry } from './groundingLines'
+import type { NamedEntry } from '../../../dataSource/actions/triage/groundingLines'
 import { savedBatchBody } from './suitabilityFixture'
 import { readTwoFieldItems, twoFieldItem } from './twoFieldLines'
 

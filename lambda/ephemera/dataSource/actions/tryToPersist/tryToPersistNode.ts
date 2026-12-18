@@ -1,0 +1,91 @@
+//
+// The try-to-persist node: a tool-loop prompt node that carries out a player's command with the persist tools, and its reader. The node shows the
+// scene in the explicit render, says who "you" is, gives the command and the instruction, and starts the tools from the scene's world and
+// handles. Its output is the moves and how the command ended (`PromptTools.result`), never the whole state, which carries the world. The
+// reader turns that, and how the loop stopped, into what the command came to: an act, a refusal to record, or a loop that never ended.
+//
+// The folder's naming rule and what the executor may refuse are in AGENT.md beside this file. Nothing here writes: every attempt is a dry
+// run, and the commit is the caller's, after lowering.
+//
+import { codeNode, toolLoopNode, type OutputOf, type ToolLoopStopKind } from '../../../llm/graph'
+import type { ActorLudicCache } from '../../positions/ludicCache/actorCache'
+import type { SceneExit, SceneHandleTable, SceneModel } from '../../positions/ludicCache/sceneModel'
+import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
+import { persistTools, type PersistEnd, type PersistToolsState } from './persistTools'
+import type { PersistWorld } from './persistWorld'
+import { explicitSceneText, sceneOf } from './sceneAfter'
+
+/** A scene as the try-to-persist node takes it: the world it folds from, the scene folded, and its handles, which the tools keep. */
+export type PersistScene = { world: PersistWorld; scene: SceneModel; handles: SceneHandleTable }
+
+/** The world folded into the scene the node shows and the handles its tools start from. */
+export const persistSceneOf = async (world: PersistWorld): Promise<PersistScene> => {
+    const { scene, handles } = await sceneOf(world)
+    return { world, scene, handles }
+}
+
+/**
+ * The scene from the command's own actor cache (the room's stored row and the actor's fold, as the handler read it), with a stored world
+ * for the tools to read on from. The same scene `persistSceneOf` folds for that world, without reading the cache again.
+ */
+export const persistSceneFromCache = (actorCache: Pick<ActorLudicCache, 'roomId' | 'actorId' | 'scene'>, exits?: SceneExit[]): PersistScene => {
+    const world: PersistWorld = { roomId: actorCache.roomId, actorId: actorCache.actorId, ...(exits !== undefined ? { exits } : {}) }
+    const { scene, handles } = actorCache.scene({ exits })
+    return { world, scene, handles }
+}
+
+export type TryToPersistInputs = {
+    scene: PersistScene
+    /** The actor's name, which the scene does not give (it says "you"): the narration line names the actor by it. */
+    actorName: string
+    command: string
+}
+
+export const TRY_TO_PERSIST_INSTRUCTION = 'Carry out the player\'s command with the tools. When the moves are made, call `finish` with one sentence saying what happened. If the tools cannot carry it out, call `cannotRecord` with the reason.'
+
+/** The prompt: the scene, who "you" is, the command, the instruction. Nothing on how to format a call (Nova's tool-use guidance). */
+export const tryToPersistPrompt = (sceneText: string, actorName: string, command: string): string => [
+    sceneText,
+    `In the scene, "you" is ${actorName}, the player's character.`,
+    `The player's command: ${command}`,
+    TRY_TO_PERSIST_INSTRUCTION,
+].join('\n\n')
+
+/** What the node outputs of its tools' end state: the moves accepted, and how the command ended, where it did. */
+export type PersistResult = { moves: ProposedMove[]; end?: PersistEnd }
+
+const persistResult = ({ moves, end }: PersistToolsState): PersistResult => ({ moves, ...(end !== undefined ? { end } : {}) })
+
+/** Micro, greedy decoding, the probe's token cap, and six rounds: stage 1's five, and the finishing call. */
+export const tryToPersistNode = toolLoopNode({
+    config: { model: 'NovaMicro' as const, temperature: 0, topK: 1, maxTokens: 1024, maxRounds: 6 },
+    render: ({ scene, actorName, command }: TryToPersistInputs) => tryToPersistPrompt(explicitSceneText(scene.scene), actorName, command),
+    tools: {
+        version: 1,
+        initial: ({ scene }: TryToPersistInputs): PersistToolsState => ({ world: scene.world, handles: scene.handles, moves: [] }),
+        tools: persistTools,
+        result: persistResult,
+    },
+})
+
+/**
+ * What a command came to. `act`: it finished, with its moves (none, where the command was already so) and its line. `cannotRecord`: the
+ * model said the tools cannot carry it out; any moves it made are dropped. `unfinished`: the loop stopped without either.
+ */
+export type PersistReading =
+    | { kind: 'act'; moves: ProposedMove[]; narration: string }
+    | { kind: 'cannotRecord'; reason: string }
+    | { kind: 'unfinished'; stop: ToolLoopStopKind }
+
+export const readPersistResult = ({ moves, end }: PersistResult, stop: ToolLoopStopKind): PersistReading => {
+    if (end === undefined) {
+        return { kind: 'unfinished', stop }
+    }
+    return 'narration' in end ? { kind: 'act', moves, narration: end.narration } : { kind: 'cannotRecord', reason: end.cannotRecord }
+}
+
+/** The reader: the try-to-persist node's output, read. */
+export const readPersist = codeNode({
+    version: 1,
+    run: ({ attempt }: { attempt: OutputOf<typeof tryToPersistNode> }) => ({ value: readPersistResult(attempt.result, attempt.stop) }),
+})

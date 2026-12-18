@@ -1,0 +1,7 @@
+{
+  "id": "20261218T204123Z-triage-prod1",
+  "arm": "g41",
+  "reason": "First measurement of production triage (steelThreadPipeline Slice 1): the g41 arm on triageGrounding, its templates on dataSource/actions/triage's nodes, reach read on the live grounding (STP-9). Within sampling of G41: grounding 32/42, route 33/40; STP-9 changed one reach answer (T-34, no grounding). Two wrong Yes (T-22, T-29) from grounding misses, booked on focusedGrounding.",
+  "kind": "rollback",
+  "keptAt": "2026-12-18T20:44:26.497Z"
+}

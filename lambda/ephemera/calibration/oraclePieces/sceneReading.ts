@@ -7,12 +7,14 @@
 // The two arms are two payloads with different drafts, so the option has no default. Each cell's scene is a trial case's, and its question
 // is aimed at one of the trial's misses (QS-5). Code grades the reply's `answer` against the cell's expected one.
 //
-import { namedHandles } from '../imaginationPieces/imaginationScene'
+import { namedHandles } from '../../dataSource/actions/actionPlan/references'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
-import { isArmOf, JUDGE_OR_EXPLICIT, sceneOptionShape, sceneRendererOf, type JudgeOrExplicit, type SceneWording } from '../pieceProbe/sceneRenders'
-import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
+import { JUDGE_OR_EXPLICIT, type JudgeOrExplicit } from '../pieceProbe/sceneRenders'
+import { isArmOf, sceneOptionShape, sceneRendererOf, type SceneWording } from '../../dataSource/actions/sceneProse/sceneView'
+import { withViewedScene } from '../pieceProbe/viewedRender'
+import { shownScene } from '../../dataSource/actions/sceneProse/sceneView'
 import { nonRuleCellCells } from './nonRuleCell'
-import { NO_PLAN_VIEW } from '../oracleLoop/actionPlan'
+import { NO_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
 
 export type SceneReadingInputs = { fixture: string; question: string }
 

@@ -1,4 +1,4 @@
-import type { MergeOptions, PlanView } from '../oracleLoop/actionPlan'
+import type { MergeOptions, PlanView } from '../../dataSource/actions/actionPlan/actionPlan'
 import { g60Upstream } from '../oraclePieces/triage/groundingOnParseFixture'
 import { gs3bSuitabilityOptions } from '../oraclePieces/triage/suitabilityFixture'
 import { cellRenders } from './fannedPiece'

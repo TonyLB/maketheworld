@@ -2,7 +2,8 @@ import { consequencesCells } from '../imaginationPieces/consequences'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
 import { nonRuleCellCells } from '../oraclePieces/nonRuleCell'
-import { bracketChanges, bracketHandles, itemPaths, mergeChanges, mergeStepChanges, mintPaths, orderItems, planChangesContract, planOf, planFromActions, planFromCandidateSteps, planFromNonRuleSteps, planSteps, renderPlanForGenerator, slug, viewPlan, WHOLE_PLAN_VIEW, type ActionPlan, type MergeOptions } from './actionPlan'
+import { bracketChanges, bracketHandles, itemPaths, mergeChanges, mergeStepChanges, mintPaths, orderItems, planChangesContract, planOf, planFromActions, planFromCandidateSteps, planSteps, renderPlanForGenerator, slug, viewPlan, WHOLE_PLAN_VIEW, type ActionPlan, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
+import { planFromNonRuleSteps } from './nonRulePlan'
 import { oracleCases } from './oracleCases'
 
 const allPaths = ({ steps }: ActionPlan): string[] => steps.flatMap(({ path, items }) => [path, ...items.flatMap(itemPaths)])

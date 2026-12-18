@@ -5,9 +5,10 @@
 // explicit wording (`TRIAGE_WORDING`), the single call's view. Nothing outside tests imports this.
 //
 import { replyJsonObject, type StageContract } from '../../../llm/stageContract'
-import type { ActionPlan } from '../../oracleLoop/actionPlan'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceCell } from '../../pieceProbe/oraclePiece'
-import { mergeWithMatch, readVerdict, TRIAGE_WORDING, triageRenderOn, type TriageInputs, type TriageVerdict } from './triage'
+import { triageRenderOn, type TriageInputs } from './triage'
+import { mergeWithMatch, readVerdict, TRIAGE_WORDING, type TriageVerdict } from '../../../dataSource/actions/triage/triage'
 
 /** A reply as the single call read it: its verdict, the plan its record merged into, and what its match found. */
 export type TriageAnswer = TriageVerdict & { plan: ActionPlan; involved?: readonly string[] }

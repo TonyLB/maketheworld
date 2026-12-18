@@ -1,7 +1,8 @@
 import { triageCells } from './triage'
 import { renderTriage } from './singleCallReply'
 import { triageCorpus } from './corpus'
-import { gradeTriageReach, groundedHandles, renderTriageReach, triageReach, triageReachCells, triageReachContract, triageReachGradedCells } from './reach'
+import { gradeTriageReach, groundedHandles, renderTriageReach, triageReach, triageReachCells, triageReachGradedCells } from './reach'
+import { triageReachContract } from '../../../dataSource/actions/triage/reach'
 
 const lines = 'Possible: yes.\nSupposing it done: [saucer1] is off [table1].\nAffected:\n- [cup1] may fall with it.'
 const fenced = (object: unknown, after = ''): string => `${lines}\n\n\`\`\`json\n${JSON.stringify(object)}\n\`\`\`${after}`

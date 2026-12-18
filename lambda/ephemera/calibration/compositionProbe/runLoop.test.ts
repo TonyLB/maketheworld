@@ -1,7 +1,7 @@
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
 import { consequences, registeredConsequences } from '../imaginationPieces/consequences'
 import { registeredPlayByPlay } from '../imaginationPieces/playByPlay'
-import { planSteps, renderPlanForGenerator } from '../oracleLoop/actionPlan'
+import { planSteps, renderPlanForGenerator } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { pieces as registry } from '../pieceProbe/pieces'
 import { textHash } from '../textHash'

@@ -1,9 +1,8 @@
 import { triageCells } from './triage'
 import { renderTriage } from './singleCallReply'
 import { triageCorpus } from './corpus'
-import {
-    builtFromLines, fixtureHandles, gradeTriageGrounding, renderTriageGrounding, triageGrounding, triageGroundingCells, triageGroundingContractOn,
-} from './grounding'
+import { builtFromLines, fixtureHandles, gradeTriageGrounding, renderTriageGrounding, triageGrounding, triageGroundingCells } from './grounding'
+import { triageGroundingContractOn } from '../../../dataSource/actions/triage/grounding'
 import { savedReply } from './savedBatches'
 
 /** The contract for a reply in the block's shape, which mints nothing, so needs no scene. */

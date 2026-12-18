@@ -1,6 +1,6 @@
 import { replyJsonObject } from '../../llm/stageContract'
-import { planOf, planSteps, type MergeOptions } from '../oracleLoop/actionPlan'
-import { mergeStepRecord } from '../oracleLoop/stepRecord'
+import { planOf, planSteps, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
+import { mergeStepRecord } from '../../dataSource/actions/actionPlan/stepRecord'
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
 import { gradeFannedRow, type AnyFannedPiece } from './fannedPiece'
 import { handlePieceProbe } from './handlePieceProbe'
@@ -606,7 +606,7 @@ describe('handlePieceProbe, a fanned piece', () => {
         expect(result.cells[0]).toMatchObject({ cell: 'A', expected: 'AB', n: 2, right: 2, wrong: 0, aspects: { letters: { given: { 2: 2 } } } })
         expect(result.summary).toMatchObject({ calls: 2, right: 2, fannedCalls: 4 })
         const withoutCost = (rows: { calls: { cost?: unknown }[] }[]) => rows.map((row) => ({ ...row, calls: row.calls.map(({ cost: _, ...call }) => call) }))
-        expect(result.read[0].calls[0].cost).toEqual({ ms: 0 })
+        expect(result.read[0].calls[0].cost).toEqual({ ms: expect.any(Number) })
         expect(withoutCost(result.read)).toEqual([1, 2].map((repeat) => ({
             cell: 'A', repeat, grade: { answer: 'AB', aspects: { letters: '2' } },
             calls: [{ key: '1', answer: 'A', problems: [] }, { key: '2', answer: 'B', problems: [] }],

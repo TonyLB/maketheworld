@@ -43,13 +43,14 @@ export type RoomContextSection = {
 }
 
 /**
- * What an attempt is, set by its author: a Plan template's name (`plan/match*Template.ts`), or
- * `relation` for a peer relation (no template builds one yet). Read wherever the kind is what is
+ * What an attempt is, set by its author: a Plan template's name (`plan/match*Template.ts`),
+ * `relation` for a peer relation (no template builds one yet), or `persist` for the try-to-persist
+ * executor's moves, lowered (`tryToPersist/persistLowering.ts`). Read wherever the kind is what is
  * being asked, never inferred from the actions.
  */
-export type AttemptKind = 'look' | 'membership' | 'containment' | 'spread' | 'navigation' | 'relation'
+export type AttemptKind = 'look' | 'membership' | 'containment' | 'spread' | 'navigation' | 'relation' | 'persist'
 
-export const ATTEMPT_KINDS: readonly AttemptKind[] = ['look', 'membership', 'containment', 'spread', 'navigation', 'relation']
+export const ATTEMPT_KINDS: readonly AttemptKind[] = ['look', 'membership', 'containment', 'spread', 'navigation', 'relation', 'persist']
 
 export type CommandAttemptData = {
     kind: AttemptKind

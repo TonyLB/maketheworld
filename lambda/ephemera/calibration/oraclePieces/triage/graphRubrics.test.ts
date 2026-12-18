@@ -1,4 +1,4 @@
-import type { ActionPlan } from '../../oracleLoop/actionPlan'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { triageCorpus } from './corpus'
 import { acceptedGrounding, triageRubrics } from './graphRubrics'
 

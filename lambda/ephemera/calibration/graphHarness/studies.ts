@@ -7,6 +7,9 @@ import { planRubrics } from '../oracleLoop/planRubrics'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeExpectations, smokeReadouts } from '../graphRun/smoke/expectations'
 import { toolLoopSmokeCorpus } from '../graphRun/toolLoopSmoke/corpus'
+import { tryToPersistCorpus } from '../graphRun/tryToPersist/corpus'
+import { tryToPersistExpectations, tryToPersistReadouts } from '../graphRun/tryToPersist/expectations'
+import { tryToPersistRubrics } from '../graphRun/tryToPersist/rubrics'
 import { ORACLE_DRAFTS, oracleDraftConfig, oracleReadouts, oracleRecords } from '../oracleLoop/graphStudy'
 import { TRIAGE_DRAFTS, triageDraftConfig } from '../oraclePieces/triage/graphDrafts'
 import { triageReadouts } from '../oraclePieces/triage/graphReadouts'
@@ -47,4 +50,12 @@ export const studies: Readonly<Record<string, Study>> = {
         drafts: { dir: ORACLE_DRAFTS, configFor: oracleDraftConfig },
     },
     toolLoopSmoke: { root: 'calibration/graphRun/toolLoopSmoke/records', corpus: toolLoopSmokeCorpus, expectations: [], readouts: {}, templates: ['toolLoopSmoke'] },
+    tryToPersist: {
+        root: 'calibration/graphRun/tryToPersist/records',
+        corpus: tryToPersistCorpus,
+        expectations: tryToPersistExpectations,
+        readouts: tryToPersistReadouts,
+        rubrics: tryToPersistRubrics,
+        templates: ['tryToPersist'],
+    },
 }

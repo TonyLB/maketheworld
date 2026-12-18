@@ -1,10 +1,10 @@
 import type { SceneEntry, SceneHandle, SceneModel, SceneRelation, SceneRelationTarget } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
-import { planSteps, type ActionPlan } from '../../oracleLoop/actionPlan'
-import { planFromCommand } from './triage'
+import { planSteps, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { planFromCommand } from '../../../dataSource/actions/triage/triage'
 import { renderTriage, triageContract, type TriageAnswer } from './singleCallReply'
 import { triageCorpus, type CorpusGrounding, type CorpusRow } from './corpus'
-import { involvedHandles, namesAmbiguous, namesImprovised, namesSecured, saysHandles, securedEnds } from './guard'
+import { involvedHandles, namesAmbiguous, namesImprovised, namesSecured, saysHandles, securedEnds } from '../../../dataSource/actions/triage/guard'
 
 // The guard's conditions, which the join applies (`join.ts`). Until 2026-12-14 the single call's guard applied them to its answer, and
 // these tests read its outcome; they read the conditions now, and what each kind of verdict makes of them is the join's (`join.test.ts`).

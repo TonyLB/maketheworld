@@ -171,6 +171,8 @@ const noAssignmentReasonFor = (kind: AttemptKind): string => {
         case 'containment':
         case 'spread': return 'No combination of two distinct grounded objects produced a well-typed containment move'
         case 'navigation': return navigationIntentErrorMessages.noMatch
+        // The try-to-persist executor's attempts are lowered from its moves and never compiled here.
+        case 'persist': return 'No move was recorded'
     }
 }
 

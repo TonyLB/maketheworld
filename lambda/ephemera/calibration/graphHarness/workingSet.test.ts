@@ -125,6 +125,34 @@ describe('edits to an arm', () => {
             expect(slots()).toEqual(['both S-1', 'echo S-1', 'readEcho S-1'])
         })
 
+        it('relabels an entry whose optional input has no entry in its combination, by that slot\'s rename in another', async () => {
+            // `picky` refuses pear, so in S-2 `pass` is blocked, with no entry, and `either` reads nothing on its optional port: its record
+            // still names pass's variant slot, which only S-1's pass entry renames (as triage's join below a
+            // `readReach` blocked by a refused reach).
+            const picky = codeNode({ version: 1, run: ({ said }: { said: string }) => (said === 'PEAR' ? { problems: ['no pears'] } : { value: said }) })
+            const pass = codeNode({ version: 1, run: ({ said }: { said: string }) => ({ value: said }) })
+            const either = codeNode({ version: 1, optional: ['said'], run: ({ said }: { said?: string }) => ({ value: said ?? 'nothing' }) })
+            const optional = { chain: defineTemplate<{ word: string }>()({
+                echo: smokeTemplate.nodes.echo,
+                readEcho: smokeTemplate.nodes.readEcho,
+                picky: { node: picky, inputs: { said: { node: 'readEcho' } } },
+                pass: { node: pass, inputs: { said: { node: 'picky' } } },
+                either: { node: either, inputs: { said: { node: 'pass' } } },
+            }) }
+            withVariants({ loud: { ...ECHO, maxTokens: 32 } })
+            const runOptional = async (variants?: Record<string, string>) => runGraph({
+                study: study(), arm: 'base', template: 'chain', templates: optional, request: { terminals: ['either'], combinations: ['S-1', 'S-2'], ...(variants === undefined ? {} : { variants }) }, send: send(optional), perCall: 2,
+            })
+            await runOptional()
+            await runOptional({ echo: 'loud' })
+            const report = merge({ study: study(), arm: 'base', template: 'chain', node: 'echo', variant: 'loud', write: true, templates: optional })
+            expect(report).toMatchObject({ removed: [] })
+            const store = recordStore(root)
+            const covered = coverage(optional.chain, { terminals: ['either'], combinations: ['S-1', 'S-2'] }, { corpus: smokeCorpus, pins: store.pinIndex(), config: store.readArmConfig('base') }, store.workingSet('base'))
+            expect('refusals' in covered ? covered.refusals : covered.counts.slots).toMatchObject({ noEntry: 1, staleByShape: 0, staleByContract: 0 })
+            expect(slots()).toEqual(['echo S-1', 'echo S-2', 'either S-1', 'either S-2', 'pass S-1', 'picky S-1', 'picky S-2', 'readEcho S-1', 'readEcho S-2'])
+        })
+
         it('keeps a sibling named to keep, and its entries', async () => {
             withVariants({ loud: { ...ECHO, maxTokens: 32 }, soft: { ...ECHO, maxTokens: 8 } })
             await run({ echo: 'loud' })

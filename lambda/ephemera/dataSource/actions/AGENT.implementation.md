@@ -324,6 +324,23 @@ In [`index.ts`](index.ts), Acme order flow is:
 
 ---
 
+## The try-to-persist rung: wiring
+
+Rules: the contract's [try-to-persist rung](AGENT.contract.md#the-try-to-persist-rung). The parts: [`triage/`](triage/AGENT.md) and [`tryToPersist/`](tryToPersist/AGENT.md).
+
+- **The call** is at the end of `routeClassifiedIntent`'s `Command` branch ([`parseCommand.ts`](parseCommand.ts)): with `input.actorScene` present it returns `persistRung(input, actorScene, fallback, confidence, deps.persistRung)`, where `fallback` is what the ladder answered without it.
+- **The rung** ([`persistRung.ts`](persistRung.ts)) runs `triageTemplate` through `runTemplate` to `join`, `readBranch` and `buildGrounding`; on "Yes" it calls `executePersist`, then `lowerPersistReading`, and wraps the result into a parse result with classify's confidence. The actor's name is `internalCache.CharacterMeta`'s `Name`; with none, the rung abstains.
+- **Its reads** are `ActorSceneReads` (`Pick<ActorLudicCache, 'roomId' | 'actorId' | 'scene'>`, [`baseClasses.ts`](baseClasses.ts)), not the wider `ActorPlanningReads`, which tests pass partially.
+- **Its deps** (`ParseCommandDeps.persistRung`: `converse`, `converseTools`, `isCoyoteGameRoom`, `actorName`) default to Bedrock and the `internalCache` reads. Tests fake the model calls as Acme's are faked; the shared fakes are in [`persistRungTestFixtures.ts`](persistRungTestFixtures.ts), and [`persistRungPayoff.test.ts`](persistRungPayoff.test.ts) runs a command through the real handler and ladder to what the player sees, Bedrock faked at `invokeBedrockConverseText` and `bedrockToolLoopRound`.
+- **One log line per command it takes:** `[mtw.ephemera.persistRung]`, with the route, the join's rules and missing arms, the reading's kind, the summed model cost of triage and of the executor, and `elapsedMs`, wall-clock time from the rung's start (the model calls plus the scene fold and the dry run's shard reads, which the costs leave out).
+- **Latency, from the recorded runs (2026-12-18):** triage's three calls take about 2.3 s in turn (2.9 s at most); the executor 0.5 to 1 s a round over 2 to 6 rounds (4.1 s at most). A "Yes" is at most about 7 s of model time, plus classify, against `EphemeraFunction`'s 120 s timeout.
+
+**Known limits:**
+- **Triage's three calls run one after another,** though they were designed to run in parallel and each reads only the scene and the command: `runTemplate` runs one combination's slots in turn. Booked as the [triage plan](../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.triage.planning.md)'s step 8.
+- **Two hung Bedrock calls would exceed the function's timeout:** each call may take up to 60 s (`CONVERSE_TIMEOUT_MS`, `llm/graph/run.ts`), and a "Yes" makes up to ten (classify, three triage calls, up to six executor rounds) inside 120 s. A per-command deadline would close it.
+- **The flag is tested in its current form only:** the tests pin both ends (no `actorScene` gives the ladder without the rung; the handler offers it), not a flipped constant.
+- **A resumed Consult never reaches the rung:** the resume path (`handleAnswerSubmitted`) passes no actor scene.
+
 ## Shelved: compound commands and cooperative actions
 
 Not owned by any plan; deferred 2026-10-06.

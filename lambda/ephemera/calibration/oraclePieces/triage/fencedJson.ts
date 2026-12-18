@@ -9,7 +9,7 @@
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { findAllFenceBlocks } from '../../../llm/markdownCodeFences'
-import type { Verdict } from './groundingLines'
+import type { Verdict } from '../../../dataSource/actions/triage/groundingLines'
 
 const VERDICT_VALUE = /^(yes|maybe|no)$/i
 

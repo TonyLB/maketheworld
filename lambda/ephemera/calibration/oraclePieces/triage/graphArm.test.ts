@@ -134,13 +134,17 @@ describe('a variant merged on triage\'s records', () => {
         }
         expect(merged).toMatchObject({ dropped: [], naming: [], written: true })
         expect(merged.moved).toBeGreaterThan(variantSlots.length)
-        // Each moved entry replaced the base's in its slot, but for the two joins no verdict reads (T-15's and T-21's, whose branch r2 never
-        // asked): a keep holds only what its verdicts read, so the branch began without them.
+        // Each moved entry replaced the base's in its slot, but for those whose slot the keep has no entry in: every join and every
+        // `readReach`. Since triage moved to production (2026-12-18) the template runs production's nodes, so the join reads its scene from `sceneModel`
+        // and reach is read on the grounding, below the match: both are slots of shapes r2's keep never recorded. (Before it, only
+        // the two joins no verdict reads, T-15's and T-21's, were added.)
         const added = [...store.workingSet(arm).entries()].filter(([id]) => !before.has(id)).map(([, { key }]) => `${key.combination}|${key.node}`)
-        expect(added.sort()).toEqual(['T-15|join', 'T-21|join'])
+        expect([...new Set(added.map((slot) => slot.split('|')[1]))].sort()).toEqual(['join', 'readReach'])
+        expect(added).toEqual(expect.arrayContaining(['T-15|join', 'T-21|join']))
         expect(keptEntries.filter(({ key }) => key.node === 'join' && (key.combination === 'T-15' || key.combination === 'T-21'))).toEqual([])
         expect(merged.overwritten).toBe(merged.moved - added.length)
-        expect(merged.removed).toEqual([])
+        // The sweep removes the keep's joins, in their old shape: each read a grounding the merge replaced.
+        expect(new Set(merged.removed.map(({ key, reason }) => `${key.node} ${reason.split(':')[0]}`))).toEqual(new Set(['join staleByShape']))
         expect(store.readArmConfig(arm).match).toEqual({ base: keptConfig.match.base })
 
         const working = store.workingSet(arm)

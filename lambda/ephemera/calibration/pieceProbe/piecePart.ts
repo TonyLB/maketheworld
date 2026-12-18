@@ -5,7 +5,7 @@
 //
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
 import type { StageContract } from '../../llm/stageContract'
-import type { ActionPlan } from '../oracleLoop/actionPlan'
+import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /** The kinds of request a judge can make (the non-rule cell plan's first kinds): more detail of the action, or of its consequences. */
 export const REQUEST_KINDS = ['action', 'consequences'] as const

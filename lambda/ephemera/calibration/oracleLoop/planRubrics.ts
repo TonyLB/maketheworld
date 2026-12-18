@@ -8,7 +8,7 @@
 // sub-step.
 //
 import type { RubricResult, Rubric } from '../graphHarness/rubrics'
-import type { ActionPlan, BranchConsequence, ConsequenceItem, StepItem, StepNode } from './actionPlan'
+import type { ActionPlan, BranchConsequence, ConsequenceItem, StepItem, StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /** A step by position: the plan's step, then a sub-step's index at each depth. */
 export type StepAt = readonly number[]

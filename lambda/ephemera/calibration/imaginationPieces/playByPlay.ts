@@ -14,16 +14,19 @@ import { ruleTagHandles } from '../../dataSource/actions/sceneProse/composition/
 import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
 import {
     expansionClosed, mergeStepChanges, planOf, planSteps, renderPlanForGenerator, viewPlan, type ActionPlan, type MergeOptions, type Standing,
-} from '../oracleLoop/actionPlan'
-import { mergeStepRecord } from '../oracleLoop/stepRecord'
+} from '../../dataSource/actions/actionPlan/actionPlan'
+import { mergeStepRecord } from '../../dataSource/actions/actionPlan/stepRecord'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { piecePart, requested } from '../pieceProbe/piecePart'
-import { caseActions, caseSource, imaginationOptionsParser, listedTwice, namedHandles, planHandles, planSceneHandles, type ImaginationOptions } from './imaginationScene'
-import { judgeScene, sceneRendererOf, taggedExplicitScene, type JudgeOrExplicit, type SceneWording } from '../pieceProbe/sceneRenders'
-import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
+import { caseActions, caseSource, imaginationOptionsParser, listedTwice, planSceneHandles, type ImaginationOptions } from './imaginationScene'
+import { namedHandles, planHandles } from '../../dataSource/actions/actionPlan/references'
+import { judgeScene, type JudgeOrExplicit } from '../pieceProbe/sceneRenders'
+import { sceneRendererOf, taggedExplicitScene, type SceneWording } from '../../dataSource/actions/sceneProse/sceneView'
+import { withViewedScene } from '../pieceProbe/viewedRender'
+import { shownScene } from '../../dataSource/actions/sceneProse/sceneView'
 import { plansText } from './plansText'
 
-export { namedHandles } from './imaginationScene'
+export { namedHandles } from '../../dataSource/actions/actionPlan/references'
 
 export type PlayByPlayInputs = {
     fixture: string

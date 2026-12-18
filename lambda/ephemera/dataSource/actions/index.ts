@@ -62,6 +62,7 @@ import {
     type ParseCommandResult,
     type RoomExit,
     isParseCommandAbstainResult,
+    isParseCommandInfoResult,
     isParseCommandAcmeOrderResult,
     isParseCommandAwaitRoadrunnerResult,
     isParseCommandCharacterSpokeResult,
@@ -96,6 +97,11 @@ import { isCoyoteGameRoom } from '../coyoteGame/utilities/isCoyoteGameRoom'
 import { commitAndPresentStepSequence } from '../positions/manipulation/kernel/commitAndPresentStepSequence'
 
 const COYOTE_ENGINE_TEST_HARNESS_ENABLED = true
+/**
+ * The try-to-persist rung's switch: temporary, while the steel thread is new. Off, the handler offers parsing no actor
+ * scene and the ladder ends as it did before the rung.
+ */
+const PERSIST_RUNG_ENABLED = true
 const COYOTE_AFFINITIES_TEST_HARNESS_ENABLED = true
 const OBJECT_MANIPULATION_PARSE_TEST_HARNESS_ENABLED = true
 const SCENE_TEST_HARNESS_ENABLED = true
@@ -163,6 +169,8 @@ const parseErrorMessageForPlayer = (errorMessage?: string): string => {
             return "You do not see that object here."
         case objectManipulationErrorMessages.ambiguousMatch:
             return "I can't tell which object you mean."
+        case objectManipulationErrorMessages.noMembershipHost:
+            return "You can't do that with that object."
         case objectManipulationErrorMessages.notCarryingObject:
             return 'You are not carrying that.'
         case objectManipulationErrorMessages.alreadyHoldingObject:
@@ -294,6 +302,9 @@ const respondImperativelyForIntent = async (context: ResponseContext): Promise<v
     }
     else if (isParseCommandAbstainResult(parseResult)) {
         reportCommandOutcome(context, 'Error', ["I couldn't understand that command."])
+    }
+    else if (isParseCommandInfoResult(parseResult)) {
+        reportCommandOutcome(context, 'Info', [parseResult.message])
     }
     else if (isParseCommandCoyoteEngineTestResult(parseResult)) {
         if (!COYOTE_ENGINE_TEST_HARNESS_ENABLED) {
@@ -707,6 +718,7 @@ const handleParseRequested = async (
         roomExits: roomExitsOf(roomExitContext),
         objectCatalog,
         actorCache,
+        ...(PERSIST_RUNG_ENABLED && actorCache ? { actorScene: actorCache } : {}),
         occupiedStableKeys: [...coyoteOccupiedStableKeys],
     }, { messageBus })
     const responseContext: ResponseContext = {

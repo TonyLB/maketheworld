@@ -1,6 +1,6 @@
 import { gradeFannedRow, plannedRow, type AnyFannedPiece } from '../../pieceProbe/fannedPiece'
 import { gradeTriageGrounding, renderTriageGrounding, triageGroundingCells } from './grounding'
-import { readGroundingLines } from './groundingLines'
+import { readGroundingLines } from '../../../dataSource/actions/triage/groundingLines'
 import { judgedSentence, parseGroundingOnParseOptions, triageGroundingOnParse, type BraceTexts, type GroundingOnParseOptions } from './groundingOnParse'
 import { G60_BASE_BATCHES, g60Upstream } from './groundingOnParseFixture'
 import { triageParseContract } from './parse'

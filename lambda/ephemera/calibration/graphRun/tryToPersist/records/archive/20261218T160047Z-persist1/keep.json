@@ -1,0 +1,7 @@
+{
+  "id": "20261218T160047Z-persist1",
+  "arm": "base",
+  "reason": "The suite's first mark (oracleLoop stage 3): the reworded move, 7 of 11 right; later increments are measured against it",
+  "kind": "rollback",
+  "keptAt": "2026-12-18T16:00:50.594Z"
+}

@@ -335,7 +335,7 @@ The actor's cache folds the actor on every command (`buildActorLudicCache`). Sto
 
 #### Shelved: an LLM planner tool to dig past attention
 
-Initial planning and every deterministic template read only the actor's cache (primer section 5, clause 2). Whether the LLM planner gets a tool to read deeper than attention is a separate question, raised by the user (2026-10-30) and not decided.
+Initial planning and every deterministic template read only the actor's cache (primer section 5, clause 2). Whether the LLM planner gets a tool to read deeper than attention is a separate question, raised by the user (2026-10-30). Direction (the user, 2026-12-18): once the cache is non-exhaustive, prompts get tool calls or loop responses to dig deeper, booked in the [attentionHistory plan](../../../../taskPlanning/lambda/ephemera/dataSource/positions/AGENT.attentionHistory.planning.md)'s forwarding obligation of 2026-12-18; until then the cache is exhaustive and no prompt needs one.
 
 #### Shelved: exits in the relational graph
 

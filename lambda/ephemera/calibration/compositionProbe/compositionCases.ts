@@ -4,7 +4,7 @@
 // `things` is listed by hand, as `consequences`' cells list theirs.
 //
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
-import type { ActionPlan, PlannedStep } from '../oracleLoop/actionPlan'
+import type { ActionPlan, PlannedStep } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceState } from '../pieceProbe/piecePart'
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
 import type { Mock } from './mocks'

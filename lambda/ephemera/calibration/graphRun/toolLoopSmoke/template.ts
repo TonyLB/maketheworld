@@ -10,7 +10,7 @@ import { buildSceneFixture, sceneFixture } from '../../../dataSource/positions/l
 import type { SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { codeNode, defineTemplate, toolLoopNode, type ToolLoopOutput } from '../../../llm/graph'
 import type { LoopTool } from '../../../llm/toolLoop'
-import { explicitScene } from '../../pieceProbe/sceneRenders'
+import { explicitScene } from '../../../dataSource/actions/sceneProse/sceneView'
 import { toolLoopPrompt } from '../../toolLoopProbe/handleToolLoopProbe'
 import { bareHandle, moveToolSpec, stubMoveTool, type StubRefusal } from '../../toolLoopProbe/stubMoveTool'
 

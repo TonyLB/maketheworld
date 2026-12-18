@@ -10,13 +10,16 @@ import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneMod
 import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
 import {
     bracketChanges, mergeStepChanges, planOf, planSteps, renderPlanForGenerator, viewPlan, WHOLE_PLAN_VIEW, type ActionPlan, type MergeOptions,
-} from '../oracleLoop/actionPlan'
+} from '../../dataSource/actions/actionPlan/actionPlan'
 import { oracleCases } from '../oracleLoop/oracleCases'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { piecePart, requested } from '../pieceProbe/piecePart'
-import { caseSource, imaginationOptionsParser, listedTwice, namedHandles, planHandles, planSceneHandles, thingsLine, type ImaginationOptions } from './imaginationScene'
-import { JUDGE_OR_EXPLICIT, sceneRendererOf, type JudgeOrExplicit, type SceneWording } from '../pieceProbe/sceneRenders'
-import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
+import { caseSource, imaginationOptionsParser, listedTwice, planSceneHandles, thingsLine, type ImaginationOptions } from './imaginationScene'
+import { namedHandles, planHandles } from '../../dataSource/actions/actionPlan/references'
+import { JUDGE_OR_EXPLICIT, type JudgeOrExplicit } from '../pieceProbe/sceneRenders'
+import { sceneRendererOf, type SceneWording } from '../../dataSource/actions/sceneProse/sceneView'
+import { withViewedScene } from '../pieceProbe/viewedRender'
+import { shownScene } from '../../dataSource/actions/sceneProse/sceneView'
 import { plansText } from './plansText'
 
 export type ConsequencesInputs = {

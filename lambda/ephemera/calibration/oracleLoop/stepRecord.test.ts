@@ -1,5 +1,5 @@
-import { planOf, planSteps, type ActionPlan, type MergeOptions, type StepItem, type StepNode } from './actionPlan'
-import { mergeStepRecord, recordProblems } from './stepRecord'
+import { planOf, planSteps, type ActionPlan, type MergeOptions, type StepItem, type StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
+import { mergeStepRecord, recordProblems } from '../../dataSource/actions/actionPlan/stepRecord'
 
 const SAYS = 'pour the tea'
 const TARGET = 'pour-tea'

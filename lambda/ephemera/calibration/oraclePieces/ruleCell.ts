@@ -8,9 +8,11 @@ import { judgeRules, type JudgeRuleLine, type JudgeRuleParts } from '../../dataS
 import { viewedRules } from '../../dataSource/actions/sceneProse/viewedSceneModel'
 import type { SceneHandle, SceneModel } from '../../dataSource/positions/ludicCache/sceneModel'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
-import { isArmOf, judgeScene, judgeSceneWithRules, sceneOptionShape, sceneRendererOf, type SceneView, type SceneWording } from '../pieceProbe/sceneRenders'
-import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
-import { NO_PLAN_VIEW } from '../oracleLoop/actionPlan'
+import { judgeScene, judgeSceneWithRules } from '../pieceProbe/sceneRenders'
+import { isArmOf, sceneOptionShape, sceneRendererOf, type SceneView, type SceneWording } from '../../dataSource/actions/sceneProse/sceneView'
+import { withViewedScene } from '../pieceProbe/viewedRender'
+import { shownScene } from '../../dataSource/actions/sceneProse/sceneView'
+import { NO_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /** An action of the plan, and what the play-by-play says each of the rule's things does in it, keyed by the rule's ends exactly. */
 export type RuleCellAction = { says: string; motions: Readonly<Record<SceneHandle, string>> }

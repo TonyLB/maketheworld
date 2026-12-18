@@ -1,0 +1,86 @@
+[
+  {
+    "id": "teaTable",
+    "kind": "fixture",
+    "content": "teaTable",
+    "version": "323086bda78e1550"
+  },
+  {
+    "id": "actor",
+    "kind": "actorName",
+    "content": "Robin",
+    "version": "c81f2ba48f25d1a4"
+  },
+  {
+    "id": "TP-1",
+    "kind": "command",
+    "content": "Put the cup on the table.",
+    "version": "a99bd43c5a1c6a88"
+  },
+  {
+    "id": "TP-2",
+    "kind": "command",
+    "content": "Put the saucer on top of the cup.",
+    "version": "6928a3dddab61ba2"
+  },
+  {
+    "id": "TP-3",
+    "kind": "command",
+    "content": "Make sure the cup is on the saucer.",
+    "version": "04406cc8e633c513"
+  },
+  {
+    "id": "TP-4",
+    "kind": "command",
+    "content": "Put the teapot on the saucer.",
+    "version": "de8c1a5444f68b27"
+  },
+  {
+    "id": "TP-5",
+    "kind": "command",
+    "content": "Put the spoon on the saucer.",
+    "version": "558591b9e400434a"
+  },
+  {
+    "id": "TP-6",
+    "kind": "command",
+    "content": "Pick up the cup.",
+    "version": "ce6fa72542cd719f"
+  },
+  {
+    "id": "TP-7",
+    "kind": "command",
+    "content": "Put the cup on the floor.",
+    "version": "a16d273048f403d8"
+  },
+  {
+    "id": "TP-8",
+    "kind": "command",
+    "content": "Break the cup.",
+    "version": "b067a9b462183046"
+  },
+  {
+    "id": "TP-9",
+    "kind": "command",
+    "content": "Pour the tea from the teapot into the cup.",
+    "version": "cec7cd7e429ce68b"
+  },
+  {
+    "id": "teaTableHammerHeld",
+    "kind": "fixture",
+    "content": "teaTableHammerHeld",
+    "version": "c9367eeed3a793c9"
+  },
+  {
+    "id": "TP-10",
+    "kind": "command",
+    "content": "Put the hammer on the table.",
+    "version": "a01fc3aab35450d2"
+  },
+  {
+    "id": "TP-11",
+    "kind": "command",
+    "content": "Drop the hammer.",
+    "version": "b55d01b1eb297855"
+  }
+]

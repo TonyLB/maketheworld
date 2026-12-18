@@ -107,3 +107,57 @@ describe('dryRunProposedMoves', () => {
         expect(await dryRunProposedMoves([move], graphsOf(teaTable))).toEqual({ verdict: 'refused', move, reason: 'moverNotOnFromHost' })
     })
 })
+
+describe('dryRunProposedMoves, reading on demand', () => {
+    const teaTable = sceneFixture('teaTable')
+
+    /** A reader over the fixture's graphs that records each host it is asked for. */
+    const recordingReader = () => {
+        const graphs = graphsOf(teaTable)
+        const read: EphemeraMembershipHostId[] = []
+        return {
+            read,
+            readGraph: async (hostId: EphemeraMembershipHostId) => {
+                read.push(hostId)
+                const graph = graphs.get(hostId)
+                if (graph === undefined) {
+                    throw new Error(`no graph for ${hostId}`)
+                }
+                return graph
+            },
+        }
+    }
+
+    const stored = (graphs: ReadonlyMap<EphemeraMembershipHostId, EphemeraLudicGraph>) => (
+        Object.fromEntries([...graphs].map(([hostId, graph]) => [hostId, graph.toStored()]))
+    )
+
+    it('reads only the shards the move reaches, once each, and leaves them as the full-map run does', async () => {
+        const move: ProposedMove = { moved: cup, from: saucer, to: table, hostingKind: 'On' }
+        const { read, readGraph } = recordingReader()
+        const onDemand = legalGraphs(await dryRunProposedMoves([move], new Map(), readGraph))
+        expect(new Set(read).size).toBe(read.length)
+        expect(read).not.toContain(teapot)
+        expect(read).not.toContain(potTea)
+        expect(read).toEqual(expect.arrayContaining([cup, saucer, table]))
+        const full = stored(legalGraphs(await dryRunProposedMoves([move], graphsOf(teaTable))))
+        expect(stored(onDemand)).toEqual(Object.fromEntries(Object.keys(stored(onDemand)).map((hostId) => [hostId, full[hostId]])))
+    })
+
+    it('keeps what one move read for the moves after it', async () => {
+        const moves = [{ moved: cup, from: saucer, to: actor }, { moved: cup, from: actor, to: table }]
+        const { read, readGraph } = recordingReader()
+        await dryRunProposedMoves(moves, new Map(), readGraph)
+        expect(new Set(read).size).toBe(read.length)
+    })
+
+    it('refuses as the full-map run does', async () => {
+        const move = { moved: teapot, from: table, to: actor }
+        expect(await dryRunProposedMoves([move], new Map(), recordingReader().readGraph)).toEqual({ verdict: 'refused', move, reason: 'securedToBlocksMove' })
+    })
+
+    it('without a reader, still takes a missing host for an error in the map', async () => {
+        await expect(dryRunProposedMoves([{ moved: cup, from: saucer, to: table, hostingKind: 'On' }], new Map([[cup, graphsOf(teaTable).get(cup)!]])))
+            .rejects.toThrow('dryRunProposedMoves: no graph for')
+    })
+})

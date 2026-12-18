@@ -6,7 +6,7 @@
 //
 import { splitMarkdownReasoningAndJson } from '../../llm/splitMarkdownReasoningAndJson'
 import { isNotAnObject, jsonObject } from '../../llm/stageContract'
-import type { ActionPlan } from '../oracleLoop/actionPlan'
+import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /**
  * One reply's grade: its answer, and, for a piece that merges, the plan its reply merged into, for the reader; or why it gives none. A reply

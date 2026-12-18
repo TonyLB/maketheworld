@@ -7,7 +7,7 @@
 import { readPath, type Rubric } from '../../graphHarness/rubrics'
 import { summaryOver, tallyOf, type Summary } from '../../graphHarness/grade'
 import type { TriageExpect } from './corpus'
-import type { TriageGrounding } from './grounding'
+import type { TriageGrounding } from '../../../dataSource/actions/triage/grounding'
 import { acceptedGroundings, groundingOf } from './triage'
 
 /** `acceptedGrounding`: right where the grounding's plan, in the grade's form (`groundingOf`), is one the row accepts (`accepted`). */
