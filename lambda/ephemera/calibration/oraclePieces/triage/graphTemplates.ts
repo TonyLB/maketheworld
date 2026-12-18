@@ -1,24 +1,36 @@
 //
-// Triage's templates, over the nodes in
-// graphNodes.ts. All three share branch, reach and the join. Fm3h and Gs3B share parse and the braces too: Fm3h matches each brace, then
-// judges suitability for the things matched, and folds the two; Gs3B makes one call per brace for both. `triageGrounding` grounds the
-// whole step in one call, with no parse (the G series: G41, G60). Different templates, so different arms (an arm is one template).
+// Triage's templates: production's nodes (dataSource/actions/triage/nodes.ts, steelThreadPipeline Slice 1), wired by production's
+// `triageNodesOn`, with the scene read from `sceneModel`, a code node that builds the row's fixture into the scene model production takes,
+// so the study measures what production runs. All three share production's branch, reach, their readers and the join; reach is read on each
+// template's own grounding (STP-9). `triageGrounding` is production's graph whole (the G series: G41, G60). Fm3h and Gs3B put their own
+// grounding in place of production's, on the calibration nodes in graphNodes.ts, which read the fixture role as the piece code does: parse
+// and the braces, then Fm3h matches each brace, judges suitability for the things matched, and folds the two; Gs3B makes one call per brace
+// for both. Different templates, so different arms (an arm is one template).
 //
-import { defineTemplate } from '../../../llm/graph'
+import { codeNode, defineTemplate } from '../../../llm/graph'
+import { triageNodesOn } from '../../../dataSource/actions/triage/template'
+import { fixtureScene } from '../../pieceProbe/viewedRender'
 import {
-    branch, braces, buildGroundingAlone, buildGroundingFolded, buildGroundingOnMatch, fold, grounding, join, match, matched, parse, reach, readBranch, readMatch, readParse,
-    readReach, readSuits, suitability, type TriageRoles,
+    braces, buildGroundingFolded, buildGroundingOnMatch, fold, match, matched, parse, readMatch, readParse,
+    readSuits, suitability, type TriageRoles, type TriageScene,
 } from './graphNodes'
 
 const roots = { scene: { root: 'scene' }, command: { root: 'command' } } as const
 
-const arms = {
-    branch: { node: branch, inputs: roots },
-    readBranch: { node: readBranch, inputs: { payload: { node: 'branch' }, ...roots } },
-    reach: { node: reach, inputs: roots },
-    readReach: { node: readReach, inputs: { payload: { node: 'reach' }, ...roots } },
-    join: { node: join, inputs: { branch: { node: 'readBranch' }, grounding: { node: 'buildGrounding' }, reach: { node: 'readReach' }, scene: { root: 'scene' } } },
+/** The row's fixture built through the production path into the scene model production's nodes take: the study's input, only. */
+export const sceneModel = codeNode({
+    version: 1,
+    run: async ({ scene }: { scene: TriageScene }) => ({ value: await fixtureScene(scene.fixture) }),
+})
+
+/** Production's graph, its scene from `sceneModel`. */
+const production = {
+    sceneModel: { node: sceneModel, inputs: { scene: { root: 'scene' } } },
+    ...triageNodesOn({ node: 'sceneModel' } as const),
 } as const
+
+/** Production's graph less its grounding, for a template that grounds the step its own way into `buildGrounding`. */
+const { grounding: _grounding, buildGrounding: _buildGrounding, ...arms } = production
 
 const shared = {
     parse: { node: parse, inputs: roots },
@@ -45,8 +57,4 @@ export const triageGs3BTemplate = defineTemplate<TriageRoles>()({
     buildGrounding: { node: buildGroundingOnMatch, inputs: { parse: { node: 'readParse' }, entries: { node: 'readGrounding' }, shown: { node: 'groundingOnParse' }, ...roots } },
 })
 
-export const triageGroundingTemplate = defineTemplate<TriageRoles>()({
-    ...arms,
-    grounding: { node: grounding, inputs: roots },
-    buildGrounding: { node: buildGroundingAlone, inputs: { payload: { node: 'grounding' }, ...roots } },
-})
+export const triageGroundingTemplate = defineTemplate<TriageRoles>()(production)

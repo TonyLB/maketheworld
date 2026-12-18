@@ -1,11 +1,13 @@
 //
-// Triage's nodes for the graph library (llm/graph/AGENT.md): each
-// wraps the piece code the probes run today (renders, contracts, the fold, the grounding builder, the join), so a graph run shows Micro
-// what a probe showed it and reads its replies as the probe's fan-ins did. The templates are in graphTemplates.ts.
+// Triage's calibration nodes for the graph library (llm/graph/AGENT.md): Fm3h's and Gs3B's grounding (parse, the braces, the match,
+// suitability, the fold and the grounding builders), each wrapping the piece code the probes ran, so a graph run shows Micro what a probe
+// showed it and reads its replies as the probe's fan-ins did. They read the fixture role, as that code does. Branch, reach, their readers,
+// the grounding alone and the join are production's (dataSource/actions/triage/nodes.ts, steelThreadPipeline Slice 1), wired in
+// graphTemplates.ts.
 //
 // A prompt node names its draft's instructions (`instructions`), so the library sends them before the render as the piece probe does
-// (`promptFor`), and keeps the render alone as `body`: the grounding builder and reach's grade read what was shown after the instructions,
-// as the fan-ins read a call's `rendered`.
+// (`promptFor`), and keeps the render alone as `body`: the grounding builder reads what was shown after the instructions, as the fan-ins
+// read a call's `rendered`.
 //
 // Each reader beside a list (`readMatch`, `readSuits`) is a code node over two lists paired by `of` (the library's rule for nodes reading
 // two lists), not a list node, as first designed: a reply is read with its brace's words, and a list body sees only its own element.
@@ -15,29 +17,17 @@
 // reader on its own port, whole. The piece code's bundles (`BraceInputs`, `SuitsInputs`) are built inside the node that calls it, never
 // output.
 //
-// `join` takes its three arms on optional ports: an arm that refused, or was never asked, is left out, so the join says whether that
-// matters (calibration AGENT.md, "The join of the three").
-//
 import {
     codeNode, list, listed, zipListed,
     type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput, promptNode,
 } from '../../../llm/graph'
 import { planSteps } from '../../../dataSource/actions/actionPlan/actionPlan'
-import { fixtureScene } from '../../pieceProbe/viewedRender'
-import { renderTriageBranch } from './branch'
-import { TRIAGE_BRANCH_MAX_TOKENS, triageBranchContract, type TriageBranchOptions, type TriageBranchVerdict } from '../../../dataSource/actions/triage/branch'
-import type { ReachKind } from '../../../dataSource/actions/triage/reach'
-import { fixtureHandles, renderTriageGrounding } from './grounding'
-import { triageGroundingContractOn, type TriageGrounding } from '../../../dataSource/actions/triage/grounding'
 import type { NamedEntry, Verdict } from '../../../dataSource/actions/triage/groundingLines'
 import {
     braceContract, groundingFromEntries, judgedSentence, keyOf, renderBrace,
     type BracePlacement, type BraceTexts, type GroundingOnParseScene, type MatchForm,
 } from './groundingOnParse'
-import { joinTriage, type Joined } from '../../../dataSource/actions/triage/join'
 import { renderTriageParse, triageParseContract, type TriageParse } from './parse'
-import { gradeTriageReach, renderTriageReach } from './reach'
-import { TRIAGE_REACH_MAX_TOKENS, type ReachRead, type TriageReachOptions } from '../../../dataSource/actions/triage/reach'
 import type { SuitsForm } from './reasonFirst'
 import {
     FOLD_BY_TAG, foldEntry, matchedThings, renderSuitability, rowScene, suitabilityContract,
@@ -61,17 +51,17 @@ export const triageInputsOf = ({ fixture }: TriageScene, command: string): Triag
 export type DraftConfig = PromptConfigBase & { instructions: string }
 
 /**
- * The built-in configuration: Micro at 0.1, as every triage batch ran, with no instructions. Triage runs no production path yet, so an arm's
- * `config/` always gives a draft's.
+ * The built-in configuration of the calibration prompts: Micro at 0.1, as every triage batch ran, with no instructions. Production runs
+ * none of them, so an arm's `config/` always gives a draft's.
  */
 const draft = (maxTokens: number): DraftConfig => ({ model: 'NovaMicro', temperature: 0.1, maxTokens, instructions: '' })
 
 const instructions = ({ instructions: text }: DraftConfig): string => text
 
-/** The roots' two ports, as a prompt and its reader take them. */
+/** The roots' two ports, as the calibration prompts and their readers take them. */
 type RootPorts = { scene: TriageScene; command: string }
 
-// --- parse, branch, reach: one call each, and their readers ---
+// --- parse: one call, and its reader ---
 
 export const parse = promptNode({
     config: draft(TRIAGE_MAX_TOKENS),
@@ -85,38 +75,6 @@ export const readParse = codeNode({
     run: ({ payload, scene, command }: { payload: PromptOutput } & RootPorts) => {
         const parsed = triageParseContract.parse(payload.reply, { input: triageInputsOf(scene, command), rendered: '' })
         return 'problems' in parsed ? { problems: parsed.problems.map((problem) => `triageParse refused: ${problem}`) } : parsed
-    },
-})
-
-export type BranchConfig = DraftConfig & TriageBranchOptions
-
-export const branch = promptNode({
-    config: { ...draft(TRIAGE_BRANCH_MAX_TOKENS), scene: 'conditions' } as BranchConfig,
-    render: ({ scene, command }: RootPorts, { scene: wording }: BranchConfig) => renderTriageBranch({ inputs: triageInputsOf(scene, command) }, { scene: wording }),
-    instructions,
-})
-
-/** The branch's reply, read by its contract: its verdict, the kind among it. */
-export const readBranch = codeNode({
-    version: 1,
-    run: ({ payload, scene, command }: { payload: PromptOutput } & RootPorts): NodeResult<TriageBranchVerdict> =>
-        triageBranchContract.parse(payload.reply, { input: triageInputsOf(scene, command), rendered: payload.body ?? payload.render }),
-})
-
-export type ReachConfig = DraftConfig & TriageReachOptions
-
-export const reach = promptNode({
-    config: { ...draft(TRIAGE_REACH_MAX_TOKENS), scene: 'consequencesCaused' } as ReachConfig,
-    render: ({ scene, command }: RootPorts, { scene: wording }: ReachConfig) => renderTriageReach({ inputs: triageInputsOf(scene, command) }, { scene: wording }),
-    instructions,
-})
-
-/** Reach's reading as its grade reads the reply on the render it was shown, on the corpus row's groundings (production's reads the live one, STP-9). */
-export const readReach = codeNode({
-    version: 1,
-    run: ({ payload, scene, command }: { payload: PromptOutput } & RootPorts): NodeResult<ReachRead> => {
-        const grade = gradeTriageReach(payload.reply, { inputs: triageInputsOf(scene, command), source: '' }, payload.body ?? payload.render)
-        return 'malformed' in grade ? { problems: [grade.malformed] } : { value: { answer: grade.answer as ReachKind, affects: grade.aspects?.affects ?? 'none' } }
     },
 })
 
@@ -256,7 +214,7 @@ export const fold = codeNode({
     },
 })
 
-// --- the grounding, and the join ---
+// --- the grounding ---
 
 /** The grounding's ports: parse's reading, each brace's entry, the calls whose renders it reads, and the roots. */
 type GroundingPorts = { parse: TriageParse; entries: Listed<NamedEntry>; shown: Listed<PromptOutput<unknown>> } & RootPorts
@@ -299,34 +257,4 @@ export const buildGroundingOnMatch = codeNode({
         }
         return groundingFromEntries({ parse: parsed, inputs: triageInputsOf(scene, command) }, entriesOf(entries), [first, ...rest])
     },
-})
-
-/**
- * The grounding alone (`triageGrounding`, the G series: G41, G60): one call per row over the scene without its securing, the whole step
- * grounded at once, with no parse and no fan. Template `triageGrounding`.
- */
-export const grounding = promptNode({
-    config: draft(TRIAGE_MAX_TOKENS),
-    render: ({ scene, command }: RootPorts) => renderTriageGrounding({ inputs: triageInputsOf(scene, command) }),
-    instructions,
-})
-
-/** The grounding alone's reply, read by its contract on what it was shown, the full scene's handles known, as `combine-triage` read it. */
-export const buildGroundingAlone = codeNode({
-    version: 1,
-    run: async ({ payload, scene, command }: { payload: PromptOutput } & RootPorts): Promise<NodeResult<TriageGrounding>> =>
-        triageGroundingContractOn(await fixtureHandles(scene.fixture)).parse(payload.reply, { input: triageInputsOf(scene, command), rendered: payload.body ?? payload.render }),
-})
-
-/** The join of the three (calibration AGENT.md, "The join of the three"): an arm with no answer left out, so the join says whether that matters. */
-export const join = codeNode({
-    version: 1,
-    optional: ['branch', 'grounding', 'reach'],
-    run: async ({ branch: verdict, grounding, reach: reachRead, scene }: { branch?: TriageBranchVerdict; grounding?: TriageGrounding; reach?: ReachRead; scene: TriageScene }): Promise<NodeResult<Joined>> => ({
-        value: joinTriage({
-            ...(verdict === undefined ? {} : { branch: verdict.kind }),
-            ...(grounding === undefined ? {} : { grounding: { plan: grounding.plan, ...(grounding.involved === undefined ? {} : { involved: grounding.involved }) } }),
-            ...(reachRead === undefined ? {} : { reach: reachRead.answer }),
-        }, await fixtureScene(scene.fixture)),
-    }),
 })
