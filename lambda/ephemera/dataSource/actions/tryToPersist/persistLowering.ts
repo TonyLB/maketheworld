@@ -1,5 +1,5 @@
 //
-// Lowering (steelThreadPipeline Slice 3): what the try-to-persist node's command came to, turned into what the shared stage takes. An act
+// Lowering: what the try-to-persist node's command came to, turned into what the shared stage takes. An act
 // becomes a `CommandAttempt` of kind `persist`, one `transferMembership` per thing moved and one narration unit over them all, for
 // `commitAttempt` to ground against live state, plan again, dry-run and commit. Nothing here makes kernel steps: those are made and
 // committed only inside positions' commit, behind the attempt. What can't be committed is a line of information for the player, and a
@@ -24,7 +24,7 @@ import type { PersistReading, PersistScene } from './tryToPersistNode'
 /** What a reading lowers to: an attempt to commit, a line for the player, or a command not understood (the next rung's, or Abstain). */
 export type PersistLowering = { attempt: CommandAttempt } | { info: string } | { abstain: string }
 
-/** The player's line for an act with nothing to move (STP-3). */
+/** The player's line for an act with nothing to move: nothing to commit and nothing to narrate. */
 export const NO_ACTION_INFO = 'There is no action to take.'
 
 /**

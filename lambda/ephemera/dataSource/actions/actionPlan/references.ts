@@ -1,6 +1,6 @@
 //
 // The references a plan's text makes in brackets (`[cup1]`, `[cup1 | cup2]`), read off its steps and items: the handles it names, and the
-// faults of an ambiguous reference. Production code since 2026-12-18 (steelThreadPipeline Slice 1), from the imagination's
+// faults of an ambiguous reference. Production code since 2026-12-18, from the imagination's
 // `imaginationScene.ts`, for triage's grounding and guard.
 //
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'

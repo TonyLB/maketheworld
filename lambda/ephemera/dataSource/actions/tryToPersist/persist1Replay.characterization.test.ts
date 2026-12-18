@@ -1,6 +1,6 @@
 //
 // Pins the persist tools' replies to `persist1`'s moves on the fixture world (persist1ReplayTestFixtures.ts). Written before the tools read
-// their graphs on demand (steelThreadPipeline Slice 2), so the snapshot is what the whole-world tools answered: it must not change.
+// their graphs on demand, so the snapshot is what the whole-world tools answered: it must not change.
 //
 import { sceneFixture } from '../../positions/ludicCache/sceneFixtures'
 import { PERSIST1_REPLAY, replayCase } from './persist1ReplayTestFixtures'

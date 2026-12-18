@@ -3,8 +3,8 @@
 // model, its rule handles minted on it, then the knowledge the piece's view declares (the securing known or omitted; the whole scene, a
 // sub-scene, or none), each a filter of the model. A piece's render is built by `withViewedScene`, so the part that words the scene, one of
 // the piece's named renderers (`sceneRenders.ts`), is handed the viewed scene model and never builds the full one. A leaf module, as `sceneRenders.ts` is.
-// The filter itself (`viewScene`, `shownScene`) is production code since 2026-12-18 (`dataSource/actions/sceneProse/sceneView.ts`,
-// steelThreadPipeline Slice 1); building the fixture's scene is this module's.
+// The filter itself (`viewScene`, `shownScene`) is production code since 2026-12-18 (`dataSource/actions/sceneProse/sceneView.ts`);
+// building the fixture's scene is this module's.
 //
 import { SCENE_SHOWS, SECURINGS, viewScene, type SceneShows, type SceneView, type Securing } from '../../dataSource/actions/sceneProse/sceneView'
 import type { ViewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'

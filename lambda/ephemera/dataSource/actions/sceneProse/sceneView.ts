@@ -1,7 +1,7 @@
 //
 // What a prompt may know of the scene, and the named renderers that word it (calibration AGENT.md, "Piece views" and "Scene renders"):
 // what it may know is a filter on the scene model, applied before its render (`viewScene`); how the scene is worded is a renderer of the
-// viewed scene model, one of a wording's named arms. Production code since 2026-12-18 (steelThreadPipeline Slice 1), when triage's
+// viewed scene model, one of a wording's named arms. Production code since 2026-12-18, when triage's
 // prompts moved out of calibration; the piece probe's own wrappers, which build a fixture's scene first, stay in
 // `calibration/pieceProbe/` (`viewedRender.ts`, `sceneRenders.ts`).
 //

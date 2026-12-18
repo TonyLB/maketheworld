@@ -1,5 +1,5 @@
 //
-// The try-to-persist node as production runs it (steelThreadPipeline Slice 4): the node and its reader over a scene the caller already
+// The try-to-persist node as production runs it: the node and its reader over a scene the caller already
 // built (`persistSceneFromCache`), run once per command by the rung (`../persistRung.ts`). The study's template is its own
 // (calibration/graphRun/tryToPersist/template.ts): it folds a fixture into the scene with a code node, ahead of these same two nodes.
 //
@@ -19,7 +19,7 @@ const COMMAND = 'command'
 
 /**
  * Runs the try-to-persist node on one command. `grounding` is triage's, taken and not read: the executor ignores it today, and a later
- * grounding (Fm3h's or its successor's) reaches it here with no rewiring (steelThreadPipeline STP-1).
+ * grounding (Fm3h's or its successor's) reaches it here with no rewiring.
  */
 export const executePersist = async (
     { scene, actorName, command }: TryToPersistInputs & { grounding?: TriageGrounding },

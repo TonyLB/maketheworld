@@ -1,8 +1,8 @@
 //
 // Triage's reach alone in the piece probe (AGENT.triage.planning.md, step 5, the reach arm): its grade against the corpus row, cells,
 // options and registration. The call itself, its contract, wordings and render, is production code since 2026-12-18
-// (`dataSource/actions/triage/reach.ts`, steelThreadPipeline Slice 1), whose reader judges "beyond the step" on the live grounding
-// (STP-9); the grade here judges it on the row's accepted groundings, as every reach batch was graded.
+// (`dataSource/actions/triage/reach.ts`), whose reader judges "beyond the step" on the live grounding;
+// the grade here judges it on the row's accepted groundings, as every reach batch was graded.
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { isArmOf, sceneOptionShape } from '../../../dataSource/actions/sceneProse/sceneView'
@@ -32,7 +32,7 @@ const rowOf = ({ fixture, ...inputs }: TriageInputs): CorpusRow => {
 
 /**
  * The grade, against the row's reach, or the parse's problems: production's rule (`reachKindOn`), on the handles the row's accepted
- * groundings name where production reads the live grounding's (STP-9). Beside it as aspects: the things listed, less any `stable`, and
+ * groundings name where production reads the live grounding's. Beside it as aspects: the things listed, less any `stable`, and
  * of those the unnamed, which is the list's reading of any reply, so a classed batch can be set beside R1 to R5's; and, on a classed reply,
  * the things in each class.
  */

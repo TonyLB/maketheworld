@@ -98,7 +98,7 @@ import { commitAndPresentStepSequence } from '../positions/manipulation/kernel/c
 
 const COYOTE_ENGINE_TEST_HARNESS_ENABLED = true
 /**
- * The try-to-persist rung (steelThreadPipeline STP-7): temporary, while the steel thread is new. Off, the handler offers parsing no actor
+ * The try-to-persist rung's switch: temporary, while the steel thread is new. Off, the handler offers parsing no actor
  * scene and the ladder ends as it did before the rung.
  */
 const PERSIST_RUNG_ENABLED = true

@@ -1,11 +1,11 @@
 //
-// The try-to-persist rung (steelThreadPipeline Slice 4): the ladder's top for a `Command` no deterministic rung and no Acme order reads,
-// in a Coyote Game room only. Triage screens the command; on "Yes" (or "something may follow", STP-4) the try-to-persist executor carries
+// The try-to-persist rung: the ladder's top for a `Command` no deterministic rung and no Acme order reads,
+// in a Coyote Game room only. Triage screens the command; on "Yes" (or "something may follow") the try-to-persist executor carries
 // it out with the persist tools, and its reading is lowered to a parse result the handler already answers: an attempt for commit, an `Info`,
 // or an Abstain. "No" is an `Error` with the branch's reason; "Defer", or a join with an arm missing, is an Abstain.
 //
 // The handler offers the rung the actor's cache only while it is enabled (`PERSIST_RUNG_ENABLED`, `index.ts`); without it, and outside a
-// Coyote Game room, the rung returns the result the ladder had before it (the fast path's Abstain or `Unimplemented`, STP-6).
+// Coyote Game room, the rung returns the result the ladder had before it (the fast path's Abstain or `Unimplemented`).
 //
 import type { EphemeraCharacterId } from '@tonylb/mtw-interfaces/ts/baseClasses'
 import internalCache from '../../internalCache'
@@ -67,7 +67,8 @@ const defaultActorName = async (characterId: EphemeraCharacterId): Promise<strin
 
 const abstain = (reason: string, confidence: ParseCommandConfidence): ParseCommandAbstainResult => ({ type: 'Abstain', confidence, reason })
 
-/** What the rung did, for the log line Slice 5's latency check reads. */
+/** What the rung did, for the log line Slice 5's latency check reads. `elapsedMs` is wall-clock time from the rung's start to the
+ * line: the model calls, plus the scene fold and the shard reads under the dry run that the summed costs leave out. */
 type RungLog = {
     route: string
     rules?: readonly string[]
@@ -77,8 +78,8 @@ type RungLog = {
     executor?: ReturnType<typeof summed>
 }
 
-const log = (entry: RungLog): void => {
-    console.log('[mtw.ephemera.persistRung]', entry)
+const logFrom = (started: number) => (entry: RungLog): void => {
+    console.log('[mtw.ephemera.persistRung]', { ...entry, elapsedMs: Date.now() - started })
 }
 
 /**
@@ -96,6 +97,7 @@ export const persistRung = async (
     if (!(await isCoyote(actorScene.roomId))) {
         return fallback
     }
+    const log = logFrom(Date.now())
     const persistScene = persistSceneFromCache(actorScene)
     const triage = readTriage(await runTemplate(triageTemplate, { terminals: [...TRIAGE_TERMINALS], combinations: [COMMAND] }, {
         combinations: { [COMMAND]: { scene: persistScene.scene, command: input.command } },
@@ -120,7 +122,7 @@ export const persistRung = async (
         return abstain('triage: Defer', confidence)
     }
 
-    // "Yes", and "something may follow" as "Yes" (STP-4).
+    // "Yes", and "something may follow" as "Yes": an executor that records only moves can't act on what may follow.
     const actorName = (await (deps.actorName ?? defaultActorName)(actorScene.actorId))?.trim()
     if (!actorName) {
         log({ route: joined.kind, ...verdict, reading: 'noActorName' })

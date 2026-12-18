@@ -1,5 +1,5 @@
 //
-// Triage's production code, and the plan model under it, import nothing from calibration (steelThreadPipeline Slice 1): calibration is
+// Triage's production code, and the plan model under it, import nothing from calibration: calibration is
 // tooling, never deployed into the command path. The study imports these files, never the other way round.
 //
 import { readdirSync, readFileSync } from 'fs'

@@ -933,7 +933,7 @@ describe('parseCommand LLM path', () => {
         expect(invokeBedrockAcmeOrderEnrichImpl).not.toHaveBeenCalled()
     })
 
-    describe('the try-to-persist rung (steelThreadPipeline Slice 4)', () => {
+    describe('the try-to-persist rung', () => {
         const actorScene = { roomId: 'ROOM#here', actorId: 'CHARACTER#Tess' } as unknown as ActorSceneReads
         const rungAnswer = { type: 'Info' as const, message: 'from the rung', confidence: 0.9 }
         const classifiedCommand = () => jest.fn().mockResolvedValue({ success: true, body: '{"type":"Command","confidence":0.9}' })

@@ -1,5 +1,5 @@
 //
-// The parity sensor for steelThreadPipeline Slice 1 (taskPlanning/lambda/ephemera/dataSource/actions/AGENT.steelThreadPipeline.planning.md):
+// The parity sensor for triage's move to production (2026-12-18):
 // triage's G41 path moved to production code, and Micro must still be shown what it was shown before the move. For every corpus row, this
 // test takes:
 // - the render hash of each of the three prompts (branch, reach, grounding): what the model is shown, instructions included;
@@ -10,7 +10,7 @@
 //   builds from the row's fixture;
 // - production's: the production nodes (dataSource/actions/triage/nodes.ts) on their built-in configuration, G41's, over the fixture's scene
 //   model.
-// Reach's reader is not held here: it changed by design (STP-9, read on the live grounding).
+// Reach's reader is not held here: it changed by design (read on the live grounding).
 //
 // To rewrite the fixture, run this file with TRIAGE_PARITY_WRITE=1, on the study's path. Do that only for a change meant to move what Micro
 // is shown, never to pass a move.
@@ -93,7 +93,7 @@ const productionParity = async (row: string) => rowParity(row, await fixtureScen
 
 const rows = Object.keys(triageCorpus)
 
-describe('triage G41 parity across the move to production (steelThreadPipeline Slice 1)', () => {
+describe('triage G41 parity across the move to production', () => {
     if (process.env.TRIAGE_PARITY_WRITE === '1') {
         it('writes the fixture', async () => {
             const parity = Object.fromEntries(await Promise.all(rows.map(async (row) => [row, await studyParity(row)] as const)))

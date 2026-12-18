@@ -4,7 +4,7 @@
 // only the fenced block's `affects`, the handles of the things affected (the user, 2026-11-27), or each with its class: inherent,
 // additional or stable (the user, 2026-11-28, for draft R6). Whether an affected thing is beyond the step is code's. Its scene is on the
 // `consequencesCaused` wording, each securing as what moving its secured end drags along, and nothing it spares, or on `withoutCarry`,
-// the same with no carry sentence. Production code since 2026-12-18 (steelThreadPipeline Slice 1); its grade against the corpus, cells and
+// the same with no carry sentence. Production code since 2026-12-18; its grade against the corpus, cells and
 // piece registration stay in `calibration/oraclePieces/triage/reach.ts`.
 //
 import { jsonObject, type StageContract } from '../../../llm/stageContract'
@@ -105,7 +105,7 @@ export const listedHandles = (handles: readonly SceneHandle[]): string => (handl
 export type ReachRead = { answer: ReachKind; affects: string }
 
 /**
- * Reach read on the live grounding (STP-9, the user, 2026-12-18): "beyond the step" against every handle the grounding's plan names, its
+ * Reach read on the live grounding (the user, 2026-12-18): "beyond the step" against every handle the grounding's plan names, its
  * items' included, each side of an ambiguous reference. No grounding, refused or missing, is no answer: the join leaves reach's kind
  * undefined. Measured first by Slice 1's live run; before it, every reach batch was graded on the corpus row's groundings.
  */

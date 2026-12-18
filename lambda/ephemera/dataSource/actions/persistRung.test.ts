@@ -129,7 +129,7 @@ describe('the try-to-persist rung', () => {
     it('logs the route, the join and the costs', async () => {
         await run(TRIAGE_YES, TP1_SCRIPT)
         expect(console.log).toHaveBeenCalledWith('[mtw.ephemera.persistRung]', expect.objectContaining({
-            route: 'Yes', rules: [], missing: [], reading: 'act', triage: { ms: 3, inputTokens: 30, outputTokens: 15 },
+            route: 'Yes', rules: [], missing: [], reading: 'act', triage: { ms: 3, inputTokens: 30, outputTokens: 15 }, elapsedMs: expect.any(Number),
         }))
     })
 })

@@ -2,7 +2,7 @@
 // Triage's grounding (dataSource/actions/triage/AGENT.md): the split's grounding call, which says the player's command in full, each thing
 // the act involves named by its handle, improvised where the scene has none, or joined where the player's words fit several, and gives no
 // verdict. It sees the scene without its securing, since nothing in grounding uses one and the join reads them from the scene model
-// (2026-11-27). Production code since 2026-12-18 (steelThreadPipeline Slice 1); its grade, cells and piece registration stay in
+// (2026-11-27). Production code since 2026-12-18; its grade, cells and piece registration stay in
 // `calibration/oraclePieces/triage/grounding.ts`.
 //
 // A reply comes in one of two shapes, both read (AGENT.triageGroundingReader.planning.md, GR-3):

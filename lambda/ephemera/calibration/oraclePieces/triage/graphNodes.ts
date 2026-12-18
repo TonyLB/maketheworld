@@ -2,7 +2,7 @@
 // Triage's calibration nodes for the graph library (llm/graph/AGENT.md): Fm3h's and Gs3B's grounding (parse, the braces, the match,
 // suitability, the fold and the grounding builders), each wrapping the piece code the probes ran, so a graph run shows Micro what a probe
 // showed it and reads its replies as the probe's fan-ins did. They read the fixture role, as that code does. Branch, reach, their readers,
-// the grounding alone and the join are production's (dataSource/actions/triage/nodes.ts, steelThreadPipeline Slice 1), wired in
+// the grounding alone and the join are production's (dataSource/actions/triage/nodes.ts), wired in
 // graphTemplates.ts.
 //
 // A prompt node names its draft's instructions (`instructions`), so the library sends them before the render as the piece probe does

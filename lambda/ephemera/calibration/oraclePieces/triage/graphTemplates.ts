@@ -1,8 +1,8 @@
 //
-// Triage's templates: production's nodes (dataSource/actions/triage/nodes.ts, steelThreadPipeline Slice 1), wired by production's
+// Triage's templates: production's nodes (dataSource/actions/triage/nodes.ts), wired by production's
 // `triageNodesOn`, with the scene read from `sceneModel`, a code node that builds the row's fixture into the scene model production takes,
 // so the study measures what production runs. All three share production's branch, reach, their readers and the join; reach is read on each
-// template's own grounding (STP-9). `triageGrounding` is production's graph whole (the G series: G41, G60). Fm3h and Gs3B put their own
+// template's own grounding. `triageGrounding` is production's graph whole (the G series: G41, G60). Fm3h and Gs3B put their own
 // grounding in place of production's, on the calibration nodes in graphNodes.ts, which read the fixture role as the piece code does: parse
 // and the braces, then Fm3h matches each brace, judges suitability for the things matched, and folds the two; Gs3B makes one call per brace
 // for both. Different templates, so different arms (an arm is one template).

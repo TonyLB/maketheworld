@@ -1,7 +1,7 @@
 //
 // Triage's branch alone in the piece probe (AGENT.triage.planning.md, step 5, the branch-only arm): its grade, cells, options, reading and
 // registration. The call itself, its contract, wordings and render, is production code since 2026-12-18
-// (`dataSource/actions/triage/branch.ts`, steelThreadPipeline Slice 1). Its inputs and view are triage's, and on its default wording so is
+// (`dataSource/actions/triage/branch.ts`). Its inputs and view are triage's, and on its default wording so is
 // its render, so their inputs hashes match.
 //
 import { replyJsonObject } from '../../../llm/stageContract'

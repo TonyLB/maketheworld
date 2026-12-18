@@ -2,7 +2,7 @@
 // Triage's grounding alone in the piece probe (AGENT.triage.planning.md, step 5, the grounding arm): its grade, cells, options, reading
 // and registration. Its answer is the grounding itself, graded on every row (the user, 2026-11-27: a grounding does its work whatever
 // another arm makes of it). The call itself, its contract, wording and render, is production code since 2026-12-18
-// (`dataSource/actions/triage/grounding.ts`, steelThreadPipeline Slice 1).
+// (`dataSource/actions/triage/grounding.ts`).
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import {

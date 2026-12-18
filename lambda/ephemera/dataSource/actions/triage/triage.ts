@@ -2,7 +2,7 @@
 // Triage (dataSource/actions/triage/AGENT.md): the first screen on a command, as the three-way split (the branch, the grounding and reach,
 // joined; calibration AGENT.md, "The join of the three"). What its prompts share is here: the inputs (the player's command as a plan's one
 // unchecked step, and the scene model), the aggregate verdict's kinds, the render on a wording, the verdict's reading, and the step
-// record's merge with its match. Production code since 2026-12-18 (steelThreadPipeline Slice 1); the triage study's corpus, cells and
+// record's merge with its match. Production code since 2026-12-18; the triage study's corpus, cells and
 // grades stay calibration's (`calibration/oraclePieces/triage/triage.ts`).
 //
 import type { StageShown } from '../../../llm/stageContract'

@@ -4,7 +4,7 @@ import { reachKindOn, readReach, type ReachEntry } from './reach'
 
 const grounded = (...says: string[]): TriageGrounding => ({ plan: planFromActions(says) })
 
-describe('readReach on the live grounding (STP-9)', () => {
+describe('readReach on the live grounding', () => {
     const putCup = grounded('put [cup1] on [table1]')
 
     it('reads "nothing" when every thing listed as moving is one the grounding names', () => {

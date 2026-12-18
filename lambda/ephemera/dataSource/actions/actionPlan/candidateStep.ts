@@ -1,7 +1,7 @@
 //
 // A candidate step: an action in words, with the record change it makes where the kernel knows one, and who supplied it. The action
 // plan's steps are built from these (`planOf`, actionPlan.ts). Moved here from calibration's oracle inputs (oracleLoop/oracleInputs.ts) with
-// the plan model, so production can build a plan (steelThreadPipeline STP-10).
+// the plan model, so production can build a plan.
 //
 import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
 

@@ -1,7 +1,7 @@
 //
 // The judge's scene renders, shared by the oracle's pieces and the imagination's (calibration AGENT.md, "Scene renders"). The views, the
-// wordings and the explicit renders they sit beside are production code (`dataSource/actions/sceneProse/sceneView.ts`, since 2026-12-18,
-// steelThreadPipeline Slice 1). A leaf module, since `nonRuleCell.ts` imports from `imaginationScene.ts`.
+// wordings and the explicit renders they sit beside are production code (`dataSource/actions/sceneProse/sceneView.ts`, since 2026-12-18).
+// A leaf module, since `nonRuleCell.ts` imports from `imaginationScene.ts`.
 //
 import { judgeFamily, judgeFictionAndGraph } from '../../dataSource/actions/sceneProse/composition/judge'
 import { renderComposedScene } from '../../dataSource/actions/sceneProse/composition/sceneRenderer'

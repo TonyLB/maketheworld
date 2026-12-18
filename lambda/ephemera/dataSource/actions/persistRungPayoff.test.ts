@@ -1,5 +1,5 @@
 //
-// The try-to-persist rung's payoff (steelThreadPipeline Slice 4): a command through the handler, with the real ladder, ends at what the
+// The try-to-persist rung's payoff: a command through the handler, with the real ladder, ends at what the
 // player sees. Bedrock is faked where every call goes out (`invokeBedrockConverseText` for classify and triage, `bedrockToolLoopRound` for
 // the executor's rounds); storage is the teaTable fixture's world. "Yes" publishes the change request with the executor's line; "No" puts the
 // branch's reason on the bubble; "Defer" the Abstain line; `cannotRecord` and an act with no moves an `Info`.

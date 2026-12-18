@@ -306,6 +306,7 @@ Pending work uses `[ ]` and completed work uses `[X]`; mark nested lines `[X]` a
 6. [ ] **The confirm:** the kept split at three repeats, against the bar.
 7. [ ] **Hand back** ([When it finishes](#when-it-finishes)): what triage defers becomes the list step 2.5's cells are drawn from.
    - [ ] **What the second piece showed:** what fitted the platform, what had to be extended, and what moving the next piece off the holdouts list takes
+8. [ ] **The three calls in parallel, as [designed](#the-three-way-split-2026-11-26)** (booked by the user, 2026-12-18, from the steel thread's latency check, [oracleLoop](AGENT.oracleLoop.planning.md) stage 4). The split fans the command out to branch, reach and grounding in parallel, but `runTemplate` runs a combination's slots one after another, waiting on each (`llm/graph/run.ts`). Different combinations run concurrently; slots within one don't. So production's triage makes its three calls in turn, though each reads only the scene and the command. On `triage-prod1`'s 40 complete rows, the three took 2.3 s typically and 2.9 s at most in turn, against 0.9 s and 1.3 s if run together. The fix is the graph library's: start each slot once its inputs are done, keeping the outcome lists' order and the call budget. Not needed before the steel thread is played (the user: a slow prototype is fine).
 
 ### The three-way split (2026-11-26)
 

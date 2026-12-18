@@ -1,5 +1,5 @@
 //
-// Triage's nodes for the graph library (llm/graph/AGENT.md), the production path (steelThreadPipeline Slice 1, G41's): the branch, reach and
+// Triage's nodes for the graph library (llm/graph/AGENT.md), the production path (G41's): the branch, reach and
 // grounding calls, each with its reader, and the join of the three. Each takes the scene as a `SceneModel` and the player's command; the
 // grounding's contract takes the full scene's handles from the same model (`sceneHandlesOf`), so no handle list rides beside it.
 //
@@ -7,7 +7,7 @@
 // instructions.ts), so a run with no configuration given runs what the g41 keep measured. The triage study runs these same nodes under its
 // arms' configurations (calibration/oraclePieces/triage/graphTemplates.ts), so the study measures what production runs.
 //
-// Reach is read on the live grounding (STP-9): `readReach` takes the grounding on an optional port, and with none, refused or never asked,
+// Reach is read on the live grounding, since production has no corpus row's expected groundings: `readReach` takes the grounding on an optional port, and with none, refused or never asked,
 // it refuses, so the join leaves reach's kind out.
 //
 import { codeNode, promptNode, type NodeResult, type PromptConfigBase, type PromptOutput } from '../../../llm/graph'

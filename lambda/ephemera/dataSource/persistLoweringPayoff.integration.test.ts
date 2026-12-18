@@ -1,5 +1,5 @@
 /**
- * Payoff test for lowering (steelThreadPipeline Slice 3): `persist1`'s recorded readings, lowered, are committed by the real
+ * Payoff test for lowering: `persist1`'s recorded readings, lowered, are committed by the real
  * `commitAttempt` on the study's fixture worlds, and the one line is delivered. Terminates at the committed graphs and the delivered line.
  * TP-6 is the case of two dependent moves: the cup leaves the saucer the same attempt moves, and commit plans each move alone against
  * live graphs before dry-running the joined steps.

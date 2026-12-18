@@ -88,8 +88,8 @@ async function routeClassifiedIntent(
         }
 
         const fallback: ParseCommandResult = planAbstain ? { ...planAbstain, confidence: intentResult.confidence } : { type: 'Unimplemented', confidence: intentResult.confidence }
-        // The try-to-persist rung (steelThreadPipeline Slice 4), offered the actor's scene only while enabled: both of the ladder's
-        // results without it reach it (STP-6), and it returns that result outside a Coyote Game room.
+        // The try-to-persist rung, offered the actor's scene only while enabled: both of the ladder's results without it reach it (the
+        // fast path's Abstain and `Unimplemented`), and it returns that result outside a Coyote Game room.
         return answer(input.actorScene
             ? await persistRung(input, input.actorScene, fallback, intentResult.confidence, deps.persistRung)
             : fallback)

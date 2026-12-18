@@ -1,5 +1,5 @@
 //
-// Triage's template (steelThreadPipeline Slice 1): the branch, reach and the grounding, each read, and the join, over the nodes in nodes.ts.
+// Triage's template: the branch, reach and the grounding, each read, and the join, over the nodes in nodes.ts.
 // `triageNodesOn` wires them to wherever the scene comes from: a role in production's `triageTemplate`, a code node folding a fixture in the
 // triage study's (calibration/oraclePieces/triage/graphTemplates.ts), so both run the same nodes on the same wiring.
 //

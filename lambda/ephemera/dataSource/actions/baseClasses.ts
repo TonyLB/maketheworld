@@ -120,7 +120,7 @@ export type ParseCommandAbstainResult = {
 /**
  * A line of information for the player, on the command's own bubble, with nothing changed: a rung's answer that is neither an
  * Error (policy or legality) nor an Abstain (not understood). The try-to-persist rung's: an act with no moves to make, or a reason the
- * moves available cannot carry the command out (steelThreadPipeline STP-3).
+ * moves available cannot carry the command out.
  */
 export type ParseCommandInfoResult = {
     type: 'Info'

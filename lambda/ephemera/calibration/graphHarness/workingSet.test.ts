@@ -127,7 +127,7 @@ describe('edits to an arm', () => {
 
         it('relabels an entry whose optional input has no entry in its combination, by that slot\'s rename in another', async () => {
             // `picky` refuses pear, so in S-2 `pass` is blocked, with no entry, and `either` reads nothing on its optional port: its record
-            // still names pass's variant slot, which only S-1's pass entry renames (steelThreadPipeline Slice 1: triage's join below a
+            // still names pass's variant slot, which only S-1's pass entry renames (as triage's join below a
             // `readReach` blocked by a refused reach).
             const picky = codeNode({ version: 1, run: ({ said }: { said: string }) => (said === 'PEAR' ? { problems: ['no pears'] } : { value: said }) })
             const pass = codeNode({ version: 1, run: ({ said }: { said: string }) => ({ value: said }) })

@@ -3,7 +3,7 @@
 // from the endings (B15 on; the triage plan's B series), with the reason on "No", under a small output cap, so the call is quick. It merges
 // nothing, since its reply is no step record. The branch judges the act alone: what the scene lacks, which thing is meant, and what a
 // securing forbids are the join's (`join.ts`), and what the act sets off beyond its aim is reach's (`reach.ts`; the user, 2026-11-26).
-// Production code since 2026-12-18 (steelThreadPipeline Slice 1); its grade, cells and piece registration stay in
+// Production code since 2026-12-18; its grade, cells and piece registration stay in
 // `calibration/oraclePieces/triage/branch.ts`.
 //
 import { replyJsonObject, type StageContract } from '../../../llm/stageContract'

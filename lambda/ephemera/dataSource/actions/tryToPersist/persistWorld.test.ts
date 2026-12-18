@@ -89,7 +89,7 @@ describe('the persist tools on a stored world', () => {
         expect(read).not.toContain('OBJECT#Teapot')
     })
 
-    it('refuses the glued teapot, as STP-2 leaves boundary edges', async () => {
+    it('refuses the glued teapot: boundary edges are refused, with no repair', async () => {
         const world = fixtureWorld('teaTable')
         storeFixture(world)
         const replay = PERSIST1_REPLAY.find(({ id }) => id === 'TP-4')!

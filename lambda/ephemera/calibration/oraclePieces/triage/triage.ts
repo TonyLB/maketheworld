@@ -1,6 +1,6 @@
 //
 // Triage's study (AGENT.triage.planning.md): what the triage pieces share in calibration, around the production code
-// (`dataSource/actions/triage/`, since 2026-12-18, steelThreadPipeline Slice 1): the cells' inputs, a corpus row's fixture beside the
+// (`dataSource/actions/triage/`, since 2026-12-18): the cells' inputs, a corpus row's fixture beside the
 // command's step; the piece view, with its wording; the render on a fixture's scene; the grounding's text as the grades read it; and the
 // corpus's rows as cells. The single call that answered the whole of it in one reply, the first draft, was retired on 2026-12-14, when its
 // batches were found never committed; its prompt to beat, G60, was the grounding alone all along.

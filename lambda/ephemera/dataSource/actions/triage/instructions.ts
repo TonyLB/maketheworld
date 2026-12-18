@@ -2,7 +2,7 @@
 // Triage's instructions, G41's (the grounding high-water mark, kept 2026-12-13 as the g41 keep): the text each of triage's three prompts
 // sends before its render, its node's built-in configuration (nodes.ts). Copied from the arm's configuration
 // (calibration/oraclePieces/triage/records/arms/g41/config/*.json, `base.instructions`), which a calibration test holds them equal to; a
-// new draft is tuned in the study's arms and copied here when it is kept (steelThreadPipeline Slice 1).
+// new draft is tuned in the study's arms and copied here when it is kept.
 //
 
 /** The branch's: how the step could end when it is attempted (G41, on the `consequencesSuppressed` scene). */
