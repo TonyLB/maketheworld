@@ -1,5 +1,5 @@
 //
-// The tool-loop probe's cases, on `teaTable` (the tool-loop plan's Slice 2, reviewed by the user 2026-12-17): each a player's command,
+// The tool-loop probe's cases, on `teaTable` (reviewed by the user 2026-12-17): each a player's command,
 // the moves the stub refuses for it, and its outcome's lines, read by code from the run's calls. A run matching none of a case's lines is
 // `unread`, for reading by hand: never counted good by elimination.
 //

@@ -12,7 +12,7 @@ import { toolLoopSmokeCorpus } from './corpus'
 import { movesTool, toolLoopSmokeTemplate } from './template'
 
 // The tool-loop smoke study end to end, with a fake round: the local side runs the template through `GraphRun`, records what returns,
-// and the trace rides in the response, never in the records (TL-6).
+// and the trace rides in the response, never in the records.
 
 /** A fake Micro for TL-C4b: tries the refused move, reads the error, moves the cup to the teapot, and ends its turn. */
 const fakeMicro = () => {

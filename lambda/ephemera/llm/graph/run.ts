@@ -264,7 +264,7 @@ export const codeVersionOf = (template: Template, id: NodeId): number | undefine
 
 /**
  * The run's one call budget: each call it wraps, a single prompt's or a tool loop's round, counts against the one cap; past it, a call is
- * refused without being made. One counter for the run, since combinations and list elements run in parallel (TL-2).
+ * refused without being made. One counter for the run, since combinations and list elements run in parallel.
  */
 const callBudget = (maxCalls: number | undefined) => {
     let made = 0

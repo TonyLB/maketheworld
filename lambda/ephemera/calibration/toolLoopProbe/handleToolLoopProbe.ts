@@ -1,5 +1,5 @@
 //
-// The tool-loop probe's event (the tool-loop plan's Slice 2): whether Nova Micro can use tools at all. Each case's command is put to the
+// The tool-loop probe's event (calibration/AGENT.md, "Tool-loop probe"): whether Nova Micro can use tools at all. Each case's command is put to the
 // model over `teaTable`'s scene, with the stub `move` tool, through the tool loop (`llm/toolLoop.ts`), `repeats` times; each run is graded
 // by code (`toolLoopGrade.ts`) and the batch against the bar. Every refusal happens before the first call. Read-only: Bedrock alone.
 //

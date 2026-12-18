@@ -1,5 +1,5 @@
 //
-// The tool-loop smoke template (the tool-loop plan's Slice 3, calibration/graphHarness/AGENT.md, "Studies"): the tool-loop probe's case
+// The tool-loop smoke template (calibration/graphHarness/AGENT.md, "Studies"): the tool-loop probe's case
 // run as a graph, so a tool-loop node is run on EphemeraCalibrationFunction before anything relies on it. The scene is built in code from
 // the fixture and passed on whole; the prompt node renders it into the probe's prompt and takes it as its tools' starting state, as the
 // real node will, beside the case's refusals and the moves the probe's stub `move` tool accepted; a reader gives the moves and how the loop

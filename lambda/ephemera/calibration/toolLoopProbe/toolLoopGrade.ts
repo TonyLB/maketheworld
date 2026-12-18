@@ -1,6 +1,6 @@
 //
-// The tool-loop probe's grade (the tool-loop plan's Slice 2 rubric): each run's case outcome, its protocol aspects, and the tallies, all
-// read by code from the loop's trace; and the bar over a batch (TL-4, the user, 2026-12-17): the protocol aspects alone. The runs' last
+// The tool-loop probe's grade (its rubric, reviewed by the user 2026-12-17): each run's case outcome, its protocol aspects, and the tallies, all
+// read by code from the loop's trace; and the bar over a batch (the user, 2026-12-17): the protocol aspects alone. The runs' last
 // texts are read by hand.
 //
 import type { ToolLoopResult, ToolLoopStop } from '../../llm/toolLoop'
@@ -72,7 +72,7 @@ export const gradeRun = (testCase: ToolLoopCase, handles: readonly string[], res
     }
 }
 
-/** The bar (TL-4): every call well-formed, every run stopped on its own, at most one failed round in all, no refused call repeated. */
+/** The bar: every call well-formed, every run stopped on its own, at most one failed round in all, no refused call repeated. */
 export const barOf = (grades: readonly RunGrade[]) => {
     const malformed = grades.reduce((sum, { aspects }) => sum + aspects.malformed, 0)
     const notOnItsOwn = grades.filter(({ aspects }) => aspects.stop !== 'endTurn').length

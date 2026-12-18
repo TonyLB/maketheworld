@@ -1,6 +1,6 @@
 //
 // The tool-loop probe's stub `move` tool: it checks both handles against the scene's handle table, and answers with a fixed sentence. It
-// moves nothing and renders nothing after, since the probe asks only whether Micro can use tools at all (the tool-loop plan's Slice 2).
+// moves nothing and renders nothing after, since the probe asks only whether Micro can use tools at all.
 // The real handler, the dry run with the scene after the moves, replaces it later without touching the loop. It has no state.
 //
 import type { LoopTool, ToolSpec } from '../../llm/toolLoop'
