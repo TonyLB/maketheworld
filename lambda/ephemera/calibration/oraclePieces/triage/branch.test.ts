@@ -1,7 +1,8 @@
 import { triageCells } from './triage'
 import { triageCorpus } from './corpus'
 import { renderTriage } from './singleCallReply'
-import { gradeTriageBranch, readEnding, renderTriageBranch, spreadKind, triageBranch, triageBranchCells, triageBranchContract, triageBranchReading } from './branch'
+import { gradeTriageBranch, renderTriageBranch, triageBranch, triageBranchCells, triageBranchReading } from './branch'
+import { readEnding, spreadKind, triageBranchContract } from '../../../dataSource/actions/triage/branch'
 
 const fenced = (object: unknown): string => `\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 const shown = { input: triageCells['T-1'].inputs, rendered: '' }

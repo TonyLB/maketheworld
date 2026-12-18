@@ -10,7 +10,7 @@
 import { parseProblems, replyJsonObject, type StageContract } from '../../../llm/stageContract'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
-import type { SceneWording } from '../../pieceProbe/sceneRenders'
+import type { SceneWording } from '../../../dataSource/actions/sceneProse/sceneView'
 import { parseUpstreamOptions, pickStageInput, type StageInput, type UpstreamOptions } from '../../pieceProbe/stageInput'
 import { matchQuote, NON_RULE_CELL_WORDING, quotables, renderNonRuleCell, type NonRuleCellInputs } from '../nonRuleCell'
 import { fitsCurrentContract } from './rebuttal'

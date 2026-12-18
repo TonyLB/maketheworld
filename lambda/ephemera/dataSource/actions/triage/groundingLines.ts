@@ -16,9 +16,9 @@
 // sentence (`Implicit: from {implicit(place): where the teapot is}`; the user, 2026-12-06), so `In full:` is read as written and nothing is
 // taken out of it. Its braces are counted and take no entry. An implicit brace written in `In full:` is refused while the outlet is developed.
 //
-import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
+import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
 import { findAllFenceBlocks } from '../../../llm/markdownCodeFences'
-import { namedHandles } from '../../imaginationPieces/imaginationScene'
+import { namedHandles } from '../actionPlan/references'
 
 /**
  * A thing's suitability for the act, on its own `Suits:` line under its item (AGENT.triageParseGrounding.planning.md, TP-5): yes, maybe or

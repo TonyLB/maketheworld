@@ -22,7 +22,7 @@
 // The lines are read as `readBraceItems` reads its items, without `Suits:` lines, which no two-field draft writes: a line that is neither an
 // item nor the marker ends the items once one has been read.
 //
-import { ITEM_LINE, proseOf, readVerdicts, type NamedEntry, type Problems } from './groundingLines'
+import { ITEM_LINE, proseOf, readVerdicts, type NamedEntry, type Problems } from '../../../dataSource/actions/triage/groundingLines'
 
 type Verdict = 'yes' | 'maybe' | 'no'
 

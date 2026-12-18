@@ -9,14 +9,12 @@
 // graphRecords.ts.
 //
 import type { ImproviseEntry } from '../../../dataSource/actions/actionPlan/actionPlan'
-import type { TriageKind } from './triage'
-import type { BranchKind } from './branch'
+import type { TriageKind } from '../../../dataSource/actions/triage/triage'
+import type { BranchKind } from '../../../dataSource/actions/triage/branch'
+import type { ReachKind } from '../../../dataSource/actions/triage/reach'
 
 /** A step as it should be grounded, with what it improvises. An improvised thing's handle is an example: its name is free. */
 export type CorpusGrounding = { says: string; improvise?: readonly ImproviseEntry[] }
-
-/** A reach: "nothing" follows, or something "may" follow. Unsure is "may". */
-export type ReachKind = 'nothing' | 'may'
 
 /** What the graph should give at each of triage's readouts (`graphReadouts.ts`), by node; a readout a row leaves out isn't graded on it. */
 export type TriageExpect = {

@@ -4,10 +4,10 @@
 // guard, which applied them to its answer, until it was retired (2026-12-14): its `guarded` and the three rules that made the "Defer"
 // went with it, and each rule's reason is on its condition here.
 //
-import { hostsOf, judgeRules } from '../../../dataSource/actions/sceneProse/sceneRules'
-import type { SceneHandle, SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
-import { ambiguousReferences, namedHandles } from '../../imaginationPieces/imaginationScene'
-import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { hostsOf, judgeRules } from '../sceneProse/sceneRules'
+import type { SceneHandle, SceneModel } from '../../positions/ludicCache/sceneModel'
+import { ambiguousReferences, namedHandles } from '../actionPlan/references'
+import type { ActionPlan } from '../actionPlan/actionPlan'
 
 /**
  * What a grounding says the act involves: its plan, and what its match found, each as a bracketed reference (`[cup1]`, `[cup1 | cup2]`),

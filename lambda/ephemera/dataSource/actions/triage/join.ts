@@ -5,10 +5,10 @@
 // user, 2026-11-30). The guard's conditions are reused, not the guard (`guard.ts`), which stays the single call's. The branch's endings
 // of what else happens are no input: they are its outlet, there to keep its readout clean, and never reach's.
 //
-import type { SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
+import type { SceneModel } from '../../positions/ludicCache/sceneModel'
 import type { TriageKind } from './triage'
 import type { BranchKind } from './branch'
-import type { ReachKind } from './corpus'
+import type { ReachKind } from './reach'
 import { namesAmbiguous, namesImprovised, namesSecured, type Involves } from './guard'
 
 /** A rule of the join's table, as a verdict records it. */

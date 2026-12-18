@@ -4,7 +4,8 @@ import { handlePieceProbe } from '../pieceProbe/handlePieceProbe'
 import type { ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { pieces } from '../pieceProbe/pieces'
 import { CONSEQUENCES_OPTIONS, checkConsequences, consequences, consequencesCells, consequencesContract, consequencesPlansText, renderConsequences, replyHandles, type ConsequencesInputs } from './consequences'
-import { fixtureScene, namedHandles } from './imaginationScene'
+import { fixtureScene } from './imaginationScene'
+import { namedHandles } from '../../dataSource/actions/actionPlan/references'
 import { textHash } from '../textHash'
 
 const pickUp: ActionPlan = planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]' }] }])

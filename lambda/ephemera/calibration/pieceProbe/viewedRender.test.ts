@@ -1,5 +1,6 @@
 import { withoutSecuring } from '../../dataSource/actions/sceneProse/sceneRules'
-import { fixtureScene, knowledgeOf, shownScene, viewScene, withViewedScene } from './viewedRender'
+import { fixtureScene, knowledgeOf, withViewedScene } from './viewedRender'
+import { shownScene, viewScene } from '../../dataSource/actions/sceneProse/sceneView'
 
 describe('what a piece may know of the scene, before its render', () => {
     const view = { shows: 'whole', securing: 'known' } as const

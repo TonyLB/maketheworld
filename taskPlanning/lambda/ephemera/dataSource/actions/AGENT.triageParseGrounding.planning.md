@@ -49,7 +49,7 @@ Code then builds the step from them, as today.
    - "The join of the three".
 6. Read the code this plan builds on, in [`calibration/oraclePieces/triage/`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/):
    - **`grounding.ts`:** `triageGrounding`, its view (`TRIAGE_GROUNDING_VIEW`), `renderTriageGrounding`, `triageGroundingContractOn`, `gradeTriageGrounding`. It takes no options (`parseTriageGroundingOptions`).
-   - **`triage.ts`:** `triageRenderOn`, which always renders a scene. [`shownScene`](../../../../../lambda/ephemera/calibration/pieceProbe/viewedRender.ts) throws on `shows: 'none'`, so parse's render must leave the scene out itself.
+   - **`triage.ts`:** `triageRenderOn`, which always renders a scene. [`shownScene`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/sceneView.ts) throws on `shows: 'none'`, so parse's render must leave the scene out itself.
    - **`groundingLines.ts`:** `readGroundingLines`, which reads the `In full:` sentence and its `Considered:` block from one reply; the `Implicit:` line; the pairing of braces with entries.
    - **`groundingStep.ts`:** `buildGroundingStep`, the builder, from the lines to `says`, `matched` and `improvised`.
    - **`combine.ts` and `combineCli.ts`:** the join. It reads grounding batches by piece (`GroundingPiece`, `'triage' | 'triageGrounding'`), each by its own render and contract.

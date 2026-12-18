@@ -1,11 +1,11 @@
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import { planSteps } from '../../../dataSource/actions/actionPlan/actionPlan'
-import { planFromCommand } from './triage'
+import { planFromCommand } from '../../../dataSource/actions/triage/triage'
 import { renderTriage, triageContract } from './singleCallReply'
-import type { Involves } from './guard'
-import type { BranchKind } from './branch'
+import type { Involves } from '../../../dataSource/actions/triage/guard'
+import type { BranchKind } from '../../../dataSource/actions/triage/branch'
 import { triageCorpus } from './corpus'
-import { joinTriage } from './join'
+import { joinTriage } from '../../../dataSource/actions/triage/join'
 
 /** A grounding of the command, as a reply's plan and match read (`singleCallReply.ts`): what the join reads of the grounding arm. */
 const groundingOf = async (fixture: string, command: string, reply: object): Promise<Involves> => {

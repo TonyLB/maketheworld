@@ -24,23 +24,27 @@ import {
 } from '../../../llm/graph'
 import { planSteps } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { fixtureScene } from '../../pieceProbe/viewedRender'
-import { renderTriageBranch, TRIAGE_BRANCH_MAX_TOKENS, triageBranchContract, type TriageBranchOptions, type TriageBranchVerdict } from './branch'
-import type { ReachKind } from './corpus'
-import { fixtureHandles, renderTriageGrounding, triageGroundingContractOn, type TriageGrounding } from './grounding'
-import type { NamedEntry, Verdict } from './groundingLines'
+import { renderTriageBranch } from './branch'
+import { TRIAGE_BRANCH_MAX_TOKENS, triageBranchContract, type TriageBranchOptions, type TriageBranchVerdict } from '../../../dataSource/actions/triage/branch'
+import type { ReachKind } from '../../../dataSource/actions/triage/reach'
+import { fixtureHandles, renderTriageGrounding } from './grounding'
+import { triageGroundingContractOn, type TriageGrounding } from '../../../dataSource/actions/triage/grounding'
+import type { NamedEntry, Verdict } from '../../../dataSource/actions/triage/groundingLines'
 import {
     braceContract, groundingFromEntries, judgedSentence, keyOf, renderBrace,
     type BracePlacement, type BraceTexts, type GroundingOnParseScene, type MatchForm,
 } from './groundingOnParse'
-import { joinTriage, type Joined } from './join'
+import { joinTriage, type Joined } from '../../../dataSource/actions/triage/join'
 import { renderTriageParse, triageParseContract, type TriageParse } from './parse'
-import { gradeTriageReach, renderTriageReach, TRIAGE_REACH_MAX_TOKENS, type TriageReachOptions } from './reach'
+import { gradeTriageReach, renderTriageReach } from './reach'
+import { TRIAGE_REACH_MAX_TOKENS, type TriageReachOptions } from '../../../dataSource/actions/triage/reach'
 import type { SuitsForm } from './reasonFirst'
 import {
     FOLD_BY_TAG, foldEntry, matchedThings, renderSuitability, rowScene, suitabilityContract,
     type SuitsInputs, type SuitsOthers, type SuitsPhrase, type SuitsShow, type SuitsTexts,
 } from './suitability'
-import { planFromCommand, TRIAGE_MAX_TOKENS, type TriageInputs } from './triage'
+import { type TriageInputs } from './triage'
+import { planFromCommand, TRIAGE_MAX_TOKENS } from '../../../dataSource/actions/triage/triage'
 
 /** Triage's corpus roles: a scene element (its fixture's name) and a command element (the player's words). */
 export type TriageScene = { fixture: string }

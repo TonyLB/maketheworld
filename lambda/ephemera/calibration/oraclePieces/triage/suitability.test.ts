@@ -1,7 +1,7 @@
 import { fannedQuestion, fannedResult, gradeFannedRow, plannedRow, type AnyFannedPiece } from '../../pieceProbe/fannedPiece'
 import { triageCorpus } from './corpus'
 import { fixtureHandles, triageGroundingCells } from './grounding'
-import type { NamedEntry, Verdict } from './groundingLines'
+import type { NamedEntry, Verdict } from '../../../dataSource/actions/triage/groundingLines'
 import { triageGroundingOnParse } from './groundingOnParse'
 import {
     FOLD_BY_TAG, foldEntry, gradeSuitability, parseSuitabilityOptions, triageSuitability, triageSuitabilityCells, type SuitabilityOptions,

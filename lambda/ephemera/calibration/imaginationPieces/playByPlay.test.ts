@@ -5,8 +5,9 @@ import { pieces } from '../pieceProbe/pieces'
 import { parseProblems } from '../../llm/stageContract'
 import { mergeStepChanges, planOf, planSteps, renderPlanForGenerator, type ActionPlan, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
 import { textHash } from '../textHash'
-import { taggedExplicitScene } from '../pieceProbe/sceneRenders'
-import { fixtureScene, planHandles } from './imaginationScene'
+import { taggedExplicitScene } from '../../dataSource/actions/sceneProse/sceneView'
+import { fixtureScene } from './imaginationScene'
+import { planHandles } from '../../dataSource/actions/actionPlan/references'
 import {
     PLAY_BY_PLAY_MERGE, PLAY_BY_PLAY_OPTIONS, checkPlayByPlay, playByPlay, playByPlayCells, playByPlayContract, playByPlayPlans, playByPlayPlansText,
     renderPlayByPlay, type PlayByPlayInputs, type PlayByPlayOptions,

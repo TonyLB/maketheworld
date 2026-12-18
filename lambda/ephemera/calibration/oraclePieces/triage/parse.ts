@@ -13,9 +13,10 @@ import { planSteps, viewPlan } from '../../../dataSource/actions/actionPlan/acti
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { withViewedScene } from '../../pieceProbe/viewedRender'
-import { labelledValue, labelOf, normalized, proseOf } from './groundingLines'
+import { labelledValue, labelOf, normalized, proseOf } from '../../../dataSource/actions/triage/groundingLines'
 import { JOINING_WORDS, wordsOf } from './joiningWords'
-import { commandOf, prepareTriage, TRIAGE_MAX_TOKENS, triageCells, type TriageInputs } from './triage'
+import { commandOf, prepareTriage, triageCells, type TriageInputs } from './triage'
+import { TRIAGE_MAX_TOKENS } from '../../../dataSource/actions/triage/triage'
 
 /** The tags a brace of `In full:` may take: what grounding can judge. */
 export const PARSE_TAGS = ['named', 'class', 'added'] as const

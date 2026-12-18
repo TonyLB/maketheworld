@@ -3,9 +3,11 @@
 // explicit arms, and the handles a plan names. Both pieces are reducers on the action plan, replying in its change language.
 //
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import { itemTexts, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { planHandles } from '../../dataSource/actions/actionPlan/references'
 import { oracleCases } from '../oracleLoop/oracleCases'
-import { isArmOf, JUDGE_OR_EXPLICIT, sceneOptionShape, type JudgeOrExplicit } from '../pieceProbe/sceneRenders'
+import { JUDGE_OR_EXPLICIT, type JudgeOrExplicit } from '../pieceProbe/sceneRenders'
+import { isArmOf, sceneOptionShape } from '../../dataSource/actions/sceneProse/sceneView'
 
 /**
  * The imagination's options: which of the piece's named renderers the sub-scene takes, an experiment arm (calibration AGENT.md, "Scene
@@ -31,38 +33,6 @@ export const imaginationOptionsParser = (defaults: ImaginationOptions) => (value
 }
 
 export { fixtureScene } from '../pieceProbe/viewedRender'
-
-/**
- * The references a text makes in brackets, in order, each as the handles it may be: one, or for an ambiguous reference, `[tea1 | tea2]`, each
- * thing the player's words fit equally well, trimmed, in the order written. A side left empty is kept, for `ambiguityProblems` to name.
- */
-export const bracketedReferences = (text: string): SceneHandle[][] =>
-    [...text.matchAll(/\[([^\]]+)\]/g)].map(([, inner]) => (inner.includes('|') ? inner.split('|').map((side) => side.trim()) : [inner]))
-
-/** The ambiguous references a text makes, each as its sides. */
-export const ambiguousReferences = (text: string): SceneHandle[][] => bracketedReferences(text).filter((sides) => sides.length > 1)
-
-/** The handles a text names in brackets, in order: every side of an ambiguous reference, so every reader sees each candidate. */
-export const namedHandles = (text: string): SceneHandle[] => bracketedReferences(text).flat().filter((handle) => handle !== '')
-
-/**
- * What is wrong with a text's ambiguous references, each in the reply's terms: a side left empty, or one named twice. An improvised side is
- * allowed (the user, 2026-12-08, reopening E7's 2026-11-25 rule): a mixed reference, `[hammer1 | something-sharp1]`, is a thing the words
- * might mean or something improvised in its place. Whether its sides are in the scene or improvised is the caller's check.
- */
-export const ambiguityProblems = (text: string): string[] => ambiguousReferences(text).flatMap((sides) => {
-    const written = `[${sides.join(' | ')}]`
-    return [
-        ...(sides.includes('') ? [`${written} has an empty side`] : []),
-        ...[...new Set(sides.filter((side, index) => side !== '' && sides.indexOf(side) !== index))].map((side) => `${written} names [${side}] twice`),
-    ]
-})
-
-/** A plan's texts, its sub-steps' included, in order. */
-export const planTexts = ({ steps }: ActionPlan): string[] => steps.flatMap(({ says, items }) => [says, ...items.flatMap(itemTexts)])
-
-/** The handles a plan's text names, its sub-steps' included, each once, in order. */
-export const planHandles = (plan: ActionPlan): SceneHandle[] => [...new Set(planTexts(plan).flatMap(namedHandles))]
 
 /**
  * The handles a viewed plan's text names that are the scene's to show: all but those the view shows as improvised, which the plan describes

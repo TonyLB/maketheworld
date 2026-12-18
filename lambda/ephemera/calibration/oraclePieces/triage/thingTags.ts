@@ -8,7 +8,7 @@
 // language may do better than `<item>` and "thing", after arm B's place calls put the moved thing's word in `<item>`).
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
-import type { Verdict } from './groundingLines'
+import type { Verdict } from '../../../dataSource/actions/triage/groundingLines'
 import { replyText } from './reasonFirst'
 
 /** A thing's opening tag, with or without attributes; its block ends at `</thing>`, or at the next `<thing>` or the end where none closes it. */

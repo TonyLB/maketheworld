@@ -22,13 +22,14 @@ import type { StageContract } from '../../../llm/stageContract'
 import type { FannedResult, PieceCell, PieceView } from '../../pieceProbe/oraclePiece'
 import { registerPiece, type FannedPiece } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
-import { isArmOf, sceneOptionShape, sceneRendererOf } from '../../pieceProbe/sceneRenders'
+import { isArmOf, sceneOptionShape, sceneRendererOf } from '../../../dataSource/actions/sceneProse/sceneView'
 import { readUpstreamReplies, upstreamKeyedReplies, upstreamReply, type UpstreamReplies } from '../../pieceProbe/upstream'
-import { shownScene, withViewedScene } from '../../pieceProbe/viewedRender'
+import { withViewedScene } from '../../pieceProbe/viewedRender'
+import { shownScene } from '../../../dataSource/actions/sceneProse/sceneView'
 import type { SuitsVerdict, TriageExpect } from './corpus'
 import { triageCorpus } from './corpus'
 import { triageGroundingCells } from './grounding'
-import { entryOf, readBraceItems, type NamedEntry, type Verdict } from './groundingLines'
+import { entryOf, readBraceItems, type NamedEntry, type Verdict } from '../../../dataSource/actions/triage/groundingLines'
 import {
     braceContract, builtStep, GROUNDING_ON_PARSE_VIEW, GROUNDING_ON_PARSE_WORDING, gradeGroundingOnParse, groundingFromEntries, isMatchForm, keyOf, MATCH_FORMS,
     PARSE_PIECE, thingsScene, type GroundingOnParseScene, type MatchForm, type TriageGroundingOnParse,
@@ -38,7 +39,8 @@ import { exampleRest, isTaughtTextsFor, isText, isTextList, renderTaught, type T
 import { boundReply, readReasonFirst, SUITS_FORMS, type SuitsForm } from './reasonFirst'
 import { readThingTags } from './thingTags'
 import { readFencedVerdicts } from './fencedJson'
-import { prepareTriage, TRIAGE_MAX_TOKENS, TRIAGE_MERGE, type TriageInputs } from './triage'
+import { prepareTriage, type TriageInputs } from './triage'
+import { TRIAGE_MAX_TOKENS, TRIAGE_MERGE } from '../../../dataSource/actions/triage/triage'
 
 /** The piece whose replies by brace this one takes: the match step. */
 export const MATCH_PIECE = 'triageGroundingOnParse'

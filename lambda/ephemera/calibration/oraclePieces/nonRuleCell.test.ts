@@ -1,5 +1,5 @@
 import { viewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'
-import { explicitScene } from '../pieceProbe/sceneRenders'
+import { explicitScene } from '../../dataSource/actions/sceneProse/sceneView'
 import { withoutSecuring } from '../../dataSource/actions/sceneProse/sceneRules'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'

@@ -6,13 +6,16 @@
 // blame) or `needs detail` of the action or of its consequences, each with what it establishes. Code matches each quote, so the piece
 // never gives a number, applies the first-non-works rule, and grades by a canonical answer string.
 //
-import { caseActions, namedHandles } from '../imaginationPieces/imaginationScene'
+import { caseActions } from '../imaginationPieces/imaginationScene'
+import { namedHandles } from '../../dataSource/actions/actionPlan/references'
 import { oracleCases } from '../oracleLoop/oracleCases'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../pieceProbe/oraclePiece'
 import { replyJsonObject } from '../../llm/stageContract'
 import type { PieceGrade } from '../pieceProbe/pieceAnswer'
-import { isArmOf, JUDGE_OR_EXPLICIT, sceneOptionShape, sceneRendererOf, type JudgeOrExplicit, type Securing, type SceneWording } from '../pieceProbe/sceneRenders'
-import { shownScene, withViewedScene } from '../pieceProbe/viewedRender'
+import { JUDGE_OR_EXPLICIT, type JudgeOrExplicit } from '../pieceProbe/sceneRenders'
+import { isArmOf, sceneOptionShape, sceneRendererOf, type Securing, type SceneWording } from '../../dataSource/actions/sceneProse/sceneView'
+import { withViewedScene } from '../pieceProbe/viewedRender'
+import { shownScene } from '../../dataSource/actions/sceneProse/sceneView'
 import { NO_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /**

@@ -23,10 +23,10 @@ import { cellRenders } from './fannedPiece'
 import { registerPiece, type PieceView, type RegisteredPiece } from './oraclePiece'
 import { pieces } from './pieces'
 import { unregisteredTriagePieces } from '../oraclePieces/triage/unregisteredPieces'
-import {
-    explicitScene, isArmOf, JUDGE_OR_EXPLICIT, judgeScene, SCENE_SHOWS, sceneRendererOf, SECURINGS, type SceneView, type SceneWording,
-} from './sceneRenders'
-import { shownScene, viewScene, withViewedScene } from './viewedRender'
+import { JUDGE_OR_EXPLICIT, judgeScene } from './sceneRenders'
+import { explicitScene, isArmOf, SCENE_SHOWS, sceneRendererOf, SECURINGS, type SceneView, type SceneWording } from '../../dataSource/actions/sceneProse/sceneView'
+import { withViewedScene } from './viewedRender'
+import { shownScene, viewScene } from '../../dataSource/actions/sceneProse/sceneView'
 
 /** What the harness handed a render: the knowledge it applied, the prep's handles, and the viewed scene model. */
 type Handed = { knowledge: SceneView; handles?: readonly SceneHandle[]; viewed?: ViewedSceneModel }

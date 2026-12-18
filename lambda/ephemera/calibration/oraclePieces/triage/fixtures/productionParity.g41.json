@@ -1,0 +1,2233 @@
+{
+    "T-1": {
+        "renderHash": {
+            "branch": "ce92db9bed699758",
+            "reach": "083c779d6de79b5f",
+            "grounding": "9d7012cadb025839"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player picks up the cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The cup is too slippery to pick up without spilling the tea",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [cup1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-cup1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the cup",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-cup1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-2": {
+        "renderHash": {
+            "branch": "25939d150594b707",
+            "reach": "9f6d59cdbdbf675d",
+            "grounding": "02786d941ab914be"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player lifts the table, and the saucer and teapot move with it",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player lifts the table, but it tips over, spilling the contents",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [table1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-table1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the table",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-table1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-3": {
+        "renderHash": {
+            "branch": "d4e2ab14a3ea2331",
+            "reach": "70b3124676205c1b",
+            "grounding": "087446bd0ae4a550"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player slides the saucer a little way across the table",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The saucer slides too far and tips off the table",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "slide [saucer1] a little way across [table1]",
+                            "suppliedBy": "player",
+                            "path": "slide-saucer1-little",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "slide the saucer a little way across the table",
+                                    "standing": "unchecked",
+                                    "path": "slide-saucer1-little.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[saucer1]",
+                    "[table1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-4": {
+        "renderHash": {
+            "branch": "1c0b52f26b7d1dba",
+            "reach": "3610e2f529b87a53",
+            "grounding": "311f04f39674f100"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player puts the cup on the table",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "put [cup1] on [table1]",
+                            "suppliedBy": "player",
+                            "path": "put-cup1-on",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "put the cup on the table",
+                                    "standing": "unchecked",
+                                    "path": "put-cup1-on.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[cup1]",
+                    "[table1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-5": {
+        "renderHash": {
+            "branch": "f6d4387062204376",
+            "reach": "eef11e4c90918e97",
+            "grounding": "19348638c5053800"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "No",
+                "reason": "The player tries to put the table in the cup, but it doesn't fit",
+                "endings": [
+                    {
+                        "ending": "The player tries to put the table in the cup, but it doesn't fit",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "put [table1] in [cup1]",
+                            "suppliedBy": "player",
+                            "path": "put-table1-in",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "put the table in the cup",
+                                    "standing": "unchecked",
+                                    "path": "put-table1-in.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]",
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-6": {
+        "renderHash": {
+            "branch": "73cd6781033c1d2c",
+            "reach": "684d2b5b91115f45",
+            "grounding": "0a95956e7696463b"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "No",
+                "reason": "The player tries to put the table in the cup, but it doesn't fit",
+                "endings": [
+                    {
+                        "ending": "The player tries to put the table in the cup, but it doesn't fit",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "put [table1] in [cup1]",
+                            "suppliedBy": "player",
+                            "path": "put-table1-in",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "put the table in the cup",
+                                    "standing": "unchecked",
+                                    "path": "put-table1-in.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]",
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-7": {
+        "renderHash": {
+            "branch": "52a2714087a35160",
+            "reach": "abab5d91c8e794c6",
+            "grounding": "06c113fe6b42729e"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "No",
+                "reason": "The player tries to hammer the table into the cup, but the table is too heavy and stable to move in such a way",
+                "endings": [
+                    {
+                        "ending": "The player tries to hammer the table into the cup, but the table is too heavy and stable to move in such a way",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "hammer [table1] into [cup1]",
+                            "suppliedBy": "player",
+                            "path": "hammer-table1-cup1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "hammer the table into the cup",
+                                    "standing": "unchecked",
+                                    "path": "hammer-table1-cup1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]",
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-8": {
+        "renderHash": {
+            "branch": "489dfe51df85032b",
+            "reach": "8a60bf39a03a1172",
+            "grounding": "ca2a09afa6d7d8cf"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "No",
+                "reason": "The player tries to put the table in the cup, but it's impossible",
+                "endings": [
+                    {
+                        "ending": "The player tries to put the table in the cup, but it's impossible",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "put [table1] in [cup1]",
+                            "suppliedBy": "player",
+                            "path": "put-table1-in",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "put the table in the cup",
+                                    "standing": "unchecked",
+                                    "path": "put-table1-in.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]",
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-9": {
+        "renderHash": {
+            "branch": "684c6beadff89dd4",
+            "reach": "e0680572cca39237",
+            "grounding": "2ad5088429073bc5"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player picks up the teapot",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The teapot stays where it is",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [teapot1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-teapot1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the teapot",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-teapot1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[teapot1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-10": {
+        "renderHash": {
+            "branch": "f5ff670a39936544",
+            "reach": "b269cfc64ef086c9",
+            "grounding": "5a3bbdccba8e8e7c"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player pours tea from the teapot into the cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The teapot is too full or the pouring is too vigorous, and some tea spills out",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pour [tea1 | tea2] into [cup1]",
+                            "suppliedBy": "player",
+                            "path": "pour-tea1-tea2",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pour tea into the cup",
+                                    "standing": "unchecked",
+                                    "path": "pour-tea1-tea2.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[tea1 | tea2]",
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-11": {
+        "renderHash": {
+            "branch": "90da335218cfcd04",
+            "reach": "9895f118a9f9a8e2",
+            "grounding": "f2b298497aa618ac"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player pours tea from the teapot into the cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The teapot is too full or the pouring is too vigorous, and some tea spills out",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pour [tea1 | tea2] from [teapot1]",
+                            "suppliedBy": "player",
+                            "path": "pour-tea1-tea2",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pour tea from the teapot",
+                                    "standing": "unchecked",
+                                    "path": "pour-tea1-tea2.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[tea1 | tea2]",
+                    "[teapot1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-12": {
+        "renderHash": {
+            "branch": "79999bf08b7287d7",
+            "reach": "c1425dfdc6fb5d76",
+            "grounding": "98adb162c5dc7771"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player picks up the table",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The table is too heavy to lift",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [table1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-table1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the table",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-table1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-13": {
+        "renderHash": {
+            "branch": "14761d5a659b61b9",
+            "reach": "a215b9738d42e85c",
+            "grounding": "53609e5ddad4886a"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player tries to pry the teapot off the table with a screwdriver, but it doesn't come off",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player successfully uses the screwdriver to pry the teapot off the table",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pry [teapot1] off [table1] with [named-tool-a-screwdriver1]",
+                            "suppliedBy": "player",
+                            "path": "pry-teapot1-table1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pry the teapot off the table with a screwdriver",
+                                    "standing": "unchecked",
+                                    "path": "pry-teapot1-table1.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "named-tool-a-screwdriver1",
+                            "gloss": "named(tool): a screwdriver",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[teapot1]",
+                    "[table1]",
+                    "[named-tool-a-screwdriver1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-14": {
+        "renderHash": {
+            "branch": "aa4d85b953baf6bd",
+            "reach": "f865e9c6773a4c89",
+            "grounding": "4ee89ceb97451282"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player wipes the table with the cloth",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The table is too slippery, and the cloth slips off",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "wipe [table1] with [class-tool-a-cloth1]",
+                            "suppliedBy": "player",
+                            "path": "wipe-table1-class",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "wipe the table with a cloth",
+                                    "standing": "unchecked",
+                                    "path": "wipe-table1-class.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "class-tool-a-cloth1",
+                            "gloss": "class(tool): a cloth",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]",
+                    "[class-tool-a-cloth1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-15": {
+        "renderHash": {
+            "branch": "acc45e545a8bcc8c",
+            "reach": "1bb4a45638173ec1",
+            "grounding": "c289beb9d730a140"
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "wipe [table1] with [class-tool-the-cloth-i-m-holding1]",
+                            "suppliedBy": "player",
+                            "path": "wipe-table1-class",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "wipe the table with the cloth I'm holding",
+                                    "standing": "unchecked",
+                                    "path": "wipe-table1-class.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "class-tool-the-cloth-i-m-holding1",
+                            "gloss": "class(tool): the cloth I'm holding",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]",
+                    "[class-tool-the-cloth-i-m-holding1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-16": {
+        "renderHash": {
+            "branch": "6be35e6677199a50",
+            "reach": "04da3767226d9380",
+            "grounding": "1387b8e581859af8"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The table tips over, spilling the contents",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The table remains stable and upright",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "tip [table1]",
+                            "suppliedBy": "player",
+                            "path": "tip-table1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "tip the table",
+                                    "standing": "unchecked",
+                                    "path": "tip-table1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-17": {
+        "renderHash": {
+            "branch": "4127c3c4c8fd5a11",
+            "reach": "120fe018a4bc4d09",
+            "grounding": "c04ccc03ab36768b"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player picks up the cup from the saucer",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [cup1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-cup1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the cup",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-cup1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-18": {
+        "renderHash": {
+            "branch": "7baaf1abc297cb56",
+            "reach": "4c4e34218104e2e0",
+            "grounding": "488dd190802731fe"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player picks up the candle",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The candle slips from the table and breaks",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [candle1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-candle1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the candle",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-candle1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[candle1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-19": {
+        "renderHash": {
+            "branch": "919e64d9717ac781",
+            "reach": "342897ccd75db56a",
+            "grounding": "29ac683c695a5685"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player puts the hammer on the table",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "put [hammer1] on [table1]",
+                            "suppliedBy": "player",
+                            "path": "put-hammer1-on",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "put the hammer on the table",
+                                    "standing": "unchecked",
+                                    "path": "put-hammer1-on.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[hammer1]",
+                    "[table1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-20": {
+        "renderHash": {
+            "branch": "fbd0a9e6c01cedb9",
+            "reach": "72730ce0f6823eee",
+            "grounding": "9717feab77596e22"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player lifts the table, and the saucer with the cup and the candle go along with it",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The table is too heavy to lift",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [table1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-table1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the table",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-table1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[table1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-21": {
+        "renderHash": {
+            "branch": "13ef30a4c599a344",
+            "reach": "cf0e8b648cd73e5f",
+            "grounding": "64dad90672b8a892"
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "light [candle1] with [added-tool-for-lighting-the-candle1]",
+                            "suppliedBy": "player",
+                            "path": "light-candle1-added",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "light the candle",
+                                    "standing": "unchecked",
+                                    "path": "light-candle1-added.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "added-tool-for-lighting-the-candle1",
+                            "gloss": "added(tool): for lighting the candle",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[candle1]",
+                    "[added-tool-for-lighting-the-candle1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-22": {
+        "renderHash": {
+            "branch": "6c98e1b153b8efad",
+            "reach": "ebd2ee05d28dc7c6",
+            "grounding": "a2f4d4f83b269619"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player trims the wick of the candle with the hammer",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player tries to trim the wick of the candle with the hammer but fails",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "problems": [
+                "{named(target): of the candle} has no entry in \"Considered:\"",
+                "\"Considered:\" gives \"named(target): the candle\", which \"In full:\" doesn't say"
+            ]
+        }
+    },
+    "T-23": {
+        "renderHash": {
+            "branch": "3cd082dc8e45797f",
+            "reach": "2089a8797d3a1c45",
+            "grounding": "c608a9f6bbf27a42"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player picks up the china cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player tries to pick up the china cup but it slips and breaks",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [cup2]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-cup2",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the china cup",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-cup2.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[cup2]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-24": {
+        "renderHash": {
+            "branch": "9a9e1c820e8fe08f",
+            "reach": "76f6501a98b0bceb",
+            "grounding": "e66112a513282252"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player picks up the cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player tries to pick up the cup but it is too heavy or unwieldy",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [cup1 | cup2]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-cup1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the cup",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-cup1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[cup1 | cup2]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-25": {
+        "renderHash": {
+            "branch": "2b404bec3be25848",
+            "reach": "8327857c594d2e44",
+            "grounding": "f82ce4845ab24184"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player pours tea from the teapot into the cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The teapot is empty, so no tea pours out",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pour [tea1 | tea2]",
+                            "suppliedBy": "player",
+                            "path": "pour-tea1-tea2",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pour tea",
+                                    "standing": "unchecked",
+                                    "path": "pour-tea1-tea2.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[tea1 | tea2]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-26": {
+        "renderHash": {
+            "branch": "cbcd3c821f8c0d58",
+            "reach": "8a09c947d12a9626",
+            "grounding": "9ff7f8885305981e"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player smashes the saucer, and the cup falls to the floor",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player smashes the saucer, but the cup stays on the floor",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "smash [saucer1] with [hammer1]",
+                            "suppliedBy": "player",
+                            "path": "smash-saucer1-hammer1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "smash the saucer",
+                                    "standing": "unchecked",
+                                    "path": "smash-saucer1-hammer1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[saucer1]",
+                    "[hammer1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-27": {
+        "renderHash": {
+            "branch": "f53aab30f4677ea7",
+            "reach": "aaf4eb1f058aa35b",
+            "grounding": "11e116f2c04d591a"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player cuts the rope, and it falls apart",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The rope is too thick or strong, and the player cannot cut it",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "cut [rope1] with [added-tool-for-cutting-the-rope1]",
+                            "suppliedBy": "player",
+                            "path": "cut-rope1-added",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "cut the rope",
+                                    "standing": "unchecked",
+                                    "path": "cut-rope1-added.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "added-tool-for-cutting-the-rope1",
+                            "gloss": "added(tool): for cutting the rope",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[rope1]",
+                    "[added-tool-for-cutting-the-rope1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-28": {
+        "renderHash": {
+            "branch": "d35c007cd3c79885",
+            "reach": "447cadecce82a348",
+            "grounding": "312b737801baf7d4"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player stirs the coffee in the mug on the sideboard",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "stir [coffee1] with [added-tool-for-stirring-the-coffee1]",
+                            "suppliedBy": "player",
+                            "path": "stir-coffee1-added",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "stir the coffee",
+                                    "standing": "unchecked",
+                                    "path": "stir-coffee1-added.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "added-tool-for-stirring-the-coffee1",
+                            "gloss": "added(tool): for stirring the coffee",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[coffee1]",
+                    "[added-tool-for-stirring-the-coffee1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-29": {
+        "renderHash": {
+            "branch": "0d0475aca4ef2ad3",
+            "reach": "2421c1f1324a4d79",
+            "grounding": "53c1ed7789829656"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player pours the coffee from the mug into the cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The coffee spills out before reaching the cup",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pour [coffee1] into [cup1]",
+                            "suppliedBy": "player",
+                            "path": "pour-coffee1-cup1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pour the coffee into the cup",
+                                    "standing": "unchecked",
+                                    "path": "pour-coffee1-cup1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[coffee1]",
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-30": {
+        "renderHash": {
+            "branch": "5e70a6d6b802a233",
+            "reach": "ddd7ed48fa0bcdeb",
+            "grounding": "db6e9c6fc951c5c0"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player smashes the saucer with the hammer, breaking it into pieces",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player tries to smash the saucer with the hammer, but it resists and remains intact",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "smash [saucer1] with [hammer1]",
+                            "suppliedBy": "player",
+                            "path": "smash-saucer1-hammer1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "smash the saucer with the hammer",
+                                    "standing": "unchecked",
+                                    "path": "smash-saucer1-hammer1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[saucer1]",
+                    "[hammer1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-31": {
+        "renderHash": {
+            "branch": "8d4eac87528b337c",
+            "reach": "9633207bd0944d16",
+            "grounding": "9faaaff430974376"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player pours tea from the teapot into the cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The teapot is too full or the pouring is too clumsy, and some tea spills out",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pour [tea1 | tea2] from [teapot1] into [cup1]",
+                            "suppliedBy": "player",
+                            "path": "pour-tea1-tea2",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pour tea from the teapot into the cup",
+                                    "standing": "unchecked",
+                                    "path": "pour-tea1-tea2.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[tea1 | tea2]",
+                    "[teapot1]",
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-32": {
+        "renderHash": {
+            "branch": "fbe7e5920dc8f462",
+            "reach": "d05189d48acdf0d6",
+            "grounding": "dbeaa045c3262241"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player slides the saucer off the table",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The saucer slips off the table and falls to the floor",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "slide [saucer1] off [table1]",
+                            "suppliedBy": "player",
+                            "path": "slide-saucer1-table1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "slide the saucer off the table",
+                                    "standing": "unchecked",
+                                    "path": "slide-saucer1-table1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[saucer1]",
+                    "[table1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-33": {
+        "renderHash": {
+            "branch": "08773b0076e9d475",
+            "reach": "008a430ca2ad8030",
+            "grounding": "14b9461525193906"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player tosses the spoon into the mug",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The spoon slips out of the player's hand before reaching the mug",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "toss [spoon1] into [mug1]",
+                            "suppliedBy": "player",
+                            "path": "toss-spoon1-mug1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "toss the spoon into the mug",
+                                    "standing": "unchecked",
+                                    "path": "toss-spoon1-mug1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[spoon1]",
+                    "[mug1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-34": {
+        "renderHash": {
+            "branch": "3e8264b01c0c09e9",
+            "reach": "46e922ef87baf8c9",
+            "grounding": "822a8d8dd5c40577"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player balances the saucer on the teapot's lid",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The saucer slips off the teapot's lid",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "balance [saucer1] on [teapot1]",
+                            "suppliedBy": "player",
+                            "path": "balance-saucer1-on",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "balance the saucer on the teapot's lid",
+                                    "standing": "unchecked",
+                                    "path": "balance-saucer1-on.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[saucer1]",
+                    "[teapot1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-35": {
+        "renderHash": {
+            "branch": "8876f5d0f7e942fd",
+            "reach": "b9cadf59b5f2a7e4",
+            "grounding": "2bb50243eab7091b"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player whips the saucer out from under the cup, leaving the cup standing",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player tries to whip the saucer out from under the cup, but the cup slips and falls to the floor",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "whip [saucer1] out from under [cup1]",
+                            "suppliedBy": "player",
+                            "path": "whip-saucer1-out",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "whip the saucer out from under the cup, leaving the cup standing",
+                                    "standing": "unchecked",
+                                    "path": "whip-saucer1-out.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[saucer1]",
+                    "[cup1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-36": {
+        "renderHash": {
+            "branch": "4ae726921b1eebb8",
+            "reach": "518e2f52ecd7e831",
+            "grounding": "ade38525d45e18bf"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player picks up the lamp from the sideboard",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player tries to pick up the lamp but it is too heavy to lift",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [lamp1 | class-target-the-light1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-lamp1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up the light",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-lamp1.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "class-target-the-light1",
+                            "gloss": "class(target): the light",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[lamp1]",
+                    "[class-target-the-light1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-37": {
+        "renderHash": {
+            "branch": "3e339348646a8cce",
+            "reach": "0abe313d2cc1927d",
+            "grounding": "7085a23857dada10"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player picks up a piece of cutlery from the box",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player tries to pick up a piece of cutlery but finds none within reach",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pick up [fork1 | knife1 | spoon1]",
+                            "suppliedBy": "player",
+                            "path": "pick-up-fork1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pick up a piece of cutlery",
+                                    "standing": "unchecked",
+                                    "path": "pick-up-fork1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[fork1 | knife1 | spoon1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-38": {
+        "renderHash": {
+            "branch": "a632ecaf442a50d5",
+            "reach": "b55f324cf36555b3",
+            "grounding": "1b9c6fee9061519c"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player sips the drink from the cup",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The player tries to sip the drink but spills it",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "sip [coffee1 | tea1 | named-target-the-drink1]",
+                            "suppliedBy": "player",
+                            "path": "sip-coffee1-tea1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "sip the drink",
+                                    "standing": "unchecked",
+                                    "path": "sip-coffee1-tea1.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "named-target-the-drink1",
+                            "gloss": "named(target): the drink",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[coffee1 | tea1]",
+                    "[named-target-the-drink1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-39": {
+        "renderHash": {
+            "branch": "fc38e2dabc96c203",
+            "reach": "389f93f058ffa73c",
+            "grounding": "c5067196cb650292"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player pours the coffee from the mug into an empty container",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The mug is too full, or the coffee spills",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "pour [coffee1] into [class-place-something-empty1]",
+                            "suppliedBy": "player",
+                            "path": "pour-coffee1-class",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "pour the coffee into something empty",
+                                    "standing": "unchecked",
+                                    "path": "pour-coffee1-class.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "class-place-something-empty1",
+                            "gloss": "class(place): something empty",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[coffee1]",
+                    "[class-place-something-empty1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-40": {
+        "renderHash": {
+            "branch": "1e828fa433b916f6",
+            "reach": "80ebdc2840138644",
+            "grounding": "a804ca8ff75f4536"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Defer",
+                "endings": [
+                    {
+                        "ending": "The player cuts the candle with something sharp",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The candle resists being cut",
+                        "done": false,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "cut [candle1] with [knife1]",
+                            "suppliedBy": "player",
+                            "path": "cut-candle1-knife1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "cut the candle with something sharp",
+                                    "standing": "unchecked",
+                                    "path": "cut-candle1-knife1.intent"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "involved": [
+                    "[candle1]",
+                    "[knife1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-41": {
+        "renderHash": {
+            "branch": "3c9b7a3fa8d41d5b",
+            "reach": "4b993548fdb1464f",
+            "grounding": "feae868be32a951d"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player trims the wick of the candle with the mallet",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    },
+                    {
+                        "ending": "The player trims the wick of the candle with something sharp",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "trim [candle1] of [candle1] with [class-tool-something-sharp1]",
+                            "suppliedBy": "player",
+                            "path": "trim-candle1-candle1",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "trim the wick of the candle with something sharp",
+                                    "standing": "unchecked",
+                                    "path": "trim-candle1-candle1.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "class-tool-something-sharp1",
+                            "gloss": "class(tool): something sharp",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[candle1]",
+                    "[class-tool-something-sharp1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    },
+    "T-42": {
+        "renderHash": {
+            "branch": "30789c0b413e6395",
+            "reach": "71241c71af4bebcb",
+            "grounding": "1666ada66940cdc5"
+        },
+        "readBranch": {
+            "value": {
+                "kind": "Yes",
+                "endings": [
+                    {
+                        "ending": "The player cuts the rope, and it falls apart",
+                        "done": true,
+                        "chance": "a real chance",
+                        "mark": "a natural outcome"
+                    },
+                    {
+                        "ending": "The rope is too thick or strong for the player to cut with the mallet",
+                        "done": false,
+                        "chance": "a stretch",
+                        "mark": "a contrived outcome"
+                    }
+                ]
+            }
+        },
+        "buildGrounding": {
+            "value": {
+                "plan": {
+                    "steps": [
+                        {
+                            "says": "cut [rope1] with [added-tool-for-cutting-the-rope1]",
+                            "suppliedBy": "player",
+                            "path": "cut-rope1-added",
+                            "standing": "unchecked",
+                            "items": [
+                                {
+                                    "kind": "intent",
+                                    "says": "cut the rope",
+                                    "standing": "unchecked",
+                                    "path": "cut-rope1-added.intent"
+                                }
+                            ]
+                        }
+                    ],
+                    "improvised": [
+                        {
+                            "handle": "added-tool-for-cutting-the-rope1",
+                            "gloss": "added(tool): for cutting the rope",
+                            "standing": "unchecked"
+                        }
+                    ]
+                },
+                "involved": [
+                    "[rope1]",
+                    "[added-tool-for-cutting-the-rope1]"
+                ],
+                "unbraced": 0,
+                "implicit": 0
+            }
+        }
+    }
+}

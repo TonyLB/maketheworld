@@ -80,7 +80,7 @@ None of these changed how much of the prompt is about the brace being judged, or
    - In [`groundingOnParse.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/groundingOnParse.ts): `BraceTexts`, `braceBlock` and `renderBrace` (what each call is shown, and in what order), `fanOutGroundingOnParse`, and the options parser.
    - In [`handlePieceProbe.ts`](../../../../../lambda/ephemera/calibration/pieceProbe/handlePieceProbe.ts): `runFannedPiece`. The shared instructions and each call's render go as one user message.
    - [`upstream.ts`](../../../../../lambda/ephemera/calibration/pieceProbe/upstream.ts): the replay holds one reply per piece, cell and repeat.
-   - [`groundingLines.ts`](../../../../../lambda/ephemera/calibration/oraclePieces/triage/groundingLines.ts): `readBraceItems`. A missing `Suits:` line is tallied, never refused.
+   - [`groundingLines.ts`](../../../../../lambda/ephemera/dataSource/actions/triage/groundingLines.ts): `readBraceItems`. A missing `Suits:` line is tallied, never refused.
 6. **Testing doc:** [`lambda/ephemera/AGENT.md`](../../../../../lambda/ephemera/AGENT.md). If commands conflict, follow it. From `lambda/ephemera/`, run `npm run test -- --watchAll=false </dev/null` and `npx tsc --noEmit </dev/null`. **Baseline:** both pass before the first edit.
 7. **Probes:** `npm run calibration -- invoke-probe` with the `mtw-dev-agent` profile. The user deploys. Batches run in the background, 30 s apart. Results go to a scratchpad file read with `jq`. A run's record is the harness's (its arm's measurements and keeps): saved batches are no longer copied into the repo (2026-12-15).
 

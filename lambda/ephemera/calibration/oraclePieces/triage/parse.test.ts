@@ -1,7 +1,8 @@
-import { readGroundingLines } from './groundingLines'
+import { readGroundingLines } from '../../../dataSource/actions/triage/groundingLines'
 import { gradeTriageParse, renderTriageParse, triageParseCells, triageParseContract } from './parse'
 import { savedReplies, savedReply } from './savedBatches'
-import { commandOf, planFromCommand } from './triage'
+import { commandOf } from './triage'
+import { planFromCommand } from '../../../dataSource/actions/triage/triage'
 
 const cell = (id: string) => triageParseCells[id]
 

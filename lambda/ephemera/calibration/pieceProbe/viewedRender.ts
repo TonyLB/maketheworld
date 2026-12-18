@@ -3,13 +3,13 @@
 // model, its rule handles minted on it, then the knowledge the piece's view declares (the securing known or omitted; the whole scene, a
 // sub-scene, or none), each a filter of the model. A piece's render is built by `withViewedScene`, so the part that words the scene, one of
 // the piece's named renderers (`sceneRenders.ts`), is handed the viewed scene model and never builds the full one. A leaf module, as `sceneRenders.ts` is.
+// The filter itself (`viewScene`, `shownScene`) is production code since 2026-12-18 (`dataSource/actions/sceneProse/sceneView.ts`,
+// steelThreadPipeline Slice 1); building the fixture's scene is this module's.
 //
-import { withoutSecuring } from '../../dataSource/actions/sceneProse/sceneRules'
-import { subScene } from '../../dataSource/actions/sceneProse/subScene'
-import { filterViewedModel, viewedSceneModel, type ViewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'
+import { SCENE_SHOWS, SECURINGS, viewScene, type SceneShows, type SceneView, type Securing } from '../../dataSource/actions/sceneProse/sceneView'
+import type { ViewedSceneModel } from '../../dataSource/actions/sceneProse/viewedSceneModel'
 import { buildSceneFixture, sceneFixture } from '../../dataSource/positions/ludicCache/sceneFixtures'
 import type { SceneHandle, SceneModel } from '../../dataSource/positions/ludicCache/sceneModel'
-import { SCENE_SHOWS, SECURINGS, type SceneShows, type SceneView, type Securing } from './sceneRenders'
 
 /** A fixture's full scene model. */
 export const fixtureScene = async (name: string): Promise<SceneModel> => {
@@ -30,26 +30,6 @@ export const knowledgeOf = (view: SceneView, options: unknown): SceneView => {
 }
 
 /**
- * The full model through what may be known of it: the securing left out where it is omitted (`withoutSecuring`), then the sub-scene of
- * the given handles (`subScene`, which throws on one not in the scene), the whole, or none. A sub-scene with no handles given is the
- * caller's error.
- */
-export const viewScene = (full: SceneModel, { shows, securing }: SceneView, handles?: readonly SceneHandle[]): ViewedSceneModel | undefined => {
-    if (shows === 'none') {
-        return undefined
-    }
-    const viewed = viewedSceneModel(full)
-    const known = securing === 'omitted' ? filterViewedModel(viewed, withoutSecuring) : viewed
-    if (shows === 'whole') {
-        return known
-    }
-    if (handles === undefined) {
-        throw new Error('A sub-scene needs the handles it keeps')
-    }
-    return filterViewedModel(known, (model) => subScene(model, [...new Set(handles)]))
-}
-
-/**
  * What a piece works out before its scene is filtered: the handles its sub-scene keeps, from its inputs. It may throw on inputs that
  * don't fit the fixture. It hands the render nothing else, so the render reads nothing past the scene it may know.
  */
@@ -67,12 +47,4 @@ export const withViewedScene = <Cell extends { inputs: { fixture: string } }, Op
     const full = await fixtureScene(cell.inputs.fixture)
     const { handles } = prepare === undefined ? { handles: undefined } : prepare(cell, options, full)
     return render(cell, options, viewScene(full, knowledgeOf(view, options), handles))
-}
-
-/** The viewed scene model, where the piece's view shows one: a render that always shows a scene asks for it this way. */
-export const shownScene = (viewed: ViewedSceneModel | undefined): ViewedSceneModel => {
-    if (viewed === undefined) {
-        throw new Error('This render shows a scene, and was given none')
-    }
-    return viewed
 }
