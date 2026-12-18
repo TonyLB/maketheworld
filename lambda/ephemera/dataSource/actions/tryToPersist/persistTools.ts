@@ -44,7 +44,7 @@ const FLOOR_WORDS = ['the floor', 'floor']
 
 export const moveSpec: ToolSpec = {
     name: MOVE_TOOL,
-    description: 'Moves a thing from wherever it is now to a new place: onto or into another thing, into your hands, or onto the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.',
+    description: 'Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.',
     inputSchema: {
         type: 'object',
         properties: {
