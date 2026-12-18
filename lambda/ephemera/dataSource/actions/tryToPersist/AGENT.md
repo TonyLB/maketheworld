@@ -1,8 +1,8 @@
 # `dataSource/actions/tryToPersist/`: the try-to-persist prompt
 
-**Status:** Prototype on the steel thread (oracleLoop's Slice 4.5 bookings, stages 2 and 3; built 2026-12-17 to 18). Production-safe code, imported by no production path yet. Stage 4 ([steelThreadPipeline](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.steelThreadPipeline.planning.md)) wires it in; since its Slice 2 the tools also read a stored world. Its study is `tryToPersist` on the graph harness ([calibration/graphHarness/AGENT.md](../../../calibration/graphHarness/AGENT.md#studies)), which grades a run on where it left things, against the mark `persist1`: a change to the tools or the prompt is measured there before it ships.
+**Status:** Prototype on the steel thread (oracleLoop's Slice 4.5 bookings, stages 2 and 3; built 2026-12-17 to 18). Production-safe code, imported by no production path yet. Stage 4 ([steelThreadPipeline](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.steelThreadPipeline.planning.md)) wires it in; since its Slice 2 the tools also read a stored world, and since its Slice 3 a reading lowers to what the shared stage takes ([below](#lowering-persistloweringts)). Its study is `tryToPersist` on the graph harness ([calibration/graphHarness/AGENT.md](../../../calibration/graphHarness/AGENT.md#studies)), which grades a run on where it left things, against the mark `persist1`: a change to the tools or the prompt is measured there before it ships.
 
-**What it is.** JF-8's direction, "finding out by trying": Micro carries out a player's command by attempting moves in the command sandbox, and what it can't record is passed on. The input is a command triage has routed "Yes". The output is the moves and one narration line, which stage 4 lowers to a `CommandAttempt` for the shared stage to expand, dry-run again, commit and deliver.
+**What it is.** JF-8's direction, "finding out by trying": Micro carries out a player's command by attempting moves in the command sandbox, and what it can't record is passed on. The input is a command triage has routed "Yes". The output is the moves and one narration line, which stage 4 lowers to a `CommandAttempt` for the shared stage to commit and deliver (`commitAttempt`, which dry-runs it again against live state; expansion and Adjudicate are the fast path's, and the rung skips them).
 
 **Nothing here writes.** Every attempt is a dry run (`dryRunProposedMoves`, [`positions/manipulation/proposedMoves.ts`](../../positions/manipulation/proposedMoves.ts)) over in-memory graphs; the commit is the caller's, after lowering.
 
@@ -61,7 +61,17 @@ Three, each a pure handler on the loop's state (`runToolLoop`, [`llm/AGENT.md`](
 - **The reader** (`readPersist`, over `readPersistResult`) gives a `PersistReading`. The command's `end` decides, whatever the stop:
   - `act { moves, narration }`: it finished. A finish with no moves is an act with none ("already so"), for stage 4 to decide on;
   - `cannotRecord { reason }`;
-  - `unfinished { stop }`: the loop stopped without either. Stage 4 sends it, like `cannotRecord`, to Abstain.
+  - `unfinished { stop }`: the loop stopped without either.
+
+## Lowering ([`persistLowering.ts`](persistLowering.ts))
+
+(steelThreadPipeline Slice 3, 2026-12-18.) `lowerPersistReading(scene, reading, words)` gives `{ attempt }`, `{ info }` or `{ abstain }`; the rung wraps it into a parse result with its confidence.
+
+- **`act`** becomes a `CommandAttempt` of kind `persist`: a `PositionAttemptAction` with a `transferMembership` per net move, and one narration unit covering them all, its one part the line as a literal `{ text }`, to everyone who can see the actor or a moved thing before the moves. No challenges, so its result is `succeeded`.
+- **Referents.** The moves are ids already (the tools resolved the handles); the scene turns them back into what commit takes. A thing is an object span keyed by its handle and named by the scene, since commit reads live hosts only for the spans an attempt lists (`referents()`, `readLiveHosts`). A place, for `to` and `from` alike, is the actor (`actingCharacterRef`), the actor's room (`currentHostRef(actingCharacterRef)`) or a thing's span, so a thing's `from` is the dry run's host and commit's drift check compares live state against it. `containment` is the move's `hostingKind`.
+- **Net moves.** Commit checks each move's `from` against live hosts read once, with no carry-forward, so each thing gets one move: its first `from` to its last `to`, with its last kind. A thing that ends where it began is dropped (a kind change on one host too: commit refuses a move to the host a thing is on). Two different things whose moves depend on each other (`persist1`'s TP-6: the saucer, then the cup off it) commit as they are: commit plans each against live graphs and dry-runs the joined steps.
+- **Not committed.** An act with no moves (none left once netted) is an `Info`, "There is no action to take." (`NO_ACTION_INFO`); a `cannotRecord` is an `Info` with its reason as the model wrote it; `unfinished` is an Abstain. The `Info` rides the command's bubble (`ParseCommandInfoResult`, reported by the handler).
+- **Never kernel steps** (the user, 2026-12-18): steps are made and committed only inside positions' concurrent, retryable commit, behind the attempt.
 
 ## Known limits
 

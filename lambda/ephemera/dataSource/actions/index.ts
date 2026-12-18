@@ -62,6 +62,7 @@ import {
     type ParseCommandResult,
     type RoomExit,
     isParseCommandAbstainResult,
+    isParseCommandInfoResult,
     isParseCommandAcmeOrderResult,
     isParseCommandAwaitRoadrunnerResult,
     isParseCommandCharacterSpokeResult,
@@ -294,6 +295,9 @@ const respondImperativelyForIntent = async (context: ResponseContext): Promise<v
     }
     else if (isParseCommandAbstainResult(parseResult)) {
         reportCommandOutcome(context, 'Error', ["I couldn't understand that command."])
+    }
+    else if (isParseCommandInfoResult(parseResult)) {
+        reportCommandOutcome(context, 'Info', [parseResult.message])
     }
     else if (isParseCommandCoyoteEngineTestResult(parseResult)) {
         if (!COYOTE_ENGINE_TEST_HARNESS_ENABLED) {
