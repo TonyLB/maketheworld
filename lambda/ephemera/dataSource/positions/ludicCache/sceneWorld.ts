@@ -3,8 +3,8 @@
  * folds it through the production path (`buildActorLudicCache`, over `buildLudicCache` for the room row and the actor half), with the
  * graphs and names read from the data instead of the store.
  *
- * The scene fixtures are worlds with a name, a description and questions (`sceneFixtures/`), and the command tools fold a world after
- * their moves (`dataSource/actions/commandTools/`). This module imports no fixture, so production code can use it.
+ * The scene fixtures are worlds with a name, a description and questions (`sceneFixtures/`), and the persist tools fold a world after
+ * their moves (`dataSource/actions/tryToPersist/`). This module imports no fixture, so production code can use it.
  */
 import type { EphemeraCharacterId, EphemeraId, EphemeraRoomId } from '@tonylb/mtw-interfaces/ts/baseClasses'
 import { isEphemeraConceptId, isEphemeraFeatureId, isEphemeraObjectId, isEphemeraRoomId } from '@tonylb/mtw-interfaces/ts/baseClasses'

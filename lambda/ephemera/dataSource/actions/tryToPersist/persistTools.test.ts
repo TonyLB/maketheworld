@@ -1,34 +1,34 @@
 import { toolSpecProblems, type ToolStep } from '../../../llm/toolLoop'
 import { sceneFixture } from '../../positions/ludicCache/sceneFixtures'
-import { cannotRecordTool, commandTools, finishTool, moveTool, type CommandToolsState } from './commandTools'
+import { cannotRecordTool, persistTools, finishTool, moveTool, type PersistToolsState } from './persistTools'
 import { REFUSAL_WORDING, refusalText } from './refusalWording'
 import { explicitSceneText, sceneAfter, sceneOf } from './sceneAfter'
 
-const startOf = async (name: string): Promise<CommandToolsState> => {
+const startOf = async (name: string): Promise<PersistToolsState> => {
     const { roomId, actorId, graphs, names, exits } = sceneFixture(name)
     const world = { roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }
     return { world, handles: (await sceneOf(world)).handles, moves: [] }
 }
 
 /** The step's next state, failing the test if the call was refused. */
-const accepted = (step: ToolStep<CommandToolsState>): CommandToolsState => {
+const accepted = (step: ToolStep<PersistToolsState>): PersistToolsState => {
     if ('error' in step) {
         throw new Error(`refused: ${step.error}`)
     }
     return step.state
 }
 
-const refused = (step: ToolStep<CommandToolsState>): string => {
+const refused = (step: ToolStep<PersistToolsState>): string => {
     if (!('error' in step)) {
         throw new Error('accepted')
     }
     return step.error
 }
 
-describe('the command tools', () => {
+describe('the persist tools', () => {
     it('keep every spec within the schema subset Nova reads', () => {
-        expect(commandTools.flatMap(({ spec }) => toolSpecProblems(spec))).toEqual([])
-        expect(commandTools.map(({ spec }) => spec.name)).toEqual(['move', 'finish', 'cannotRecord'])
+        expect(persistTools.flatMap(({ spec }) => toolSpecProblems(spec))).toEqual([])
+        expect(persistTools.map(({ spec }) => spec.name)).toEqual(['move', 'finish', 'cannotRecord'])
     })
 
     it('hold plain data in their state, so a render hash can cover it', async () => {

@@ -6,14 +6,14 @@ import { slotId } from '../../../llm/graph/slotsFor'
 import { objectId } from '../../positions/ludicCache/sceneFixtures/worldBuilders'
 import { sceneFixture } from '../../positions/ludicCache/sceneFixtures'
 import type { SceneWorld } from '../../positions/ludicCache/sceneWorld'
-import { commandNode, commandPrompt, commandSceneOf, readCommand, readCommandResult, type CommandScene } from './commandNode'
+import { tryToPersistNode, tryToPersistPrompt, persistSceneOf, readPersist, readPersistResult, type PersistScene } from './tryToPersistNode'
 import { explicitSceneText } from './sceneAfter'
 
-type Roles = { scene: CommandScene; actorName: string; command: string }
+type Roles = { scene: PersistScene; actorName: string; command: string }
 
 const template = defineTemplate<Roles>()({
-    attempt: { node: commandNode, inputs: { scene: { root: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
-    read: { node: readCommand, inputs: { attempt: { node: 'attempt' } } },
+    attempt: { node: tryToPersistNode, inputs: { scene: { root: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    read: { node: readPersist, inputs: { attempt: { node: 'attempt' } } },
 })
 
 const teaTableWorld = (): SceneWorld => {
@@ -39,10 +39,10 @@ const scripted = (script: readonly Scripted[]) => {
     return { calls, converseTools }
 }
 
-const run = async (script: readonly Scripted[], { scene, command = 'Put the cup on the table.', candidates }: { scene?: CommandScene; command?: string; candidates?: Record<string, Candidate> } = {}) => {
+const run = async (script: readonly Scripted[], { scene, command = 'Put the cup on the table.', candidates }: { scene?: PersistScene; command?: string; candidates?: Record<string, Candidate> } = {}) => {
     const rounds = scripted(script)
     const result = await runTemplate(template, { terminals: ['read'], combinations: ['C-1'] }, {
-        combinations: { 'C-1': { scene: scene ?? await commandSceneOf(teaTableWorld()), actorName: 'Robin', command } },
+        combinations: { 'C-1': { scene: scene ?? await persistSceneOf(teaTableWorld()), actorName: 'Robin', command } },
         calibration: true,
         converseTools: rounds.converseTools,
         converse: async () => ({ error: 'no single calls in this template' }),
@@ -59,19 +59,19 @@ const finish = (narration: string) => ({ name: 'finish', input: { narration } })
 
 const cupOntoTable = { moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'OBJECT#Table', hostingKind: 'On' }
 
-describe('the command node', () => {
+describe('the try-to-persist node', () => {
     it('shows the scene in the explicit render, who "you" is, the command and the instruction, with the three tools', async () => {
-        const scene = await commandSceneOf(teaTableWorld())
+        const scene = await persistSceneOf(teaTableWorld())
         const { rounds } = await run(['end'], { scene })
-        const prompt = commandPrompt(explicitSceneText(scene.scene), 'Robin', 'Put the cup on the table.')
+        const prompt = tryToPersistPrompt(explicitSceneText(scene.scene), 'Robin', 'Put the cup on the table.')
         expect(rounds.calls[0].messages).toEqual([{ role: 'user', content: [{ text: prompt }] }])
         expect(prompt).toMatch(/End of scene\.\n\nIn the scene, "you" is Robin, the player's character\.\n\nThe player's command: Put the cup on the table\.\n\nCarry out the player's command with the tools\./)
         expect(rounds.calls[0]).toMatchObject({ model: 'NovaMicro', temperature: 0, topK: 1, maxTokens: 1024, tools: [{ name: 'move' }, { name: 'finish' }, { name: 'cannotRecord' }] })
     })
 
     it('starts its tools from the scene\'s world and handles, with no moves', async () => {
-        const scene = await commandSceneOf(teaTableWorld())
-        expect(commandNode.tools.initial({ scene, actorName: 'Robin', command: 'x' }, commandNode.config)).toEqual({ world: scene.world, handles: scene.handles, moves: [] })
+        const scene = await persistSceneOf(teaTableWorld())
+        expect(tryToPersistNode.tools.initial({ scene, actorName: 'Robin', command: 'x' }, tryToPersistNode.config)).toEqual({ world: scene.world, handles: scene.handles, moves: [] })
     })
 
     it('reads an act: the moves made and the line, and records the result with no world in it', async () => {
@@ -115,8 +115,8 @@ describe('the command node', () => {
         // A host the fold never reaches: the scene and its text are unchanged, the world the tools start from is not.
         const world = teaTableWorld()
         const stray = objectId('Stray')
-        const changed = await commandSceneOf({ ...world, graphs: [...world.graphs, [stray, { rootId: stray, nodes: [{ tag: 'Object', universalKey: stray }], ports: [] }]] })
-        expect(explicitSceneText(changed.scene)).toBe(explicitSceneText((await commandSceneOf(world)).scene))
+        const changed = await persistSceneOf({ ...world, graphs: [...world.graphs, [stray, { rootId: stray, nodes: [{ tag: 'Object', universalKey: stray }], ports: [] }]] })
+        expect(explicitSceneText(changed.scene)).toBe(explicitSceneText((await persistSceneOf(world)).scene))
         const rerun = await run([], { scene: changed, candidates })
         expect(outcome(rerun.result, 'attempt')).toMatchObject({ origin: 'new' })
     })
@@ -124,11 +124,11 @@ describe('the command node', () => {
 
 describe('reading a command result', () => {
     it('reads a line with no moves as an act with none', () => {
-        expect(readCommandResult({ moves: [], end: { narration: 'Robin checks the cup is on the saucer.' } }, 'endTurn')).toEqual({ kind: 'act', moves: [], narration: 'Robin checks the cup is on the saucer.' })
+        expect(readPersistResult({ moves: [], end: { narration: 'Robin checks the cup is on the saucer.' } }, 'endTurn')).toEqual({ kind: 'act', moves: [], narration: 'Robin checks the cup is on the saucer.' })
     })
 
     it('reads a loop cut off at the round cap as unfinished, and an end reached at the cap as that end', () => {
-        expect(readCommandResult({ moves: [] }, 'roundCap')).toEqual({ kind: 'unfinished', stop: 'roundCap' })
-        expect(readCommandResult({ moves: [], end: { cannotRecord: 'No move does it.' } }, 'roundCap')).toEqual({ kind: 'cannotRecord', reason: 'No move does it.' })
+        expect(readPersistResult({ moves: [] }, 'roundCap')).toEqual({ kind: 'unfinished', stop: 'roundCap' })
+        expect(readPersistResult({ moves: [], end: { cannotRecord: 'No move does it.' } }, 'roundCap')).toEqual({ kind: 'cannotRecord', reason: 'No move does it.' })
     })
 })

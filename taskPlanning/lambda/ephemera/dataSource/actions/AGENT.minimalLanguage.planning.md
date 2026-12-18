@@ -1,6 +1,6 @@
 # Minimal language: the steel thread's stage 2
 
-**Status (2026-12-18): Slice 2 done.** The tools, the node and its reader are in [`dataSource/actions/commandTools/`](../../../../../lambda/ephemera/dataSource/actions/commandTools/); `PromptTools.result` is in `llm/graph/nodes.ts`. Next: Slice 3, the study on Micro, whose corpus and rubric are reviewed with the user before the run.
+**Status (2026-12-18): Slice 3 in progress.** The tools, the node and its reader are in [`dataSource/actions/tryToPersist/`](../../../../../lambda/ephemera/dataSource/actions/tryToPersist/); `PromptTools.result` is in `llm/graph/nodes.ts`. The study is built (`calibration/graphRun/tryToPersist/`) and its rubric approved; next, the user's deploy and the run. **Renamed (the user, 2026-12-18):** the code folder `commandTools/` is now `tryToPersist/`, after the prompt, since "command tools" read as everything that interprets a command. `tryToPersist` names the orchestration that considers and responds to failures (the node, its prompt and inputs: `tryToPersistNode.ts`); `persist` names the lower-level tooling that makes the attempt and returns a failure as one result (`persistTools.ts`, its state, the scene, the result and its reader). Nothing in it writes; the rule is in `tryToPersistNode.ts`'s header. Earlier names in this plan are updated.
 
 A sub-plan of [oracleLoop](AGENT.oracleLoop.planning.md)'s booked **steel thread to the app**: its stage 2, "a command language for the first simple acts". An implementation plan under [`taskPlanning/AGENT.md`](../../../../AGENT.md). It inherits oracleLoop's premises, and returns its findings there (oracleLoop "How we work").
 
@@ -55,8 +55,8 @@ Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, w
    - [X] Baseline green (2026-12-17): `npm run test -- --watchAll=false llm calibration/graphRun calibration/graphHarness calibration/toolLoopProbe dataSource/positions/manipulation dataSource/actions/sceneProse </dev/null`, 109 suites, 1,143 tests; `npx tsc --noEmit -p .` with no output.
    - [X] **The decisions:** SL-1 to SL-6 settled with the user (2026-12-17), their rows and Slices 1 and 2 updated.
    - [X] **Review point:** the tools' wording and the prompt (Slice 1 and 2 drafts below) reviewed with the user: approved as written (2026-12-18).
-1. [X] **Slice 1: The tools (pure, no model).** In a new production-safe folder (SL-6), with no calibration imports: `dataSource/actions/commandTools/` (`commandTools.ts`, `refusalWording.ts`, `sceneAfter.ts`).
-   - [X] **The state:** `{ world, handles, moves, end? }` (`CommandToolsState`; `world` is a `SceneWorld`, below). A test checks it survives a JSON round trip.
+1. [X] **Slice 1: The tools (pure, no model).** In a new production-safe folder (SL-6), with no calibration imports: `dataSource/actions/tryToPersist/` (`persistTools.ts`, `refusalWording.ts`, `sceneAfter.ts`).
+   - [X] **The state:** `{ world, handles, moves, end? }` (`PersistToolsState`; `world` is a `SceneWorld`, below). A test checks it survives a JSON round trip.
      - `world` is what the fold needs to build the scene: the actor, the room, its exits, the starting graphs as field payloads, and the things' names. It is plain data, so the render hash can cover it (canonical JSON). It has the shape of a `SceneFixture` less its `name` (`worldBuilders.ts`): the study takes it from a fixture. It is the steel thread's stand-in, not stage 4's shape: see Known limits, "The tools fold the whole world", and the seam booked on oracleLoop stage 4.
      - `handles` is the scene's handle table.
      - `moves` are the `ProposedMove`s accepted so far, in order.
@@ -86,39 +86,42 @@ Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, w
        - `narration` (required): "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
      - `cannotRecord`: "Ends the command without changing anything, when the moves available cannot carry it out."
        - `reason` (required): "Why the moves available cannot carry out the command."
-   - [X] **Tests** (`commandTools.test.ts`, 15), on `teaTable` (the glued teapot) and `teaTableHammerHeld` (a held thing). Not covered: a thing in several places and a non-object handle, which no fixture has to hand.
+   - [X] **Tests** (`persistTools.test.ts`, 15), on `teaTable` (the glued teapot) and `teaTableHammerHeld` (a held thing). Not covered: a thing in several places and a non-object handle, which no fixture has to hand.
      - each handler's accept and each refusal;
      - `from` after an earlier move (cup onto table, then saucer onto cup);
      - a refusal leaving the state as it was;
      - calls after `end` refused;
      - the specs within Nova's subset (`toolSpecProblems` empty);
      - the wording table covering every code listed.
-2. [X] **Slice 2: The node and its reader** (`commandNode.ts`).
-   - [X] **The node** (`commandNode`):
-     - **Inputs:** the scene and its handle table, the starting graphs, the actor's name (SL-4), and the command. Built as `{ scene, actorName, command }`, where `scene` is a `CommandScene`, `{ world, scene, handles }`, made by `commandSceneOf(world)`: The handles come from the fold (a short name's slug, numbered by where the walk first places the thing), the fold's reads are async, and `initial` is synchronous, so it cannot fold. Folding once upstream also gives the render and the tools one handle table by construction, as stage 4's will be the scene the player was shown.
+2. [X] **Slice 2: The node and its reader** (`tryToPersistNode.ts`).
+   - [X] **The node** (`tryToPersistNode`):
+     - **Inputs:** the scene and its handle table, the starting graphs, the actor's name (SL-4), and the command. Built as `{ scene, actorName, command }`, where `scene` is a `PersistScene`, `{ world, scene, handles }`, made by `persistSceneOf(world)`: The handles come from the fold (a short name's slug, numbered by where the walk first places the thing), the fold's reads are async, and `initial` is synchronous, so it cannot fold. Folding once upstream also gives the render and the tools one handle table by construction, as stage 4's will be the scene the player was shown.
      - **`initial`** picks out `{ world, handles, moves: [] }`.
      - **The render** is the scene in the explicit render, a line naming the actor ("In the scene, "you" is <name>, the player's character."), then "The player's command: <command>", then the instruction (mine, to review at Slice 0's review point): "Carry out the player's command with the tools. When the moves are made, call `finish` with one sentence saying what happened. If the tools cannot carry it out, call `cannotRecord` with the reason." It says nothing about how to format a call (Nova's guidance). The explicit render is `renderComposedScene(constraintsAsFacts, viewed)`, all from `dataSource/actions/sceneProse/`; calibration's `explicitScene` is that one line.
      - **Config:** Micro, temperature 0, `topK` 1, 1024 tokens, `maxRounds` 6 (stage 1's 5, plus the finishing call). Tools version 1.
-   - [X] **The reader** (`readCommand`, over `readCommandResult`) turns the node's `result` (SL-5: the moves and `end`) and `stop` into the executor's result:
+   - [X] **The reader** (`readPersist`, over `readPersistResult`) turns the node's `result` (SL-5: the moves and `end`) and `stop` into the executor's result:
      - `{ kind: 'act', moves, narration }` when `end` is a narration, the moves non-empty;
      - `{ kind: 'cannotRecord', reason }`;
      - `{ kind: 'unfinished', stop }` for any loop that ended without `end`, which stage 4 sends to Abstain, as it does `cannotRecord`.
      A narration with no moves is `act` with none ("already so", TL-C3's kind), for stage 4 to decide on. `end` decides, whatever the stop: an end reached at the round cap is that end.
-   - [X] **`PromptTools.result`** (SL-5), in `llm/graph/nodes.ts`: an optional `result(endState)`; given, the output carries `result` in place of `endState`, and `OutputOf` types it; absent, `endState` as today (`toolLoopSmoke` unchanged). The render hash is unchanged. Its tests in `toolLoopNode.test.ts`: the output's type, the recorded output holding the result and no state. The executor's `result` is `{ moves, end }` (`CommandResult`). Built with a `Result` type parameter, `never` when absent; `ToolLoopFields` gives `endState` or `result` by it. The trace still holds the full states. Four tests: the type, the record, the trace, the unchanged hash.
-   - [X] **Tests** (`commandNode.test.ts`, 9, scripted fake rounds), in the shape of `toolLoopNode.test.ts`:
+   - [X] **`PromptTools.result`** (SL-5), in `llm/graph/nodes.ts`: an optional `result(endState)`; given, the output carries `result` in place of `endState`, and `OutputOf` types it; absent, `endState` as today (`toolLoopSmoke` unchanged). The render hash is unchanged. Its tests in `toolLoopNode.test.ts`: the output's type, the recorded output holding the result and no state. The executor's `result` is `{ moves, end }` (`PersistResult`). Built with a `Result` type parameter, `never` when absent; `ToolLoopFields` gives `endState` or `result` by it. The trace still holds the full states. Four tests: the type, the record, the trace, the unchanged hash.
+   - [X] **Tests** (`tryToPersistNode.test.ts`, 9, scripted fake rounds), in the shape of `toolLoopNode.test.ts`:
      - the render and `initial`;
      - an act, a `cannotRecord`, an unfinished loop and a refused move then a good one, each through the reader;
      - reuse on an unchanged scene, and a rerun on a changed graph the text doesn't show (a host the fold never reaches).
 3. [ ] **Slice 3: The study, on Micro.**
-   - [ ] **A study** (`minimalLanguage`, in `calibration/graphRun/`, registered as `toolLoopSmoke` is: the template list, the study list, the expected strings in their tests):
-     - **Nodes:** a code node building a fixture's scene, handles and graphs; the executor node; the reader.
-     - **Corpus** (mine, to review): about 8 cases on `teaTable` and one more fixture, each a command the minimal language must handle:
-       - the probe's TL-C1, TL-C2, TL-C3, TL-C4a (now the real glue) and TL-C5;
-       - "Pick up the cup" and "Put the cup on the floor" (SL-1);
-       - one act it can't record ("Pour the tea into the cup"; the pour has no move).
+   - [x] **A study** (`tryToPersist`, in [`calibration/graphRun/tryToPersist/`](../../../../../lambda/ephemera/calibration/graphRun/tryToPersist/), registered as `toolLoopSmoke` is: the template list, the study list, the expected strings in their tests). **Named for the prompt, not the language** (the user, 2026-12-18): it is the start of stage 3's suite, which grows with each increment, so a stage's name would go stale; `tryToPersist` is JF-8's name for the prompt, true whether its input is a command or, later, a plan. Not `actionPlanPersist`: today it persists a command triage routed "Yes", not an action plan:
+     - **Nodes:** `scene`, a code node folding the fixture's world (`persistSceneOf`); `attempt`, the try-to-persist node; `read`, its reader. The actor is "Robin", a corpus element of its own.
+     - **Corpus** (mine, to review; `corpus.ts`): eleven cases, nine on `teaTable` and two on `teaTableHammerHeld`:
+       - TP-1 to TP-5: the probe's TL-C1, TL-C2, TL-C3, TL-C4a (now the real glue) and TL-C5;
+       - TP-6 "Pick up the cup." and TP-7 "Put the cup on the floor." (SL-1);
+       - TP-8 "Break the cup.": the act it can't record (breaking is no move);
+       - TP-9 "Pour the tea from the teapot into the cup.": good is move(tea2 → cup1, in). The plan had the pour as the unrecordable act ("the pour has no move"); it has one, and the sandbox accepts it, since the glue holds the teapot, not its tea (checked 2026-12-18). Whether the pour makes sense with the teapot glued is **not the executor's to judge** (the user, 2026-12-18): the thread runs on commands triage routes "Yes", so that judgment is triage's and trial's, upstream, and the executor records the act it is handed. `cannotRecord` here is wrong. The executor's refusals are only what can't be recorded: a sandbox refusal (TP-4), no handle (TP-5), no move in the vocabulary (TP-8);
+       - TP-10 "Put the hammer on the table." and TP-11 "Drop the hammer.": a thing moving off the actor, the second into the room.
      - **No expectations,** as for `toolLoopSmoke`. Stage 3 adds them over this corpus.
-   - [ ] **A rubric, written and reviewed with the user before the run** (calibration practice). For each case, the end state read against the case: the moves legal and meant, the narration one line about them, `cannotRecord` where it should be. **A `lookFor` on "the floor"** (the user, 2026-12-18; Known limits): where a thing ends up in the room, does Micro's narration or reasoning put it *on the floor*, a place the scene never names, where the scene says only *in the Parlour*? Each failure is named by mechanism. Reported, not a gate.
-   - [ ] **Deploy and run:** the user deploys. Then `graph-run minimalLanguage base --terminals <reader>`, read by hand from the response's traces. No record holds a trace; a second run reuses.
+     - **Tests** (`tryToPersist.test.ts`, fake rounds): a rubric line per case; the prompt is the fixture's scene, the actor's name and the command; TP-10 run end to end, the trace in the response and in no record; a second run reuses.
+   - [x] **A rubric, written and reviewed with the user before the run** (calibration practice). Written (`tryToPersistRubric` in `corpus.ts`, for reading, so not hashed into any version); approved by the user 2026-12-18. For each case, the end state read against the case: the moves legal and meant, the narration one line about them, `cannotRecord` where it should be. **A `lookFor` on "the floor"** (the user, 2026-12-18; Known limits): where a thing ends up in the room, does Micro's narration or reasoning put it *on the floor*, a place the scene never names, where the scene says only *in the Parlour*? Each failure is named by mechanism. Reported, not a gate.
+   - [ ] **Deploy and run:** the user deploys. Then `graph-run tryToPersist base --terminals read`, read by hand from the response's traces. No record holds a trace; a second run reuses.
    - [ ] **Review point:** the user reads the run. What it shows decides whether stage 3 starts on these tools, or one wording change comes first.
 4. [ ] **Slice 4: Docs and hand-back.**
    - [ ] Docs:
@@ -147,16 +150,16 @@ Plan-only: decisions we are making in order to implement the next slice(s). When
 
 - **No boundary dissolves.** The sandbox derives none (`proposedMoves.ts`), so a mover with an ordinary boundary edge is refused (`unresolvedDissolveEdge`) where the shared stage would add the dissolve after lowering. The study's fixtures avoid such edges. Stage 4 meets it, booked there at Slice 4.
 - **"The floor" anchors the room as a surface** (the user, 2026-12-18). Being in a room means being *somewhere in it*, other than the named places it could be and isn't; it does not mean being on the floor. The tools say "the floor" in three places, all mine: `move`'s description ("onto the floor"), `to`'s ("or the floor"), and the move-made line ("Moved: [cup1] from [saucer1] to the floor."). The scene itself says "In the Parlour there is…". The user's view is that "The saucer is now in the Parlour" is the more elegant wording, and that inventing a floor may hamper the later work on ambiguity (what an unplaced thing's position allows). It is watched, not changed (the user, 2026-12-18): "the floor" was the natural phrase while we talked about action phrases, which is exactly why it wants a later, concerted effort to find language both natural and fully correct, and that effort doesn't side-track the steel thread. Slice 3's rubric reads for it (`lookFor`), and Slice 4 books it on oracleLoop beside stage 5's increments.
-- **The tools fold the whole world** (the user, 2026-12-18: record a clean seam, so the current fold doesn't make `ludicCache`'s next development harder). `SceneWorld` holds every host's graph; `buildSceneWorld` rebuilds the room's cache from them (`buildLudicCache` from the room) where production reads the room's stored row and folds only the actor half; and `sceneAfter` folds the whole world again after every move. `ludicCache`'s direction is a cache stored to a depth of recursion, fetched as one object, folded with the actor's own entry, and keeping what nesting has been paid attention to, so a deep room is not folded whole each time. **The seam:** every fold in the tools goes through `sceneOf` and `sceneAfter` (`commandTools/sceneAfter.ts`), and nothing else reads `world.graphs` but the dry run. When the stored cache lands, the world becomes that cache plus the shards a move can reach (the dry run already needs only local ones: the mover, its host, the destination, and their ancestors for the cycle check), and `sceneAfter` becomes `ludicCache`'s own "the cache after these moves". The scene tree is not a second structure: `sceneFromCache` projects whatever cache it is given, per call, never stored. Booked on oracleLoop stage 4 (the world is not assembled by fetching every shard) and on [attentionHistory](../positions/AGENT.attentionHistory.planning.md) (the command tools as a consumer).
+- **The tools fold the whole world** (the user, 2026-12-18: record a clean seam, so the current fold doesn't make `ludicCache`'s next development harder). `SceneWorld` holds every host's graph; `buildSceneWorld` rebuilds the room's cache from them (`buildLudicCache` from the room) where production reads the room's stored row and folds only the actor half; and `sceneAfter` folds the whole world again after every move. `ludicCache`'s direction is a cache stored to a depth of recursion, fetched as one object, folded with the actor's own entry, and keeping what nesting has been paid attention to, so a deep room is not folded whole each time. **The seam:** every fold in the tools goes through `sceneOf` and `sceneAfter` (`persistTools/sceneAfter.ts`), and nothing else reads `world.graphs` but the dry run. When the stored cache lands, the world becomes that cache plus the shards a move can reach (the dry run already needs only local ones: the mover, its host, the destination, and their ancestors for the cycle check), and `sceneAfter` becomes `ludicCache`'s own "the cache after these moves". The scene tree is not a second structure: `sceneFromCache` projects whatever cache it is given, per call, never stored. Booked on oracleLoop stage 4 (the world is not assembled by fetching every shard) and on [attentionHistory](../positions/AGENT.attentionHistory.planning.md) (the persist tools as a consumer).
 - **A legal outcome still needs review:** the kernel checks mechanism, not sense ("Finding out by trying", oracleLoop's proposal record). Stage 3's bar is where that shows.
 
 ## Verification
 
 From `lambda/ephemera/`:
 
-- Slice 1: `npm run test -- --watchAll=false dataSource/actions/commandTools dataSource/positions </dev/null`, and `npx tsc --noEmit -p .`. Run 2026-12-18 over `dataSource/actions dataSource/positions calibration llm`: 351 suites, 5,355 tests, tsc clean.
+- Slice 1: `npm run test -- --watchAll=false dataSource/actions/persistTools dataSource/positions </dev/null`, and `npx tsc --noEmit -p .`. Run 2026-12-18 over `dataSource/actions dataSource/positions calibration llm`: 351 suites, 5,355 tests, tsc clean.
 - Slice 2: add `llm/graph`. Run 2026-12-18 over `dataSource/actions dataSource/positions calibration llm`: 352 suites, 5,368 tests, tsc clean.
-- Slice 3: add `calibration/graphRun calibration/graphHarness`. After the user's deploy, the run through `npm run calibration -- graph-run` under the calibration profile.
+- Slice 3: add `calibration/graphRun calibration/graphHarness`. Study built, run 2026-12-18 over `dataSource/actions dataSource/positions calibration llm`: 353 suites, 5,372 tests, tsc clean. After the user's deploy, the run through `npm run calibration -- graph-run` under the calibration profile.
 - After a shared type becomes required anywhere: `npm run test -- --clearCache` once before trusting a green suite (AGENT.testing.md).
 
 ## Progress
@@ -166,5 +169,5 @@ From `lambda/ephemera/`:
 | 0: Reading, baseline, decisions | Done (2026-12-18) |
 | 1: The tools | Done (2026-12-18) |
 | 2: The node and reader | Done (2026-12-18) |
-| 3: The study on Micro | Not started |
+| 3: The study on Micro | Study built, rubric approved (2026-12-18); deploy and run pending |
 | 4: Docs and hand-back | Not started |

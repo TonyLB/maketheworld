@@ -1,5 +1,5 @@
 //
-// The command tools: the minimal language a tool-loop node uses to carry out a player's command. `move` tries a move in the command sandbox
+// The persist tools: the minimal language a tool-loop node uses to carry out a player's command. `move` tries a move in the command sandbox
 // (`dryRunProposedMoves`) and answers with the whole scene after it; `finish` ends the command with one narration line; `cannotRecord` ends it
 // with nothing changed. Each handler is a pure step over the state (`runToolLoop`, `llm/toolLoop.ts`), which is plain data: the world the
 // scene is folded from, the starting handle table, the moves accepted so far, and how the command ended. No handler holds a graph between
@@ -21,17 +21,17 @@ import { refusalText } from './refusalWording'
 import { explicitSceneText, sceneAfter, worldGraphs } from './sceneAfter'
 
 /** How a command ended: with its one narration line, or with the reason it could not be recorded. */
-export type CommandEnd = { narration: string } | { cannotRecord: string }
+export type PersistEnd = { narration: string } | { cannotRecord: string }
 
 /** The tools' state. Plain data, so a render hash can cover it. */
-export type CommandToolsState = {
+export type PersistToolsState = {
     /** What the fold needs to build the scene: the graphs as the command started. */
     world: SceneWorld
     /** The starting scene's handles, which every scene after keeps. */
     handles: SceneHandleTable
     /** The moves accepted so far, in order. */
     moves: ProposedMove[]
-    end?: CommandEnd
+    end?: PersistEnd
 }
 
 export const MOVE_TOOL = 'move'
@@ -89,7 +89,7 @@ export const bareHandle = (given: string): string => given.trim().replace(/^\[(.
 const ENDED = 'The command has already ended; no more tools can be called.'
 
 /** A place named for the model: a thing by its handle, the actor "you", the room "the floor". */
-const placeName = (state: CommandToolsState, id: string): string => {
+const placeName = (state: PersistToolsState, id: string): string => {
     if (id === state.world.actorId) {
         return 'you'
     }
@@ -101,14 +101,14 @@ const placeName = (state: CommandToolsState, id: string): string => {
 }
 
 /** The id a handle names, or the reason it names none. */
-const thingOf = (state: CommandToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
+const thingOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
     const handle = bareHandle(given)
     const entry = state.handles.find((candidate) => candidate.handle === handle)
     return entry === undefined ? { error: `There is no [${handle}] in the scene.` } : entry.id as EphemeraMembershipHostId
 }
 
 /** The place `to` names: you, the floor, or a thing's handle. */
-const destinationOf = (state: CommandToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
+const destinationOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
     const word = given.trim().toLowerCase()
     if (ACTOR_WORDS.includes(word)) {
         return state.world.actorId
@@ -123,12 +123,12 @@ const HOW: Record<string, EphemeraHostingKind> = { on: 'On', in: 'In' }
 
 /** Where the thing is now, as the accepted moves left the graphs, and the kind it holds there; or the reason it can't be said. */
 const currentPlaceOf = async (
-    state: CommandToolsState,
+    state: PersistToolsState,
     moved: EphemeraMembershipHostId
 ): Promise<{ host: EphemeraMembershipHostId; kind?: EphemeraHostingKind } | { error: string }> => {
     const sofar = await dryRunProposedMoves(state.moves, worldGraphs(state.world))
     if (sofar.verdict !== 'legal') {
-        throw new Error(`commandTools: the accepted moves no longer dry-run (${sofar.reason})`)
+        throw new Error(`persistTools: the accepted moves no longer dry-run (${sofar.reason})`)
     }
     const hosts = [...new Set((sofar.graphs.get(moved)?.presenceNodes ?? []).flatMap(parentHostsOf))].filter((host) => host !== moved)
     if (hosts.length === 0) {
@@ -143,9 +143,9 @@ const currentPlaceOf = async (
 
 const isError = <T>(value: T | { error: string }): value is { error: string } => typeof value === 'object' && value !== null && 'error' in value
 
-export const moveTool: LoopTool<CommandToolsState> = {
+export const moveTool: LoopTool<PersistToolsState> = {
     spec: moveSpec,
-    handle: async (state, { thing, to, how }): Promise<ToolStep<CommandToolsState>> => {
+    handle: async (state, { thing, to, how }): Promise<ToolStep<PersistToolsState>> => {
         if (state.end !== undefined) {
             return { error: ENDED }
         }
@@ -198,7 +198,7 @@ export const moveTool: LoopTool<CommandToolsState> = {
 /** A bracketed handle in a narration line, such as `[cup1]`. */
 const HANDLE_IN_TEXT = /\[[^\]\s]+\]/
 
-export const finishTool: LoopTool<CommandToolsState> = {
+export const finishTool: LoopTool<PersistToolsState> = {
     spec: finishSpec,
     handle: (state, { narration }) => {
         if (state.end !== undefined) {
@@ -215,7 +215,7 @@ export const finishTool: LoopTool<CommandToolsState> = {
     },
 }
 
-export const cannotRecordTool: LoopTool<CommandToolsState> = {
+export const cannotRecordTool: LoopTool<PersistToolsState> = {
     spec: cannotRecordSpec,
     handle: (state, { reason }) => {
         if (state.end !== undefined) {
@@ -229,4 +229,4 @@ export const cannotRecordTool: LoopTool<CommandToolsState> = {
 }
 
 /** The minimal language, in the order the model is told of them. */
-export const commandTools: LoopTool<CommandToolsState>[] = [moveTool, finishTool, cannotRecordTool]
+export const persistTools: LoopTool<PersistToolsState>[] = [moveTool, finishTool, cannotRecordTool]

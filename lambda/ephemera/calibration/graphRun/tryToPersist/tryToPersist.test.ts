@@ -1,0 +1,97 @@
+import type { ContentBlock } from '@aws-sdk/client-bedrock-runtime'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { tryToPersistPrompt, persistSceneOf } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { explicitSceneText } from '../../../dataSource/actions/tryToPersist/sceneAfter'
+import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
+import type { ConverseTools, ConverseToolsCall } from '../../../llm/graph'
+import { runGraph, type GraphRunSend } from '../../graphHarness/runGraph'
+import { recordStore } from '../../graphHarness/store'
+import { handleGraphRun } from '../handleGraphRun'
+import { tryToPersistCases, tryToPersistCorpus, tryToPersistRubric } from './corpus'
+
+// The try-to-persist study end to end, with fake rounds: the local side runs the template through `GraphRun`, records what returns, and
+// the trace rides in the response, never in the records.
+
+/** A fake Micro for TP-10: moves the hammer onto the table, then finishes. */
+const fakeMicro = () => {
+    const calls: ConverseToolsCall[] = []
+    const script: { name: string; input: Record<string, string> }[] = [
+        { name: 'move', input: { thing: '[hammer1]', to: '[table1]', how: 'on' } },
+        { name: 'finish', input: { narration: 'Robin puts the hammer on the table.' } },
+    ]
+    const converseTools: ConverseTools = async (call) => {
+        calls.push(call)
+        const step = script[calls.length - 1]
+        if (step === undefined) {
+            return { content: [{ text: 'Done.' }], stopReason: 'end_turn' }
+        }
+        return { content: [{ toolUse: { toolUseId: `t${calls.length}`, name: step.name, input: step.input } } as ContentBlock.ToolUseMember], stopReason: 'tool_use' }
+    }
+    return { calls, converseTools }
+}
+
+const filesUnder = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
+    .flatMap((entry) => (entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)]))
+
+describe('the try-to-persist study', () => {
+    let root: string
+    beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'tryToPersist-')) })
+    afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+    const send = (converseTools: ConverseTools): GraphRunSend => async (payload) =>
+        handleGraphRun(JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, { converseTools, build: 'b1' })
+    const run = (converseTools: ConverseTools) => runGraph({
+        study: { root, corpus: tryToPersistCorpus }, arm: 'base', template: 'tryToPersist',
+        request: { terminals: ['read'], combinations: ['TP-10'] }, send: send(converseTools),
+    })
+
+    it('has a rubric line for every case, and a combination per case on its fixture', () => {
+        expect(Object.keys(tryToPersistRubric).sort()).toEqual(Object.keys(tryToPersistCases).sort())
+        expect(tryToPersistCorpus.combinations['TP-10'].roles).toEqual({ fixture: 'teaTableHammerHeld', actorName: 'actor', command: 'TP-10' })
+    })
+
+    it('runs the case through the try-to-persist node and its reader, returning the trace but recording none', async () => {
+        const micro = fakeMicro()
+        const report = await run(micro.converseTools)
+        if ('refusals' in report) {
+            throw new Error(report.refusals.join('; '))
+        }
+        const [response] = report.responses
+        expect(response.calls).toBe(3)
+        expect(micro.calls[0]).toMatchObject({ model: 'NovaMicro', temperature: 0, topK: 1, tools: [{ name: 'move' }, { name: 'finish' }, { name: 'cannotRecord' }] })
+
+        const attempt = response.outcomes['TP-10'].find(({ key }) => key.node === 'attempt') as { traces?: { trace: unknown[] }[] }
+        expect(attempt.traces?.[0].trace).toHaveLength(3)
+        expect(response.outcomes['TP-10'].find(({ key }) => key.node === 'read')).toMatchObject({
+            output: { kind: 'act', moves: [{ moved: 'OBJECT#Hammer', from: 'CHARACTER#Actor', to: 'OBJECT#Table', hostingKind: 'On' }], narration: 'Robin puts the hammer on the table.' },
+        })
+
+        const recorded = [...recordStore(root).workingSet('base').values()]
+        expect(recorded.map(({ key }) => key.node).sort()).toEqual(['attempt', 'read', 'scene'])
+        const written = filesUnder(root).map((file) => readFileSync(file, 'utf8'))
+        expect(written.some((text) => text.includes('"traces"') || text.includes('"trace"') || text.includes('toolUseId'))).toBe(false)
+    })
+
+    it('prompts with the fixture\'s scene, the actor\'s name and the command', async () => {
+        const micro = fakeMicro()
+        await run(micro.converseTools)
+        const { roomId, actorId, graphs, names } = sceneFixture('teaTableHammerHeld')
+        const { scene } = await persistSceneOf({ roomId, actorId, graphs, names })
+        expect(micro.calls[0].messages[0].content).toEqual([{ text: tryToPersistPrompt(explicitSceneText(scene), 'Robin', 'Put the hammer on the table.') }])
+    })
+
+    it('reuses the recorded attempt on a second run, with no round and no trace', async () => {
+        await run(fakeMicro().converseTools)
+        const again = fakeMicro()
+        const report = await run(again.converseTools)
+        if ('refusals' in report) {
+            throw new Error(report.refusals.join('; '))
+        }
+        expect(again.calls).toHaveLength(0)
+        const attempt = report.responses[0].outcomes['TP-10'].find(({ key }) => key.node === 'attempt')
+        expect(attempt).toMatchObject({ origin: 'reused' })
+        expect(attempt).not.toHaveProperty('traces')
+    })
+})
