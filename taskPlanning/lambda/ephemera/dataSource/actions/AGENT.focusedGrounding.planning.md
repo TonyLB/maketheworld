@@ -10,6 +10,8 @@ This is a sub-plan of the [triageParseGrounding plan](AGENT.triageParseGrounding
 
 **Why paused (the user, 2026-12-11):** focused grounding is proven enough to be the base to work from. Prompt work stops for long enough to build a general-purpose, re-entrable test and execution harness (the graph harness, [`calibration/graphHarness/`](../../../../../lambda/ephemera/calibration/graphHarness/AGENT.md), built 2026-12-11 to 2026-12-15 from the oracleLoop booking), and tuning resumes on it. This plan stays open and paused, not retired.
 
+**The return's aim (the user, 2026-12-18):** the steel thread's production triage is G41 ([steelThreadPipeline](AGENT.steelThreadPipeline.planning.md) STP-1). Tuning resumes with the intent of judgment comparable to G41's with richer data (parse's braced `inFull`, a `NamedEntry` per brace with its candidate handles and suitability's verdicts), as a step toward tuning the try-to-persist executor, which could read that data to choose what to move. The richer data is the reason to replace G41 in production, so it is measured on the triage study and on the `tryToPersist` study (against `persist1`) alike.
+
 **The base: [Fm3h](oracleLoopDrafts/triage/Fm3h.notes.md)** (the user, 2026-12-11):
 - **Match:** `Fm3h.ask.txt` and `Fm3h.texts.json`. It has three tag texts: `named` as two fields (Kind and Description, Fm3e), `class` as two fields (Quality and Use), and `added` as use templates (Fm3g).
 - **Suitability:** [Fs2b2](oracleLoopDrafts/triage/Fs2b2.notes.md), the `<thing>`/`<candidate>`/`<reasoning>`/`<verdict>` form.
