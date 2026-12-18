@@ -1,0 +1,161 @@
+# Minimal language: the steel thread's stage 2
+
+**Status (2026-12-17): drafted, not started.** SL-1 to SL-6 decided (the user, 2026-12-17). Next: Slice 0, reading and baseline, then the review of the tools' wording and the prompt.
+
+A sub-plan of [oracleLoop](AGENT.oracleLoop.planning.md)'s booked **steel thread to the app**: its stage 2, "a command language for the first simple acts". An implementation plan under [`taskPlanning/AGENT.md`](../../../../AGENT.md). It inherits oracleLoop's premises, and returns its findings there (oracleLoop "How we work").
+
+## Goal
+
+Build the **minimal language** (the user, 2026-12-17) a tool-loop node needs to carry out a player's command in the app. It has three tools:
+
+- **`move`**, with the command sandbox (`dryRunProposedMoves`) as its handler;
+- **a finishing tool**, carrying the one narration line;
+- **"can't record this"**, the try-to-persist prompt's fail-safe exit (JF-8).
+
+That is enough to put the thread in the app: stage 3 then sets the bar ("safe to wire"), and stage 4 wires it in. The node's result is what stage 4 lowers to a `CommandAttempt`.
+
+**Not in this plan:**
+- implied destinations, "off" with no destination, "knock off" and reach's "something may follow", which are the increments after stage 4 (oracleLoop stage 5);
+- stage 3's expectations and grading;
+- lowering and wiring (stage 4);
+- breakage and per-player narration (later iterations of the thread's scope).
+
+**From the design discussion (2026-12-17), already recorded on oracleLoop:**
+- the minimal language (stage 2);
+- stage 3 starting small, with the bar "safe to wire";
+- the increments (stage 5);
+- JF-8's direction, trying, with the steel thread as its first construction;
+- the tool loop kept separate from the executor's second generation.
+
+Nothing said there is unrecorded.
+
+## Getting Started
+
+1. Skim [`taskPlanning/AGENT.md`](../../../../AGENT.md) once (durability, Open decisions, checkboxes). Read oracleLoop's [steel thread booking](AGENT.oracleLoop.planning.md#recommended-order) (Slice 4.5's bookings, stages 1 to 5) and JF-8's row.
+2. Read the root [`AGENT.practice.md`](../../../../../AGENT.practice.md), [`llm/AGENT.practice.md`](../../../../../lambda/ephemera/llm/AGENT.practice.md), and [Writing prompts for Nova Micro](../../../../../lambda/ephemera/calibration/AGENT.md#writing-prompts-for-nova-micro), especially §9 "Tool use" (stage 1's findings).
+3. **The tool loop and its node:** [`llm/AGENT.md`](../../../../../lambda/ephemera/llm/AGENT.md) (`runToolLoop`, Nova and tools) and [`llm/graph/AGENT.md`](../../../../../lambda/ephemera/llm/graph/AGENT.md), "A prompt node with tools" (`initial` picks the starting state out of the inputs; the render hash covers it; `endState` is recorded). The pattern to copy is [`graphRun/toolLoopSmoke/template.ts`](../../../../../lambda/ephemera/calibration/graphRun/toolLoopSmoke/template.ts).
+4. **The sandbox:**
+   - [`proposedMoves.ts`](../../../../../lambda/ephemera/dataSource/positions/manipulation/proposedMoves.ts): `ProposedMove` is `{ moved, from, to, hostingKind? }`. `dryRunProposedMoves(moves, graphs)` plans each move against the graphs the moves before it left, and gives `legal` with the new graphs, or `refused` with the move and a reason code.
+   - The sandbox checks the mover is on `from` itself (`moverNotOnFromHost`). It derives no boundary dissolves.
+   - Its one caller today is [`proposalAfter`](../../../../../lambda/ephemera/calibration/sceneReasoning/proposedOutcomeBlocks.ts). It rebuilds the scene after the moves from a fixture, with `buildSceneFixture` and `handleSeed: handles`.
+5. **Rendering moves:** [`renderProposedOutcome.ts`](../../../../../lambda/ephemera/dataSource/actions/sceneProse/renderProposedOutcome.ts). `moveText(move, handles, scene, verb)` names the actor "you" and the room by `roomRef`, and says "into" or "onto" by `hostingKind`.
+6. **The handle table and graphs:**
+   - `SceneHandleTable` is `{ handle, id }[]` ([`sceneModel.ts`](../../../../../lambda/ephemera/dataSource/positions/ludicCache/sceneModel.ts)).
+   - A fixture's `graphs` are `[hostId, EphemeraLudicGraphFieldPayload][]`, plain data ([`worldBuilders.ts`](../../../../../lambda/ephemera/dataSource/positions/ludicCache/sceneFixtures/worldBuilders.ts)).
+   - A binding's parent host comes from `parentHostsOf` in [`presenceParent.ts`](../../../../../lambda/ephemera/dataSource/positions/ludicGraph/presenceParent.ts).
+7. **Narration, for the finishing tool's form:** [`narrationUnit.ts`](../../../../../lambda/ephemera/dataSource/actions/commandAttempt/narrationUnit.ts). A line is template `parts` whose refs and the actor's name are filled at delivery. The actions [contract](../../../../../lambda/ephemera/dataSource/actions/AGENT.contract.md) says "whoever creates an action authors the narration unit over it".
+8. **Testing:** [`lambda/ephemera/AGENT.testing.md`](../../../../../lambda/ephemera/AGENT.testing.md) is the command authority. From `lambda/ephemera/`: `npm run test -- --watchAll=false <paths> </dev/null`. `npx tsc --noEmit -p .` doesn't check tests.
+
+## Recommended order
+
+Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, with a one-line result.
+
+0. [ ] **Slice 0: Reading, baseline, and the decisions.**
+   - [ ] Getting Started 1 to 8 read.
+   - [ ] Baseline green: `npm run test -- --watchAll=false llm calibration/graphRun calibration/graphHarness calibration/toolLoopProbe dataSource/positions/manipulation dataSource/actions/sceneProse </dev/null`, and `npx tsc --noEmit -p .` with no output.
+   - [X] **The decisions:** SL-1 to SL-6 settled with the user (2026-12-17), their rows and Slices 1 and 2 updated.
+   - [ ] **Review point:** the tools' wording and the prompt (Slice 1 and 2 drafts below) reviewed with the user.
+1. [ ] **Slice 1: The tools (pure, no model).** In a new production-safe folder (SL-6), with no calibration imports.
+   - [ ] **The state:** `{ world, handles, moves, end? }`.
+     - `world` is what the fold needs to build the scene: the actor, the room, its exits, the starting graphs as field payloads, and the things' names. It is plain data, so the render hash can cover it (canonical JSON). It has the shape of a `SceneFixture` less its `name` (`worldBuilders.ts`): the study takes it from a fixture, and stage 4 assembles it from live data (graphs and the component aggregate's names), booked there.
+     - `handles` is the scene's handle table.
+     - `moves` are the `ProposedMove`s accepted so far, in order.
+     - `end` is `{ narration }` or `{ cannotRecord: reason }`.
+     - The tools never hold a `Map` or a graph object. Each call rehydrates the graphs and dry-runs every accepted move again from the start (`dryRunProposedMoves`, pure; a few moves at most).
+   - [ ] **`move(thing, to, how?)`**, whose handler does the following:
+     - **Resolves handles** through the table, with or without brackets, as the stub does (`bareHandle`). A handle not in the table is refused, "There is no [cup9] in the scene.", and so is any call after `end`.
+     - **Resolves destinations**, including "you" (the actor) and "the floor" (the room) (SL-1).
+     - **Works out `from`** as the moved thing's host in the graphs as the accepted moves left them. A thing on several hosts is refused: "[cloth1] is in more than one place."
+     - **Sets `hostingKind`** from `how` per SL-2.
+     - **Dry-runs** the accepted moves plus this one. If refused, it answers with the reason worded for the model, and leaves the state as it was. If legal, it accepts the move and answers with the full recapitulation (SL-3): a line saying the move was made (`moveText`), then the whole scene after the moves, in the prompt's explicit render, named with the starting handles.
+   - [ ] **The scene after the moves:** a production-safe `sceneAfter(world, moves, handles)`: the dry run's graphs back to payloads, folded through the production path with `handleSeed: handles`, as calibration's `proposalAfter` does over `buildSceneFixture` (`proposedOutcomeBlocks.ts`). Whether it calls `buildSceneFixture` with the world as a fixture, or lifts that function's in-memory deps into a helper both use, is settled in the build. Neither imports calibration code, but `sceneFixtures/index.ts` imports every fixture, so the helper is the likelier choice for production code.
+   - [ ] **Refusal wording:** a table from reason code to a sentence for the model, in handles. It covers the codes a move can meet:
+     - from the planner: `alreadyOnDestination`, `containmentCycle`, `destinationBindingMissing`, `moverBindingAmbiguous`, `moverBindingMissing` (`planObjectMoveTransfer`'s error codes);
+     - from the sandbox: `moverNotOnFromHost`;
+     - from departure: `securedToBlocksMove`, `unresolvedDissolveEdge` (`applyDeparture.ts`).
+     A code not in the table gets a plain fallback that names it. Drafts are mine, to review.
+   - [ ] **The finishing tool** (`finish(narration)`) sets `end` to the line, in SL-4's form: third person, short names. A line holding a bracketed handle is refused, with the reason, so the model can fix it.
+   - [ ] **`cannotRecord(reason)`** sets `end` to the reason. The act is passed on whole: moves already accepted are dropped by the reader, never committed in part.
+   - [ ] **The tools' wording** (mine, to review), addressing stage 1's one failure, where Micro read `move` as unable to take a thing off one thing and onto another:
+     - `move`: "Moves a thing from wherever it is now to a new place: onto or into another thing, into your hands (you), or onto the floor. What is on or in the moved thing goes with it. Returns a sentence saying the move was made, or an error saying why it was not."
+     - `finish`: "Ends the command once its moves are made, with one sentence saying what happened, in the third person, naming things and people by their names, not their handles."
+     - `cannotRecord`: "Ends the command without changing anything, when the moves available cannot carry it out, with the reason."
+   - [ ] **Tests**, on `teaTable` and one fixture with a secured or held thing:
+     - each handler's accept and each refusal;
+     - `from` after an earlier move (cup onto table, then saucer onto cup);
+     - a refusal leaving the state as it was;
+     - calls after `end` refused;
+     - the specs within Nova's subset (`toolSpecProblems` empty);
+     - the wording table covering every code listed.
+2. [ ] **Slice 2: The node and its reader.**
+   - [ ] **The node** (`toolLoopNode`):
+     - **Inputs:** the scene and its handle table, the starting graphs, the actor's name (SL-4), and the command.
+     - **`initial`** picks out `{ graphs, handles, moves: [] }`.
+     - **The render** is the scene in the explicit render, a line naming the actor ("You are <name>."), then the command, then the instruction (mine, to review): "Carry out the player's command with the tools. When the moves are made, call `finish` with one sentence saying what happened. If the tools cannot carry it out, call `cannotRecord` with the reason." It says nothing about how to format a call (Nova's guidance). The explicit render is `renderComposedScene(constraintsAsFacts, viewed)`, all from `dataSource/actions/sceneProse/`; calibration's `explicitScene` is that one line.
+     - **Config:** Micro, temperature 0, `topK` 1, 1024 tokens, `maxRounds` 6 (stage 1's 5, plus the finishing call). Tools version 1.
+   - [ ] **The reader** (a code node) turns the node's `result` (SL-5: the moves and `end`) and `stop` into the executor's result:
+     - `{ kind: 'act', moves, narration }` when `end` is a narration, the moves non-empty;
+     - `{ kind: 'cannotRecord', reason }`;
+     - `{ kind: 'unfinished', stop }` for any loop that ended without `end`, which stage 4 sends to Abstain, as it does `cannotRecord`.
+     A narration with no moves is `act` with none ("already so", TL-C3's kind), for stage 4 to decide on.
+   - [ ] **`PromptTools.result`** (SL-5), in `llm/graph/nodes.ts`: an optional `result(endState)`; given, the output carries `result` in place of `endState`, and `OutputOf` types it; absent, `endState` as today (`toolLoopSmoke` unchanged). The render hash is unchanged. Its tests in `toolLoopNode.test.ts`: the output's type, the recorded output holding the result and no state. The executor's `result` is `{ moves, end }`.
+   - [ ] **Tests** (fake rounds), in the shape of `toolLoopNode.test.ts`:
+     - the render and `initial`;
+     - an act, a `cannotRecord`, an unfinished loop and a refused move then a good one, each through the reader;
+     - reuse on an unchanged scene, and a rerun on a changed graph the text doesn't show.
+3. [ ] **Slice 3: The study, on Micro.**
+   - [ ] **A study** (`minimalLanguage`, in `calibration/graphRun/`, registered as `toolLoopSmoke` is: the template list, the study list, the expected strings in their tests):
+     - **Nodes:** a code node building a fixture's scene, handles and graphs; the executor node; the reader.
+     - **Corpus** (mine, to review): about 8 cases on `teaTable` and one more fixture, each a command the minimal language must handle:
+       - the probe's TL-C1, TL-C2, TL-C3, TL-C4a (now the real glue) and TL-C5;
+       - "Pick up the cup" and "Put the cup on the floor" (SL-1);
+       - one act it can't record ("Pour the tea into the cup"; the pour has no move).
+     - **No expectations,** as for `toolLoopSmoke`. Stage 3 adds them over this corpus.
+   - [ ] **A rubric, written and reviewed with the user before the run** (calibration practice). For each case, the end state read against the case: the moves legal and meant, the narration one line about them, `cannotRecord` where it should be. Each failure is named by mechanism. Reported, not a gate.
+   - [ ] **Deploy and run:** the user deploys. Then `graph-run minimalLanguage base --terminals <reader>`, read by hand from the response's traces. No record holds a trace; a second run reuses.
+   - [ ] **Review point:** the user reads the run. What it shows decides whether stage 3 starts on these tools, or one wording change comes first.
+4. [ ] **Slice 4: Docs and hand-back.**
+   - [ ] Docs:
+     - the new folder's `AGENT.md` (the tools, the state, the reader's result);
+     - calibration `AGENT.md`: §9 "Tool use", with what the real handler showed;
+     - graphHarness `AGENT.md`, "Studies";
+     - `llm/graph/AGENT.md`: `PromptTools.result` (SL-5).
+   - [ ] oracleLoop: stage 2 ticked with its result; findings for stages 3 and 5 booked there; the seam ledger entry for what the run showed (oracleLoop "How we work").
+   - [ ] Graduation sweep and delete this plan ([When the task finishes](../../../../AGENT.md#when-the-task-finishes)): inbound links, `SL-` markers in code and docs, stale premises upstream.
+
+## Open decisions (implementation --- plan only)
+
+Plan-only: decisions we are making in order to implement the next slice(s). When a decision ships, record it in the area's durable doc and remove the row here.
+
+| ID | Decision | Blocks slice | Status |
+| --- | --- | --- | --- |
+| SL-1 | **Are the actor and the room destinations?** Stage 1's probe had every destination a thing's handle; "pick up" and "put on the floor" waited for this stage (its cases' note). Yes: `to` also takes "you" and "the floor" (the room). Take and drop are the commonest acts and the templates do them, and `moveText` already names both. | 1 | Decided (the user, 2026-12-17, on my proposal) |
+| SL-2 | **How "on" or "in" is chosen.** `ProposedMove.hostingKind` is optional, and the planner takes it as given (`planObjectMoveTransfer`). An optional `how` field (`on` or `in`), absent leaving the planner's default. A required field would make every call decide something most acts don't care about. | 1 | Decided (the user, 2026-12-17, on my proposal) |
+| SL-3 | **What an accepted move answers: the full recapitulation every time** (the user, 2026-12-17: Micro is likely very bad at putting one-sentence answers together into its picture of the world; reducing the recapitulation is an optimization question). A line saying the move was made, then the whole scene after the moves, in the prompt's own explicit render (mine), not `renderProposedOutcome`'s judge sections. So the state holds what the fold needs (`world`). The cost, about 1,000 tokens more a move in every later round, is measured in stage 3. The other option was the sentence with a recapitulation on request (a flag or a tool); set aside, since when to ask is a decision Micro can get wrong. | 1 | Decided (the user, 2026-12-17) |
+| SL-4 | **The narration line's form.** The thread's scope is one line, the same for every audience (the user, 2026-12-16). **Third person, things and the actor named by their short names** (the user, 2026-12-17, revising my handles proposal). What follows (mine): stage 4 delivers the line as one literal `{ text }` part (`NarrationPart` in `kernelStep.ts` has one), so nothing is lowered to refs; the render says "you" for the actor and gives no name (`sceneProse`'s "You are holding..."), so the prompt tells Micro the actor's name; and `finish` refuses a line holding a bracketed handle, since short names are what it asks for. | 1 | Decided (the user, 2026-12-17) |
+| SL-5 | **The node's output is the moves, not the state** (the user, 2026-12-17: the dry run tells the model what the changes are expected to be; the output is the list of moves, which the system then tries to apply as a graph mutation). The graph library's tool-loop output was the loop's whole `endState` (`ToolLoopOutput`, `llm/graph/nodes.ts`), and the state must carry the world, since a handler sees nothing of the node's inputs but its state. So `PromptTools` gains an optional `result(endState)`; given, the output carries that in place of `endState` (here the moves and `end`); absent, the whole state as today (mine; the user agreed). | 2 | Decided (the user, 2026-12-17) |
+| SL-6 | **Where the code lives.** Stage 4 runs it in production, and `llm/graph` must import no calibration code. A new folder under `dataSource/actions/` (name to settle), production-safe from the start, with the study alone in `calibration/graphRun/`. The scene render it needs is already production code (`sceneProse/composition`). | 1 | Decided (the user, 2026-12-17, on my proposal) |
+
+## Known limits (carried, not solved here)
+
+- **No boundary dissolves.** The sandbox derives none (`proposedMoves.ts`), so a mover with an ordinary boundary edge is refused (`unresolvedDissolveEdge`) where the shared stage would add the dissolve after lowering. The study's fixtures avoid such edges. Stage 4 meets it, booked there at Slice 4.
+- **A legal outcome still needs review:** the kernel checks mechanism, not sense ("Finding out by trying", oracleLoop's proposal record). Stage 3's bar is where that shows.
+
+## Verification
+
+From `lambda/ephemera/`:
+
+- Slice 1: `npm run test -- --watchAll=false <the new folder> dataSource/positions/manipulation </dev/null`, and `npx tsc --noEmit -p .`.
+- Slice 2: add `llm/graph`.
+- Slice 3: add `calibration/graphRun calibration/graphHarness`. After the user's deploy, the run through `npm run calibration -- graph-run` under the calibration profile.
+- After a shared type becomes required anywhere: `npm run test -- --clearCache` once before trusting a green suite (AGENT.testing.md).
+
+## Progress
+
+| Slice | State |
+| --- | --- |
+| 0: Reading, baseline, decisions | Not started |
+| 1: The tools | Not started |
+| 2: The node and reader | Not started |
+| 3: The study on Micro | Not started |
+| 4: Docs and hand-back | Not started |
