@@ -37,7 +37,7 @@ import {
 import { joinTriage, type Joined } from '../../../dataSource/actions/triage/join'
 import { renderTriageParse, triageParseContract, type TriageParse } from './parse'
 import { gradeTriageReach, renderTriageReach } from './reach'
-import { TRIAGE_REACH_MAX_TOKENS, type TriageReachOptions } from '../../../dataSource/actions/triage/reach'
+import { TRIAGE_REACH_MAX_TOKENS, type ReachRead, type TriageReachOptions } from '../../../dataSource/actions/triage/reach'
 import type { SuitsForm } from './reasonFirst'
 import {
     FOLD_BY_TAG, foldEntry, matchedThings, renderSuitability, rowScene, suitabilityContract,
@@ -111,9 +111,7 @@ export const reach = promptNode({
     instructions,
 })
 
-/** Reach's reading: "may" or "nothing", as its grade reads the reply on the render it was shown, and the things it lists as moving. */
-export type ReachRead = { answer: ReachKind; affects: string }
-
+/** Reach's reading as its grade reads the reply on the render it was shown, on the corpus row's groundings (production's reads the live one, STP-9). */
 export const readReach = codeNode({
     version: 1,
     run: ({ payload, scene, command }: { payload: PromptOutput } & RootPorts): NodeResult<ReachRead> => {

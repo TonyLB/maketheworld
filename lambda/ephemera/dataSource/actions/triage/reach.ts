@@ -9,10 +9,12 @@
 //
 import { jsonObject, type StageContract } from '../../../llm/stageContract'
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
+import { planHandles } from '../actionPlan/references'
 import { effectsFamily } from '../sceneProse/composition/constraintsAsEffects'
 import { renderComposedScene } from '../sceneProse/composition/sceneRenderer'
 import { dragSentence } from '../sceneProse/composition/securingWording'
 import type { SceneRenderer, SceneWording } from '../sceneProse/sceneView'
+import type { TriageGrounding } from './grounding'
 import { shownThings, triageRenderOn, type TriageStep } from './triage'
 
 /** Reach's readout, its own question's answer: "nothing" beyond the step follows, or something "may" follow. Unsure is "may". */
@@ -78,6 +80,40 @@ export const triageReachContract: StageContract<TriageStep, ReachEntry[]> = {
         return { value: entries.filter(({ handle }, at) => entries.findIndex((other) => other.handle === handle) === at) }
     },
 }
+
+/** The things a reply lists as affected, less any `stable`: what it says moves or changes. */
+export const movedHandles = (entries: readonly ReachEntry[]): SceneHandle[] => entries.filter((entry) => entry.class !== 'stable').map(({ handle }) => handle)
+
+/**
+ * "Beyond the step", code's reading of a reply against the handles the step names. A classed reply is "may" when a thing is `additional`, or
+ * `inherent` and one the step doesn't name, `stable` read as nothing happening (the user, 2026-11-28); a list of handles is "may" when it
+ * lists a thing the step doesn't name. Which handles the step names is the caller's: the corpus row's accepted groundings in the study's
+ * grade, the live grounding in production (`readReach`).
+ */
+export const reachKindOn = (entries: readonly ReachEntry[], named: readonly SceneHandle[]): ReachKind => {
+    const classed = entries.some((entry) => entry.class !== undefined)
+    const beyond = classed
+        ? entries.some((entry) => entry.class === 'additional' || (entry.class === 'inherent' && !named.includes(entry.handle)))
+        : movedHandles(entries).some((handle) => !named.includes(handle))
+    return beyond ? 'may' : 'nothing'
+}
+
+/** Handles as a readout lists them: sorted, comma-separated, or `none`. */
+export const listedHandles = (handles: readonly SceneHandle[]): string => (handles.length === 0 ? 'none' : [...handles].sort().join(', '))
+
+/** Reach's reading: "may" or "nothing", and the things the reply lists as moving (`movedHandles`, listed). */
+export type ReachRead = { answer: ReachKind; affects: string }
+
+/**
+ * Reach read on the live grounding (STP-9, the user, 2026-12-18): "beyond the step" against every handle the grounding's plan names, its
+ * items' included, each side of an ambiguous reference. No grounding, refused or missing, is no answer: the join leaves reach's kind
+ * undefined. Measured first by Slice 1's live run; before it, every reach batch was graded on the corpus row's groundings.
+ */
+export const readReach = (entries: readonly ReachEntry[], grounding: TriageGrounding | undefined): ReachRead | undefined => (
+    grounding === undefined
+        ? undefined
+        : { answer: reachKindOn(entries, planHandles(grounding.plan)), affects: listedHandles(movedHandles(entries)) }
+)
 
 /** Room for the lines, one for each thing affected, and the block: R5's longest reply was 201 tokens, and a class on each line and in the block adds to it. */
 export const TRIAGE_REACH_MAX_TOKENS = 320

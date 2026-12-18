@@ -7,7 +7,7 @@
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { isArmOf, sceneOptionShape } from '../../../dataSource/actions/sceneProse/sceneView'
 import {
-    REACH_CLASSES, REACH_KINDS, TRIAGE_REACH_MAX_TOKENS, TRIAGE_REACH_WORDING, triageReachContract,
+    listedHandles, movedHandles, REACH_CLASSES, REACH_KINDS, reachKindOn, TRIAGE_REACH_MAX_TOKENS, TRIAGE_REACH_WORDING, triageReachContract,
     type ReachClass, type TriageReachOptions, type TriageReachScene,
 } from '../../../dataSource/actions/triage/reach'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
@@ -30,12 +30,9 @@ const rowOf = ({ fixture, ...inputs }: TriageInputs): CorpusRow => {
     return row
 }
 
-const listed = (handles: readonly SceneHandle[]): string => (handles.length === 0 ? 'none' : [...handles].sort().join(', '))
-
 /**
- * The grade, against the row's reach, or the parse's problems. A classed reply is "may" when a thing is `additional`, or `inherent` and
- * one the row's groundings don't name, `stable` read as nothing happening (the user, 2026-11-28); a list of handles is "may" when it lists
- * a thing the groundings don't name, code's reading of "beyond the step". Beside it as aspects: the things listed, less any `stable`, and
+ * The grade, against the row's reach, or the parse's problems: production's rule (`reachKindOn`), on the handles the row's accepted
+ * groundings name where production reads the live grounding's (STP-9). Beside it as aspects: the things listed, less any `stable`, and
  * of those the unnamed, which is the list's reading of any reply, so a classed batch can be set beside R1 to R5's; and, on a classed reply,
  * the things in each class.
  */
@@ -45,17 +42,14 @@ export const gradeTriageReach = (reply: string, { inputs }: PieceCell<TriageInpu
         return { malformed: parsed.problems.join('; ') }
     }
     const named = groundedHandles(rowOf(inputs))
-    const moved = parsed.value.filter((entry) => entry.class !== 'stable').map(({ handle }) => handle)
+    const moved = movedHandles(parsed.value)
     const unnamed = moved.filter((handle) => !named.includes(handle))
     const classed = parsed.value.some((entry) => entry.class !== undefined)
     const inClass = (kind: ReachClass): SceneHandle[] => parsed.value.filter((entry) => entry.class === kind).map(({ handle }) => handle)
-    const beyond = classed
-        ? inClass('additional').length > 0 || inClass('inherent').some((handle) => !named.includes(handle))
-        : unnamed.length > 0
-    const aspects = { affects: listed(moved), unnamed: listed(unnamed) }
+    const aspects = { affects: listedHandles(moved), unnamed: listedHandles(unnamed) }
     return {
-        answer: beyond ? 'may' : 'nothing',
-        aspects: classed ? { ...aspects, ...Object.fromEntries(REACH_CLASSES.map((kind) => [kind, listed(inClass(kind))])) } : aspects,
+        answer: reachKindOn(parsed.value, named),
+        aspects: classed ? { ...aspects, ...Object.fromEntries(REACH_CLASSES.map((kind) => [kind, listedHandles(inClass(kind))])) } : aspects,
     }
 }
 
