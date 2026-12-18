@@ -1,6 +1,6 @@
 # Minimal language: the steel thread's stage 2
 
-**Status (2026-12-17): drafted, not started.** SL-1 to SL-6 decided (the user, 2026-12-17). Next: Slice 0, reading and baseline, then the review of the tools' wording and the prompt.
+**Status (2026-12-18): Slice 1 done.** The tools are in [`dataSource/actions/commandTools/`](../../../../../lambda/ephemera/dataSource/actions/commandTools/). SL-7 decided (a). Next: Slice 2, the node and its reader.
 
 A sub-plan of [oracleLoop](AGENT.oracleLoop.planning.md)'s booked **steel thread to the app**: its stage 2, "a command language for the first simple acts". An implementation plan under [`taskPlanning/AGENT.md`](../../../../AGENT.md). It inherits oracleLoop's premises, and returns its findings there (oracleLoop "How we work").
 
@@ -50,37 +50,43 @@ Nothing said there is unrecorded.
 
 Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, with a one-line result.
 
-0. [ ] **Slice 0: Reading, baseline, and the decisions.**
-   - [ ] Getting Started 1 to 8 read.
-   - [ ] Baseline green: `npm run test -- --watchAll=false llm calibration/graphRun calibration/graphHarness calibration/toolLoopProbe dataSource/positions/manipulation dataSource/actions/sceneProse </dev/null`, and `npx tsc --noEmit -p .` with no output.
+0. [X] **Slice 0: Reading, baseline, and the decisions.**
+   - [X] Getting Started 1 to 8 read (2026-12-17). Found while reading: the fixtures name no actor (`teaTable.ts`'s `names` has none), so the study gives the actor's name as an input (SL-4).
+   - [X] Baseline green (2026-12-17): `npm run test -- --watchAll=false llm calibration/graphRun calibration/graphHarness calibration/toolLoopProbe dataSource/positions/manipulation dataSource/actions/sceneProse </dev/null`, 109 suites, 1,143 tests; `npx tsc --noEmit -p .` with no output.
    - [X] **The decisions:** SL-1 to SL-6 settled with the user (2026-12-17), their rows and Slices 1 and 2 updated.
-   - [ ] **Review point:** the tools' wording and the prompt (Slice 1 and 2 drafts below) reviewed with the user.
-1. [ ] **Slice 1: The tools (pure, no model).** In a new production-safe folder (SL-6), with no calibration imports.
-   - [ ] **The state:** `{ world, handles, moves, end? }`.
+   - [X] **Review point:** the tools' wording and the prompt (Slice 1 and 2 drafts below) reviewed with the user: approved as written (2026-12-18).
+1. [X] **Slice 1: The tools (pure, no model).** In a new production-safe folder (SL-6), with no calibration imports: `dataSource/actions/commandTools/` (`commandTools.ts`, `refusalWording.ts`, `sceneAfter.ts`).
+   - [X] **The state:** `{ world, handles, moves, end? }` (`CommandToolsState`; `world` is a `SceneWorld`, below). A test checks it survives a JSON round trip.
      - `world` is what the fold needs to build the scene: the actor, the room, its exits, the starting graphs as field payloads, and the things' names. It is plain data, so the render hash can cover it (canonical JSON). It has the shape of a `SceneFixture` less its `name` (`worldBuilders.ts`): the study takes it from a fixture, and stage 4 assembles it from live data (graphs and the component aggregate's names), booked there.
      - `handles` is the scene's handle table.
      - `moves` are the `ProposedMove`s accepted so far, in order.
      - `end` is `{ narration }` or `{ cannotRecord: reason }`.
      - The tools never hold a `Map` or a graph object. Each call rehydrates the graphs and dry-runs every accepted move again from the start (`dryRunProposedMoves`, pure; a few moves at most).
-   - [ ] **`move(thing, to, how?)`**, whose handler does the following:
+   - [X] **`move(thing, to, how?)`**, whose handler does the following:
      - **Resolves handles** through the table, with or without brackets, as the stub does (`bareHandle`). A handle not in the table is refused, "There is no [cup9] in the scene.", and so is any call after `end`.
      - **Resolves destinations**, including "you" (the actor) and "the floor" (the room) (SL-1).
      - **Works out `from`** as the moved thing's host in the graphs as the accepted moves left them. A thing on several hosts is refused: "[cloth1] is in more than one place."
-     - **Sets `hostingKind`** from `how` per SL-2.
-     - **Dry-runs** the accepted moves plus this one. If refused, it answers with the reason worded for the model, and leaves the state as it was. If legal, it accepts the move and answers with the full recapitulation (SL-3): a line saying the move was made (`moveText`), then the whole scene after the moves, in the prompt's explicit render, named with the starting handles.
-   - [ ] **The scene after the moves:** a production-safe `sceneAfter(world, moves, handles)`: the dry run's graphs back to payloads, folded through the production path with `handleSeed: handles`, as calibration's `proposalAfter` does over `buildSceneFixture` (`proposedOutcomeBlocks.ts`). Whether it calls `buildSceneFixture` with the world as a fixture, or lifts that function's in-memory deps into a helper both use, is settled in the build. Neither imports calibration code, but `sceneFixtures/index.ts` imports every fixture, so the helper is the likelier choice for production code.
-   - [ ] **Refusal wording:** a table from reason code to a sentence for the model, in handles. It covers the codes a move can meet:
+     - **Sets `hostingKind`** from `how` per SL-2, and per SL-7 refuses a move to a thing with no `how`: "Say whether [cup1] goes on or in [table1], with how."
+     - **Refuses a move to where the thing already is** (found in the build): the planner's `alreadyOnDestination` covers only a move of a view, so the sandbox accepted the saucer moved to the table it was on as a no-op. The tool refuses it itself, as the sandbox checks `moverNotOnFromHost`: the same host, with no other kind asked for. The cup "in" the saucer it is on is a kind change and goes through.
+     - **Dry-runs** the accepted moves plus this one. If refused, it answers with the reason worded for the model, and leaves the state as it was. If legal, it accepts the move and answers with the full recapitulation (SL-3): a line saying the move was made, then the whole scene after the moves, in the prompt's explicit render, named with the starting handles. The line is the tool's own (`Moved: [cup1] from [saucer1] onto [table1].`), not `moveText`, which names the room `the Parlour`: the tool names it "the floor", as `to` does (mine).
+   - [X] **The scene after the moves:** a production-safe `sceneAfter(world, moves, handles)`: the dry run's graphs back to payloads, folded through the production path with `handleSeed: handles`, as calibration's `proposalAfter` does over `buildSceneFixture` (`proposedOutcomeBlocks.ts`). Whether it calls `buildSceneFixture` with the world as a fixture, or lifts that function's in-memory deps into a helper both use, is settled in the build. Neither imports calibration code, but `sceneFixtures/index.ts` imports every fixture, so the helper is the likelier choice for production code. Built as the helper: `ludicCache/sceneWorld.ts` (`SceneWorld`, `buildSceneWorld`), lifted out of `sceneFixtures/index.ts`, whose `buildSceneFixture` now calls it; `SceneFixtureNames` is `SceneWorldNames`.
+   - [X] **Refusal wording:** a table from reason code to a sentence for the model, in handles. It covers the codes a move can meet:
      - from the planner: `alreadyOnDestination`, `containmentCycle`, `destinationBindingMissing`, `moverBindingAmbiguous`, `moverBindingMissing` (`planObjectMoveTransfer`'s error codes);
      - from the sandbox: `moverNotOnFromHost`;
      - from departure: `securedToBlocksMove`, `unresolvedDissolveEdge` (`applyDeparture.ts`).
-     A code not in the table gets a plain fallback that names it. Drafts are mine, to review.
-   - [ ] **The finishing tool** (`finish(narration)`) sets `end` to the line, in SL-4's form: third person, short names. A line holding a bracketed handle is refused, with the reason, so the model can fix it.
-   - [ ] **`cannotRecord(reason)`** sets `end` to the reason. The act is passed on whole: moves already accepted are dropped by the reader, never committed in part.
-   - [ ] **The tools' wording** (mine, to review), addressing stage 1's one failure, where Micro read `move` as unable to take a thing off one thing and onto another:
-     - `move`: "Moves a thing from wherever it is now to a new place: onto or into another thing, into your hands (you), or onto the floor. What is on or in the moved thing goes with it. Returns a sentence saying the move was made, or an error saying why it was not."
-     - `finish`: "Ends the command once its moves are made, with one sentence saying what happened, in the third person, naming things and people by their names, not their handles."
-     - `cannotRecord`: "Ends the command without changing anything, when the moves available cannot carry it out, with the reason."
-   - [ ] **Tests**, on `teaTable` and one fixture with a secured or held thing:
+     A code not in the table gets a plain fallback that names it. Drafts are mine, to review at Slice 3's run (`REFUSAL_WORDING`).
+   - [X] **The finishing tool** (`finish(narration)`) sets `end` to the line, in SL-4's form: third person, short names. A line holding a bracketed handle is refused, with the reason, so the model can fix it.
+   - [X] **`cannotRecord(reason)`** sets `end` to the reason. The act is passed on whole: moves already accepted are dropped by the reader, never committed in part.
+   - [X] **The tools' wording** (mine; approved 2026-12-18, `how`'s description since changed by SL-7), addressing stage 1's one failure, where Micro read `move` as unable to take a thing off one thing and onto another. The example is outside the fixtures' domain (calibration practice, §4):
+     - `move`: "Moves a thing from wherever it is now to a new place: onto or into another thing, into your hands, or onto the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made."
+       - `thing` (required): "The handle of the thing to move, as the scene names it, such as [cup1]."
+       - `to` (required): "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor."
+       - `how` (optional, `on` or `in`): "Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor." (SL-7's wording, mine; it replaced "Whether it goes onto or into the destination. Leave it out when either will do.")
+     - `finish`: "Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix."
+       - `narration` (required): "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+     - `cannotRecord`: "Ends the command without changing anything, when the moves available cannot carry it out."
+       - `reason` (required): "Why the moves available cannot carry out the command."
+   - [X] **Tests** (`commandTools.test.ts`, 15), on `teaTable` (the glued teapot) and `teaTableHammerHeld` (a held thing). Not covered: a thing in several places and a non-object handle, which no fixture has to hand.
      - each handler's accept and each refusal;
      - `from` after an earlier move (cup onto table, then saucer onto cup);
      - a refusal leaving the state as it was;
@@ -91,7 +97,7 @@ Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, w
    - [ ] **The node** (`toolLoopNode`):
      - **Inputs:** the scene and its handle table, the starting graphs, the actor's name (SL-4), and the command.
      - **`initial`** picks out `{ graphs, handles, moves: [] }`.
-     - **The render** is the scene in the explicit render, a line naming the actor ("You are <name>."), then the command, then the instruction (mine, to review): "Carry out the player's command with the tools. When the moves are made, call `finish` with one sentence saying what happened. If the tools cannot carry it out, call `cannotRecord` with the reason." It says nothing about how to format a call (Nova's guidance). The explicit render is `renderComposedScene(constraintsAsFacts, viewed)`, all from `dataSource/actions/sceneProse/`; calibration's `explicitScene` is that one line.
+     - **The render** is the scene in the explicit render, a line naming the actor ("In the scene, "you" is <name>, the player's character."), then "The player's command: <command>", then the instruction (mine, to review at Slice 0's review point): "Carry out the player's command with the tools. When the moves are made, call `finish` with one sentence saying what happened. If the tools cannot carry it out, call `cannotRecord` with the reason." It says nothing about how to format a call (Nova's guidance). The explicit render is `renderComposedScene(constraintsAsFacts, viewed)`, all from `dataSource/actions/sceneProse/`; calibration's `explicitScene` is that one line.
      - **Config:** Micro, temperature 0, `topK` 1, 1024 tokens, `maxRounds` 6 (stage 1's 5, plus the finishing call). Tools version 1.
    - [ ] **The reader** (a code node) turns the node's `result` (SL-5: the moves and `end`) and `stop` into the executor's result:
      - `{ kind: 'act', moves, narration }` when `end` is a narration, the moves non-empty;
@@ -111,7 +117,7 @@ Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, w
        - "Pick up the cup" and "Put the cup on the floor" (SL-1);
        - one act it can't record ("Pour the tea into the cup"; the pour has no move).
      - **No expectations,** as for `toolLoopSmoke`. Stage 3 adds them over this corpus.
-   - [ ] **A rubric, written and reviewed with the user before the run** (calibration practice). For each case, the end state read against the case: the moves legal and meant, the narration one line about them, `cannotRecord` where it should be. Each failure is named by mechanism. Reported, not a gate.
+   - [ ] **A rubric, written and reviewed with the user before the run** (calibration practice). For each case, the end state read against the case: the moves legal and meant, the narration one line about them, `cannotRecord` where it should be. **A `lookFor` on "the floor"** (the user, 2026-12-18; Known limits): where a thing ends up in the room, does Micro's narration or reasoning put it *on the floor*, a place the scene never names, where the scene says only *in the Parlour*? Each failure is named by mechanism. Reported, not a gate.
    - [ ] **Deploy and run:** the user deploys. Then `graph-run minimalLanguage base --terminals <reader>`, read by hand from the response's traces. No record holds a trace; a second run reuses.
    - [ ] **Review point:** the user reads the run. What it shows decides whether stage 3 starts on these tools, or one wording change comes first.
 4. [ ] **Slice 4: Docs and hand-back.**
@@ -120,7 +126,7 @@ Pending work is `[ ]`, done is `[X]`. Mark each nested line `[X]` as it lands, w
      - calibration `AGENT.md`: §9 "Tool use", with what the real handler showed;
      - graphHarness `AGENT.md`, "Studies";
      - `llm/graph/AGENT.md`: `PromptTools.result` (SL-5).
-   - [ ] oracleLoop: stage 2 ticked with its result; findings for stages 3 and 5 booked there; the seam ledger entry for what the run showed (oracleLoop "How we work").
+   - [ ] oracleLoop: stage 2 ticked with its result; findings for stages 3 and 5 booked there, including "the floor" (Known limits) with what Slice 3's `lookFor` showed; the seam ledger entry for what the run showed (oracleLoop "How we work").
    - [ ] Graduation sweep and delete this plan ([When the task finishes](../../../../AGENT.md#when-the-task-finishes)): inbound links, `SL-` markers in code and docs, stale premises upstream.
 
 ## Open decisions (implementation --- plan only)
@@ -130,22 +136,24 @@ Plan-only: decisions we are making in order to implement the next slice(s). When
 | ID | Decision | Blocks slice | Status |
 | --- | --- | --- | --- |
 | SL-1 | **Are the actor and the room destinations?** Stage 1's probe had every destination a thing's handle; "pick up" and "put on the floor" waited for this stage (its cases' note). Yes: `to` also takes "you" and "the floor" (the room). Take and drop are the commonest acts and the templates do them, and `moveText` already names both. | 1 | Decided (the user, 2026-12-17, on my proposal) |
-| SL-2 | **How "on" or "in" is chosen.** `ProposedMove.hostingKind` is optional, and the planner takes it as given (`planObjectMoveTransfer`). An optional `how` field (`on` or `in`), absent leaving the planner's default. A required field would make every call decide something most acts don't care about. | 1 | Decided (the user, 2026-12-17, on my proposal) |
+| SL-2 | **How "on" or "in" is chosen.** `ProposedMove.hostingKind` is optional, and the planner takes it as given (`planObjectMoveTransfer`). An optional `how` field (`on` or `in`), absent leaving the planner's default. A required field would make every call decide something most acts don't care about. Revised by SL-7: the default puts a thing *in* another thing, so `how` is needed when `to` is a thing. | 1 | Decided (the user, 2026-12-17, on my proposal); revised by SL-7 |
 | SL-3 | **What an accepted move answers: the full recapitulation every time** (the user, 2026-12-17: Micro is likely very bad at putting one-sentence answers together into its picture of the world; reducing the recapitulation is an optimization question). A line saying the move was made, then the whole scene after the moves, in the prompt's own explicit render (mine), not `renderProposedOutcome`'s judge sections. So the state holds what the fold needs (`world`). The cost, about 1,000 tokens more a move in every later round, is measured in stage 3. The other option was the sentence with a recapitulation on request (a flag or a tool); set aside, since when to ask is a decision Micro can get wrong. | 1 | Decided (the user, 2026-12-17) |
 | SL-4 | **The narration line's form.** The thread's scope is one line, the same for every audience (the user, 2026-12-16). **Third person, things and the actor named by their short names** (the user, 2026-12-17, revising my handles proposal). What follows (mine): stage 4 delivers the line as one literal `{ text }` part (`NarrationPart` in `kernelStep.ts` has one), so nothing is lowered to refs; the render says "you" for the actor and gives no name (`sceneProse`'s "You are holding..."), so the prompt tells Micro the actor's name; and `finish` refuses a line holding a bracketed handle, since short names are what it asks for. | 1 | Decided (the user, 2026-12-17) |
 | SL-5 | **The node's output is the moves, not the state** (the user, 2026-12-17: the dry run tells the model what the changes are expected to be; the output is the list of moves, which the system then tries to apply as a graph mutation). The graph library's tool-loop output was the loop's whole `endState` (`ToolLoopOutput`, `llm/graph/nodes.ts`), and the state must carry the world, since a handler sees nothing of the node's inputs but its state. So `PromptTools` gains an optional `result(endState)`; given, the output carries that in place of `endState` (here the moves and `end`); absent, the whole state as today (mine; the user agreed). | 2 | Decided (the user, 2026-12-17) |
+| SL-7 | **What a move with no `how` does.** Found in the build: SL-2 assumed the planner's default leaves the kind open. It doesn't: with no `hostingKind`, a thing moved to another thing arrives **in** it ("move [cup1] to [table1]" gave "In [table1] there is [cup1]"). **(a): `how` is needed whenever `to` is a thing**, and a call without it is refused ("Say whether [cup1] goes on or in [table1], with how."); it stays optional for you and the floor. The model always decides, and a refusal is a round Micro recovers from (stage 1). Set aside: no `how` meaning "on", or keeping the default and saying so, each of which picks the preposition for the model and mis-shelves the other kind. `how`'s description changed to match (mine). | 1 | Decided (the user, 2026-12-18, on my recommendation) |
 | SL-6 | **Where the code lives.** Stage 4 runs it in production, and `llm/graph` must import no calibration code. A new folder under `dataSource/actions/` (name to settle), production-safe from the start, with the study alone in `calibration/graphRun/`. The scene render it needs is already production code (`sceneProse/composition`). | 1 | Decided (the user, 2026-12-17, on my proposal) |
 
 ## Known limits (carried, not solved here)
 
 - **No boundary dissolves.** The sandbox derives none (`proposedMoves.ts`), so a mover with an ordinary boundary edge is refused (`unresolvedDissolveEdge`) where the shared stage would add the dissolve after lowering. The study's fixtures avoid such edges. Stage 4 meets it, booked there at Slice 4.
+- **"The floor" anchors the room as a surface** (the user, 2026-12-18). Being in a room means being *somewhere in it*, other than the named places it could be and isn't; it does not mean being on the floor. The tools say "the floor" in three places, all mine: `move`'s description ("onto the floor"), `to`'s ("or the floor"), and the move-made line ("Moved: [cup1] from [saucer1] to the floor."). The scene itself says "In the Parlour there is…". The user's view is that "The saucer is now in the Parlour" is the more elegant wording, and that inventing a floor may hamper the later work on ambiguity (what an unplaced thing's position allows). It is watched, not changed (the user, 2026-12-18): "the floor" was the natural phrase while we talked about action phrases, which is exactly why it wants a later, concerted effort to find language both natural and fully correct, and that effort doesn't side-track the steel thread. Slice 3's rubric reads for it (`lookFor`), and Slice 4 books it on oracleLoop beside stage 5's increments.
 - **A legal outcome still needs review:** the kernel checks mechanism, not sense ("Finding out by trying", oracleLoop's proposal record). Stage 3's bar is where that shows.
 
 ## Verification
 
 From `lambda/ephemera/`:
 
-- Slice 1: `npm run test -- --watchAll=false <the new folder> dataSource/positions/manipulation </dev/null`, and `npx tsc --noEmit -p .`.
+- Slice 1: `npm run test -- --watchAll=false dataSource/actions/commandTools dataSource/positions </dev/null`, and `npx tsc --noEmit -p .`. Run 2026-12-18 over `dataSource/actions dataSource/positions calibration llm`: 351 suites, 5,355 tests, tsc clean.
 - Slice 2: add `llm/graph`.
 - Slice 3: add `calibration/graphRun calibration/graphHarness`. After the user's deploy, the run through `npm run calibration -- graph-run` under the calibration profile.
 - After a shared type becomes required anywhere: `npm run test -- --clearCache` once before trusting a green suite (AGENT.testing.md).
@@ -154,8 +162,8 @@ From `lambda/ephemera/`:
 
 | Slice | State |
 | --- | --- |
-| 0: Reading, baseline, decisions | Not started |
-| 1: The tools | Not started |
+| 0: Reading, baseline, decisions | Done (2026-12-18) |
+| 1: The tools | Done (2026-12-18) |
 | 2: The node and reader | Not started |
 | 3: The study on Micro | Not started |
 | 4: Docs and hand-back | Not started |

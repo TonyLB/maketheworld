@@ -16,6 +16,7 @@ import { PresenceKey } from '@tonylb/mtw-utilities/ts/types'
 
 import { nodeFromId } from '../../ludicGraph'
 import type { SceneExit } from '../sceneModel'
+import type { SceneWorldNames } from '../sceneWorld'
 import type { JudgeRequest } from './judgeRequests'
 import type { SceneQuestion } from './questions'
 
@@ -51,7 +52,7 @@ export const hostGraph = (
 ): [EphemeraMembershipHostId, EphemeraLudicGraphFieldPayload] => [hostId, { rootId: hostId, nodes: [nodeFromId(hostId), ...nodes], ...(edges !== undefined ? { edges } : {}), ports }]
 
 /** The reasoning name and gloss each component resolves to. A component with no entry has neither. */
-export type SceneFixtureNames = Record<string, { shortName?: string; gloss?: string }>
+export type SceneFixtureNames = SceneWorldNames
 
 /**
  * One named scene: its graphs (folded at build time through the production fold), names, exits and question set. A
