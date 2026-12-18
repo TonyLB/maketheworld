@@ -1,5 +1,5 @@
 //
-// The persist tools: the minimal language a tool-loop node uses to carry out a player's command. `move` tries a move in the command sandbox
+// The persist tools (AGENT.md beside this file): the command language a tool-loop node uses to carry out a player's command. `move` tries a move in the command sandbox
 // (`dryRunProposedMoves`) and answers with the whole scene after it; `finish` ends the command with one narration line; `cannotRecord` ends it
 // with nothing changed. Each handler is a pure step over the state (`runToolLoop`, `llm/toolLoop.ts`), which is plain data: the world the
 // scene is folded from, the starting handle table, the moves accepted so far, and how the command ended. No handler holds a graph between
@@ -228,5 +228,5 @@ export const cannotRecordTool: LoopTool<PersistToolsState> = {
     },
 }
 
-/** The minimal language, in the order the model is told of them. */
+/** The tools, in the order the model is told of them. */
 export const persistTools: LoopTool<PersistToolsState>[] = [moveTool, finishTool, cannotRecordTool]

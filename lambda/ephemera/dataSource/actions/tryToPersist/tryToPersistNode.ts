@@ -4,10 +4,8 @@
 // handles. Its output is the moves and how the command ended (`PromptTools.result`), never the whole state, which carries the world. The
 // reader turns that, and how the loop stopped, into what the command came to: an act, a refusal to record, or a loop that never ended.
 //
-// Naming in this folder (the user, 2026-12-18): `tryToPersist` is the orchestration that considers and responds to failures (this node, its
-// prompt, its inputs); `persist` is the lower-level tooling that makes the attempt and returns a failure as one possible result (the tools,
-// their state, the scene they start from, the node's result and its reader). Nothing here writes: every attempt is a dry run, and the
-// commit is the caller's, after lowering.
+// The folder's naming rule and what the executor may refuse are in AGENT.md beside this file. Nothing here writes: every attempt is a dry
+// run, and the commit is the caller's, after lowering.
 //
 import { codeNode, toolLoopNode, type OutputOf, type ToolLoopStopKind } from '../../../llm/graph'
 import type { SceneWorld } from '../../positions/ludicCache/sceneWorld'

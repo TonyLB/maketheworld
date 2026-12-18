@@ -791,6 +791,15 @@ From the [tool-loop probe](#tool-loop-probe)'s batch (six cases, 3 repeats each,
 - **Repeats were identical** at temperature 0 and `topK` 1, as greedy decoding should give, so one run a case shows its behaviour; a tuning comparison still wants repeats once the temperature is raised.
 - **Its one failure: it read the tool as unable to move a thing off one thing and onto another** ("the tool 'move' does not directly support moving an object from one object to another"). `TL-C1` made a needless `move(saucer1, table1)` (the saucer was there already) before the right move; `TL-C2` made the same needless move, then said the tools don't support it; `TL-C4b` (take the cup off the saucer, the table refused) made no call, never considering another destination. The cause is the tool's description and a command ("off") that names no destination, so it belongs to the command language and its tools' wording, not to the protocol.
 
+**With the real tools** (the [try-to-persist](../dataSource/actions/tryToPersist/AGENT.md) tools, the `tryToPersist` study's run 1, 2026-12-18: eleven cases, one run each, 36 calls; [Studies](graphHarness/AGENT.md#studies)): 7 good, 3 wrong, 1 unfinished against a rubric written before the run. One wrong move would have been committed.
+
+- **What held:** a move to a thing with `how`, a take from the actor, a drop, "already so" (a `finish` with no move), and `cannotRecord` for a glued thing, an absent thing and an act with no move (breaking), each in 2 or 3 rounds. Every narration was one third-person line with short names.
+- **The stub's failure outlived the rewording:** Micro still reasons that "the tools do not allow direct movement" of a thing off what it is on, and moves the thing underneath instead. "Pick up the cup" moved the saucer to the actor and then to the floor, narrating the cup picked up (the one wrong commit); "Put the saucer on top of the cup" never moved the cup off; "Put the cup on the floor" moved the saucer about until the round cap. Its cause is not traced: `move`'s "what is on or in the moved thing goes with it" and the scene's "When [saucer1] moves, [cup1] moves with it" are the candidates.
+- **It gave destinations as phrases** ("in your hands", "on the floor") where `to` took "you" or "the floor", and repeated them to the round cap: `move`'s description had said "into your hands … onto the floor". Reworded to name the destinations as `to` takes them; not yet rerun.
+- **It can finish before reading its moves' answers:** two moves and `finish` in one round, so the line was written blind.
+- **Given an obstacle, it builds a workaround:** asked to pour from the glued teapot, it never tried the tea, and moved the saucer to the actor and the table onto the saucer (both legal in the sandbox) before giving up.
+- **The tools' "the floor" reaches the narration:** "Robin drops the hammer on the floor." for "Drop the hammer.", where the scene says only "in the Parlour" (a watch item, [tryToPersist, Known limits](../dataSource/actions/tryToPersist/AGENT.md#known-limits)).
+
 ### Known behaviour of the built judge
 
 Not failures, but worth reading for in any run.

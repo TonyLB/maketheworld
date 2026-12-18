@@ -1,5 +1,5 @@
 //
-// The try-to-persist study's corpus (the try-to-persist prompt, JF-8; started in the minimalLanguage plan, Slice 3): commands the steel thread's tools must handle, on `teaTable` and
+// The try-to-persist study's corpus (dataSource/actions/tryToPersist/AGENT.md; the seed of oracleLoop's stage 3 suite): commands the steel thread's tools must handle, on `teaTable` and
 // `teaTableHammerHeld`, one combination each, all played by one actor. Its expectations are none: stage 3 (oracleLoop) adds them over this
 // corpus. A run is read by hand against the rubric below, which is for reading: it is not an element, so editing it changes no version.
 //

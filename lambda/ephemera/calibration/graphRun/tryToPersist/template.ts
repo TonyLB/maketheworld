@@ -1,5 +1,5 @@
 //
-// The try-to-persist template (the try-to-persist prompt, JF-8; started in the minimalLanguage plan, Slice 3): the try-to-persist node run as a graph on EphemeraCalibrationFunction. A code
+// The try-to-persist template (dataSource/actions/tryToPersist/AGENT.md; the seed of oracleLoop's stage 3 suite): the try-to-persist node run as a graph on EphemeraCalibrationFunction. A code
 // node folds the fixture's world into the scene and handles the node takes; the try-to-persist node carries out the command with the command
 // tools; its reader says what the command came to. The trace rides on the slot's outcome in the response and is never recorded.
 //
