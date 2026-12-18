@@ -1,6 +1,6 @@
 # `dataSource/actions/triage/`: triage, the first screen on a command
 
-**Status:** Production-safe code on the steel thread ([steelThreadPipeline](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.steelThreadPipeline.planning.md) Slice 1, 2026-12-18), imported by no production path yet: Slice 4 wires it into the command ladder. Its study is `triage` on the graph harness ([calibration/graphHarness/AGENT.md](../../../calibration/graphHarness/AGENT.md#studies)), whose templates run these nodes, so a change here is measured there before it ships. Its mark on this code is `triage-prod1` (`rollback`, arm `g41`).
+**Status:** Production-safe code on the steel thread ([steelThreadPipeline](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.steelThreadPipeline.planning.md) Slice 1, 2026-12-18), run in production since Slice 4 by the try-to-persist rung ([`../persistRung.ts`](../persistRung.ts)), the ladder's top in Coyote Game rooms behind a flag. Its study is `triage` on the graph harness ([calibration/graphHarness/AGENT.md](../../../calibration/graphHarness/AGENT.md#studies)), whose templates run these nodes, so a change here is measured there before it ships. Its mark on this code is `triage-prod1` (`rollback`, arm `g41`).
 
 **What it is.** A command no deterministic rung reads is screened in three calls and a join: the branch (how could the attempt end), the grounding (which things the command means, said in full), and reach (does anything beyond the step follow). The join gives the route: "No" with the branch's reason, "Defer", "Yes", or no kind where an arm is missing. Its reasoning, drafts and corpus are calibration's ([calibration AGENT.md](../../../calibration/AGENT.md), "The join of the three"; the [triage plan](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.triage.planning.md)).
 
@@ -24,5 +24,5 @@
 ## Known limits
 
 - **A confident grounding miss can reach "Yes"** (`triage-prod1`, T-22 and T-29): a grounding with no ambiguous reference and nothing improvised gives the guard and the join nothing to defer on. Booked on [focusedGrounding](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.focusedGrounding.planning.md)'s return.
-- **No grounding, no reach:** a refused grounding leaves the join two arms short (T-34 in `triage-prod1`), so the route is Abstain in Slice 4.
+- **No grounding, no reach:** a refused grounding leaves the join two arms short (T-34 in `triage-prod1`), so the rung's route is Abstain.
 - **A "No" reason is the branch's endings,** standing in for a sentence a later call writes (`branch.ts`); Slice 5 reads how it lands with players.

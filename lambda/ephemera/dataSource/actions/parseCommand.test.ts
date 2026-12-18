@@ -40,6 +40,8 @@ import { catalogDepsFromColdBuild } from './objectCatalogTestSupport'
 
 /** The route's change step: the attempt's first action that changes the world (relation or transfer). */
 import internalCache from '../../internalCache'
+import { persistRung } from './persistRung'
+import type { ActorSceneReads } from './baseClasses'
 import { spanEmbeddingKey } from '../../internalCache/spanEmbeddings'
 import { containersCache, scopedCatalog } from './objectCatalogTestSupport'
 
@@ -48,7 +50,10 @@ jest.mock('../../internalCache', () => ({
     default: { SpanEmbeddings: { get: jest.fn() } },
 }))
 
+jest.mock('./persistRung', () => ({ persistRung: jest.fn() }))
+
 const mockGet = internalCache.SpanEmbeddings.get as jest.Mock
+const mockedPersistRung = jest.mocked(persistRung)
 
 beforeEach(() => {
     mockGet.mockReset()
@@ -926,6 +931,53 @@ describe('parseCommand LLM path', () => {
         expect(result).toEqual({ type: 'Unimplemented', confidence: 0.84 })
         expect(invokeBedrockParseCommandImpl).toHaveBeenCalledTimes(1)
         expect(invokeBedrockAcmeOrderEnrichImpl).not.toHaveBeenCalled()
+    })
+
+    describe('the try-to-persist rung (steelThreadPipeline Slice 4)', () => {
+        const actorScene = { roomId: 'ROOM#here', actorId: 'CHARACTER#Tess' } as unknown as ActorSceneReads
+        const rungAnswer = { type: 'Info' as const, message: 'from the rung', confidence: 0.9 }
+        const classifiedCommand = () => jest.fn().mockResolvedValue({ success: true, body: '{"type":"Command","confidence":0.9}' })
+
+        beforeEach(() => {
+            mockedPersistRung.mockReset()
+            mockedPersistRung.mockResolvedValue(rungAnswer)
+        })
+
+        it('takes a command no template reads, with Unimplemented as what the ladder would answer without it', async () => {
+            const invokeBedrockParseCommandImpl = classifiedCommand()
+            const persistRungDeps = { isCoyoteGameRoom: async () => true }
+            const result = await parseCommand(
+                { command: 'juggle flaming torches', actorScene },
+                { ...depsCoyoteUnderCap, invokeBedrockParseCommandImpl, persistRung: persistRungDeps }
+            )
+            expect(result).toBe(rungAnswer)
+            expect(mockedPersistRung).toHaveBeenCalledWith(
+                expect.objectContaining({ command: 'juggle flaming torches' }), actorScene, { type: 'Unimplemented', confidence: 0.9 }, 0.9, persistRungDeps
+            )
+        })
+
+        it('takes a command the fast path abstained on, with that Abstain as what the ladder would answer without it', async () => {
+            const result = await parseCommand(
+                { command: 'examine the room', characterId: 'CHARACTER#Tess' as EphemeraCharacterId, objectCatalog: scopedCatalog([]), actorScene },
+                { invokeBedrockParseCommandImpl: classifiedCommand() }
+            )
+            expect(result).toBe(rungAnswer)
+            expect(mockedPersistRung.mock.calls[0][2]).toMatchObject({ type: 'Abstain', confidence: 0.9 })
+        })
+
+        it('is not offered without the actor\'s scene (the rung disabled): the ladder answers as before', async () => {
+            const unimplemented = await parseCommand(
+                { command: 'juggle flaming torches' },
+                { ...depsCoyoteUnderCap, invokeBedrockParseCommandImpl: classifiedCommand() }
+            )
+            const abstained = await parseCommand(
+                { command: 'examine the room', characterId: 'CHARACTER#Tess' as EphemeraCharacterId, objectCatalog: scopedCatalog([]) },
+                { invokeBedrockParseCommandImpl: classifiedCommand() }
+            )
+            expect(unimplemented).toEqual({ type: 'Unimplemented', confidence: 0.9 })
+            expect(abstained).toMatchObject({ type: 'Abstain', confidence: 0.9 })
+            expect(mockedPersistRung).not.toHaveBeenCalled()
+        })
     })
 
     describe('Sub-iteration 2: non-object-manipulation Command family paraphrases', () => {

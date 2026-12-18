@@ -1,6 +1,6 @@
 # `dataSource/actions/tryToPersist/`: the try-to-persist prompt
 
-**Status:** Prototype on the steel thread (oracleLoop's Slice 4.5 bookings, stages 2 and 3; built 2026-12-17 to 18). Production-safe code, imported by no production path yet. Stage 4 ([steelThreadPipeline](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.steelThreadPipeline.planning.md)) wires it in; since its Slice 2 the tools also read a stored world, and since its Slice 3 a reading lowers to what the shared stage takes ([below](#lowering-persistloweringts)). Its study is `tryToPersist` on the graph harness ([calibration/graphHarness/AGENT.md](../../../calibration/graphHarness/AGENT.md#studies)), which grades a run on where it left things, against the mark `persist1`: a change to the tools or the prompt is measured there before it ships.
+**Status:** Prototype on the steel thread (oracleLoop's Slice 4.5 bookings, stages 2 and 3; built 2026-12-17 to 18). Production-safe code, run in production since stage 4's Slice 4 ([steelThreadPipeline](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.steelThreadPipeline.planning.md)) by the try-to-persist rung ([`../persistRung.ts`](../persistRung.ts)), in Coyote Game rooms behind a flag; since its Slice 2 the tools also read a stored world, and since its Slice 3 a reading lowers to what the shared stage takes ([below](#lowering-persistloweringts)). Its study is `tryToPersist` on the graph harness ([calibration/graphHarness/AGENT.md](../../../calibration/graphHarness/AGENT.md#studies)), which grades a run on where it left things, against the mark `persist1`: a change to the tools or the prompt is measured there before it ships.
 
 **What it is.** JF-8's direction, "finding out by trying": Micro carries out a player's command by attempting moves in the command sandbox, and what it can't record is passed on. The input is a command triage has routed "Yes". The output is the moves and one narration line, which stage 4 lowers to a `CommandAttempt` for the shared stage to commit and deliver (`commitAttempt`, which dry-runs it again against live state; expansion and Adjudicate are the fast path's, and the rung skips them).
 
@@ -62,6 +62,7 @@ Three, each a pure handler on the loop's state (`runToolLoop`, [`llm/AGENT.md`](
   - `act { moves, narration }`: it finished. A finish with no moves is an act with none ("already so"), for stage 4 to decide on;
   - `cannotRecord { reason }`;
   - `unfinished { stop }`: the loop stopped without either.
+- **Production's template** ([`tryToPersistTemplate.ts`](tryToPersistTemplate.ts)) is the node and its reader over a scene the caller built (`persistSceneFromCache`, from the handler's actor cache). `executePersist` runs it once per command and gives the reading or why there is none, with the loop's cost. It takes triage's grounding and doesn't read it (steelThreadPipeline STP-1), so a later grounding reaches the executor with no rewiring. The study keeps its own template, which folds a fixture ahead of the same two nodes.
 
 ## Lowering ([`persistLowering.ts`](persistLowering.ts))
 

@@ -339,6 +339,29 @@ describe('ephemeraActionsDataSource', () => {
             expect(revision.outcome).toEqual({ Kind: 'Info', Message: ['There is no action to take.'] })
         })
 
+        it('words noMembershipHost for the player on the bubble', async () => {
+            mockedParseCommand.mockResolvedValue({ type: 'Error', errorMessage: objectManipulationErrorMessages.noMembershipHost })
+            await parseWith('SESSION-A')
+
+            const revision = mockMessageBus.publish.mock.calls.map(([call]) => call as any)
+                .find((call) => call.outcome)
+            expect(revision.outcome).toEqual({ Kind: 'Error', Message: ["You can't do that with that object."] })
+        })
+
+        it('offers parsing the actor\'s cache as the try-to-persist rung\'s scene while the rung is enabled', async () => {
+            const actorCache = { entries: () => [], roomId: 'ROOM#here', actorId: 'CHARACTER#123' } as any
+            mockedGetActorCache.mockResolvedValue(actorCache)
+            await parseWith('SESSION-A')
+
+            expect(mockedParseCommand).toHaveBeenCalledWith(expect.objectContaining({ actorCache, actorScene: actorCache }), expect.anything())
+        })
+
+        it('offers no scene for a character in no room', async () => {
+            await parseWith('SESSION-A')
+
+            expect(mockedParseCommand.mock.calls[0][0]).not.toHaveProperty('actorScene')
+        })
+
         it('falls back to a WorldOOCMessage when there is no session to attach to', async () => {
             await parseWith()
 

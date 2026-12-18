@@ -7,6 +7,7 @@ import { compileAttemptsFromSkeleton } from './enrich/objectManipulation/compile
 import { planTokens } from './enrich/objectManipulation/plan/planSkeleton'
 import { matchAcmeOrderFamily } from './plan/matchAcmeOrderFamily'
 import { isBareExitFill } from './enrich/objectManipulation/plan/matchNavigationTemplate'
+import { persistRung } from './persistRung'
 
 /** Acme order enrich chain-of-reason Markdown only; use with {@link parseCommandWithEnrichReasoning} for harness review. */
 export type ParseCommandWithEnrichReasoningResult = {
@@ -86,7 +87,12 @@ async function routeClassifiedIntent(
             return answer(acmeOrderMatch)
         }
 
-        return answer(planAbstain ? { ...planAbstain, confidence: intentResult.confidence } : { type: 'Unimplemented', confidence: intentResult.confidence })
+        const fallback: ParseCommandResult = planAbstain ? { ...planAbstain, confidence: intentResult.confidence } : { type: 'Unimplemented', confidence: intentResult.confidence }
+        // The try-to-persist rung (steelThreadPipeline Slice 4), offered the actor's scene only while enabled: both of the ladder's
+        // results without it reach it (STP-6), and it returns that result outside a Coyote Game room.
+        return answer(input.actorScene
+            ? await persistRung(input, input.actorScene, fallback, intentResult.confidence, deps.persistRung)
+            : fallback)
     }
 
     if (intentResult.type === 'WorldQuestion') {
@@ -103,8 +109,9 @@ async function routeClassifiedIntent(
 /**
  * **`/test generation`** returns **`CoyoteEngineTest`**; **`/test affinities`** returns **`CoyoteAffinitiesTest`**; **`/test parse`** returns **`ObjectManipulationParseTest`**; the intent rows (`deterministicTemplate/intentTemplates.ts`: **`look` / `l`**, **`help`** and **`home`** and their paraphrases, **`predict`**, **`wait`** and its paraphrases) return their results; every other command one of Plan's templates fits (the object templates, a movement verb and an exit, a bare exit name: since that last fits any command, all of them) is the fast path (the command's tokens, read by Plan and compiled), the one route into Plan: all without Bedrock classify. A navigation answers as a **`CommandAttempt`** of kind `navigation`. A fast-path **`Abstain`** (not understood) climbs to the classify below; only the top rung's Abstain is returned.
  * Otherwise runs the narrowed (iteration 7) intent discrimination: **`Command`** tries the **`AcmeOrder`**
- * matcher (Bedrock via `enrichAcmeOrder`), then ends at the fast path's **`Abstain`** if a template
- * read the command, or **`Unimplemented`** if none did;
+ * matcher (Bedrock via `enrichAcmeOrder`), then, where the input carries the actor's scene (`actorScene`), the try-to-persist
+ * rung (`persistRung.ts`: triage, then the executor, in a Coyote Game room); otherwise, or outside such a room, it ends at the fast
+ * path's **`Abstain`** if a template read the command, or **`Unimplemented`** if none did;
  * **`WorldQuestion`** routes to **`PredictHypothesis`** handling. **`PromptInjectionAttempt`**,
  * **`Unknown`**, **`MultipleCommands`**, and other terminal outcomes pass through without enrich.
  * Enrich chain-of-reason Markdown is not attached to any result from this path; use

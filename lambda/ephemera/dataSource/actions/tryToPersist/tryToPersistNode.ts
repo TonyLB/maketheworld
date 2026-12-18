@@ -28,7 +28,7 @@ export const persistSceneOf = async (world: PersistWorld): Promise<PersistScene>
  * The scene from the command's own actor cache (the room's stored row and the actor's fold, as the handler read it), with a stored world
  * for the tools to read on from. The same scene `persistSceneOf` folds for that world, without reading the cache again.
  */
-export const persistSceneFromCache = (actorCache: ActorLudicCache, exits?: SceneExit[]): PersistScene => {
+export const persistSceneFromCache = (actorCache: Pick<ActorLudicCache, 'roomId' | 'actorId' | 'scene'>, exits?: SceneExit[]): PersistScene => {
     const world: PersistWorld = { roomId: actorCache.roomId, actorId: actorCache.actorId, ...(exits !== undefined ? { exits } : {}) }
     const { scene, handles } = actorCache.scene({ exits })
     return { world, scene, handles }
