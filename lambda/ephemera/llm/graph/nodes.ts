@@ -134,7 +134,8 @@ export type PromptNode<Inputs, Config extends PromptConfigBase, Form> = {
 /**
  * A prompt node's tools: a version bumped by hand whenever a handler's answers or end state could differ (its code is part of what the
  * render check compares); `initial`, which picks the tools' starting state out of the node's inputs (usually one port, the scene; at most
- * a few assembled into one record), pure; and the tools, fixed. A handler reads only its state and its call's input, never the node's
+ * a few assembled into one record), pure; and the tools: a fixed list, or one the node's configuration gives (`toolsFor`), so a tool's wording
+ * can be configured like a prompt's, while its names, schemas and handlers stay code. The render hash covers the specs as given. A handler reads only its state and its call's input, never the node's
  * inputs: what it needs of them is in the starting state, which is all the render check needs to cover of them. The handlers are pure
  * steps whose state the loop owns (`llm/toolLoop.ts`).
  *
@@ -145,9 +146,14 @@ export type PromptNode<Inputs, Config extends PromptConfigBase, Form> = {
 export type PromptTools<Inputs, Config, State, Result = never> = {
     version: number
     initial: (inputs: Inputs, config: Config) => State
-    tools: LoopTool<State>[]
+    tools: LoopTool<State>[] | ((config: Config) => LoopTool<State>[])
     result?: (endState: State) => Result
 }
+
+/** A node's tools under a configuration: its fixed list, or the list its configuration gives. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const toolsFor = <Config, State>(tools: PromptTools<any, Config, State, any>, config: Config): LoopTool<State>[] =>
+    typeof tools.tools === 'function' ? tools.tools(config) : tools.tools
 
 /** A tool-loop node's configuration: a prompt's, with the most rounds its loop makes and, for Nova's greedy decoding, `topK` (1, with temperature 0). */
 export type ToolLoopConfig = PromptConfigBase & { maxRounds: number; topK?: number }
@@ -298,7 +304,7 @@ export type RenderedPrompt = ReturnType<typeof renderedCall> & { renderHash: str
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toolsHashed = <Inputs>(tools: PromptTools<Inputs, any, unknown, unknown>, inputs: Inputs, config: ToolLoopConfig) => ({
     version: tools.version,
-    specs: tools.tools.map(({ spec }) => spec),
+    specs: toolsFor(tools, config).map(({ spec }) => spec),
     maxRounds: config.maxRounds,
     topK: config.topK,
     initial: tools.initial(inputs, config),
@@ -373,7 +379,7 @@ export const callToolLoop = async <Inputs, Config extends ToolLoopConfig, Form, 
 ): Promise<{ result: NodeResult<ToolLoopOutput<Form, State, Result>>; cost: ToolLoopCost; trace: ToolLoopRoundTrace<State>[] }> => {
     const loop = await runToolLoop<State>({
         messages: [{ role: 'user', content: [{ text: rendered.prompt }] }],
-        tools: node.tools.tools,
+        tools: toolsFor(node.tools, config),
         initial: node.tools.initial(inputs, config),
         maxRounds: config.maxRounds,
         round: ({ messages, tools }) => converseTools({

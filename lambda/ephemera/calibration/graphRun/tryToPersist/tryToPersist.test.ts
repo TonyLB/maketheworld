@@ -1,11 +1,12 @@
 import type { ContentBlock } from '@aws-sdk/client-bedrock-runtime'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { tryToPersistPrompt, persistSceneOf } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { tryToPersistNode, tryToPersistPrompt, persistSceneOf } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { explicitSceneText } from '../../../dataSource/actions/tryToPersist/sceneAfter'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
-import type { ConverseTools, ConverseToolsCall } from '../../../llm/graph'
+import { configHash, renderPrompt, type ConverseTools, type ConverseToolsCall } from '../../../llm/graph'
 import { runGraph, type GraphRunSend } from '../../graphHarness/runGraph'
 import { recordStore } from '../../graphHarness/store'
 import { handleGraphRun } from '../handleGraphRun'
@@ -13,6 +14,7 @@ import { grade } from '../../graphHarness/grade'
 import { studies } from '../../graphHarness/studies'
 import { tryToPersistCases, tryToPersistCorpus } from './corpus'
 import { tryToPersistRows } from './expectations'
+import { tryToPersistDraftConfig } from './graphDrafts'
 
 // The try-to-persist study end to end, with fake rounds: the local side runs the template through `GraphRun`, records what returns, and
 // the trace rides in the response, never in the records.
@@ -110,5 +112,71 @@ describe('the try-to-persist study', () => {
         }
         expect(graded.unreached).toEqual([])
         expect(graded.verdicts.map(({ expectation, outcome }) => [expectation, outcome])).toEqual([['TP-10:placed', 'right'], ['TP-10:byHand', 'ungraded']])
+    })
+})
+
+describe('the try-to-persist wording as configuration', () => {
+    /** `persist1`'s recorded attempts (the keep's entries, committed), with the render hash each was called under. */
+    const kept = JSON.parse(readFileSync(join(__dirname, 'records', 'archive', '20261218T160047Z-persist1', 'entries.json'), 'utf8')) as {
+        key: { node: string; combination: string }; output: { value: { renderHash: string } }
+    }[]
+    const attempts = kept.filter(({ key }) => key.node === 'attempt')
+
+    const inputsOf = async (combination: string) => {
+        const { roles } = tryToPersistCorpus.combinations[combination]
+        const { roomId, actorId, graphs, names, exits } = sceneFixture(roles.fixture)
+        return {
+            scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }),
+            actorName: tryToPersistCorpus.elements[roles.actorName].content as string,
+            command: tryToPersistCorpus.elements[roles.command].content as string,
+        }
+    }
+
+    it('renders every case as persist1 was called, under the built-in configuration and under the built-in wording given explicitly', async () => {
+        expect(attempts).toHaveLength(Object.keys(tryToPersistCases).length)
+        for (const { key, output } of attempts) {
+            const inputs = await inputsOf(key.combination)
+            expect((await renderPrompt(tryToPersistNode, inputs, tryToPersistNode.config)).renderHash).toBe(output.value.renderHash)
+            expect((await renderPrompt(tryToPersistNode, inputs, { ...tryToPersistNode.config, wording: DEFAULT_PERSIST_WORDING })).renderHash).toBe(output.value.renderHash)
+        }
+    })
+
+    it('sends a configured wording\'s instruction and tool descriptions, and hashes it as a new prompt', async () => {
+        const wording = { ...DEFAULT_PERSIST_WORDING, instruction: 'Do the command.', move: { ...DEFAULT_PERSIST_WORDING.move, to: 'Where the thing goes.' } }
+        const inputs = await inputsOf('TP-1')
+        const rendered = await renderPrompt(tryToPersistNode, inputs, { ...tryToPersistNode.config, wording })
+        expect(rendered.prompt.endsWith('\n\nDo the command.')).toBe(true)
+        expect(rendered.renderHash).not.toBe(attempts.find(({ key }) => key.combination === 'TP-1')?.output.value.renderHash)
+        const tools = tryToPersistNode.tools.tools as (config: typeof tryToPersistNode.config) => { spec: { name: string; inputSchema: { properties: Record<string, { description: string }> } } }[]
+        expect(tools({ ...tryToPersistNode.config, wording })[0].spec.inputSchema.properties.to.description).toBe('Where the thing goes.')
+    })
+})
+
+describe('the try-to-persist study\'s drafts', () => {
+    let dir: string
+    beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'tryToPersistDrafts-')) })
+    afterEach(() => rmSync(dir, { recursive: true, force: true }))
+    const changed = { ...DEFAULT_PERSIST_WORDING, instruction: 'Move the thing the command names.' }
+    const write = (draft: string, text: string) => writeFileSync(join(dir, `${draft}.wording.json`), text)
+
+    it('make the built-in configuration from persist1\'s wording, the drafts folder\'s starting file', () => {
+        const made = tryToPersistDraftConfig('attempt', 'persist1', undefined)
+        expect('config' in made && configHash(made.config)).toBe(configHash(tryToPersistNode.config))
+    })
+
+    it('put a changed wording on the built-in settings where the arm has no base, and on the arm\'s base where it has one', () => {
+        write('d1', JSON.stringify(changed))
+        expect(tryToPersistDraftConfig('attempt', 'd1', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
+        const base = { ...tryToPersistNode.config, maxRounds: 8, wording: DEFAULT_PERSIST_WORDING }
+        expect(tryToPersistDraftConfig('attempt', 'd1', base, dir)).toEqual({ config: { ...base, wording: changed } })
+    })
+
+    it('are refused for another node, a missing file, and a file that is not a whole wording', () => {
+        write('bad', '{ "instruction": "x" }')
+        write('broken', '{')
+        expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt'] })
+        expect(tryToPersistDraftConfig('attempt', 'none', undefined, dir)).toEqual({ problems: [expect.stringContaining('none.wording.json is not in')] })
+        expect(tryToPersistDraftConfig('attempt', 'bad', undefined, dir)).toEqual({ problems: [expect.stringContaining('bad.wording.json is not a whole wording')] })
+        expect(tryToPersistDraftConfig('attempt', 'broken', undefined, dir)).toEqual({ problems: [expect.stringContaining('broken.wording.json is not JSON')] })
     })
 })

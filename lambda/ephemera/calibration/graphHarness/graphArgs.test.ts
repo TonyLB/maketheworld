@@ -11,7 +11,14 @@ describe('the graph CLIs\' arguments', () => {
                 pins: { echo: { golden: 'echo' }, readEcho: { named: 'readEcho', name: 'loud' } }, variants: { echo: '7c' },
             },
         })
-        expect(parseGraphArgs(['smoke', 'base', '--terminals', 'readEcho', '--combinations', 'S-2', '--dry-run'], studies)).toMatchObject({ request: { combinations: ['S-2'] }, dryRun: true })
+        expect(parseGraphArgs(['smoke', 'base', '--terminals', 'readEcho', '--combinations', 'S-2', '--dry-run'], studies)).toMatchObject({ request: { combinations: ['S-2'] }, dryRun: true, fresh: false })
+    })
+
+    it('read --fresh only on a probe, which then sends no candidates', () => {
+        expect(parseGraphArgs(['smoke', 'base', '--terminals', 'readEcho', '--probe', 'p.json', '--out', 'o.json', '--fresh'], studies)).toMatchObject({ probePath: 'p.json', outPath: 'o.json', fresh: true })
+        expect(parseGraphArgs(['smoke', 'base', '--terminals', 'readEcho', '--fresh'], studies)).toEqual({ problems: [
+            '--fresh is for a probe: a run that records replaces its entries with a refresh, which the CLI does not offer',
+        ] })
     })
 
     it('say everything that is wrong at once', () => {

@@ -7,11 +7,12 @@
 // The folder's naming rule and what the executor may refuse are in AGENT.md beside this file. Nothing here writes: every attempt is a dry
 // run, and the commit is the caller's, after lowering.
 //
-import { codeNode, toolLoopNode, type OutputOf, type ToolLoopStopKind } from '../../../llm/graph'
+import { codeNode, toolLoopNode, type OutputOf, type ToolLoopConfig, type ToolLoopStopKind } from '../../../llm/graph'
 import type { ActorLudicCache } from '../../positions/ludicCache/actorCache'
 import type { SceneExit, SceneHandleTable, SceneModel } from '../../positions/ludicCache/sceneModel'
 import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
-import { persistTools, type PersistEnd, type PersistToolsState } from './persistTools'
+import { persistToolsFor, type PersistEnd, type PersistToolsState } from './persistTools'
+import { DEFAULT_PERSIST_WORDING, type PersistWording } from './persistWording'
 import type { PersistWorld } from './persistWorld'
 import { explicitSceneText, sceneOf } from './sceneAfter'
 
@@ -41,29 +42,38 @@ export type TryToPersistInputs = {
     command: string
 }
 
-export const TRY_TO_PERSIST_INSTRUCTION = 'Carry out the player\'s command with the tools. When the moves are made, call `finish` with one sentence saying what happened. If the tools cannot carry it out, call `cannotRecord` with the reason.'
+export const TRY_TO_PERSIST_INSTRUCTION = DEFAULT_PERSIST_WORDING.instruction
 
 /** The prompt: the scene, who "you" is, the command, the instruction. Nothing on how to format a call (Nova's tool-use guidance). */
-export const tryToPersistPrompt = (sceneText: string, actorName: string, command: string): string => [
+export const tryToPersistPrompt = (sceneText: string, actorName: string, command: string, instruction: string = TRY_TO_PERSIST_INSTRUCTION): string => [
     sceneText,
     `In the scene, "you" is ${actorName}, the player's character.`,
     `The player's command: ${command}`,
-    TRY_TO_PERSIST_INSTRUCTION,
+    instruction,
 ].join('\n\n')
+
+/**
+ * The node's configuration: the model settings, and a `wording` that replaces the built-in one (a draft, on the harness). The built-in
+ * configuration has none, so production runs `DEFAULT_PERSIST_WORDING`.
+ */
+export type TryToPersistConfig = ToolLoopConfig & { wording?: PersistWording }
+
+const wordingOf = (config: TryToPersistConfig): PersistWording => config.wording ?? DEFAULT_PERSIST_WORDING
 
 /** What the node outputs of its tools' end state: the moves accepted, and how the command ended, where it did. */
 export type PersistResult = { moves: ProposedMove[]; end?: PersistEnd }
 
 const persistResult = ({ moves, end }: PersistToolsState): PersistResult => ({ moves, ...(end !== undefined ? { end } : {}) })
 
-/** Micro, greedy decoding, the probe's token cap, and six rounds: stage 1's five, and the finishing call. */
+/** Micro, greedy decoding, the probe's token cap, and six rounds: stage 1's five, and the finishing call; its wording from its configuration. */
 export const tryToPersistNode = toolLoopNode({
-    config: { model: 'NovaMicro' as const, temperature: 0, topK: 1, maxTokens: 1024, maxRounds: 6 },
-    render: ({ scene, actorName, command }: TryToPersistInputs) => tryToPersistPrompt(explicitSceneText(scene.scene), actorName, command),
+    config: { model: 'NovaMicro', temperature: 0, topK: 1, maxTokens: 1024, maxRounds: 6 } as TryToPersistConfig,
+    render: ({ scene, actorName, command }: TryToPersistInputs, config: TryToPersistConfig) =>
+        tryToPersistPrompt(explicitSceneText(scene.scene), actorName, command, wordingOf(config).instruction),
     tools: {
         version: 1,
         initial: ({ scene }: TryToPersistInputs): PersistToolsState => ({ world: scene.world, handles: scene.handles, moves: [] }),
-        tools: persistTools,
+        tools: (config: TryToPersistConfig) => persistToolsFor(wordingOf(config)),
         result: persistResult,
     },
 })

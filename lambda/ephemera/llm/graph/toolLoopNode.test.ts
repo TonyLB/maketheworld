@@ -201,6 +201,46 @@ describe('a tool-loop node whose tools give a `result`', () => {
     })
 })
 
+describe('a tool-loop node whose tools its configuration gives', () => {
+    type Worded = typeof config & { wording?: string }
+    const wordedNode = toolLoopNode({
+        config: config as Worded,
+        render: ({ command }: PlaceInputs) => `PLACE ${command}`,
+        tools: {
+            version: 1,
+            initial: ({ scene }: PlaceInputs): Shelf => ({ scene, shelf: [] }),
+            tools: ({ wording }: Worded) => [wording === undefined ? placeTool : { ...placeTool, spec: { ...placeTool.spec, description: wording } }],
+        },
+    })
+    const wordedTemplate = templateOf(wordedNode as unknown as ReturnType<typeof placeNode>)
+    const configured = (wording: string) => ({ place: { base: { ...config, wording } } })
+    const runWith = (options: RunArgs & { configurations?: Record<string, unknown> } = {}) => {
+        const rounds = fakeRounds()
+        const result = runTemplate(wordedTemplate, { terminals: ['readShelf'], combinations: ['T-1'] }, {
+            combinations: { 'T-1': combinations['T-1'] },
+            calibration: true,
+            converseTools: rounds.converseTools,
+            converse: async () => ({ error: 'no single calls in this template' }),
+            now: () => 'now',
+            ...(options.candidates === undefined ? {} : { candidates: options.candidates }),
+            ...(options.configurations === undefined ? {} : { configurations: options.configurations as never }),
+        })
+        return { rounds, result }
+    }
+
+    it('renders as the fixed list does where its configuration gives the same tools', async () => {
+        const fixed = outcome(await run().result, 'place') as { output: { renderHash: string } }
+        const worded = outcome(await runWith().result, 'place') as { output: { renderHash: string } }
+        expect(worded.output.renderHash).toBe(fixed.output.renderHash)
+    })
+
+    it('sends and hashes the specs its configuration gives, so a configured wording is a new prompt', async () => {
+        const { rounds, result } = runWith({ candidates: await recorded(), configurations: configured('Put one thing on the shelf.') })
+        expect(outcome(await result, 'place')).toMatchObject({ status: 'done', origin: 'new' })
+        expect(rounds.calls[0].tools).toEqual([{ ...placeTool.spec, description: 'Put one thing on the shelf.' }])
+    })
+})
+
 describe('a tool-loop node\'s reuse, dry run and call cap', () => {
     it('reuses a recorded loop whose render matches: no round, no trace, the output read downstream', async () => {
         const { rounds, result } = run({ candidates: await recorded() })

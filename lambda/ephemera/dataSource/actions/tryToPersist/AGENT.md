@@ -22,7 +22,7 @@ A legal move can still be the wrong one: the kernel checks mechanism, not sense.
 
 ## The tools ([`persistTools.ts`](persistTools.ts))
 
-Three, each a pure handler on the loop's state (`runToolLoop`, [`llm/AGENT.md`](../../../llm/AGENT.md)). Their descriptions are the model's only account of them; the wording is in the specs.
+Three, each a pure handler on the loop's state (`runToolLoop`, [`llm/AGENT.md`](../../../llm/AGENT.md)). Their descriptions are the model's only account of them; the words are the wording's ([`persistWording.ts`](persistWording.ts), below), and the specs (`persistToolsFor`) put them around names, schemas and handlers that are code.
 
 - **`move(thing, to, how?)`**:
   - **Handles** resolve through the handle table, with or without brackets (`bareHandle`). A handle not in the table is refused ("There is no [cup9] in the scene."), and so is any call after the command has ended.
@@ -55,8 +55,9 @@ Three, each a pure handler on the loop's state (`runToolLoop`, [`llm/AGENT.md`](
 ## The node and its reader ([`tryToPersistNode.ts`](tryToPersistNode.ts))
 
 - **`tryToPersistNode`** is a prompt node with tools ([graph library](../../../llm/graph/AGENT.md)). Its inputs are `{ scene, actorName, command }`, where `scene` is a `PersistScene`, `{ world, scene, handles }`, made upstream by `persistSceneOf(world)`. It is folded upstream because the fold's reads are async and `initial` is not, and so that the render and the tools share one handle table by construction.
-- **The prompt**: the scene in the explicit render, then `In the scene, "you" is <name>, the player's character.` (the render says "you" and names no actor), then `The player's command: <command>`, then the instruction (`TRY_TO_PERSIST_INSTRUCTION`). Nothing on how to format a call, per Nova's tool-use guidance.
-- **Its configuration**: Micro, temperature 0, `topK` 1, 1024 tokens, 6 rounds.
+- **The prompt**: the scene in the explicit render, then `In the scene, "you" is <name>, the player's character.` (the render says "you" and names no actor), then `The player's command: <command>`, then the instruction. Nothing on how to format a call, per Nova's tool-use guidance.
+- **Its configuration** (`TryToPersistConfig`): Micro, temperature 0, `topK` 1, 1024 tokens, 6 rounds, and an optional `wording`.
+- **The wording is configuration** (2026-12-18, the thing-on-a-thing plan's TT-1): `PersistWording` is the instruction and each tool's description and its inputs' ([`persistWording.ts`](persistWording.ts)). The built-in configuration has no `wording`, so the node runs `DEFAULT_PERSIST_WORDING`, which is what production runs; a configuration with one (a harness draft, `<draft>.wording.json`) changes the prompt and the specs and nothing else. The node's tools are a function of its configuration (the graph library's `toolsFor`), so the render hash covers the configured specs. A draft goes into production by becoming the default. The tools' answers, refusals included (`refusalText`), are code, not wording.
 - **Its output** is `PersistResult`, `{ moves, end? }`, through `PromptTools.result`, never the whole state, which carries the world.
 - **The reader** (`readPersist`, over `readPersistResult`) gives a `PersistReading`. The command's `end` decides, whatever the stop:
   - `act { moves, narration }`: it finished. A finish with no moves is an act with none ("already so"), for stage 4 to decide on;

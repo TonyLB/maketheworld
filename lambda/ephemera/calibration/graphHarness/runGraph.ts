@@ -48,7 +48,8 @@ export type RunGraphArgs = {
     sample?: 'node' | 'chain'
     /**
      * A refresh ("rerun and replace"): no candidates are sent, so every prompt slot is called afresh and its entry replaced, as a
-     * repeat would not be. Recorded, as a run is.
+     * repeat would not be. Recorded, as a run is; with `probe`, nothing is recorded, and the responses carry every call's trace (the
+     * CLI's `--probe … --fresh`).
      */
     refresh?: boolean
     templates?: Readonly<Record<string, Template>>
