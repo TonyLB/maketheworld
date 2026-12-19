@@ -12,7 +12,7 @@ import { isEphemeraObjectId } from '@tonylb/mtw-interfaces/ts/baseClasses'
 import type { EphemeraHostingKind } from '@tonylb/mtw-interfaces/ts/ephemeraMeta'
 import type { EphemeraMembershipHostId } from '@tonylb/mtw-interfaces/ts/ephemeraPositionAdjacency'
 
-import type { LoopTool, ToolSpec, ToolStep } from '../../../llm/toolLoop'
+import { renamedTool, shownName, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 import type { SceneHandleTable } from '../../positions/ludicCache/sceneModel'
 import { parentHostsOf } from '../../positions/ludicGraph/presenceParent'
 import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
@@ -140,15 +140,18 @@ const currentPlaceOf = async (
 
 const isError = <T>(value: T | { error: string }): value is { error: string } => typeof value === 'object' && value !== null && 'error' in value
 
-const moveHandler: LoopTool<PersistToolsState>['handle'] = async (state, { thing, to, how }): Promise<ToolStep<PersistToolsState>> => {
+/** An argument's name as the model is shown it (`PersistWording`'s `names`), for the messages that name it. */
+type ArgumentName = (code: string) => string
+
+const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => async (state, { thing, to, how }): Promise<ToolStep<PersistToolsState>> => {
     if (state.end !== undefined) {
         return { error: ENDED }
     }
     if (typeof thing !== 'string' || typeof to !== 'string') {
-        return { error: 'thing and to must each be given as a string.' }
+        return { error: `${arg('thing')} and ${arg('to')} must each be given as a string.` }
     }
     if (how !== undefined && (typeof how !== 'string' || !(how.trim().toLowerCase() in HOW))) {
-        return { error: 'how must be on or in, or left out.' }
+        return { error: `${arg('how')} must be on or in, or left out.` }
     }
     const moved = thingOf(state, thing)
     if (isError(moved)) {
@@ -170,7 +173,7 @@ const moveHandler: LoopTool<PersistToolsState>['handle'] = async (state, { thing
     const names = { thing: placeName(state, moved), from: placeName(state, from), to: placeName(state, destination) }
     // A thing moved to another thing with no kind would arrive in it (the planner's default), so the model always says which.
     if (hostingKind === undefined && destination !== state.world.actorId && destination !== state.world.roomId) {
-        return { error: `Say whether ${names.thing} goes on or in ${names.to}, with how.` }
+        return { error: `Say whether ${names.thing} goes on or in ${names.to}, with ${arg('how')}.` }
     }
     // The planner refuses a move to where the mover already is only for a view, so a whole thing's is refused here: the same host,
     // and no other kind asked for.
@@ -192,12 +195,12 @@ const moveHandler: LoopTool<PersistToolsState>['handle'] = async (state, { thing
 /** A bracketed handle in a narration line, such as `[cup1]`. */
 const HANDLE_IN_TEXT = /\[[^\]\s]+\]/
 
-const finishHandler: LoopTool<PersistToolsState>['handle'] = (state, { narration }) => {
+const finishHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => (state, { narration }) => {
     if (state.end !== undefined) {
         return { error: ENDED }
     }
     if (typeof narration !== 'string' || narration.trim().length === 0) {
-        return { error: 'narration must be one sentence, given as a string.' }
+        return { error: `${arg('narration')} must be one sentence, given as a string.` }
     }
     const handle = HANDLE_IN_TEXT.exec(narration)
     if (handle !== null) {
@@ -206,22 +209,29 @@ const finishHandler: LoopTool<PersistToolsState>['handle'] = (state, { narration
     return { text: 'Recorded.', state: { ...state, end: { narration: narration.trim() } } }
 }
 
-const cannotRecordHandler: LoopTool<PersistToolsState>['handle'] = (state, { reason }) => {
+const cannotRecordHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => (state, { reason }) => {
     if (state.end !== undefined) {
         return { error: ENDED }
     }
     if (typeof reason !== 'string' || reason.trim().length === 0) {
-        return { error: 'reason must be given as a string.' }
+        return { error: `${arg('reason')} must be given as a string.` }
     }
     return { text: 'Recorded: nothing will change.', state: { ...state, end: { cannotRecord: reason.trim() } } }
 }
 
-/** The tools under a wording, in the order the model is told of them. Only their specs' words differ by wording; the handlers are the same. */
-export const persistToolsFor = (wording: PersistWording): LoopTool<PersistToolsState>[] => [
-    { spec: moveSpecOf(wording), handle: moveHandler },
-    { spec: finishSpecOf(wording), handle: finishHandler },
-    { spec: cannotRecordSpecOf(wording), handle: cannotRecordHandler },
-]
+/**
+ * The tools under a wording, in the order the model is told of them. Only their words differ by wording: the descriptions, the names the
+ * model sees for the arguments (`renamedTool`), and the messages that name them. The handlers' work is the same.
+ */
+export const persistToolsFor = (wording: PersistWording): LoopTool<PersistToolsState>[] => {
+    const tool = (spec: ToolSpec, handler: (arg: ArgumentName) => LoopTool<PersistToolsState>['handle'], names: Record<string, string> = {}) =>
+        renamedTool({ spec, handle: handler(shownName(names)) }, names)
+    return [
+        tool(moveSpecOf(wording), moveHandler, wording.move.names),
+        tool(finishSpecOf(wording), finishHandler, wording.finish.names),
+        tool(cannotRecordSpecOf(wording), cannotRecordHandler, wording.cannotRecord.names),
+    ]
+}
 
 /** The tools under the built-in wording, which production runs. */
 export const persistTools: LoopTool<PersistToolsState>[] = persistToolsFor(DEFAULT_PERSIST_WORDING)

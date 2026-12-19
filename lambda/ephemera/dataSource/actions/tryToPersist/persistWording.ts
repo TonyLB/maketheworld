@@ -5,12 +5,16 @@
 // handlers and answers are code, not wording.
 //
 
-/** What the model is told: the instruction, and each tool's description with its inputs'. */
+/**
+ * What the model is told: the instruction, each tool's description with its inputs', and optionally the names it sees for the inputs
+ * (`names`, from the input's name in code to the name shown; `renamedTool`, llm/toolLoop.ts). An input's description is keyed by its code
+ * name whatever it is shown as. With no `names`, every input is shown by its code name.
+ */
 export type PersistWording = {
     instruction: string
-    move: { description: string; thing: string; to: string; how: string }
-    finish: { description: string; narration: string }
-    cannotRecord: { description: string; reason: string }
+    move: { description: string; thing: string; to: string; how: string; names?: Partial<Record<'thing' | 'to' | 'how', string>> }
+    finish: { description: string; narration: string; names?: Partial<Record<'narration', string>> }
+    cannotRecord: { description: string; reason: string; names?: Partial<Record<'reason', string>> }
 }
 
 export const DEFAULT_PERSIST_WORDING: PersistWording = {
@@ -31,10 +35,14 @@ export const DEFAULT_PERSIST_WORDING: PersistWording = {
     },
 }
 
-/** Whether a value has a wording's shape: every field a string. What a draft file must hold. */
+/** Whether a value has a wording's shape: every field a string, and any `names` a map of its tool's inputs to strings. What a draft file must hold. */
 export const isPersistWording = (value: unknown): value is PersistWording => {
+    const namesOk = (names: unknown, keys: readonly string[]): boolean => names === undefined || (typeof names === 'object' && names !== null
+        && Object.entries(names).every(([key, name]) => keys.includes(key) && typeof name === 'string' && name.length > 0))
     const record = (candidate: unknown, keys: readonly string[]): boolean => typeof candidate === 'object' && candidate !== null
-        && keys.every((key) => typeof (candidate as Record<string, unknown>)[key] === 'string')
+        && keys.filter((key) => key !== 'description').every((key) => typeof (candidate as Record<string, unknown>)[key] === 'string')
+        && typeof (candidate as Record<string, unknown>).description === 'string'
+        && namesOk((candidate as Record<string, unknown>).names, keys.filter((key) => key !== 'description'))
     if (typeof value !== 'object' || value === null) {
         return false
     }

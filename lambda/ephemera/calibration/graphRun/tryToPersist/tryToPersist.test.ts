@@ -141,6 +141,16 @@ describe('the try-to-persist wording as configuration', () => {
         }
     })
 
+    it('renders persist2 (draft 4) as it was called: a wording with no names is unchanged by the names layer', async () => {
+        const keep = JSON.parse(readFileSync(join(__dirname, 'records', 'archive', '20261219T160739Z-draft-4-record-framing', 'entries.json'), 'utf8')) as typeof kept
+        const config = JSON.parse(readFileSync(join(__dirname, 'records', 'archive', '20261219T160739Z-draft-4-record-framing', 'config.json'), 'utf8')) as { attempt: { variants: Record<string, typeof tryToPersistNode.config> } }
+        const drafted = keep.filter(({ key }) => key.node === 'attempt')
+        expect(drafted).toHaveLength(Object.keys(tryToPersistCases).length)
+        for (const { key, output } of drafted) {
+            expect((await renderPrompt(tryToPersistNode, await inputsOf(key.combination), config.attempt.variants.d4)).renderHash).toBe(output.value.renderHash)
+        }
+    })
+
     it('sends a configured wording\'s instruction and tool descriptions, and hashes it as a new prompt', async () => {
         const wording = { ...DEFAULT_PERSIST_WORDING, instruction: 'Do the command.', move: { ...DEFAULT_PERSIST_WORDING.move, to: 'Where the thing goes.' } }
         const inputs = await inputsOf('TP-1')

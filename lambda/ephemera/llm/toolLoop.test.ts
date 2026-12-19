@@ -1,5 +1,5 @@
 import type { ContentBlock, Message } from '@aws-sdk/client-bedrock-runtime'
-import { runToolLoop, toolSpecProblems, type LoopTool, type ToolLoopRound, type ToolLoopRoundCall, type ToolLoopRoundReply } from './toolLoop'
+import { renamedTool, runToolLoop, shownName, toolSpecProblems, type LoopTool, type ToolLoopRound, type ToolLoopRoundCall, type ToolLoopRoundReply } from './toolLoop'
 
 const start: Message[] = [{ role: 'user', content: [{ text: 'Put the cup on the shelf.' }] }]
 
@@ -276,5 +276,40 @@ describe('toolSpecProblems', () => {
             'tool "move": the schema has no properties object',
             'tool "move": the schema\'s top level holds keys Nova does not read ($schema)',
         ])
+    })
+})
+
+describe('renamedTool', () => {
+    const put: LoopTool<string[]> = {
+        spec: {
+            name: 'put',
+            description: 'Puts a thing somewhere.',
+            inputSchema: { type: 'object', properties: { thing: { type: 'string' }, to: { type: 'string' }, how: { type: 'string', enum: ['on', 'in'] } }, required: ['thing', 'to'] },
+        },
+        handle: (placed, input) => ({ text: 'ok', state: [...placed, JSON.stringify(input)] }),
+    }
+
+    it('shows the arguments under their new names, and gives the handler its input under the code names', async () => {
+        const renamed = renamedTool(put, { to: 'destination', how: 'onOrIn' })
+        expect(renamed.spec.inputSchema).toEqual({
+            type: 'object',
+            properties: { thing: { type: 'string' }, destination: { type: 'string' }, onOrIn: { type: 'string', enum: ['on', 'in'] } },
+            required: ['thing', 'destination'],
+        })
+        expect(renamed.spec.name).toBe('put')
+        expect(await renamed.handle([], { thing: 'cup1', destination: 'table1', onOrIn: 'on' })).toEqual({ text: 'ok', state: ['{"thing":"cup1","to":"table1","how":"on"}'] })
+        expect(await renamed.handle([], { thing: 'cup1', to: 'table1' })).toEqual({ text: 'ok', state: ['{"thing":"cup1","to":"table1"}'] })
+    })
+
+    it('is the tool itself with no renaming, and refuses a map naming no argument or two arguments under one name', () => {
+        expect(renamedTool(put, {})).toBe(put)
+        expect(renamedTool(put, { to: 'to' })).toBe(put)
+        expect(() => renamedTool(put, { where: 'place' })).toThrow('tool "put" has no argument where')
+        expect(() => renamedTool(put, { to: 'thing' })).toThrow('tool "put" would show thing for two arguments')
+    })
+
+    it('names an argument for a tool\'s own messages', () => {
+        expect(shownName({ how: 'onOrIn' })('how')).toBe('onOrIn')
+        expect(shownName({ how: 'onOrIn' })('to')).toBe('to')
     })
 })

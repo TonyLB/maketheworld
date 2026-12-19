@@ -253,3 +253,48 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
     }
     return finish({ kind: 'roundCap', maxRounds })
 }
+
+// --- A tool's language: its arguments' names (llm/graph/AGENT.md, "Tuning a tool node: its language or its code") ---
+
+/** A map from an argument's name in code to the name the model is shown. An argument not in the map keeps its code name. */
+export type ArgumentNames = Readonly<Record<string, string>>
+
+/** The name the model is shown for an argument named `code` in code: what a tool's own messages and descriptions say. */
+export const shownName = (names: ArgumentNames) => (code: string): string => names[code] ?? code
+
+/**
+ * A tool whose arguments the model sees under other names: a translation layer between the prompt's interface and the code. Its schema's
+ * properties and `required` take the shown names; a call's input is mapped back to the code names before the handler runs, so the handler
+ * is the tool's own, unchanged. An input key under a code name the map renames is passed through as given. A tool whose own messages or
+ * descriptions name an argument builds them with `shownName` from the same map. Throws where the map names an argument the schema lacks,
+ * or two arguments would share a shown name.
+ */
+export const renamedTool = <State>(tool: LoopTool<State>, names: ArgumentNames): LoopTool<State> => {
+    const properties = Object.keys(tool.spec.inputSchema.properties)
+    const unknown = Object.keys(names).filter((code) => !properties.includes(code))
+    if (unknown.length > 0) {
+        throw new Error(`renamedTool: tool "${tool.spec.name}" has no argument ${unknown.join(', ')}`)
+    }
+    const shown = shownName(names)
+    const shownNames = properties.map(shown)
+    const repeated = shownNames.filter((name, index) => shownNames.indexOf(name) !== index)
+    if (repeated.length > 0) {
+        throw new Error(`renamedTool: tool "${tool.spec.name}" would show ${[...new Set(repeated)].join(', ')} for two arguments`)
+    }
+    if (Object.keys(names).every((code) => shown(code) === code)) {
+        return tool
+    }
+    const codeOf = Object.fromEntries(properties.map((code) => [shown(code), code]))
+    const { inputSchema } = tool.spec
+    return {
+        spec: {
+            ...tool.spec,
+            inputSchema: {
+                ...inputSchema,
+                properties: Object.fromEntries(Object.entries(inputSchema.properties).map(([code, schema]) => [shown(code), schema])),
+                ...(inputSchema.required === undefined ? {} : { required: inputSchema.required.map(shown) }),
+            },
+        },
+        handle: (state, input) => tool.handle(state, Object.fromEntries(Object.entries(input).map(([key, value]) => [codeOf[key] ?? key, value]))),
+    }
+}

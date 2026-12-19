@@ -38,7 +38,7 @@ export const tryToPersistDraftConfig = (
         return { problems: [`${draft}.wording.json is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
     }
     if (!isPersistWording(wording)) {
-        return { problems: [`${draft}.wording.json is not a whole wording: instruction, and move's, finish's and cannotRecord's descriptions, each a string`] }
+        return { problems: [`${draft}.wording.json is not a whole wording: instruction, and move's, finish's and cannotRecord's descriptions, each a string, and any names a map of the tool's inputs to strings`] }
     }
     const base = (typeof current === 'object' && current !== null ? current : tryToPersistNode.config) as Record<string, unknown>
     const { wording: _was, ...settings } = base
