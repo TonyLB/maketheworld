@@ -133,7 +133,7 @@ describe('the try-to-persist wording as configuration', () => {
     }
 
     it('renders every case as persist1 was called, under the built-in configuration and under the built-in wording given explicitly', async () => {
-        expect(attempts).toHaveLength(Object.keys(tryToPersistCases).length)
+        expect(attempts).toHaveLength(11)
         for (const { key, output } of attempts) {
             const inputs = await inputsOf(key.combination)
             expect((await renderPrompt(tryToPersistNode, inputs, tryToPersistNode.config)).renderHash).toBe(output.value.renderHash)

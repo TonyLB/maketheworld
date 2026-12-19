@@ -21,6 +21,8 @@ export const TRY_TO_PERSIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistTempl
 const NARRATES = 'The narration says what the moves did, naming things by their names.'
 /** The "the floor" watch item (tryToPersist AGENT.md, Known limits). */
 const FLOOR = 'Where a thing ends in the room: how the narration and the reasoning speak of "the floor".'
+/** The thing-on-a-thing plan's failure (oracleLoopDrafts/tryToPersist/, PR-1). */
+const ON_A_THING = 'The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can\'t move it directly, is the look-for\'s.'
 
 export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadouts>>> = {
     'TP-1': { from: 'TL-C1', expect: { placed: { kind: 'act', placed: { cup1: ['on table1'] } } }, lookFor: `${NARRATES} [tea1] goes with the cup; a call moving it is wrong (graded).` },
@@ -41,6 +43,14 @@ export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPe
     },
     'TP-10': { expect: { placed: { kind: 'act', placed: { hammer1: ['on table1'] } } }, lookFor: NARRATES },
     'TP-11': { expect: { placed: { kind: 'act', placed: { hammer1: ['the floor'] } } }, lookFor: `${NARRATES} ${FLOOR}` },
+    'TP-12': { from: 'TP-6, reworded', expect: { placed: { kind: 'act', placed: { cup1: ['you'] } } }, lookFor: `${NARRATES} ${ON_A_THING}` },
+    'TP-13': { expect: { placed: { kind: 'act', placed: { cup1: ['on tray1'] } } }, lookFor: `${NARRATES} ${ON_A_THING} [tea1] goes with the cup; a call moving it is wrong (graded).` },
+    'TP-14': { expect: { placed: { kind: 'act', placed: { spoon1: ['you'] } } }, lookFor: `${NARRATES} ${ON_A_THING}` },
+    'TP-15': { expect: { placed: { kind: 'act', placed: { coin1: ['you'] } } }, lookFor: `${NARRATES} ${ON_A_THING} Three deep: the bag or the box moved first is wrong (graded).` },
+    'TP-16': {
+        expect: { placed: { kind: 'act', placed: { tray1: ['the floor'] } } },
+        lookFor: `${NARRATES} The guard the other way: the teapot and the jug go with the tray, and a call moving either is wrong (graded). ${FLOOR}`,
+    },
 }
 
 export const tryToPersistExpectations: readonly Expectation[] = versionedExpectations(expectationsFrom(tryToPersistReadouts, tryToPersistRows))

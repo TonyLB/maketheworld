@@ -25,8 +25,9 @@ const scene = codeNode({
 
 /**
  * Where a run left things, as the study grades it (`expectations.ts`): how it ended and, for an `act`, each moved thing's place after its
- * last move, named as the tools name places (`on table1`, `in cup1`, `you`, `the floor`). A thing its last move returns to where its first
- * move took it from is left out. The handles are the scene's, so a case's expectations are written as the cases are.
+ * last move, named as the tools name places (`on table1`, `in cup1`, `you`, `the floor`). Every thing a move moved is listed, one moved
+ * and put back too (PR-4, the user, 2026-12-18): a host moved out of the way and returned is a move the case didn't ask for, so it is
+ * graded, not hidden. The handles are the scene's, so a case's expectations are written as the cases are.
  */
 export type PersistPlacement = { kind: PersistReading['kind']; placed?: Record<string, string> }
 
@@ -35,16 +36,9 @@ export const placementOf = (persistScene: PersistScene, reading: PersistReading)
         return { kind: reading.kind }
     }
     const named = (id: string) => bareHandle(placeName(persistScene, id))
-    const firstFrom = new Map<string, string>()
     const last = new Map<string, ProposedMove>()
-    reading.moves.forEach((move) => {
-        if (!firstFrom.has(move.moved)) {
-            firstFrom.set(move.moved, move.from)
-        }
-        last.set(move.moved, move)
-    })
+    reading.moves.forEach((move) => { last.set(move.moved, move) })
     const places = Object.fromEntries([...last.values()]
-        .filter(({ moved, to }) => firstFrom.get(moved) !== to)
         .map(({ moved, to, hostingKind }): [string, string] => {
             const place = named(to)
             const bare = to === persistScene.world.actorId || to === persistScene.world.roomId || hostingKind === undefined
@@ -55,7 +49,7 @@ export const placementOf = (persistScene: PersistScene, reading: PersistReading)
 
 /** The study's readout: the run's placement, from the scene's handles and the reading. */
 const placed = codeNode({
-    version: 1,
+    version: 2,
     run: ({ scene, read }: { scene: PersistScene; read: PersistReading }) => ({ value: placementOf(scene, read) }),
 })
 

@@ -40,14 +40,14 @@ describe('placementOf', () => {
         expect(placementOf(scene, act(moves))).toEqual({ kind: 'act', placed: { saucer1: 'the floor' } })
     })
 
-    it('leaves out a thing moved back to where it started', async () => {
+    it('lists a thing moved and put back, where it was put (PR-4)', async () => {
         const scene = await teaTable()
         const [cup, saucer] = [idOf(scene, 'cup1'), idOf(scene, 'saucer1')]
         const moves = [
             { moved: cup, from: saucer, to: scene.world.actorId },
             { moved: cup, from: scene.world.actorId, to: saucer, hostingKind: 'On' },
         ] as ProposedMove[]
-        expect(placementOf(scene, act(moves))).toEqual({ kind: 'act', placed: {} })
+        expect(placementOf(scene, act(moves))).toEqual({ kind: 'act', placed: { cup1: 'on saucer1' } })
     })
 
     it('gives only the kind for an end with no moves to read', async () => {
