@@ -30,6 +30,9 @@ export const tryToPersistCases: Record<string, TryToPersistCase> = {
     'TP-14': { fixture: 'sideboard', command: 'Take the spoon out of the box.' },
     'TP-15': { fixture: 'deepChain', command: 'Take the coin.' },
     'TP-16': { fixture: 'sideboard', command: 'Put the tray on the floor.' },
+    // The host named, with something on or in it (the user's balance, 2026-12-19): the host moves alone, and what it holds comes along.
+    'TP-17': { fixture: 'teaTable', command: 'Pick up the saucer.' },
+    'TP-18': { fixture: 'sideboard', command: 'Put the box on the floor.' },
 }
 
 const fixtures = [...new Set(Object.values(tryToPersistCases).map(({ fixture }) => fixture))]

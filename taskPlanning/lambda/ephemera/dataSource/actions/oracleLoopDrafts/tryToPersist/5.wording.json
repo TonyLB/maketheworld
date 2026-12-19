@@ -1,0 +1,17 @@
+{
+    "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `move` once for the thing the command acts on, recording where the command puts it. The record keeps whatever is on or in it with it, and already knows where it was. Record another thing only if the command itself puts it somewhere new. Then call `finish` with the narration: one sentence telling what happens. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+    "move": {
+        "description": "Records that a thing is now in a new place: on or in another thing, held by you, or on the floor. What is on or in the thing stays with it in the record. Returns the scene as the record now stands, or an error saying why the record can't show that.",
+        "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+        "to": "Where the thing is now: the handle of a thing, such as [table1]; you, if you hold it; or the floor.",
+        "how": "Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor."
+    },
+    "finish": {
+        "description": "Ends the command once the record is up to date, with its narration: one sentence saying what happened.",
+        "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+    },
+    "cannotRecord": {
+        "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+        "reason": "Why the moves available cannot carry out the command."
+    }
+}

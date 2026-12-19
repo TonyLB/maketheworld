@@ -4,6 +4,7 @@ This file records **practice**: how to write prompts and design replies well for
 
 ## Prompts
 
+- **A prompt's task sentence restates its piece's job: hold it to the design** (a pointer to root [`AGENT.practice.md`](../../../AGENT.practice.md), "A restatement of someone's design must keep its outcomes"; 2026-12-19). Write it from the piece's scope or contract section, not from memory, and find a case where your sentence and the design would differ before sending it.
 - **State a test positively.** Write "do X, but do not Y" as one positive condition ("plausible that it would be present but not mentioned", not "do not suggest a detail that would have been mentioned"). Models handle a positive instruction qualified by a "do not" poorly.
 - **A focused prompt is read literally, so each rule must be literally right.** Extra sections (a scene, a second task) spread a small model's attention thin, which in practice gives it leeway to do what it thinks right; that leeway can hide a badly written rule. Split into a focused prompt, the same rule is followed to the letter, and its wording taken as a frame. Read each rule's sentence for every way it parses, not for what you meant by it.
 - **When a stated rule is steadily violated, look for a stronger competing instruction before rewording it.** A nearby lesson or worked example that says otherwise usually wins.

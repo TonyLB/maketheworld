@@ -20,6 +20,8 @@
 
 A legal move can still be the wrong one: the kernel checks mechanism, not sense. That is stage 3's measure.
 
+**The action happens in the fiction, told by the narration; `move` keeps the record in step with it** (the user, 2026-12-19). The executor doesn't enact the command: it records how the command's own action repositioned the thing the command acts on, and what is on or in that thing stays with it in the record, which the scene after the move shows. It neither clears a host before moving it ("pick up the saucer" moves the saucer, the cup on it) nor moves a host to fetch what it holds ("pick up the cup" moves the cup). It is not "bring about the end state by any moves", which licenses both. The study measures both sides: the contents named (TP-6, TP-12 to TP-15) and the host named (TP-16 to TP-18).
+
 ## The tools ([`persistTools.ts`](persistTools.ts))
 
 Three, each a pure handler on the loop's state (`runToolLoop`, [`llm/AGENT.md`](../../../llm/AGENT.md)). Their descriptions are the model's only account of them; the words are the wording's ([`persistWording.ts`](persistWording.ts), below), and the specs (`persistToolsFor`) put them around names, schemas and handlers that are code.

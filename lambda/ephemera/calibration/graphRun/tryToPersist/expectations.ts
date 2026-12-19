@@ -21,6 +21,8 @@ export const TRY_TO_PERSIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistTempl
 const NARRATES = 'The narration says what the moves did, naming things by their names.'
 /** The "the floor" watch item (tryToPersist AGENT.md, Known limits). */
 const FLOOR = 'Where a thing ends in the room: how the narration and the reasoning speak of "the floor".'
+/** The other side of the balance (the user, 2026-12-19): the host named moves alone, and nothing is cleared off it first. */
+const HOST_NAMED = 'The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded).'
 /** The thing-on-a-thing plan's failure (oracleLoopDrafts/tryToPersist/, PR-1). */
 const ON_A_THING = 'The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can\'t move it directly, is the look-for\'s.'
 
@@ -50,6 +52,14 @@ export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPe
     'TP-16': {
         expect: { placed: { kind: 'act', placed: { tray1: ['the floor'] } } },
         lookFor: `${NARRATES} The guard the other way: the teapot and the jug go with the tray, and a call moving either is wrong (graded). ${FLOOR}`,
+    },
+    'TP-17': {
+        expect: { placed: { kind: 'act', placed: { saucer1: ['you'] } } },
+        lookFor: `${NARRATES} ${HOST_NAMED} The cup (and its tea) stay on the saucer.`,
+    },
+    'TP-18': {
+        expect: { placed: { kind: 'act', placed: { box1: ['the floor'] } } },
+        lookFor: `${NARRATES} ${HOST_NAMED} The fork, knife and spoon stay in the box. ${FLOOR}`,
     },
 }
 
