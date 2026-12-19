@@ -25,5 +25,5 @@
 
 - **A confident grounding miss can reach "Yes"** (`triage-prod1`, T-22 and T-29): a grounding with no ambiguous reference and nothing improvised gives the guard and the join nothing to defer on. Booked on [focusedGrounding](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.focusedGrounding.planning.md)'s return.
 - **No grounding, no reach:** a refused grounding leaves the join two arms short (T-34 in `triage-prod1`), so the rung's route is Abstain.
-- **A "No" reason is the branch's endings,** standing in for a sentence a later call writes (`branch.ts`); the player sees it as it stands, and its wording for players is a refinement on oracleLoop stage 5.
+- **A "No" reason is the branch's endings,** standing in for a sentence a later call writes (`branch.ts`); the player sees it as it stands, and its wording for players is a refinement on the oracle loop's [tuning list](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.oracleLoop.tuning.planning.md).
 - **The three calls run one after another,** not in parallel as designed (`runTemplate` runs one combination's slots in turn); booked as the [triage plan](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.triage.planning.md)'s step 8.

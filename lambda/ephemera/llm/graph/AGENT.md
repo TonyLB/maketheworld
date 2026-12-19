@@ -6,6 +6,8 @@ It borrows from charcoal-client's [state-seeking machines](../../../../charcoal-
 
 **It stays usable in production:** it depends only on `llm/` transport and Node's `crypto`, never on calibration code. Recording, freshness and grading are the harness's, outside it.
 
+**A model pipeline wired into production runs on this library, whole** (the user's, 2026-12-11; a rule since 2026-12-18), so production runs what the harness measured. Triage and the try-to-persist executor do (`dataSource/actions/persistRung.ts`); the oracle, when it is wired into the command pipeline, goes onto it the same way. The Coyote Game's existing pipelines move only if one is tuned with the harness.
+
 ## Scope (key files)
 
 - [`nodes.ts`](nodes.ts): the node types, list helpers, and a prompt's render and call (`renderPrompt`, `promptOutputMatches`, `callPrompt`, and `callToolLoop` for a prompt with tools).
@@ -74,7 +76,7 @@ For one run request (`terminals`, `combinations`, `pins`, `variants`), which nod
 
 ## `runTemplate`: the executor
 
-The one executor, for production and the harness alike. It executes `slotsFor`'s plan in order, per combination (combinations in parallel), and labels each slot's outcome by its key. Beside the outcomes it returns the pins the pairing check reported (`unpaired`).
+The one executor, for production and the harness alike. It executes `slotsFor`'s plan in order, per combination (combinations in parallel; a combination's slots one after another, even where independent, which costs production triage its designed parallel calls, booked on the [triage plan](../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.triage.planning.md)'s step 8), and labels each slot's outcome by its key. Beside the outcomes it returns the pins the pairing check reported (`unpaired`).
 
 **Outcomes:**
 - `done`, with its output;
