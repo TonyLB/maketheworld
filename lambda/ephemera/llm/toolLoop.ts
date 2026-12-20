@@ -256,45 +256,99 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
 
 // --- A tool's language: its arguments' names (llm/graph/AGENT.md, "Tuning a tool node: its language or its code") ---
 
-/** A map from an argument's name in code to the name the model is shown. An argument not in the map keeps its code name. */
+/**
+ * A map from an argument's path in code to the name the model is shown. A top-level argument's path is its name; an argument inside an
+ * array's object items is reached through the array's path, dotted (`changes.thing`: `thing` in each element of `changes`). An argument
+ * not in the map keeps its code name.
+ */
 export type ArgumentNames = Readonly<Record<string, string>>
 
-/** The name the model is shown for an argument named `code` in code: what a tool's own messages and descriptions say. */
-export const shownName = (names: ArgumentNames) => (code: string): string => names[code] ?? code
+/** The name the model is shown for the argument at `path` in code: what a tool's own messages and descriptions say. */
+export const shownName = (names: ArgumentNames) => (path: string): string => names[path] ?? path.slice(path.lastIndexOf('.') + 1)
+
+/** An object schema's renamable parts: its properties and `required`. */
+type ObjectSchema = { properties: Record<string, unknown>; required?: string[] }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isObjectSchema = (schema: unknown): schema is ObjectSchema => isRecord(schema) && isRecord(schema.properties)
+
+/** An array property's object items, the one nesting the names reach (JSON Schema's `items`; `prefixItems` is not read). */
+const objectItemsOf = (schema: unknown): ObjectSchema | undefined => (
+    isRecord(schema) && schema.type === 'array' && isObjectSchema(schema.items) ? schema.items : undefined
+)
+
+const pathOf = (prefix: string, key: string): string => (prefix === '' ? key : `${prefix}.${key}`)
+
+/** Every argument path an object schema holds, its array items' included. */
+const argumentPaths = (object: ObjectSchema, prefix: string): string[] => Object.entries(object.properties).flatMap(([key, schema]) => {
+    const path = pathOf(prefix, key)
+    const items = objectItemsOf(schema)
+    return [path, ...(items === undefined ? [] : argumentPaths(items, path))]
+})
+
+/** The object levels of a schema, each with its path prefix, for the check that no level shows one name for two arguments. */
+const objectLevels = (object: ObjectSchema, prefix: string): { prefix: string; object: ObjectSchema }[] => [
+    { prefix, object },
+    ...Object.entries(object.properties).flatMap(([key, schema]) => {
+        const items = objectItemsOf(schema)
+        return items === undefined ? [] : objectLevels(items, pathOf(prefix, key))
+    }),
+]
+
+const renamedObject = <O extends ObjectSchema>(object: O, prefix: string, shown: (path: string) => string): O => ({
+    ...object,
+    properties: Object.fromEntries(Object.entries(object.properties).map(([key, schema]) => {
+        const path = pathOf(prefix, key)
+        const items = objectItemsOf(schema)
+        return [shown(path), items === undefined ? schema : { ...(schema as Record<string, unknown>), items: renamedObject(items, path, shown) }]
+    })),
+    ...(object.required === undefined ? {} : { required: object.required.map((key) => shown(pathOf(prefix, key))) }),
+})
+
+/** A call's input at one object level mapped back to the code names, through array elements; a key no argument shows is passed through. */
+const inputInCode = (input: Record<string, unknown>, object: ObjectSchema, prefix: string, shown: (path: string) => string): Record<string, unknown> => {
+    const codeOf = Object.fromEntries(Object.keys(object.properties).map((key) => [shown(pathOf(prefix, key)), key]))
+    return Object.fromEntries(Object.entries(input).map(([key, value]) => {
+        const code = codeOf[key]
+        if (code === undefined) {
+            return [key, value]
+        }
+        const items = objectItemsOf(object.properties[code])
+        const path = pathOf(prefix, code)
+        return [code, items !== undefined && Array.isArray(value)
+            ? value.map((element) => (isRecord(element) ? inputInCode(element, items, path, shown) : element))
+            : value]
+    }))
+}
 
 /**
  * A tool whose arguments the model sees under other names: a translation layer between the prompt's interface and the code. Its schema's
- * properties and `required` take the shown names; a call's input is mapped back to the code names before the handler runs, so the handler
- * is the tool's own, unchanged. An input key under a code name the map renames is passed through as given. A tool whose own messages or
- * descriptions name an argument builds them with `shownName` from the same map. Throws where the map names an argument the schema lacks,
- * or two arguments would share a shown name.
+ * properties and `required` take the shown names, at the top level and inside an array's object items; a call's input is mapped back to
+ * the code names before the handler runs, element by element through an array, so the handler is the tool's own, unchanged. An input key
+ * no argument shows is passed through as given. A tool whose own messages or descriptions name an argument builds them with `shownName`
+ * from the same map. Throws where the map names a path the schema lacks, or two arguments at one level would share a shown name.
  */
 export const renamedTool = <State>(tool: LoopTool<State>, names: ArgumentNames): LoopTool<State> => {
-    const properties = Object.keys(tool.spec.inputSchema.properties)
-    const unknown = Object.keys(names).filter((code) => !properties.includes(code))
+    const { inputSchema } = tool.spec
+    const paths = argumentPaths(inputSchema, '')
+    const unknown = Object.keys(names).filter((path) => !paths.includes(path))
     if (unknown.length > 0) {
         throw new Error(`renamedTool: tool "${tool.spec.name}" has no argument ${unknown.join(', ')}`)
     }
     const shown = shownName(names)
-    const shownNames = properties.map(shown)
-    const repeated = shownNames.filter((name, index) => shownNames.indexOf(name) !== index)
+    const repeated = objectLevels(inputSchema, '').flatMap(({ prefix, object }) => {
+        const shownNames = Object.keys(object.properties).map((key) => shown(pathOf(prefix, key)))
+        return shownNames.filter((name, index) => shownNames.indexOf(name) !== index)
+    })
     if (repeated.length > 0) {
         throw new Error(`renamedTool: tool "${tool.spec.name}" would show ${[...new Set(repeated)].join(', ')} for two arguments`)
     }
-    if (Object.keys(names).every((code) => shown(code) === code)) {
+    if (Object.keys(names).every((path) => shown(path) === shownName({})(path))) {
         return tool
     }
-    const codeOf = Object.fromEntries(properties.map((code) => [shown(code), code]))
-    const { inputSchema } = tool.spec
     return {
-        spec: {
-            ...tool.spec,
-            inputSchema: {
-                ...inputSchema,
-                properties: Object.fromEntries(Object.entries(inputSchema.properties).map(([code, schema]) => [shown(code), schema])),
-                ...(inputSchema.required === undefined ? {} : { required: inputSchema.required.map(shown) }),
-            },
-        },
-        handle: (state, input) => tool.handle(state, Object.fromEntries(Object.entries(input).map(([key, value]) => [codeOf[key] ?? key, value]))),
+        spec: { ...tool.spec, inputSchema: renamedObject(inputSchema, '', shown) },
+        handle: (state, input) => tool.handle(state, inputInCode(input, inputSchema, '', shown)),
     }
 }

@@ -311,5 +311,62 @@ describe('renamedTool', () => {
     it('names an argument for a tool\'s own messages', () => {
         expect(shownName({ how: 'onOrIn' })('how')).toBe('onOrIn')
         expect(shownName({ how: 'onOrIn' })('to')).toBe('to')
+        expect(shownName({ 'changes.thing': 'item' })('changes.thing')).toBe('item')
+        expect(shownName({})('changes.thing')).toBe('thing')
+    })
+
+    describe('inside an array\'s object items', () => {
+        const change: LoopTool<unknown[]> = {
+            spec: {
+                name: 'change',
+                description: 'Changes places.',
+                inputSchema: {
+                    type: 'object',
+                    properties: {
+                        changes: {
+                            type: 'array',
+                            description: 'The changes.',
+                            items: { type: 'object', properties: { thing: { type: 'string' }, to: { type: 'string' } }, required: ['thing', 'to'] },
+                        },
+                        note: { type: 'string' },
+                    },
+                    required: ['changes', 'note'],
+                },
+            },
+            handle: (seen, input) => ({ text: 'ok', state: [...seen, input] }),
+        }
+
+        it('shows the items\' arguments under their dotted paths\' names, and maps each element back for the handler', async () => {
+            const renamed = renamedTool(change, { changes: 'edits', 'changes.to': 'newPlace' })
+            expect(renamed.spec.inputSchema).toEqual({
+                type: 'object',
+                properties: {
+                    edits: {
+                        type: 'array',
+                        description: 'The changes.',
+                        items: { type: 'object', properties: { thing: { type: 'string' }, newPlace: { type: 'string' } }, required: ['thing', 'newPlace'] },
+                    },
+                    note: { type: 'string' },
+                },
+                required: ['edits', 'note'],
+            })
+            expect(await renamed.handle([], { edits: [{ thing: 'cup1', newPlace: 'table1' }, { thing: 'box1', newPlace: 'you', extra: 1 }, 'stray'], note: 'n' }))
+                .toEqual({ text: 'ok', state: [{ changes: [{ thing: 'cup1', to: 'table1' }, { thing: 'box1', to: 'you', extra: 1 }, 'stray'], note: 'n' }] })
+            expect(await renamed.handle([], { edits: 'not a list', note: 'n' })).toEqual({ text: 'ok', state: [{ changes: 'not a list', note: 'n' }] })
+        })
+
+        it('renames an item argument alone, and is the tool itself where every name is its code name', async () => {
+            const renamed = renamedTool(change, { 'changes.thing': 'item' })
+            expect((renamed.spec.inputSchema.properties.changes as { items: { required: string[] } }).items.required).toEqual(['item', 'to'])
+            expect(await renamed.handle([], { changes: [{ item: 'cup1', to: 'you' }], note: 'n' })).toEqual({ text: 'ok', state: [{ changes: [{ thing: 'cup1', to: 'you' }], note: 'n' }] })
+            expect(renamedTool(change, { 'changes.thing': 'thing', changes: 'changes' })).toBe(change)
+        })
+
+        it('refuses a path the schema lacks, and two arguments at one level under one name', () => {
+            expect(() => renamedTool(change, { 'changes.where': 'place' })).toThrow('tool "change" has no argument changes.where')
+            expect(() => renamedTool(change, { 'note.thing': 'x' })).toThrow('tool "change" has no argument note.thing')
+            expect(() => renamedTool(change, { 'changes.to': 'thing' })).toThrow('tool "change" would show thing for two arguments')
+            expect(renamedTool(change, { 'changes.thing': 'note' }).spec.name).toBe('change')
+        })
     })
 })

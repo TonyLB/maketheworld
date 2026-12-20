@@ -1,0 +1,282 @@
+import { toolSpecProblems, type LoopTool, type ToolStep } from '../../../llm/toolLoop'
+import { moveTool, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
+import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
+import { explicitSceneText, sceneAfter, sceneOf } from '../../../dataSource/actions/tryToPersist/sceneAfter'
+import { persistSceneOf } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { renderPrompt } from '../../../llm/graph'
+import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
+import { changePositionsToolsFor, fictionSceneText, requiredHowToolsFor, tryToPersistStudyNode, withFictionAnswers, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
+import { tryToPersistDraftConfig } from './graphDrafts'
+
+const startOf = async (name: string): Promise<PersistToolsState> => {
+    const { roomId, actorId, graphs, names, exits } = sceneFixture(name)
+    const world = { roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }
+    return { world, handles: (await sceneOf(world)).handles, moves: [] }
+}
+
+const refused = (step: ToolStep<PersistToolsState>): string => {
+    if (!('error' in step)) {
+        throw new Error('accepted')
+    }
+    return step.error
+}
+
+const accepted = (step: ToolStep<PersistToolsState>): PersistToolsState => {
+    if ('error' in step) {
+        throw new Error(`refused: ${step.error}`)
+    }
+    return step.state
+}
+
+describe('the required-how study tools', () => {
+    const [move, finish, cannotRecord] = requiredHowToolsFor(DEFAULT_PERSIST_WORDING)
+
+    it('require how over its four values, within the schema subset Nova reads, and keep production\'s other tools', () => {
+        expect([move, finish, cannotRecord].flatMap(({ spec }) => toolSpecProblems(spec))).toEqual([])
+        expect(move.spec.inputSchema.required).toEqual(['thing', 'to', 'how'])
+        expect(move.spec.inputSchema.properties.how).toMatchObject({ enum: ['on', 'in', 'held', 'floor'] })
+        expect([finish.spec.name, cannotRecord.spec.name]).toEqual(['finish', 'cannotRecord'])
+    })
+
+    it('make the move production makes: held for you, floor for the floor, on or in for a thing', async () => {
+        const start = await startOf('teaTable')
+        for (const [study, production] of [
+            [{ thing: 'cup1', to: 'you', how: 'held' }, { thing: 'cup1', to: 'you' }],
+            [{ thing: 'cup1', to: 'the floor', how: 'Floor' }, { thing: 'cup1', to: 'the floor' }],
+            [{ thing: '[cup1]', to: '[table1]', how: 'on' }, { thing: '[cup1]', to: '[table1]', how: 'on' }],
+        ]) {
+            expect(await move.handle(start, study)).toEqual(await moveTool.handle(start, production))
+        }
+    })
+
+    it('refuse a how that does not agree with to, or is none of the four, leaving the state as it was', async () => {
+        const start = await startOf('teaTable')
+        expect(refused(await move.handle(start, { thing: 'cup1', to: 'table1', how: 'held' }))).toBe('With to table1, how must be on or in, not held.')
+        expect(refused(await move.handle(start, { thing: 'cup1', to: 'you', how: 'on' }))).toBe('With to you, how must be held, not on.')
+        expect(refused(await move.handle(start, { thing: 'cup1', to: 'the floor', how: 'held' }))).toBe('With to the floor, how must be floor, not held.')
+        expect(refused(await move.handle(start, { thing: 'cup1', to: 'you', how: 'carried' }))).toBe('how must be on, in, held or floor.')
+    })
+
+    it('leave an ended command, and a to that is not a string, to production', async () => {
+        const ended = { ...(await startOf('teaTable')), end: { narration: 'Robin waits.' } }
+        expect(await move.handle(ended, { thing: 'cup1', to: 'you', how: 'held' })).toEqual(await moveTool.handle(ended, { thing: 'cup1', to: 'you' }))
+        const start = await startOf('teaTable')
+        expect(refused(await move.handle(start, { thing: 'cup1', to: 3, how: 'held' }))).toBe('thing and to must each be given as a string.')
+    })
+
+    it('name the arguments as the wording shows them, in the schema and the messages', async () => {
+        const wording = { ...DEFAULT_PERSIST_WORDING, move: { ...DEFAULT_PERSIST_WORDING.move, names: { to: 'newPlace', how: 'placement' } } }
+        const [renamed] = requiredHowToolsFor(wording)
+        expect(renamed.spec.inputSchema.required).toEqual(['thing', 'newPlace', 'placement'])
+        const start = await startOf('teaTable')
+        expect(refused(await renamed.handle(start, { thing: 'cup1', newPlace: 'you', placement: 'in' }))).toBe('With newPlace you, placement must be held, not in.')
+        expect(accepted(await renamed.handle(start, { thing: 'cup1', newPlace: 'table1', placement: 'on' })).moves)
+            .toEqual([{ moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'OBJECT#Table', hostingKind: 'On' }])
+    })
+})
+
+describe('the required-how tools with on taken for the floor (requiredHowFloorOn)', () => {
+    const [move] = requiredHowToolsFor(DEFAULT_PERSIST_WORDING, true)
+
+    it('take on or floor with the floor as the floor, and still refuse in', async () => {
+        const start = await startOf('teaTable')
+        const production = await moveTool.handle(start, { thing: 'cup1', to: 'the floor' })
+        expect(await move.handle(start, { thing: 'cup1', to: 'the floor', how: 'on' })).toEqual(production)
+        expect(await move.handle(start, { thing: 'cup1', to: 'floor', how: 'floor' })).toEqual(await moveTool.handle(start, { thing: 'cup1', to: 'floor' }))
+        expect(refused(await move.handle(start, { thing: 'cup1', to: 'the floor', how: 'in' }))).toBe('With to the floor, how must be floor or on, not in.')
+        expect(refused(await move.handle(start, { thing: 'cup1', to: 'you', how: 'on' }))).toBe('With to you, how must be held, not on.')
+    })
+})
+
+describe('the study scene in the Fiction alone', () => {
+    const inputsOf = async (fixture: string) => {
+        const { roomId, actorId, graphs, names, exits } = sceneFixture(fixture)
+        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', command: 'Take the coin.' }
+    }
+
+    it('is the explicit render\'s heading, Fiction and close, without the list of things', async () => {
+        const { scene } = await inputsOf('deepChain')
+        const fiction = fictionSceneText(scene.scene)
+        expect(fiction).toBe([
+            'Scene: The Study', 'Fiction:\nIn the Study there is [table1] Table.\nOn [table1] there is [box1] Box.\nIn [box1] there is [bag1] Bag.\nIn [bag1] there is [coin1] Coin.\nYou are holding nothing.', 'End of scene.',
+        ].join('\n\n'))
+        expect(explicitSceneText(scene.scene).startsWith(fiction.replace('\n\nEnd of scene.', ''))).toBe(true)
+    })
+
+    it('replaces the scene in the prompt, and nothing else, where the configuration asks for it', async () => {
+        const inputs = await inputsOf('deepChain')
+        const plain = await renderPrompt(tryToPersistStudyNode, inputs, tryToPersistStudyNode.config)
+        const fiction = await renderPrompt(tryToPersistStudyNode, inputs, { ...tryToPersistStudyNode.config, studyScene: 'fiction' })
+        expect(fiction.prompt).toBe(plain.prompt.replace(explicitSceneText(inputs.scene.scene), fictionSceneText(inputs.scene.scene)))
+        expect(fiction.renderHash).not.toBe(plain.renderHash)
+    })
+
+    it('answers an accepted move with the scene after in the Fiction alone, and leaves refusals as they are', async () => {
+        const [move] = requiredHowToolsFor(DEFAULT_PERSIST_WORDING, true)
+        const fictionMove = withFictionAnswers(move)
+        const start = await startOf('deepChain')
+        const step = await fictionMove.handle(start, { thing: 'coin1', to: 'you', how: 'held' })
+        const state = accepted(step)
+        const after = await sceneAfter(state.world, state.moves, state.handles)
+        if (after.verdict !== 'legal') {
+            throw new Error('the accepted move no longer dry-runs')
+        }
+        expect('text' in step && step.text).toBe(`Moved: [coin1] from [bag1] to you.\n\nThe scene now:\n\n${fictionSceneText(after.scene)}`)
+        expect(await fictionMove.handle(start, { thing: 'coin1', to: 'you', how: 'on' })).toEqual(await move.handle(start, { thing: 'coin1', to: 'you', how: 'on' }))
+    })
+})
+
+describe('the changePositions tools', () => {
+    const words: ChangePositionsWording = { description: 'Records.', changes: 'The changes.', thing: 'The thing.', newPlace: 'Where.', placement: 'How.' }
+    const [change, finish, cannotRecord] = changePositionsToolsFor(DEFAULT_PERSIST_WORDING, words)
+    const textOf = (step: ToolStep<PersistToolsState>): string => {
+        if (!('text' in step)) {
+            throw new Error(`no text: ${JSON.stringify(step)}`)
+        }
+        return step.text
+    }
+    const linesOf = (step: ToolStep<PersistToolsState>): string[] => textOf(step).split('\n\nThe scene now:\n\n')[0].split('\n')
+
+    it('offer changePositions, its changes an array of whole objects, finish and cannotRecord, within the schema subset Nova reads', () => {
+        expect([change, finish, cannotRecord].flatMap(({ spec }) => toolSpecProblems(spec))).toEqual([])
+        expect([change.spec.name, finish.spec.name, cannotRecord.spec.name]).toEqual(['changePositions', 'finish', 'cannotRecord'])
+        expect(change.spec.inputSchema.required).toEqual(['changes'])
+        expect(change.spec.inputSchema.properties.changes).toMatchObject({
+            type: 'array',
+            items: { type: 'object', required: ['thing', 'newPlace', 'placement'], properties: { placement: { enum: ['on', 'in', 'held', 'floor'] } } },
+        })
+    })
+
+    it('record a change, answer with it and the scene after, and leave the command open for finish', async () => {
+        const start = await startOf('sideboard')
+        const step = await change.handle(start, { changes: [{ thing: '[spoon1]', newPlace: 'you', placement: 'held' }] })
+        const state = accepted(step)
+        expect(state.moves).toEqual([{ moved: 'OBJECT#Spoon', from: 'OBJECT#Box', to: 'CHARACTER#Actor' }])
+        expect(state.end).toBeUndefined()
+        const after = await sceneAfter(state.world, state.moves, state.handles)
+        if (after.verdict !== 'legal') {
+            throw new Error('the accepted move no longer dry-runs')
+        }
+        expect(textOf(step)).toBe(`Moved: [spoon1] from [box1] to you.\n\nThe scene now:\n\n${explicitSceneText(after.scene)}`)
+        expect(accepted(await finish.handle(state, { narration: 'Robin takes the spoon out of the box.' })).end).toEqual({ narration: 'Robin takes the spoon out of the box.' })
+    })
+
+    it('work out the order: the cup off the saucer before the saucer onto the cup, whatever order they are given in', async () => {
+        const start = await startOf('teaTable')
+        const state = accepted(await change.handle(start, {
+            changes: [{ thing: 'saucer1', newPlace: 'cup1', placement: 'on' }, { thing: 'cup1', newPlace: 'table1', placement: 'on' }],
+        }))
+        expect(state.moves).toEqual([
+            { moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'OBJECT#Table', hostingKind: 'On' },
+            { moved: 'OBJECT#Saucer', from: 'OBJECT#Table', to: 'OBJECT#Cup', hostingKind: 'On' },
+        ])
+        expect((state as ChangePositionsState).unresolved).toBeUndefined()
+    })
+
+    it('keep what it could record, note what it could not, and count a change already so as done', async () => {
+        const start = await startOf('teaTable')
+        const step = await change.handle(start, {
+            changes: [{ thing: 'saucer1', newPlace: 'cup1', placement: 'on' }, { thing: 'tea1', newPlace: 'cup1', placement: 'in' }, { thing: 'teapot1', newPlace: 'the floor', placement: 'on' }],
+        })
+        expect(linesOf(step)).toEqual([
+            'Already so: [tea1] in [cup1].',
+            'Not recorded: [saucer1] cannot go onto or into [cup1], because [cup1] is [saucer1] itself or is on or in it.',
+            'Not recorded: [teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind.',
+        ])
+        const state = accepted(step) as ChangePositionsState
+        expect(state.moves).toEqual([])
+        expect(state.unresolved).toEqual(linesOf(step).slice(1))
+    })
+
+    it('keep the change it made beside the one it could not, as the scene after shows (the user\'s spoon-and-saucer shape)', async () => {
+        const start = await startOf('teaTable')
+        const step = await change.handle(start, { changes: [{ thing: 'teapot1', newPlace: 'the floor', placement: 'floor' }, { thing: 'cup1', newPlace: 'table1', placement: 'on' }] })
+        expect(linesOf(step)).toEqual([
+            'Moved: [cup1] from [saucer1] onto [table1].',
+            'Not recorded: [teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind.',
+        ])
+        const state = accepted(step) as ChangePositionsState
+        expect(state.moves).toEqual([{ moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'OBJECT#Table', hostingKind: 'On' }])
+        expect(textOf(step)).toContain('On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.')
+        const again = accepted(await change.handle(state, { changes: [{ thing: 'cup1', newPlace: 'table1', placement: 'on' }] })) as ChangePositionsState
+        expect(again.moves).toEqual(state.moves)
+        expect(again.unresolved).toBeUndefined()
+    })
+
+    it('answer an empty list with the scene, and take on for the floor', async () => {
+        const start = await startOf('teaTable')
+        expect(linesOf(await change.handle(start, { changes: [] }))).toEqual(['No changes.'])
+        expect(accepted(await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'the floor', placement: 'on' }] })).moves)
+            .toEqual([{ moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'ROOM#Parlour' }])
+    })
+
+    it('replace the note with the latest call\'s: a later call that records everything clears it', async () => {
+        const start = await startOf('teaTable')
+        const partial = accepted(await change.handle(start, { changes: [{ thing: 'saucer1', newPlace: 'cup1', placement: 'on' }] })) as ChangePositionsState
+        expect(partial.unresolved).toHaveLength(1)
+        const fixed = accepted(await change.handle(partial, {
+            changes: [{ thing: 'cup1', newPlace: 'table1', placement: 'on' }, { thing: 'saucer1', newPlace: 'cup1', placement: 'on' }],
+        })) as ChangePositionsState
+        expect(fixed.unresolved).toBeUndefined()
+        expect(fixed.moves).toHaveLength(2)
+        expect(accepted(await finish.handle(fixed, { narration: 'Robin sets the saucer on the cup.' })).end).toEqual({ narration: 'Robin sets the saucer on the cup.' })
+    })
+
+    it('make finish a double entry while the latest call left changes unrecorded: it lists them, clears the note, and ends on the second call', async () => {
+        const start = await startOf('teaTable')
+        const partial = accepted(await change.handle(start, { changes: [{ thing: 'saucer1', newPlace: 'cup1', placement: 'on' }] })) as ChangePositionsState
+        const first = await finish.handle(partial, { narration: 'Robin tries.' })
+        expect(textOf(first)).toBe([
+            'The command is not ended. The latest changes were not all recorded:',
+            'Not recorded: [saucer1] cannot go onto or into [cup1], because [cup1] is [saucer1] itself or is on or in it.',
+            'If the scene shows where the command leaves things, call finish again; otherwise change positions, or call cannotRecord.',
+        ].join('\n'))
+        const confirmed = accepted(first)
+        expect(confirmed.end).toBeUndefined()
+        expect((confirmed as ChangePositionsState).unresolved).toBeUndefined()
+        expect(accepted(await finish.handle(confirmed, { narration: 'Robin leaves the saucer where it is.' })).end).toEqual({ narration: 'Robin leaves the saucer where it is.' })
+    })
+
+    it('let finish end a command at once where nothing changes, before any changePositions', async () => {
+        const start = await startOf('teaTable')
+        expect(accepted(await finish.handle(start, { narration: 'Robin checks the cup.' }))).toEqual({ ...start, end: { narration: 'Robin checks the cup.' } })
+    })
+
+    it('refuse a malformed call whole, leaving the state as it was', async () => {
+        const start = await startOf('teaTable')
+        expect(refused(await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'you', placement: 'held' }, { thing: 'cup1', newPlace: 'table1', placement: 'on' }] })))
+            .toBe('[cup1] is in changes twice: give each thing once, with where it ends up.')
+        expect(refused(await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'you', placement: 'on' }] }))).toBe('Change 1: with newPlace you, placement must be held, not on.')
+        expect(refused(await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'table1' }] }))).toBe('Change 1: thing, newPlace and placement must each be given as a string.')
+        expect(refused(await change.handle(start, { changes: 'cup1' }))).toBe('changes must be a list of changes.')
+        expect(refused(await change.handle({ ...start, end: { narration: 'x' } }, { changes: [] }))).toBe('The command has already ended; no more tools can be called.')
+    })
+
+    it('show the changes\' fields under the names the words give, in the schema and the messages', async () => {
+        const [renamed] = changePositionsToolsFor(DEFAULT_PERSIST_WORDING, { ...words, names: { changes: 'edits', 'changes.newPlace': 'endsUp' } })
+        expect(renamed.spec.inputSchema.required).toEqual(['edits'])
+        const start = await startOf('teaTable')
+        expect(refused(await renamed.handle(start, { edits: [{ thing: 'cup1', endsUp: 'you', placement: 'in' }] }))).toBe('Change 1: with endsUp you, placement must be held, not in.')
+        expect(accepted(await renamed.handle(start, { edits: [{ thing: 'cup1', endsUp: 'you', placement: 'held' }] })).moves)
+            .toEqual([{ moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'CHARACTER#Actor' }])
+    })
+
+    it('are what draft 10 runs: the Fiction alone, changePositions answering in it, finish and cannotRecord', async () => {
+        const made = tryToPersistDraftConfig('attempt', '10', undefined)
+        if (!('config' in made)) {
+            throw new Error(made.problems.join('; '))
+        }
+        const config = made.config as typeof tryToPersistStudyNode.config
+        const tools = tryToPersistStudyNode.tools.tools as (config: typeof tryToPersistStudyNode.config) => LoopTool<PersistToolsState>[]
+        const drafted = tools(config)
+        expect(drafted.map(({ spec }) => spec.name)).toEqual(['changePositions', 'finish', 'cannotRecord'])
+        const { roomId, actorId, graphs, names, exits } = sceneFixture('sideboard')
+        const scene = await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) })
+        const rendered = await renderPrompt(tryToPersistStudyNode, { scene, actorName: 'Robin', command: 'Take the spoon out of the box.' }, config)
+        expect(rendered.prompt.startsWith(fictionSceneText(scene.scene))).toBe(true)
+        const step = await drafted[0].handle(await startOf('sideboard'), { changes: [{ thing: 'spoon1', newPlace: 'you', placement: 'held' }] })
+        expect(textOf(step)).toContain('\n\nThe scene now:\n\nScene: The Dining Room\n\nFiction:\n')
+        expect(textOf(step)).not.toContain('The things')
+        expect(() => tools({ ...config, studyWording: undefined })).toThrow('changePositions needs studyWording.changePositions')
+    })
+})

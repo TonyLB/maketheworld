@@ -15,6 +15,7 @@ import { studies } from '../../graphHarness/studies'
 import { tryToPersistCases, tryToPersistCorpus } from './corpus'
 import { tryToPersistRows } from './expectations'
 import { tryToPersistDraftConfig } from './graphDrafts'
+import { tryToPersistStudyNode } from './studyNode'
 
 // The try-to-persist study end to end, with fake rounds: the local side runs the template through `GraphRun`, records what returns, and
 // the trace rides in the response, never in the records.
@@ -138,6 +139,8 @@ describe('the try-to-persist wording as configuration', () => {
             const inputs = await inputsOf(key.combination)
             expect((await renderPrompt(tryToPersistNode, inputs, tryToPersistNode.config)).renderHash).toBe(output.value.renderHash)
             expect((await renderPrompt(tryToPersistNode, inputs, { ...tryToPersistNode.config, wording: DEFAULT_PERSIST_WORDING })).renderHash).toBe(output.value.renderHash)
+            // The study's node, with no study tools asked for, is production's.
+            expect((await renderPrompt(tryToPersistStudyNode, inputs, tryToPersistStudyNode.config)).renderHash).toBe(output.value.renderHash)
         }
     })
 
@@ -148,6 +151,7 @@ describe('the try-to-persist wording as configuration', () => {
         expect(drafted).toHaveLength(Object.keys(tryToPersistCases).length)
         for (const { key, output } of drafted) {
             expect((await renderPrompt(tryToPersistNode, await inputsOf(key.combination), config.attempt.variants.d4)).renderHash).toBe(output.value.renderHash)
+            expect((await renderPrompt(tryToPersistStudyNode, await inputsOf(key.combination), config.attempt.variants.d4)).renderHash).toBe(output.value.renderHash)
         }
     })
 
@@ -159,6 +163,16 @@ describe('the try-to-persist wording as configuration', () => {
         expect(rendered.renderHash).not.toBe(attempts.find(({ key }) => key.combination === 'TP-1')?.output.value.renderHash)
         const tools = tryToPersistNode.tools.tools as (config: typeof tryToPersistNode.config) => { spec: { name: string; inputSchema: { properties: Record<string, { description: string }> } } }[]
         expect(tools({ ...tryToPersistNode.config, wording })[0].spec.inputSchema.properties.to.description).toBe('Where the thing goes.')
+    })
+
+    it('sends the study\'s required-how move where the configuration asks for it, as a new prompt', async () => {
+        const inputs = await inputsOf('TP-1')
+        const plain = await renderPrompt(tryToPersistStudyNode, inputs, tryToPersistStudyNode.config)
+        const study = await renderPrompt(tryToPersistStudyNode, inputs, { ...tryToPersistStudyNode.config, studyTools: 'requiredHow' })
+        expect(study.prompt).toBe(plain.prompt)
+        expect(study.renderHash).not.toBe(plain.renderHash)
+        const tools = tryToPersistStudyNode.tools.tools as (config: typeof tryToPersistStudyNode.config) => { spec: { inputSchema: { required?: string[] } } }[]
+        expect(tools({ ...tryToPersistStudyNode.config, studyTools: 'requiredHow' })[0].spec.inputSchema.required).toEqual(['thing', 'to', 'how'])
     })
 })
 
@@ -181,12 +195,34 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'd1', base, dir)).toEqual({ config: { ...base, wording: changed } })
     })
 
+    it('carry a draft\'s study tools in the configuration, and drop a base\'s where the draft names none', () => {
+        write('study', JSON.stringify({ ...changed, studyTools: 'requiredHow' }))
+        write('builtInStudy', JSON.stringify({ ...DEFAULT_PERSIST_WORDING, studyTools: 'requiredHow' }))
+        write('d1', JSON.stringify(changed))
+        expect(tryToPersistDraftConfig('attempt', 'study', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'requiredHow' } })
+        expect(tryToPersistDraftConfig('attempt', 'builtInStudy', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, studyTools: 'requiredHow' } })
+        expect(tryToPersistDraftConfig('attempt', 'd1', { ...tryToPersistNode.config, studyTools: 'requiredHow', studyScene: 'fiction' }, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
+        write('fiction', JSON.stringify({ ...changed, studyTools: 'requiredHowFloorOn', studyScene: 'fiction' }))
+        expect(tryToPersistDraftConfig('attempt', 'fiction', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'requiredHowFloorOn', studyScene: 'fiction' } })
+        const studyWording = { changePositions: { description: 'd', changes: 'c', thing: 't', newPlace: 'n', placement: 'p', names: { 'changes.thing': 'item' } } }
+        write('positions', JSON.stringify({ ...changed, studyTools: 'changePositions', studyWording }))
+        expect(tryToPersistDraftConfig('attempt', 'positions', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'changePositions', studyWording } })
+    })
+
     it('are refused for another node, a missing file, and a file that is not a whole wording', () => {
         write('bad', '{ "instruction": "x" }')
         write('broken', '{')
+        write('unknownTools', JSON.stringify({ ...changed, studyTools: 'nope' }))
+        write('unknownScene', JSON.stringify({ ...changed, studyScene: 'nope' }))
+        write('noWords', JSON.stringify({ ...changed, studyTools: 'changePositions' }))
+        write('badWords', JSON.stringify({ ...changed, studyWording: { changePositions: { description: 'x' } } }))
         expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt'] })
         expect(tryToPersistDraftConfig('attempt', 'none', undefined, dir)).toEqual({ problems: [expect.stringContaining('none.wording.json is not in')] })
         expect(tryToPersistDraftConfig('attempt', 'bad', undefined, dir)).toEqual({ problems: [expect.stringContaining('bad.wording.json is not a whole wording')] })
         expect(tryToPersistDraftConfig('attempt', 'broken', undefined, dir)).toEqual({ problems: [expect.stringContaining('broken.wording.json is not JSON')] })
+        expect(tryToPersistDraftConfig('attempt', 'unknownTools', undefined, dir)).toEqual({ problems: ['unknownTools.wording.json names study tools "nope": one of requiredHow, requiredHowFloorOn, changePositions'] })
+        expect(tryToPersistDraftConfig('attempt', 'unknownScene', undefined, dir)).toEqual({ problems: ['unknownScene.wording.json names study scene "nope": one of fiction'] })
+        expect(tryToPersistDraftConfig('attempt', 'noWords', undefined, dir)).toEqual({ problems: ['noWords.wording.json asks for changePositions with no studyWording.changePositions'] })
+        expect(tryToPersistDraftConfig('attempt', 'badWords', undefined, dir)).toEqual({ problems: [expect.stringContaining('badWords.wording.json has a studyWording that isn\'t whole')] })
     })
 })

@@ -40,8 +40,8 @@ export const FINISH_TOOL = 'finish'
 export const CANNOT_RECORD_TOOL = 'cannotRecord'
 
 /** The words `to` takes for the actor and the room, compared in lower case. */
-const ACTOR_WORDS = ['you']
-const FLOOR_WORDS = ['the floor', 'floor']
+export const ACTOR_WORDS = ['you']
+export const FLOOR_WORDS = ['the floor', 'floor']
 
 /** `move`'s spec under a wording. */
 export const moveSpecOf = ({ move }: PersistWording): ToolSpec => ({
@@ -97,15 +97,15 @@ export const placeName = (state: Pick<PersistToolsState, 'world' | 'handles'>, i
     return entry === undefined ? id : `[${entry.handle}]`
 }
 
-/** The id a handle names, or the reason it names none. */
-const thingOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
+/** The id a handle names, or the reason it names none. Exported for a study's tools to wrap (calibration's `studyNode.ts`). */
+export const thingOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
     const handle = bareHandle(given)
     const entry = state.handles.find((candidate) => candidate.handle === handle)
     return entry === undefined ? { error: `There is no [${handle}] in the scene.` } : entry.id as EphemeraMembershipHostId
 }
 
-/** The place `to` names: you, the floor, or a thing's handle. */
-const destinationOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
+/** The place `to` names: you, the floor, or a thing's handle. Exported for a study's tools to wrap. */
+export const destinationOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
     const word = given.trim().toLowerCase()
     if (ACTOR_WORDS.includes(word)) {
         return state.world.actorId
@@ -116,10 +116,10 @@ const destinationOf = (state: PersistToolsState, given: string): EphemeraMembers
     return thingOf(state, given)
 }
 
-const HOW: Record<string, EphemeraHostingKind> = { on: 'On', in: 'In' }
+export const HOW: Record<string, EphemeraHostingKind> = { on: 'On', in: 'In' }
 
-/** Where the thing is now, as the accepted moves left the graphs, and the kind it holds there; or the reason it can't be said. */
-const currentPlaceOf = async (
+/** Where the thing is now, as the accepted moves left the graphs, and the kind it holds there; or the reason it can't be said. Exported for a study's tools to wrap. */
+export const currentPlaceOf = async (
     state: PersistToolsState,
     moved: EphemeraMembershipHostId
 ): Promise<{ host: EphemeraMembershipHostId; kind?: EphemeraHostingKind } | { error: string }> => {
@@ -138,12 +138,13 @@ const currentPlaceOf = async (
     return { host: hosts[0], ...(kind !== undefined ? { kind } : {}) }
 }
 
-const isError = <T>(value: T | { error: string }): value is { error: string } => typeof value === 'object' && value !== null && 'error' in value
+export const isError = <T>(value: T | { error: string }): value is { error: string } => typeof value === 'object' && value !== null && 'error' in value
 
 /** An argument's name as the model is shown it (`PersistWording`'s `names`), for the messages that name it. */
-type ArgumentName = (code: string) => string
+export type ArgumentName = (code: string) => string
 
-const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => async (state, { thing, to, how }): Promise<ToolStep<PersistToolsState>> => {
+/** `move`'s handler, its messages naming arguments as shown. Exported for a study's tools to wrap (calibration's `studyNode.ts`), not to fork. */
+export const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => async (state, { thing, to, how }): Promise<ToolStep<PersistToolsState>> => {
     if (state.end !== undefined) {
         return { error: ENDED }
     }

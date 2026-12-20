@@ -1,13 +1,17 @@
 //
 // The try-to-persist study's drafts as node configurations (calibration/graphHarness/AGENT.md, "Arms: drafts, merge and prune"). A draft is
 // one file in the oracleLoop drafts folder, `<draft>.wording.json`: the executor's whole wording (`PersistWording`, its instruction and its
-// tools' descriptions), which the node's configuration carries as `wording`.
+// tools' descriptions), which the node's configuration carries as `wording`. Beside the wording a draft may name a study tool set,
+// `"studyTools": "requiredHow"`, and a study scene, `"studyScene": "fiction"` (studyNode.ts), which the configuration carries under the same
+// names; a draft without them runs production's tools and scene. A study set with tools of its own takes their words from `studyWording`
+// (`changePositions`: `"studyWording": { "changePositions": … }`), carried as `studyWording`, and is refused without them.
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import { DEFAULT_PERSIST_WORDING, isPersistWording } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { canonicalJson, type NodeId } from '../../../llm/graph'
+import { isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
 
 /** The drafts folder, relative to lambda/ephemera, where the CLIs run. */
 export const TRY_TO_PERSIST_DRAFTS = '../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist'
@@ -31,16 +35,37 @@ export const tryToPersistDraftConfig = (
     if (!existsSync(file)) {
         return { problems: [`${draft}.wording.json is not in ${dir}`] }
     }
-    let wording: unknown
+    let parsed: unknown
     try {
-        wording = JSON.parse(readFileSync(file, 'utf8'))
+        parsed = JSON.parse(readFileSync(file, 'utf8'))
     } catch (error) {
         return { problems: [`${draft}.wording.json is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
+    }
+    const { studyTools, studyScene, studyWording, ...wording } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
+    if (studyTools !== undefined && !isStudyTools(studyTools)) {
+        return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
+    }
+    if (studyWording !== undefined && !isStudyWording(studyWording)) {
+        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string, and any names a map of its argument paths to strings`] }
+    }
+    if (studyTools === 'changePositions' && (studyWording === undefined || studyWording.changePositions === undefined)) {
+        return { problems: [`${draft}.wording.json asks for changePositions with no studyWording.changePositions`] }
+    }
+    if (studyScene !== undefined && !isStudyScene(studyScene)) {
+        return { problems: [`${draft}.wording.json names study scene ${JSON.stringify(studyScene)}: one of ${STUDY_SCENES.join(', ')}`] }
     }
     if (!isPersistWording(wording)) {
         return { problems: [`${draft}.wording.json is not a whole wording: instruction, and move's, finish's and cannotRecord's descriptions, each a string, and any names a map of the tool's inputs to strings`] }
     }
     const base = (typeof current === 'object' && current !== null ? current : tryToPersistNode.config) as Record<string, unknown>
-    const { wording: _was, ...settings } = base
-    return { config: canonicalJson(wording) === canonicalJson(DEFAULT_PERSIST_WORDING) ? settings : { ...settings, wording } }
+    const { wording: _was, studyTools: _wasTools, studyScene: _wasScene, studyWording: _wasWords, ...settings } = base
+    return {
+        config: {
+            ...settings,
+            ...(canonicalJson(wording) === canonicalJson(DEFAULT_PERSIST_WORDING) ? {} : { wording }),
+            ...(studyTools !== undefined ? { studyTools } : {}),
+            ...(studyScene !== undefined ? { studyScene } : {}),
+            ...(studyWording !== undefined ? { studyWording } : {}),
+        },
+    }
 }

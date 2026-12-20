@@ -49,6 +49,8 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-18 | `AGENT.practice.md: Answer a question about a mechanism from the mechanism` | steelThreadPipeline Getting Started 7 gave the production function's timeout as 60 s, from the comment in `template.yaml`; its `Timeout:` is 120. Found in Slice 5's latency check. |
 | 2026-12-18 | `AGENT.practice.md: Answer a question about a mechanism from the mechanism` | Told the user and wrote into Slice 4 that TP-1 costs three rounds, read from the test's scripted fake; `persist1`'s live TP-1 took six. Found in Slice 5's latency check. |
 | 2026-12-19 | `AGENT.practice.md: A restatement of someone's design must keep its outcomes` | Wrote L-9 as "carry out the command by moving the thing it acts on"; the user: the action happens in narration, and `move` updates the durable record, not enacts the command. |
+| 2026-12-20 | `lambda/ephemera/calibration/AGENT.practice.md: A draft loop is expected to run long` | Counted thingOnAThing's draft budget down as a lifetime ("four of five spent", "the last draft"); the user: a budget is a review interval, and stopping is a review's decision. |
+| 2026-12-20 | `AGENT.practice.md: A restatement of someone's design must keep its outcomes` | Draft 10's end test "the scene shows where the command leaves things" framed the job as positions; the user: TP-8's breaking-as-a-move is that sentence followed literally. |
 
 ## Is this instrument firing?
 
