@@ -209,19 +209,34 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'positions', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'changePositions', studyWording } })
     })
 
+    it('carry a draft\'s executor render templates under the executor scene, and drop a base\'s where the draft names none', () => {
+        const studyRenderTemplates = { heading: 'Rules:', hostedChild: '{subject} is {words} {host}.' }
+        write('executor', JSON.stringify({ ...changed, studyScene: 'executor', studyRenderTemplates }))
+        expect(tryToPersistDraftConfig('attempt', 'executor', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyScene: 'executor', studyRenderTemplates } })
+        write('d1', JSON.stringify(changed))
+        expect(tryToPersistDraftConfig('attempt', 'd1', { ...tryToPersistNode.config, studyScene: 'executor', studyRenderTemplates }, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
+    })
+
     it('are refused for another node, a missing file, and a file that is not a whole wording', () => {
         write('bad', '{ "instruction": "x" }')
         write('broken', '{')
         write('unknownTools', JSON.stringify({ ...changed, studyTools: 'nope' }))
         write('unknownScene', JSON.stringify({ ...changed, studyScene: 'nope' }))
         write('noWords', JSON.stringify({ ...changed, studyTools: 'changePositions' }))
+        write('loneTemplates', JSON.stringify({ ...changed, studyScene: 'fiction', studyRenderTemplates: { heading: 'Rules:' } }))
+        write('badTemplates', JSON.stringify({ ...changed, studyScene: 'executor', studyRenderTemplates: { pair: '{thing} is tied.', carry: 'x' } }))
         write('badWords', JSON.stringify({ ...changed, studyWording: { changePositions: { description: 'x' } } }))
         expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt'] })
         expect(tryToPersistDraftConfig('attempt', 'none', undefined, dir)).toEqual({ problems: [expect.stringContaining('none.wording.json is not in')] })
         expect(tryToPersistDraftConfig('attempt', 'bad', undefined, dir)).toEqual({ problems: [expect.stringContaining('bad.wording.json is not a whole wording')] })
         expect(tryToPersistDraftConfig('attempt', 'broken', undefined, dir)).toEqual({ problems: [expect.stringContaining('broken.wording.json is not JSON')] })
         expect(tryToPersistDraftConfig('attempt', 'unknownTools', undefined, dir)).toEqual({ problems: ['unknownTools.wording.json names study tools "nope": one of requiredHow, requiredHowFloorOn, changePositions'] })
-        expect(tryToPersistDraftConfig('attempt', 'unknownScene', undefined, dir)).toEqual({ problems: ['unknownScene.wording.json names study scene "nope": one of fiction'] })
+        expect(tryToPersistDraftConfig('attempt', 'unknownScene', undefined, dir)).toEqual({ problems: ['unknownScene.wording.json names study scene "nope": one of fiction, executor'] })
+        expect(tryToPersistDraftConfig('attempt', 'loneTemplates', undefined, dir)).toEqual({ problems: ['loneTemplates.wording.json has studyRenderTemplates without "studyScene": "executor"'] })
+        expect(tryToPersistDraftConfig('attempt', 'badTemplates', undefined, dir)).toEqual({ problems: [
+            'badTemplates.wording.json studyRenderTemplates: pair: no slot {thing} (has subject, words, other)',
+            'badTemplates.wording.json studyRenderTemplates: no template key carry (has heading, hostedChild, hostedHost, pair, untargeted)',
+        ] })
         expect(tryToPersistDraftConfig('attempt', 'noWords', undefined, dir)).toEqual({ problems: ['noWords.wording.json asks for changePositions with no studyWording.changePositions'] })
         expect(tryToPersistDraftConfig('attempt', 'badWords', undefined, dir)).toEqual({ problems: [expect.stringContaining('badWords.wording.json has a studyWording that isn\'t whole')] })
     })

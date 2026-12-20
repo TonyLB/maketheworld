@@ -17,6 +17,7 @@ import { graphOf, type GraphLine } from './graph'
 import type { Lines } from './lines'
 import { RulesAssembler } from './rules'
 import { composeAssemblers, type SceneFamily } from './sceneRenderer'
+import { NO_TEMPLATES } from './templates'
 
 export type JudgeAssemblers = { fiction: Lines<FictionLine>; graph: Lines<GraphLine>; rules: RulesAssembler }
 
@@ -89,24 +90,40 @@ export const judgeOrchestration = (ruleWording: RuleWording): Orchestration<Judg
     }),
 })
 
+/** Every section: the Fiction, the Graph, and the Rules where the scene has a securing. */
+const allJudgeSections = ({ fiction, graph, rules }: JudgeAssemblers): string[] => {
+    const ruled = rules.render()
+    return [fiction.render(), graph.render(), ...(ruled === undefined ? [] : [ruled])]
+}
+
+/** The judge family: its rules in the given wording, and the sections it renders (all of them by default). Nothing templated yet. */
+export class JudgeFamily implements SceneFamily<JudgeAssemblers> {
+    readonly orchestration: Orchestration<JudgeAssemblers>
+    readonly templateSlots = NO_TEMPLATES
+    private readonly sectionsOf: (assemblers: JudgeAssemblers) => string[]
+
+    constructor(ruleWording: RuleWording, sections: (assemblers: JudgeAssemblers) => string[] = allJudgeSections) {
+        this.orchestration = judgeOrchestration(ruleWording)
+        this.sectionsOf = sections
+    }
+
+    assemble({ model }: ViewedSceneModel): JudgeAssemblers {
+        return { fiction: fictionOf(model), graph: graphOf(model), rules: RulesAssembler.empty() }
+    }
+
+    sections(assemblers: JudgeAssemblers): string[] {
+        return this.sectionsOf(assemblers)
+    }
+}
+
 /** The judge render with its rules in the given wording. */
-export const judgeFamilyWith = (ruleWording: RuleWording): SceneFamily<JudgeAssemblers> => ({
-    assemble: ({ model }) => ({ fiction: fictionOf(model), graph: graphOf(model), rules: RulesAssembler.empty() }),
-    orchestration: judgeOrchestration(ruleWording),
-    sections: ({ fiction, graph, rules }) => {
-        const ruled = rules.render()
-        return [fiction.render(), graph.render(), ...(ruled === undefined ? [] : [ruled])]
-    },
-})
+export const judgeFamilyWith = (ruleWording: RuleWording): JudgeFamily => new JudgeFamily(ruleWording)
 
 /** The judge render: the built judge's invariant. */
 export const judgeFamily = judgeFamilyWith(INVARIANT)
 
 /** The judge render's Fiction and Graph, with no Rules section: the same family, its Rules left unrendered. */
-export const judgeFictionAndGraph: SceneFamily<JudgeAssemblers> = {
-    ...judgeFamily,
-    sections: ({ fiction, graph }) => [fiction.render(), graph.render()],
-}
+export const judgeFictionAndGraph = new JudgeFamily(INVARIANT, ({ fiction, graph }) => [fiction.render(), graph.render()])
 
 /** The judge render's sections by name, for a caller that frames them itself; `rules` is absent for a scene with no securing. */
 export const judgeSections = (ruleWording: RuleWording, viewed: ViewedSceneModel): { fiction: string; graph: string; rules?: string } => {

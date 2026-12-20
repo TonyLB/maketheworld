@@ -12,6 +12,9 @@
 // **The study scene** (`"studyScene": "fiction"`, draft 9, the user, 2026-12-19): the prompt's scene, and each accepted move's scene after,
 // rendered as the explicit render's Fiction alone, without its list of things, to test whether that list is what prompts the container
 // procedure (TP-14, TP-15). Built from the explicit family, with only its Fiction section; no production render changes.
+// **`"studyScene": "executor"`** (the plan's L-19 and RT-1 to RT-7, 2026-12-20): the executor family (production's composition,
+// `executorRender.ts`), the Fiction and then the record's rules; a draft words the rules with `"studyRenderTemplates"`, checked by the
+// family's slot table when the draft is read (graphDrafts.ts) and laid over its defaults.
 //
 // **`changePositions`** (draft 10, the user, 2026-12-20): `changePositions(changes)` takes the things the command leaves somewhere new,
 // each once, with where it ends up (`thing`, `newPlace`, and `placement` over requiredHow's four values, `on` with the floor taken): end
@@ -36,8 +39,10 @@ import { explicitSceneText, sceneAfter } from '../../../dataSource/actions/tryTo
 import {
     tryToPersistNode, tryToPersistPrompt, type TryToPersistConfig, type TryToPersistInputs,
 } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
-import { factsFamily } from '../../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
+import { FactsFamily } from '../../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
+import { ExecutorFamily, type ExecutorTemplateKey } from '../../../dataSource/actions/sceneProse/composition/executorRender'
 import { renderComposedScene } from '../../../dataSource/actions/sceneProse/composition/sceneRenderer'
+import type { Templates } from '../../../dataSource/actions/sceneProse/composition/templates'
 import { DEFAULT_FACTS } from '../../../dataSource/actions/sceneProse/composition/securingWording'
 import { viewedSceneModel } from '../../../dataSource/actions/sceneProse/viewedSceneModel'
 import type { SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
@@ -51,7 +56,7 @@ export type StudyTools = typeof STUDY_TOOLS[number]
 export const isStudyTools = (value: unknown): value is StudyTools => STUDY_TOOLS.includes(value as StudyTools)
 
 /** The study scenes a draft may ask for. */
-export const STUDY_SCENES = ['fiction'] as const
+export const STUDY_SCENES = ['fiction', 'executor'] as const
 export type StudyScene = typeof STUDY_SCENES[number]
 
 export const isStudyScene = (value: unknown): value is StudyScene => STUDY_SCENES.includes(value as StudyScene)
@@ -327,12 +332,24 @@ export const changePositionsToolsFor = (wording: PersistWording, words: ChangePo
 }
 
 /** The explicit render's Fiction alone: the scene's heading, its Fiction, and `End of scene.`, with no list of things. */
-const fictionAlone = factsFamily({ tagged: false, wording: DEFAULT_FACTS }, undefined, ({ fiction }) => [fiction.render()])
+const fictionAlone = new FactsFamily({ tagged: false, wording: DEFAULT_FACTS }, undefined, ({ fiction }) => [fiction.render()])
 
 export const fictionSceneText = (scene: SceneModel): string => renderComposedScene(fictionAlone, viewedSceneModel(scene))
 
-/** A tool whose accepted moves answer with the scene after in the Fiction alone, in place of the explicit render. */
-export const withFictionAnswers = (tool: LoopTool<PersistToolsState>): LoopTool<PersistToolsState> => ({
+/** A draft's executor render templates, as the drafts reader checked them against the family's slot table. */
+export type StudyRenderTemplates = Partial<Templates<ExecutorTemplateKey>>
+
+/** The prompt's and the answers' scene under a study scene: the Fiction alone, or the executor render in the draft's templates. */
+export const studySceneText = (studyScene: StudyScene, templates?: StudyRenderTemplates): ((scene: SceneModel) => string) => {
+    if (studyScene === 'fiction') {
+        return fictionSceneText
+    }
+    const family = new ExecutorFamily(templates)
+    return (scene) => renderComposedScene(family, viewedSceneModel(scene))
+}
+
+/** A tool whose accepted moves answer with the scene after in the given render, in place of the explicit render. */
+export const withSceneAnswers = (sceneText: (scene: SceneModel) => string) => (tool: LoopTool<PersistToolsState>): LoopTool<PersistToolsState> => ({
     spec: tool.spec,
     handle: async (state, input) => {
         const step = await tool.handle(state, input)
@@ -343,12 +360,18 @@ export const withFictionAnswers = (tool: LoopTool<PersistToolsState>): LoopTool<
         if (after.verdict !== 'legal') {
             throw new Error(`studyNode: an accepted move no longer dry-runs (${after.reason})`)
         }
-        return { ...step, text: `${step.text.slice(0, step.text.indexOf(SCENE_NOW))}${SCENE_NOW}${fictionSceneText(after.scene)}` }
+        return { ...step, text: `${step.text.slice(0, step.text.indexOf(SCENE_NOW))}${SCENE_NOW}${sceneText(after.scene)}` }
     },
 })
 
 /** The study node's configuration: production's, and the study tool set and scene a draft asks for. */
-export type TryToPersistStudyConfig = TryToPersistConfig & { studyTools?: StudyTools; studyScene?: StudyScene; studyWording?: StudyWording }
+export type TryToPersistStudyConfig = TryToPersistConfig & {
+    studyTools?: StudyTools
+    studyScene?: StudyScene
+    studyWording?: StudyWording
+    /** The executor render's templates over its defaults (`studyScene: 'executor'` only). */
+    studyRenderTemplates?: StudyRenderTemplates
+}
 
 const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): LoopTool<PersistToolsState>[] => {
     if (config.studyTools === undefined) {
@@ -367,14 +390,18 @@ const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): L
 const studyToolsFor = (config: TryToPersistStudyConfig): LoopTool<PersistToolsState>[] => {
     const wording = config.wording ?? DEFAULT_PERSIST_WORDING
     const tools = toolSetFor(config, wording)
-    return config.studyScene === 'fiction' ? tools.map((tool) => (tool.spec.name === tools[0].spec.name ? withFictionAnswers(tool) : tool)) : tools
+    if (config.studyScene === undefined) {
+        return tools
+    }
+    const answered = withSceneAnswers(studySceneText(config.studyScene, config.studyRenderTemplates))
+    return tools.map((tool) => (tool.spec.name === tools[0].spec.name ? answered(tool) : tool))
 }
 
 /** Production's node with its tools and scene chosen by `studyTools` and `studyScene`: production's where there are none. */
 export const tryToPersistStudyNode = toolLoopNode({
     config: tryToPersistNode.config as TryToPersistStudyConfig,
-    render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig) => (config.studyScene === 'fiction'
-        ? tryToPersistPrompt(fictionSceneText(inputs.scene.scene), inputs.actorName, inputs.command, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction)
+    render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig) => (config.studyScene !== undefined
+        ? tryToPersistPrompt(studySceneText(config.studyScene, config.studyRenderTemplates)(inputs.scene.scene), inputs.actorName, inputs.command, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction)
         : tryToPersistNode.render(inputs, config)),
     tools: {
         ...tryToPersistNode.tools,

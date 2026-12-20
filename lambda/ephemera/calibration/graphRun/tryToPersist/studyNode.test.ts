@@ -5,7 +5,7 @@ import { explicitSceneText, sceneAfter, sceneOf } from '../../../dataSource/acti
 import { persistSceneOf } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { renderPrompt } from '../../../llm/graph'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
-import { changePositionsToolsFor, fictionSceneText, requiredHowToolsFor, tryToPersistStudyNode, withFictionAnswers, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
+import { changePositionsToolsFor, fictionSceneText, requiredHowToolsFor, tryToPersistStudyNode, studySceneText, withSceneAnswers, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
 import { tryToPersistDraftConfig } from './graphDrafts'
 
 const startOf = async (name: string): Promise<PersistToolsState> => {
@@ -113,7 +113,7 @@ describe('the study scene in the Fiction alone', () => {
 
     it('answers an accepted move with the scene after in the Fiction alone, and leaves refusals as they are', async () => {
         const [move] = requiredHowToolsFor(DEFAULT_PERSIST_WORDING, true)
-        const fictionMove = withFictionAnswers(move)
+        const fictionMove = withSceneAnswers(fictionSceneText)(move)
         const start = await startOf('deepChain')
         const step = await fictionMove.handle(start, { thing: 'coin1', to: 'you', how: 'held' })
         const state = accepted(step)
@@ -123,6 +123,37 @@ describe('the study scene in the Fiction alone', () => {
         }
         expect('text' in step && step.text).toBe(`Moved: [coin1] from [bag1] to you.\n\nThe scene now:\n\n${fictionSceneText(after.scene)}`)
         expect(await fictionMove.handle(start, { thing: 'coin1', to: 'you', how: 'on' })).toEqual(await move.handle(start, { thing: 'coin1', to: 'you', how: 'on' }))
+    })
+})
+
+describe('the study scene in the executor render', () => {
+    const inputsOf = async (name: string) => {
+        const { roomId, actorId, graphs, names, exits } = sceneFixture(name)
+        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', command: 'Put the cup on the table.' }
+    }
+
+    it('replaces the scene in the prompt with the executor render, its rules in the draft\'s templates over the defaults', async () => {
+        const inputs = await inputsOf('teaTable')
+        const plain = await renderPrompt(tryToPersistStudyNode, inputs, tryToPersistStudyNode.config)
+        const executor = await renderPrompt(tryToPersistStudyNode, inputs, { ...tryToPersistStudyNode.config, studyScene: 'executor' })
+        expect(executor.prompt).toBe(plain.prompt.replace(explicitSceneText(inputs.scene.scene), studySceneText('executor')(inputs.scene.scene)))
+        expect(executor.prompt).toContain('The record\'s rules:\n- [teapot1] can\'t be given a new place while it is glued to [table1]')
+        const drafted = await renderPrompt(tryToPersistStudyNode, inputs, { ...tryToPersistStudyNode.config, studyScene: 'executor', studyRenderTemplates: { heading: 'Rules:' } })
+        expect(drafted.prompt).toContain('Rules:\n- [teapot1] can\'t be given a new place while it is glued to [table1]')
+        expect(new Set([plain.renderHash, executor.renderHash, drafted.renderHash]).size).toBe(3)
+    })
+
+    it('answers an accepted change with the scene after in the executor render', async () => {
+        const [changePositions] = changePositionsToolsFor(DEFAULT_PERSIST_WORDING, { description: 'd', changes: 'c', thing: 't', newPlace: 'n', placement: 'p' })
+        const answered = withSceneAnswers(studySceneText('executor'))(changePositions)
+        const step = await answered.handle(await startOf('teaTable'), { changes: [{ thing: 'cup1', newPlace: 'table1', placement: 'on' }] })
+        const state = accepted(step)
+        const after = await sceneAfter(state.world, state.moves, state.handles)
+        if (after.verdict !== 'legal') {
+            throw new Error('the accepted change no longer dry-runs')
+        }
+        expect('text' in step && step.text.endsWith(`The scene now:\n\n${studySceneText('executor')(after.scene)}`)).toBe(true)
+        expect('text' in step && step.text).toContain('- [teapot1] can\'t be given a new place while it is glued to [table1]')
     })
 })
 
