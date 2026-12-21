@@ -98,6 +98,17 @@ describe('the executor family', () => {
         expect(drafted).toBe(expected)
     })
 
+    it('names the actor\'s handle in the held sentence when given the actor, and leaves the Fiction\'s own without one', async () => {
+        const actor = { handle: 'robin1', name: 'Robin' }
+        const empty = viewedSceneModel(await fixtureScene('teaTable'))
+        const plain = renderComposedScene(executorRender, empty)
+        expect(plain).toContain('You are holding nothing.')
+        expect(renderComposedScene(new ExecutorFamily(undefined, actor), empty)).toBe(plain.replace('You are holding nothing.', 'You, [robin1] Robin, are holding nothing.'))
+        const holding = renderComposedScene(new ExecutorFamily(undefined, actor), viewedSceneModel(await fixtureScene('teaTableHammerHeld')))
+        expect(holding).toContain('You, [robin1] Robin, are holding [hammer1] Hammer (a claw hammer with a taped handle).')
+        expect(renderComposedScene(new ExecutorFamily({ held: '{actor} ({name}) holds {list}.' }, actor), empty)).toContain('[robin1] (Robin) holds nothing.')
+    })
+
     it('refuses templates that don\'t check against its slot table', () => {
         expect(() => new ExecutorFamily({ pair: '{thing} is tied.' })).toThrow('pair: no slot {thing} (has subject, words, other)')
     })

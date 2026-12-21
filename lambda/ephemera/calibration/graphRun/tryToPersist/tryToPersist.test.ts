@@ -209,6 +209,19 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'positions', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'changePositions', studyWording } })
     })
 
+    it('carry a draft\'s actor handle under the executor scene and changePositions, and refuse it otherwise', () => {
+        const studyWording = { changePositions: { description: 'd', changes: 'c', thing: 't', newPlace: 'n', placement: 'p' } }
+        const positions = { ...changed, studyTools: 'changePositions', studyWording }
+        write('actor', JSON.stringify({ ...positions, studyScene: 'executor', studyActor: 'handle' }))
+        expect(tryToPersistDraftConfig('attempt', 'actor', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'changePositions', studyWording, studyScene: 'executor', studyActor: 'handle' } })
+        write('fictionActor', JSON.stringify({ ...positions, studyScene: 'fiction', studyActor: 'handle' }))
+        expect(tryToPersistDraftConfig('attempt', 'fictionActor', undefined, dir)).toEqual({ problems: ['fictionActor.wording.json has studyActor without "studyScene": "executor" and "studyTools": "changePositions"'] })
+        write('oddActor', JSON.stringify({ ...positions, studyScene: 'executor', studyActor: 'name' }))
+        expect(tryToPersistDraftConfig('attempt', 'oddActor', undefined, dir)).toEqual({ problems: ['oddActor.wording.json names study actor "name": one of handle'] })
+        write('d1', JSON.stringify(changed))
+        expect(tryToPersistDraftConfig('attempt', 'd1', { ...tryToPersistNode.config, studyActor: 'handle' }, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
+    })
+
     it('carry a draft\'s executor render templates under the executor scene, and drop a base\'s where the draft names none', () => {
         const studyRenderTemplates = { heading: 'Rules:', hostedChild: '{subject} is {words} {host}.' }
         write('executor', JSON.stringify({ ...changed, studyScene: 'executor', studyRenderTemplates }))
@@ -235,7 +248,7 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'loneTemplates', undefined, dir)).toEqual({ problems: ['loneTemplates.wording.json has studyRenderTemplates without "studyScene": "executor"'] })
         expect(tryToPersistDraftConfig('attempt', 'badTemplates', undefined, dir)).toEqual({ problems: [
             'badTemplates.wording.json studyRenderTemplates: pair: no slot {thing} (has subject, words, other)',
-            'badTemplates.wording.json studyRenderTemplates: no template key carry (has heading, hostedChild, hostedHost, pair, untargeted)',
+            'badTemplates.wording.json studyRenderTemplates: no template key carry (has heading, held, hostedChild, hostedHost, pair, untargeted)',
         ] })
         expect(tryToPersistDraftConfig('attempt', 'noWords', undefined, dir)).toEqual({ problems: ['noWords.wording.json asks for changePositions with no studyWording.changePositions'] })
         expect(tryToPersistDraftConfig('attempt', 'badWords', undefined, dir)).toEqual({ problems: [expect.stringContaining('badWords.wording.json has a studyWording that isn\'t whole')] })

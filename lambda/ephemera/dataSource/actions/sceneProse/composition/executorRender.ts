@@ -6,6 +6,9 @@
 // until it is given a new place, and goes along with its host, is one fact about the tools, said once in their wording; a rule per pair
 // restated the Fiction and talked of moving hosts, the consequence lines the Fiction-alone scene took out.
 //
+// Given the actor as a handled thing, the Fiction's held sentence names its handle ("You, [robin1] Robin, are holding
+// nothing."), so the scene names the actor's place as it names every thing's.
+//
 // Every rule sentence is a template (`templates.ts`), so a draft words them as configuration; which rule applies and the assembly are
 // code. The first family with template keys.
 //
@@ -21,11 +24,12 @@ import type { SceneFamily } from './sceneRenderer'
 import { securingShape, type SecuringShape } from './securingShape'
 import { fillTemplate, withTemplates, type TemplateSlots, type Templates } from './templates'
 
-export type ExecutorTemplateKey = 'heading' | 'hostedChild' | 'hostedHost' | 'pair' | 'untargeted'
+export type ExecutorTemplateKey = 'heading' | 'held' | 'hostedChild' | 'hostedHost' | 'pair' | 'untargeted'
 
 /** The slots each key takes. Handles come bracketed. */
 export const EXECUTOR_TEMPLATE_SLOTS: TemplateSlots<ExecutorTemplateKey> = {
     heading: [],
+    held: ['actor', 'name', 'list'],
     hostedChild: ['subject', 'words', 'host'],
     hostedHost: ['subject', 'words', 'child'],
     pair: ['subject', 'words', 'other'],
@@ -35,6 +39,7 @@ export const EXECUTOR_TEMPLATE_SLOTS: TemplateSlots<ExecutorTemplateKey> = {
 /** The defaults: a fastened thing can't be given a new place, and goes along with what it is fastened to. */
 export const EXECUTOR_TEMPLATES: Templates<ExecutorTemplateKey> = {
     heading: 'The record\'s rules:',
+    held: 'You, {actor} {name}, are holding {list}.',
     hostedChild: '{subject} can\'t be given a new place while it is {words} {host}; a new place for {host} takes {subject} along.',
     hostedHost: '{child} can\'t be given a new place while {subject} is {words} it; a new place for {subject} takes {child} along.',
     pair: '{subject} can\'t be given a new place while it is {words} {other}; a new place for {other} takes {subject} along.',
@@ -47,14 +52,22 @@ export type ExecutorAssemblers = {
     fastenings: readonly string[]
 }
 
+/** The actor as a handled thing: its handle, minted like a thing's, and its name. */
+export type ExecutorActor = { handle: SceneHandle; name: string }
+
 export class ExecutorFamily implements SceneFamily<ExecutorAssemblers, ExecutorTemplateKey> {
     readonly templateSlots = EXECUTOR_TEMPLATE_SLOTS
     readonly orchestration: Orchestration<ExecutorAssemblers>
     private readonly templates: Templates<ExecutorTemplateKey>
+    private readonly actor?: ExecutorActor
 
-    /** Built from a draft's templates over the defaults; refused if they don't check against the slot table. */
-    constructor(templates?: Partial<Templates<ExecutorTemplateKey>>) {
+    /**
+     * Built from a draft's templates over the defaults, refused if they don't check against the slot table, and, where the command's
+     * actor has a handle, the actor: then the Fiction's held sentence names it (`held`); without one, the Fiction's own.
+     */
+    constructor(templates?: Partial<Templates<ExecutorTemplateKey>>, actor?: ExecutorActor) {
         this.templates = withTemplates(EXECUTOR_TEMPLATE_SLOTS, EXECUTOR_TEMPLATES, templates)
+        this.actor = actor
         this.orchestration = {
             securing: ({ model }, assemblers, { subject, relation, words }) => {
                 const shape = securingShape(hostsOf(model), subject, relation)
@@ -72,7 +85,9 @@ export class ExecutorFamily implements SceneFamily<ExecutorAssemblers, ExecutorT
     }
 
     assemble(viewed: ViewedSceneModel): ExecutorAssemblers {
-        return { fiction: fictionOf(viewed.model), fastenings: [] }
+        const { actor, templates } = this
+        const held = actor === undefined ? undefined : (list: string) => fillTemplate(templates.held, { actor: bracket(actor.handle), name: actor.name, list })
+        return { fiction: fictionOf(viewed.model, held === undefined ? {} : { held }), fastenings: [] }
     }
 
     /** The Fiction, then the record's rules where the scene has any securing. */

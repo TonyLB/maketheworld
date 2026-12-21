@@ -2,10 +2,11 @@ import { toolSpecProblems, type LoopTool, type ToolStep } from '../../../llm/too
 import { moveTool, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { explicitSceneText, sceneAfter, sceneOf } from '../../../dataSource/actions/tryToPersist/sceneAfter'
-import { persistSceneOf } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { persistSceneOf, tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { renderPrompt } from '../../../llm/graph'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
-import { changePositionsToolsFor, fictionSceneText, requiredHowToolsFor, tryToPersistStudyNode, studySceneText, withSceneAnswers, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
+import { placementOf } from './template'
+import { actorHandleFor, changePositionsToolsFor, fictionSceneText, requiredHowToolsFor, tryToPersistStudyNode, studySceneText, withSceneAnswers, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
 import { tryToPersistDraftConfig } from './graphDrafts'
 
 const startOf = async (name: string): Promise<PersistToolsState> => {
@@ -157,6 +158,68 @@ describe('the study scene in the executor render', () => {
     })
 })
 
+describe('the actor as a handled thing (studyActor, L-23)', () => {
+    const inputsOf = async (name: string) => {
+        const { roomId, actorId, graphs, names, exits } = sceneFixture(name)
+        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', command: 'Pick up the cup.' }
+    }
+    const words: ChangePositionsWording = { description: 'Records.', changes: 'The changes.', thing: 'The thing.', newPlace: 'Where.', placement: 'How.' }
+    const config = { ...tryToPersistStudyNode.config, studyTools: 'changePositions' as const, studyWording: { changePositions: words }, studyScene: 'executor' as const, studyActor: 'handle' as const }
+    const startWithActor = async (name: string) => tryToPersistStudyNode.tools.initial(await inputsOf(name), config) as ChangePositionsState
+    const [change, finish] = changePositionsToolsFor(DEFAULT_PERSIST_WORDING, words)
+
+    it('mints the handle from the name, past a handle the scene has', () => {
+        expect(actorHandleFor([{ handle: 'cup1', id: 'OBJECT#Cup' }], 'Robin')).toBe('robin1')
+        expect(actorHandleFor([{ handle: 'robin1', id: 'OBJECT#Robin' }, { handle: 'robin2', id: 'OBJECT#Robin2' }], 'Robin')).toBe('robin3')
+        expect(actorHandleFor([], 'Ada Lovelace')).toBe('ada-lovelace1')
+    })
+
+    it('puts the handle in the table and on the state, and the held sentence in the prompt; without the option, neither', async () => {
+        const inputs = await inputsOf('teaTable')
+        const start = await startWithActor('teaTable')
+        expect(start.handles).toContainEqual({ handle: 'robin1', id: start.world.actorId })
+        expect(start.actor).toEqual({ handle: 'robin1', name: 'Robin' })
+        const rendered = await renderPrompt(tryToPersistStudyNode, inputs, config)
+        expect(rendered.prompt).toContain('You, [robin1] Robin, are holding nothing.')
+        const { studyActor: _none, ...without } = config
+        expect(tryToPersistStudyNode.tools.initial(inputs, without)).toEqual(tryToPersistNode.tools.initial(inputs, without))
+        expect((await renderPrompt(tryToPersistStudyNode, inputs, without)).prompt).toContain('You are holding nothing.')
+    })
+
+    it('records a change to the handle, held, as a move to the actor, answered by the handle; you is still taken', async () => {
+        const start = await startWithActor('teaTable')
+        for (const newPlace of ['robin1', '[robin1]', 'you']) {
+            const step = await change.handle(start, { changes: [{ thing: 'cup1', newPlace, placement: 'held' }] })
+            expect(accepted(step).moves).toEqual([{ moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: start.world.actorId }])
+            expect('text' in step && step.text.startsWith('Moved: [cup1] from [saucer1] to [robin1].')).toBe(true)
+        }
+        const answered = withSceneAnswers((scene, state) => studySceneText('executor', undefined, (state as ChangePositionsState).actor)(scene))(change)
+        const step = await answered.handle(start, { changes: [{ thing: 'cup1', newPlace: 'robin1', placement: 'held' }] })
+        expect('text' in step && step.text).toContain('You, [robin1] Robin, are holding [cup1] Cup.')
+    })
+
+    it('refuses moving the actor, a place naming nothing in the scene, and held with a thing, in what was not recorded', async () => {
+        const start = await startWithActor('teaTable')
+        const moveActor = await change.handle(start, { changes: [{ thing: 'robin1', newPlace: 'table1', placement: 'on' }, { thing: 'cup1', newPlace: 'table1', placement: 'on' }] })
+        expect('text' in moveActor && moveActor.text).toContain('Moved: [cup1] from [saucer1] onto [table1].\nNot recorded: [robin1] is you: a change gives things places, not you.')
+        expect((accepted(moveActor) as ChangePositionsState).unresolved).toEqual(['Not recorded: [robin1] is you: a change gives things places, not you.'])
+        for (const [newPlace, line] of [['held', 'There is no [held] in the scene.'], ['Robin', 'There is no [Robin] in the scene.']]) {
+            const step = await change.handle(start, { changes: [{ thing: 'cup1', newPlace, placement: 'held' }] })
+            expect('text' in step && step.text).toBe(`Not recorded: Change 1: ${line}\nNothing was changed.`)
+        }
+        const onThing = await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'table1', placement: 'held' }] })
+        expect('text' in onThing && onThing.text).toBe('Not recorded: Change 1: with newPlace table1, placement must be on or in, not held.\nNothing was changed.')
+        expect(await finish.handle(accepted(onThing), { narration: 'Robin picks up the cup.' })).toMatchObject({ text: expect.stringContaining('The command is not ended.') })
+    })
+
+    it('leaves the study\'s grading naming the actor you', async () => {
+        const inputs = await inputsOf('teaTable')
+        const start = await startWithActor('teaTable')
+        const moved = accepted(await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'robin1', placement: 'held' }] }))
+        expect(placementOf(inputs.scene, { kind: 'act', moves: moved.moves, narration: 'Robin picks up the cup.' })).toEqual({ kind: 'act', placed: { cup1: 'you' } })
+    })
+})
+
 describe('the changePositions tools', () => {
     const words: ChangePositionsWording = { description: 'Records.', changes: 'The changes.', thing: 'The thing.', newPlace: 'Where.', placement: 'How.' }
     const [change, finish, cannotRecord] = changePositionsToolsFor(DEFAULT_PERSIST_WORDING, words)
@@ -273,21 +336,47 @@ describe('the changePositions tools', () => {
         expect(accepted(await finish.handle(start, { narration: 'Robin checks the cup.' }))).toEqual({ ...start, end: { narration: 'Robin checks the cup.' } })
     })
 
-    it('refuse a malformed call whole, leaving the state as it was', async () => {
+    it('refuse a malformed call whole, changing nothing, answered as not recorded and noted for finish', async () => {
         const start = await startOf('teaTable')
-        expect(refused(await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'you', placement: 'held' }, { thing: 'cup1', newPlace: 'table1', placement: 'on' }] })))
-            .toBe('[cup1] is in changes twice: give each thing once, with where it ends up.')
-        expect(refused(await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'you', placement: 'on' }] }))).toBe('Change 1: with newPlace you, placement must be held, not on.')
-        expect(refused(await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'table1' }] }))).toBe('Change 1: thing, newPlace and placement must each be given as a string.')
-        expect(refused(await change.handle(start, { changes: 'cup1' }))).toBe('changes must be a list of changes.')
+        const notRecorded = async (input: Record<string, unknown>, error: string) => {
+            const step = await change.handle(start, input)
+            expect('text' in step && step.text).toBe(`Not recorded: ${error}\nNothing was changed.`)
+            expect(accepted(step)).toEqual({ ...start, unresolved: [`Not recorded: ${error}`] })
+        }
+        await notRecorded({ changes: [{ thing: 'cup1', newPlace: 'you', placement: 'held' }, { thing: 'cup1', newPlace: 'table1', placement: 'on' }] }, '[cup1] is in changes twice: give each thing once, with where it ends up.')
+        await notRecorded({ changes: [{ thing: 'cup1', newPlace: 'you', placement: 'on' }] }, 'Change 1: with newPlace you, placement must be held, not on.')
+        await notRecorded({ changes: [{ thing: 'cup1', newPlace: 'table1' }] }, 'Change 1: thing, newPlace and placement must each be given as a string.')
+        await notRecorded({ changes: 'cup1' }, 'changes must be a list of changes.')
         expect(refused(await change.handle({ ...start, end: { narration: 'x' } }, { changes: [] }))).toBe('The command has already ended; no more tools can be called.')
+    })
+
+    it('answer a hold given as held or the actor\'s name with the place that holds a thing (run 11)', async () => {
+        const start = await startOf('teaTable')
+        const hold = 'Not recorded: Change 1: to hold cup1, newPlace is you, with placement held.\nNothing was changed.'
+        for (const newPlace of ['held', 'Robin', 'table1']) {
+            const step = await change.handle(start, { changes: [{ thing: 'cup1', newPlace, placement: 'held' }] })
+            expect('text' in step && step.text).toBe(hold)
+        }
+        const asPlace = await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'held', placement: 'in' }] })
+        expect('text' in asPlace && asPlace.text).toBe(hold)
+    })
+
+    it('hold a finish after a call refused for its arguments, in the same round, to the double entry (run 11, TP-17)', async () => {
+        const start = await startOf('teaTable')
+        const after = accepted(await change.handle(start, { changes: [{ thing: 'saucer1', newPlace: 'held', placement: 'held' }] }))
+        const held = await finish.handle(after, { narration: 'Robin picks up the saucer.' })
+        expect('text' in held && held.text).toContain('The command is not ended. The latest changes were not all recorded:\nNot recorded: Change 1: to hold saucer1, newPlace is you')
+        expect(accepted(held).end).toBeUndefined()
     })
 
     it('show the changes\' fields under the names the words give, in the schema and the messages', async () => {
         const [renamed] = changePositionsToolsFor(DEFAULT_PERSIST_WORDING, { ...words, names: { changes: 'edits', 'changes.newPlace': 'endsUp' } })
         expect(renamed.spec.inputSchema.required).toEqual(['edits'])
         const start = await startOf('teaTable')
-        expect(refused(await renamed.handle(start, { edits: [{ thing: 'cup1', endsUp: 'you', placement: 'in' }] }))).toBe('Change 1: with endsUp you, placement must be held, not in.')
+        const misplaced = await renamed.handle(start, { edits: [{ thing: 'cup1', endsUp: 'you', placement: 'in' }] })
+        expect('text' in misplaced && misplaced.text).toBe('Not recorded: Change 1: with endsUp you, placement must be held, not in.\nNothing was changed.')
+        const hold = await renamed.handle(start, { edits: [{ thing: 'cup1', endsUp: 'Robin', placement: 'held' }] })
+        expect('text' in hold && hold.text).toContain('to hold cup1, endsUp is you, with placement held.')
         expect(accepted(await renamed.handle(start, { edits: [{ thing: 'cup1', endsUp: 'you', placement: 'held' }] })).moves)
             .toEqual([{ moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'CHARACTER#Actor' }])
     })

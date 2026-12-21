@@ -6,7 +6,8 @@
 // names; a draft without them runs production's tools and scene. A study set with tools of its own takes their words from `studyWording`
 // (`changePositions`: `"studyWording": { "changePositions": … }`), carried as `studyWording`, and is refused without them. Under
 // `"studyScene": "executor"` a draft may word the executor render's rules with `"studyRenderTemplates"`, checked here against the
-// family's slot table (a typo fails the draft, not the run) and carried as `studyRenderTemplates`.
+// family's slot table (a typo fails the draft, not the run) and carried as `studyRenderTemplates`; and may name the actor by a handle
+// with `"studyActor": "handle"` (L-23), refused without the executor scene and changePositions, carried as `studyActor`.
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -15,7 +16,7 @@ import { tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryTo
 import { canonicalJson, type NodeId } from '../../../llm/graph'
 import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/composition/executorRender'
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
-import { isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
+import { isStudyActor, STUDY_ACTORS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
 
 /** The drafts folder, relative to lambda/ephemera, where the CLIs run. */
 export const TRY_TO_PERSIST_DRAFTS = '../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist'
@@ -45,7 +46,7 @@ export const tryToPersistDraftConfig = (
     } catch (error) {
         return { problems: [`${draft}.wording.json is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
     }
-    const { studyTools, studyScene, studyWording, studyRenderTemplates, ...wording } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
+    const { studyTools, studyScene, studyWording, studyRenderTemplates, studyActor, ...wording } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
     if (studyTools !== undefined && !isStudyTools(studyTools)) {
         return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
     }
@@ -65,11 +66,17 @@ export const tryToPersistDraftConfig = (
     if (templateFaults.length > 0) {
         return { problems: templateFaults.map((fault) => `${draft}.wording.json studyRenderTemplates: ${fault}`) }
     }
+    if (studyActor !== undefined && !isStudyActor(studyActor)) {
+        return { problems: [`${draft}.wording.json names study actor ${JSON.stringify(studyActor)}: one of ${STUDY_ACTORS.join(', ')}`] }
+    }
+    if (studyActor !== undefined && (studyScene !== 'executor' || studyTools !== 'changePositions')) {
+        return { problems: [`${draft}.wording.json has studyActor without "studyScene": "executor" and "studyTools": "changePositions"`] }
+    }
     if (!isPersistWording(wording)) {
         return { problems: [`${draft}.wording.json is not a whole wording: instruction, and move's, finish's and cannotRecord's descriptions, each a string, and any names a map of the tool's inputs to strings`] }
     }
     const base = (typeof current === 'object' && current !== null ? current : tryToPersistNode.config) as Record<string, unknown>
-    const { wording: _was, studyTools: _wasTools, studyScene: _wasScene, studyWording: _wasWords, studyRenderTemplates: _wasTemplates, ...settings } = base
+    const { wording: _was, studyTools: _wasTools, studyScene: _wasScene, studyWording: _wasWords, studyRenderTemplates: _wasTemplates, studyActor: _wasActor, ...settings } = base
     return {
         config: {
             ...settings,
@@ -78,6 +85,7 @@ export const tryToPersistDraftConfig = (
             ...(studyScene !== undefined ? { studyScene } : {}),
             ...(studyWording !== undefined ? { studyWording } : {}),
             ...(studyRenderTemplates !== undefined ? { studyRenderTemplates } : {}),
+            ...(studyActor !== undefined ? { studyActor } : {}),
         },
     }
 }

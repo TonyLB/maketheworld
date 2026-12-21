@@ -71,7 +71,8 @@ const fixedHandles = (scene: SceneModel): Set<SceneHandle> => new Set([
 
 // -- The world register -------------------------------------------------------------------------------------------------
 
-const itemText = (scene: SceneModel, entry: SceneEntry): string => [headText(scene, entry), ...lineNotes(scene, entry)].join(' ')
+/** A thing as a group sentence lists it: its head and its notes. */
+export const itemText = (scene: SceneModel, entry: SceneEntry): string => [headText(scene, entry), ...lineNotes(scene, entry)].join(' ')
 
 const isAre = (count: number): string => count === 1 ? 'is' : 'are'
 
