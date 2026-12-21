@@ -6,12 +6,12 @@
 //
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
 import {
-    persistSceneOf, readPersist, type PersistReading, type PersistScene,
+    persistSceneOf, type PersistReading, type PersistScene,
 } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate } from '../../../llm/graph'
-import { tryToPersistStudyNode } from './studyNode'
+import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
 export type TryToPersistRoles = { fixture: string; actorName: string; command: string }
 
@@ -58,6 +58,7 @@ export const tryToPersistTemplate = defineTemplate<TryToPersistRoles>()({
     scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
     // The study version of the node (studyNode.ts): production's, unless a draft asks for study tools.
     attempt: { node: tryToPersistStudyNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
-    read: { node: readPersist, inputs: { attempt: { node: 'attempt' } } },
+    // The study's reader: production's, but where a draft ends the command in the reply (studyNode.ts, `studyEnd`).
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

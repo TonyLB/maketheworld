@@ -7,7 +7,8 @@
 // (`changePositions`: `"studyWording": { "changePositions": … }`), carried as `studyWording`, and is refused without them. Under
 // `"studyScene": "executor"` a draft may word the executor render's rules with `"studyRenderTemplates"`, checked here against the
 // family's slot table (a typo fails the draft, not the run) and carried as `studyRenderTemplates`; and may name the actor by a handle
-// with `"studyActor": "handle"` (L-23), refused without the executor scene and changePositions, carried as `studyActor`.
+// with `"studyActor": "handle"` (L-23), refused without the executor scene and changePositions, carried as `studyActor`. A draft may end
+// the command in the reply with `"studyEnd": "reply"` (ER-5), refused without changePositions, carried as `studyEnd`.
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -16,7 +17,7 @@ import { tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryTo
 import { canonicalJson, type NodeId } from '../../../llm/graph'
 import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/composition/executorRender'
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
-import { isStudyActor, STUDY_ACTORS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
+import { isStudyActor, isStudyEnd, STUDY_ACTORS, STUDY_ENDS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
 
 /** The drafts folder, relative to lambda/ephemera, where the CLIs run. */
 export const TRY_TO_PERSIST_DRAFTS = '../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist'
@@ -46,7 +47,7 @@ export const tryToPersistDraftConfig = (
     } catch (error) {
         return { problems: [`${draft}.wording.json is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
     }
-    const { studyTools, studyScene, studyWording, studyRenderTemplates, studyActor, ...wording } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
+    const { studyTools, studyScene, studyWording, studyRenderTemplates, studyActor, studyEnd, ...wording } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
     if (studyTools !== undefined && !isStudyTools(studyTools)) {
         return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
     }
@@ -72,11 +73,17 @@ export const tryToPersistDraftConfig = (
     if (studyActor !== undefined && (studyScene !== 'executor' || studyTools !== 'changePositions')) {
         return { problems: [`${draft}.wording.json has studyActor without "studyScene": "executor" and "studyTools": "changePositions"`] }
     }
+    if (studyEnd !== undefined && !isStudyEnd(studyEnd)) {
+        return { problems: [`${draft}.wording.json names study end ${JSON.stringify(studyEnd)}: one of ${STUDY_ENDS.join(', ')}`] }
+    }
+    if (studyEnd !== undefined && studyTools !== 'changePositions') {
+        return { problems: [`${draft}.wording.json has studyEnd without "studyTools": "changePositions"`] }
+    }
     if (!isPersistWording(wording)) {
         return { problems: [`${draft}.wording.json is not a whole wording: instruction, and move's, finish's and cannotRecord's descriptions, each a string, and any names a map of the tool's inputs to strings`] }
     }
     const base = (typeof current === 'object' && current !== null ? current : tryToPersistNode.config) as Record<string, unknown>
-    const { wording: _was, studyTools: _wasTools, studyScene: _wasScene, studyWording: _wasWords, studyRenderTemplates: _wasTemplates, studyActor: _wasActor, ...settings } = base
+    const { wording: _was, studyTools: _wasTools, studyScene: _wasScene, studyWording: _wasWords, studyRenderTemplates: _wasTemplates, studyActor: _wasActor, studyEnd: _wasEnd, ...settings } = base
     return {
         config: {
             ...settings,
@@ -86,6 +93,7 @@ export const tryToPersistDraftConfig = (
             ...(studyWording !== undefined ? { studyWording } : {}),
             ...(studyRenderTemplates !== undefined ? { studyRenderTemplates } : {}),
             ...(studyActor !== undefined ? { studyActor } : {}),
+            ...(studyEnd !== undefined ? { studyEnd } : {}),
         },
     }
 }

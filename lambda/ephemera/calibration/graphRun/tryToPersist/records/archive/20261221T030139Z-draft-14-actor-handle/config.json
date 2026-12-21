@@ -1,0 +1,425 @@
+{
+  "attempt": {
+    "variants": {
+      "d2": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Record where the player's command leaves things. For each thing the command moves, call `move` once, straight to the place the command leaves it: the tools know where it is now, and what is on or in it goes with it. When the moves are made, call `finish` with one sentence saying what happened. If the tools cannot record the command, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor."
+          },
+          "finish": {
+            "description": "Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+            "reason": "Why the moves available cannot carry out the command."
+          }
+        }
+      },
+      "d3": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Carry out the player's command by moving the thing it acts on, as the command says. What is on or in that thing comes along with it and stays there. Move another thing only when the command names it. After each move, the scene shows what came along: when the command's thing is where the command says, call `finish` with one sentence saying what happened. If the tools cannot carry it out, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor."
+          },
+          "finish": {
+            "description": "Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+            "reason": "Why the moves available cannot carry out the command."
+          }
+        }
+      },
+      "d4": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `move` once for the thing the command acts on, recording where the command puts it. The record keeps whatever is on or in it with it, and already knows where it was. Record another thing only if the command itself puts it somewhere new. Then call `finish` with the narration: one sentence telling what happens. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor."
+          },
+          "finish": {
+            "description": "Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+            "reason": "Why the moves available cannot carry out the command."
+          }
+        }
+      },
+      "d5": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `move` once for the thing the command acts on, recording where the command puts it. The record keeps whatever is on or in it with it, and already knows where it was. Record another thing only if the command itself puts it somewhere new. Then call `finish` with the narration: one sentence telling what happens. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Records that a thing is now in a new place: on or in another thing, held by you, or on the floor. What is on or in the thing stays with it in the record. Returns the scene as the record now stands, or an error saying why the record can't show that.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where the thing is now: the handle of a thing, such as [table1]; you, if you hold it; or the floor.",
+            "how": "Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor."
+          },
+          "finish": {
+            "description": "Ends the command once the record is up to date, with its narration: one sentence saying what happened.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+            "reason": "Why the moves available cannot carry out the command."
+          }
+        }
+      },
+      "d6": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `move` once for the thing the command acts on, recording where the command puts it. The record keeps whatever is on or in it with it, and already knows where it was. Record another thing only if the command itself puts it somewhere new. Then call `finish` with the narration: one sentence telling what happens. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor.",
+            "names": {
+              "to": "destination",
+              "how": "onOrIn"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+            "reason": "Why the moves available cannot carry out the command."
+          }
+        }
+      },
+      "d7": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `move` once for the thing the command acts on, recording where the command puts it. The record keeps whatever is on or in it with it, and already knows where it was. Record another thing only if the command itself puts it somewhere new. Then call `finish` with the narration: one sentence telling what happens. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor.",
+            "names": {
+              "to": "newPlace",
+              "how": "placement"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+            "reason": "Why the moves available cannot carry out the command."
+          }
+        }
+      },
+      "d8": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `move` once for the thing the command acts on, recording where the command puts it. The record keeps whatever is on or in it with it, and already knows where it was. Record another thing only if the command itself puts it somewhere new. Then call `finish` with the narration: one sentence telling what happens. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+            "names": {
+              "to": "newPlace",
+              "how": "placement"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+            "reason": "Why the moves available cannot carry out the command."
+          }
+        },
+        "studyTools": "requiredHow"
+      },
+      "d9": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `move` once for the thing the command acts on, recording where the command puts it. The record keeps whatever is on or in it with it, and already knows where it was. Record another thing only if the command itself puts it somewhere new. Then call `finish` with the narration: one sentence telling what happens. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+            "names": {
+              "to": "newPlace",
+              "how": "placement"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command without changing anything, when the moves available cannot carry it out.",
+            "reason": "Why the moves available cannot carry out the command."
+          }
+        },
+        "studyTools": "requiredHowFloorOn",
+        "studyScene": "fiction"
+      },
+      "d10": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `changePositions` with every thing the command leaves somewhere new, each with where it is once the command is done. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. When the scene shows where the command leaves things, call `finish` with the narration: at once, if the scene already shows it. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+            "names": {
+              "to": "newPlace",
+              "how": "placement"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once the scene shows where the command leaves things, with one sentence saying what happens. If the latest `changePositions` left changes unrecorded, it first lists them and asks to be called again.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command with nothing changed, when the record cannot show what the command does: the command changes something no position can show (such as breaking a cup), the record refuses a change (such as moving a thing fastened to another), or a thing the command needs is not in the scene. Not for a command that is already so: that is `finish` with no changes.",
+            "reason": "Which of these it is, and why."
+          }
+        },
+        "studyTools": "changePositions",
+        "studyScene": "fiction",
+        "studyWording": {
+          "changePositions": {
+            "description": "Records where things are once the command is done: only the things that end somewhere new, each once. Records every change it can, in an order that works, and counts one already so as done. Returns each change's result, which were not recorded and why, and the scene after. Does not end the command.",
+            "changes": "Each thing the command leaves somewhere new, once, with where it ends up.",
+            "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+            "newPlace": "Where the thing is once the command is done: the handle of a thing, such as [table1]; you; or the floor.",
+            "placement": "How it is there: on or in, for a thing; held, for you; floor, for the floor."
+          }
+        }
+      },
+      "d11": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `changePositions` with every thing the command leaves somewhere new, each with where it is once the command is done. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. When the scene shows what the command changes, call `finish` with the narration: at once, if the scene already shows it. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+            "names": {
+              "to": "newPlace",
+              "how": "placement"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once the scene shows what the command changes, with one sentence saying what happens. If the latest `changePositions` left changes unrecorded, it first lists them and asks to be called again.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command with nothing changed, when the record cannot show what the command does: the command changes something no position can show (such as breaking a cup), the record refuses a change (such as moving a thing fastened to another), or a thing the command needs is not in the scene. Not for a command that is already so: that is `finish` with no changes.",
+            "reason": "Which of these it is, and why."
+          }
+        },
+        "studyTools": "changePositions",
+        "studyScene": "executor",
+        "studyWording": {
+          "changePositions": {
+            "description": "Records where things are once the command is done: only the things that end somewhere new, each once. Only the things you list get a new place; whatever is on or in them goes along. A thing can't go on or in something that is on or in it; to put it there, also list that thing with a new place outside it, and the changes are made in the order the record needs. Records every change it can, and counts one already so as done. Returns each change's result, which were not recorded and why, and the scene after. Does not end the command.",
+            "changes": "Each thing the command leaves somewhere new, once, with where it ends up.",
+            "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+            "newPlace": "Where the thing is once the command is done: the handle of a thing, such as [table1]; you; or the floor.",
+            "placement": "How it is there: on or in, for a thing; held, for you; floor, for the floor."
+          }
+        }
+      },
+      "d12": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `changePositions` with every thing the command leaves somewhere new, each with where it is once the command is done. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. When the scene shows what the command changes, call `finish` with the narration: at once, if the scene already shows it. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+            "names": {
+              "to": "newPlace",
+              "how": "placement"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once the scene shows what the command changes, with one sentence saying what happens. If the latest `changePositions` left changes unrecorded, it first lists them and asks to be called again.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command with nothing changed, when the record cannot show what the command does: the command changes something no position can show (such as breaking a cup), the record refuses a change (such as moving a thing fastened to another), or a thing the command needs is not in the scene. Not for a command that is already so: that is `finish` with no changes.",
+            "reason": "Which of these it is, and why."
+          }
+        },
+        "studyTools": "changePositions",
+        "studyScene": "fiction",
+        "studyWording": {
+          "changePositions": {
+            "description": "Records where things are once the command is done: only the things that end somewhere new, each once. Records every change it can, in an order that works, and counts one already so as done. Returns each change's result, which were not recorded and why, and the scene after. Does not end the command.",
+            "changes": "Each thing the command leaves somewhere new, once, with where it ends up.",
+            "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+            "newPlace": "Where the thing is once the command is done: the handle of a thing, such as [table1]; you; or the floor.",
+            "placement": "How it is there: on or in, for a thing; held, for you; floor, for the floor."
+          }
+        }
+      },
+      "d13": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `changePositions` with every thing the command leaves somewhere new, each with where it is once the command is done. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. When the scene shows what the command changes, call `finish` with the narration: at once, if the scene already shows it. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+            "names": {
+              "to": "newPlace",
+              "how": "placement"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once the scene shows what the command changes, with one sentence saying what happens. If the latest `changePositions` left changes unrecorded, it first lists them and asks to be called again.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command with nothing changed, when the record cannot show what the command does: the command changes something no position can show (such as breaking a cup), the record refuses a change (such as moving a thing fastened to another), or a thing the command needs is not in the scene. Not for a command that is already so: that is `finish` with no changes.",
+            "reason": "Which of these it is, and why."
+          }
+        },
+        "studyTools": "changePositions",
+        "studyScene": "executor",
+        "studyWording": {
+          "changePositions": {
+            "description": "Records where things are once the command is done: only the things that end somewhere new, each once. Records every change it can, in an order that works, and counts one already so as done. Returns each change's result, which were not recorded and why, and the scene after. Does not end the command.",
+            "changes": "Each thing the command leaves somewhere new, once, with where it ends up.",
+            "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+            "newPlace": "Where the thing is once the command is done: the handle of a thing, such as [table1]; you; or the floor.",
+            "placement": "How it is there: on or in, for a thing; held, for you; floor, for the floor."
+          }
+        },
+        "studyRenderTemplates": {
+          "hostedChild": "{subject} can't be given a new place while it is {words} {host}.",
+          "hostedHost": "{child} can't be given a new place while {subject} is {words} it.",
+          "pair": "{subject} can't be given a new place while it is {words} {other}.",
+          "untargeted": "{subject} can't be given a new place while it is {words} {target}."
+        }
+      },
+      "d14": {
+        "model": "NovaMicro",
+        "temperature": 0,
+        "topK": 1,
+        "maxTokens": 1024,
+        "maxRounds": 6,
+        "wording": {
+          "instruction": "Update the scene's record for the player's command; the story tells what happens in its narration. Call `changePositions` with every thing the command leaves somewhere new, each with where it is once the command is done. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. When the scene shows what the command changes, call `finish` with the narration: at once, if the scene already shows it. If the record cannot show what the command does, call `cannotRecord` with the reason.",
+          "move": {
+            "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+            "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+            "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+            "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+            "names": {
+              "to": "newPlace",
+              "how": "placement"
+            }
+          },
+          "finish": {
+            "description": "Ends the command once the scene shows what the command changes, with one sentence saying what happens. If the latest `changePositions` left changes unrecorded, it first lists them and asks to be called again.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          },
+          "cannotRecord": {
+            "description": "Ends the command with nothing changed, when the record cannot show what the command does: the command changes something no position can show (such as breaking a cup), the record refuses a change (such as moving a thing fastened to another), or a thing the command needs is not in the scene. Not for a command that is already so: that is `finish` with no changes.",
+            "reason": "Which of these it is, and why."
+          }
+        },
+        "studyTools": "changePositions",
+        "studyScene": "executor",
+        "studyWording": {
+          "changePositions": {
+            "description": "Records where things are once the command is done: only the things that end somewhere new, each once. Records every change it can, in an order that works, and counts one already so as done. Returns each change's result, which were not recorded and why, and the scene after. Does not end the command.",
+            "changes": "Each thing the command leaves somewhere new, once, with where it ends up.",
+            "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+            "newPlace": "Where the thing is once the command is done: the handle of a thing, such as [table1]; the handle of a person, to hold it; or the floor.",
+            "placement": "How it is there: on or in, for a thing; held, for a person; floor, for the floor."
+          }
+        },
+        "studyRenderTemplates": {
+          "hostedChild": "{subject} can't be given a new place while it is {words} {host}.",
+          "hostedHost": "{child} can't be given a new place while {subject} is {words} it.",
+          "pair": "{subject} can't be given a new place while it is {words} {other}.",
+          "untargeted": "{subject} can't be given a new place while it is {words} {target}."
+        },
+        "studyActor": "handle"
+      }
+    }
+  }
+}

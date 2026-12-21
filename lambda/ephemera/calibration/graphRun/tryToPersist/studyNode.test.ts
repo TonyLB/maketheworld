@@ -5,8 +5,9 @@ import { explicitSceneText, sceneAfter, sceneOf } from '../../../dataSource/acti
 import { persistSceneOf, tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { renderPrompt } from '../../../llm/graph'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
+import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { placementOf } from './template'
-import { actorHandleFor, changePositionsToolsFor, fictionSceneText, requiredHowToolsFor, tryToPersistStudyNode, studySceneText, withSceneAnswers, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
+import { actorHandleFor, changePositionsToolsFor, fictionSceneText, readStudyPersistResult, replyVerdictOf, requiredHowToolsFor, tryToPersistStudyNode, studySceneText, withSceneAnswers, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
 import { tryToPersistDraftConfig } from './graphDrafts'
 
 const startOf = async (name: string): Promise<PersistToolsState> => {
@@ -398,5 +399,43 @@ describe('the changePositions tools', () => {
         expect(textOf(step)).toContain('\n\nThe scene now:\n\nScene: The Dining Room\n\nFiction:\n')
         expect(textOf(step)).not.toContain('The things')
         expect(() => tools({ ...config, studyWording: undefined })).toThrow('changePositions needs studyWording.changePositions')
+    })
+})
+
+describe('the ending in the reply (studyEnd, ER-1 to ER-5)', () => {
+    const words: ChangePositionsWording = { description: 'Records.', changes: 'The changes.', thing: 'The thing.', newPlace: 'Where.', placement: 'How.' }
+    const moves = [{ moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'CHARACTER#Actor' }] as ProposedMove[]
+    const verdict = (object: unknown, after: string = ''): string => `The cup is held.\n\n\`\`\`json\n${JSON.stringify(object)}\n\`\`\`${after}`
+    const ended = (reply: string, stop: 'endTurn' | 'roundCap' = 'endTurn') => readStudyPersistResult({ form: 'replyVerdict', reply, result: { moves }, stop })
+
+    it('reads a reply ending in either verdict, prose after the block tolerated: a narration an act, cannotRecord with its moves dropped', () => {
+        expect(ended(verdict({ narration: ' Robin picks up the cup. ' }))).toEqual({ kind: 'act', moves, narration: 'Robin picks up the cup.' })
+        expect(ended(verdict({ cannotRecord: 'Breaking is not a place.' }, '\n\nLet me know if you need more.'))).toEqual({ kind: 'cannotRecord', reason: 'Breaking is not a place.' })
+    })
+
+    it('reads no block, neither key, both keys, or an empty string as unfinished, and any stop but the turn\'s end too', () => {
+        expect(replyVerdictOf('The scene now matches the command.')).toEqual({ problem: 'no JSON block' })
+        expect(replyVerdictOf(verdict({ said: 'x' }))).toEqual({ problem: 'neither narration nor cannotRecord' })
+        expect(replyVerdictOf(verdict({ narration: 'a', cannotRecord: 'b' }))).toEqual({ problem: 'both narration and cannotRecord' })
+        expect(replyVerdictOf(verdict({ narration: ' ' }))).toEqual({ problem: 'narration is not a non-empty string' })
+        expect(ended('The scene now matches the command.')).toEqual({ kind: 'unfinished', stop: 'endTurn' })
+        expect(ended(verdict({ narration: 'Robin picks up the cup.' }), 'roundCap')).toEqual({ kind: 'unfinished', stop: 'roundCap' })
+    })
+
+    it('reads an output without the form as production does: the tools\' end, the reply ignored', () => {
+        const reply = verdict({ narration: 'Robin picks up the cup.' })
+        expect(readStudyPersistResult({ reply, result: { moves }, stop: 'endTurn' })).toEqual({ kind: 'unfinished', stop: 'endTurn' })
+        expect(readStudyPersistResult({ reply, result: { moves, end: { narration: 'Robin takes the cup.' } }, stop: 'endTurn' }))
+            .toEqual({ kind: 'act', moves, narration: 'Robin takes the cup.' })
+    })
+
+    it('offers changePositions alone and marks the form under the option; without it, the three tools and no form', () => {
+        expect(changePositionsToolsFor(DEFAULT_PERSIST_WORDING, words, true).map(({ spec }) => spec.name)).toEqual(['changePositions'])
+        const base = { ...tryToPersistStudyNode.config, studyTools: 'changePositions' as const, studyWording: { changePositions: words } }
+        const tools = tryToPersistStudyNode.tools.tools as (config: typeof tryToPersistStudyNode.config) => LoopTool<PersistToolsState>[]
+        expect(tools({ ...base, studyEnd: 'reply' }).map(({ spec }) => spec.name)).toEqual(['changePositions'])
+        expect(tools(base).map(({ spec }) => spec.name)).toEqual(['changePositions', 'finish', 'cannotRecord'])
+        expect(tryToPersistStudyNode.form?.({ ...base, studyEnd: 'reply' })).toBe('replyVerdict')
+        expect(tryToPersistStudyNode.form?.(base)).toBeUndefined()
     })
 })

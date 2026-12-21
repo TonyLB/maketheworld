@@ -222,6 +222,18 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'd1', { ...tryToPersistNode.config, studyActor: 'handle' }, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
     })
 
+    it('carry a draft\'s reply ending under changePositions, and refuse it otherwise', () => {
+        const studyWording = { changePositions: { description: 'd', changes: 'c', thing: 't', newPlace: 'n', placement: 'p' } }
+        write('replyEnd', JSON.stringify({ ...changed, studyTools: 'changePositions', studyWording, studyEnd: 'reply' }))
+        expect(tryToPersistDraftConfig('attempt', 'replyEnd', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'changePositions', studyWording, studyEnd: 'reply' } })
+        write('moveEnd', JSON.stringify({ ...changed, studyTools: 'requiredHow', studyEnd: 'reply' }))
+        expect(tryToPersistDraftConfig('attempt', 'moveEnd', undefined, dir)).toEqual({ problems: ['moveEnd.wording.json has studyEnd without "studyTools": "changePositions"'] })
+        write('oddEnd', JSON.stringify({ ...changed, studyTools: 'changePositions', studyWording, studyEnd: 'tool' }))
+        expect(tryToPersistDraftConfig('attempt', 'oddEnd', undefined, dir)).toEqual({ problems: ['oddEnd.wording.json names study end "tool": one of reply'] })
+        write('d1', JSON.stringify(changed))
+        expect(tryToPersistDraftConfig('attempt', 'd1', { ...tryToPersistNode.config, studyEnd: 'reply' }, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
+    })
+
     it('carry a draft\'s executor render templates under the executor scene, and drop a base\'s where the draft names none', () => {
         const studyRenderTemplates = { heading: 'Rules:', hostedChild: '{subject} is {words} {host}.' }
         write('executor', JSON.stringify({ ...changed, studyScene: 'executor', studyRenderTemplates }))
