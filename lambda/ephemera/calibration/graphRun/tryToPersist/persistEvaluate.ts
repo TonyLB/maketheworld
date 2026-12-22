@@ -17,6 +17,7 @@ import { readPersistResult, type PersistReading, type PersistScene } from '../..
 import { codeNode, promptNode, type OutputOf, type PromptConfigBase, type PromptOutput } from '../../../llm/graph'
 import { replyJsonObject } from '../../../llm/stageContract'
 import { actorHandleFor, replyVerdictOf, studySceneText, type tryToPersistStudyNode } from './studyNode'
+import { numberedClaimsText } from './persistCriteria'
 
 /** `persistEvaluate`'s wording: its instruction, after what it is shown. */
 export type PersistEvaluateWording = { instruction: string }
@@ -116,18 +117,18 @@ export type CriterionStatus = typeof CRITERION_STATUSES[number]
 /** What a command came to under the criteria: production's reading, or the third outcome (the user, 2026-12-21), an upstream error. */
 export type StudyPersistReading = PersistReading | { kind: 'missed'; claims: string[] }
 
-/** The built-in wording (CR-4): each claim checked against the scene after, a narration where all are met, describe-then-fenced-JSON. */
+/** The built-in wording (CR-4): each numbered claim checked against the scene after, a narration where all are met, describe-then-fenced-JSON with a status by number. */
 export const DEFAULT_PERSIST_CRITERIA_EVALUATE_WORDING: PersistEvaluateWording = {
-    instruction: 'Check each claim against the scene after. It is met when the scene after shows it; noPosition when no place for a thing can show it (a thing that changes what it is like, a thing the scene doesn\'t have, or a relation made or ended); refused when a change it needs was not recorded; missed when a place for a thing could show it and the scene after doesn\'t. When every claim is met, write the narration too: one sentence in the third person saying what happened, naming people and things by their names, not their handles.'
-        + '\n\nFirst go through the claims, a sentence each. Then end your reply with one fenced JSON block and nothing after it, such as:'
-        + '\n\n```json\n{"criteria": [{"claim": "[lantern1] is on [hook1].", "status": "met"}], "narration": "Ada hangs the lantern on the hook."}\n```'
+    instruction: 'Check each numbered claim against the scene after. It is met when the scene after shows it; noPosition when no place for a thing can show it (a thing that changes what it is like, a thing the scene doesn\'t have, or a relation made or ended); refused when a change it needs was not recorded; missed when a place for a thing could show it and the scene after doesn\'t. When every claim is met (or there are none), write the narration too: one sentence in the third person saying what happened, naming people and things by their names, not their handles.'
+        + '\n\nFirst go through the claims by number, a sentence each. Then end your reply with one fenced JSON block and nothing after it, a status for each claim\'s number, such as:'
+        + '\n\n```json\n{"statuses": {"1": "met"}, "narration": "Ada hangs the lantern on the hook."}\n```'
         + '\n\nor, where a claim is not met, with no narration:'
-        + '\n\n```json\n{"criteria": [{"claim": "[lantern1] is on [hook1].", "status": "met"}, {"claim": "[lantern1] is lit.", "status": "noPosition"}]}\n```',
+        + '\n\n```json\n{"statuses": {"1": "met", "2": "noPosition"}}\n```',
 }
 
 export type PersistCriteriaEvaluateInputs = PersistEvaluateInputs & { criteria: { claims: string[] } }
 
-/** The prompt (CR-4): the command, who "you" is, the claims, the scene after (the executor render, the actor by handle), the answers' log, the instruction. */
+/** The prompt (CR-4): the command, who "you" is, the claims numbered, the scene after (the executor render, the actor by handle), the answers' log, the instruction. */
 export const persistCriteriaEvaluateRender = async ({ scene, attempt, actorName, command, criteria }: PersistCriteriaEvaluateInputs, config: PersistEvaluateConfig): Promise<string> => {
     const { log, moves } = attempt.result
     if (log === undefined) {
@@ -141,7 +142,7 @@ export const persistCriteriaEvaluateRender = async ({ scene, attempt, actorName,
     return [
         `The player's command: ${command}`,
         `In the scene, "you" is ${actorName}, the player's character, [${handle}].`,
-        `What the action leaves true:\n${criteria.claims.map((claim) => `- ${claim}`).join('\n')}`,
+        numberedClaimsText(criteria.claims),
         `The changes asked for, as the record answered them:\n${log.length === 0 ? 'No change was made.' : log.join('\n')}`,
         `The scene after the changes:\n\n${studySceneText('executor', undefined, { handle, name: actorName })(after.scene)}`,
         (config.wording ?? DEFAULT_PERSIST_CRITERIA_EVALUATE_WORDING).instruction,
@@ -153,19 +154,21 @@ export const persistCriteriaEvaluateNode = promptNode({
     render: persistCriteriaEvaluateRender,
 })
 
-/** The statuses read: one per claim, in order, each one of the four; the narration where every one is met; or why not. */
+/** The statuses read: one for each claim's number and no other, each one of the four (none where there are no claims); the narration where every one is met; or why not. */
 export const criteriaVerdictOf = (reply: string, claims: readonly string[]): { statuses: CriterionStatus[]; narration?: string } | { problem: string } => {
     const read = replyJsonObject(reply)
     if ('malformed' in read) {
         return { problem: read.malformed }
     }
-    const given = read.object.criteria
-    if (!Array.isArray(given) || given.length !== claims.length) {
-        return { problem: `criteria: not one status for each of the ${claims.length} claims` }
+    const given = read.object.statuses ?? (claims.length === 0 ? {} : undefined)
+    const numbers = claims.map((_claim, index) => String(index + 1))
+    if (typeof given !== 'object' || given === null || Array.isArray(given)
+        || Object.keys(given).length !== numbers.length || numbers.some((number) => !(number in given))) {
+        return { problem: `statuses: not one status for each of the claims numbered 1 to ${claims.length}` }
     }
-    const statuses = given.map((entry) => (typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>).status : undefined))
+    const statuses = numbers.map((number) => (given as Record<string, unknown>)[number])
     if (statuses.some((status) => !CRITERION_STATUSES.includes(status as CriterionStatus))) {
-        return { problem: `criteria: a status not one of ${CRITERION_STATUSES.join(', ')}` }
+        return { problem: `statuses: a status not one of ${CRITERION_STATUSES.join(', ')}` }
     }
     const narration = read.object.narration
     return { statuses: statuses as CriterionStatus[], ...(typeof narration === 'string' && narration.trim() !== '' ? { narration: narration.trim() } : {}) }
@@ -201,7 +204,7 @@ export const readPersistCriteriaEvaluatedResult = (
 
 /** The reader under the criteria: the attempt, its evaluation and the criteria, read. */
 export const readPersistCriteriaEvaluated = codeNode({
-    version: 1,
+    version: 2,
     run: ({ attempt, evaluate, criteria }: {
         attempt: OutputOf<typeof tryToPersistStudyNode>; evaluate: OutputOf<typeof persistCriteriaEvaluateNode>; criteria: { claims: string[] }
     }) => ({ value: readPersistCriteriaEvaluatedResult(attempt, evaluate, criteria.claims) }),

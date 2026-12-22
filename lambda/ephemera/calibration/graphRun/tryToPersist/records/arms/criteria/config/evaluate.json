@@ -28,6 +28,14 @@
       "wording": {
         "instruction": "Check each claim against the scene after. It is met when the scene after shows it; noPosition when no place for a thing can show it (a thing that changes what it is like, a thing the scene doesn't have, or a relation made or ended); refused when a change it needs was not recorded; missed when a place for a thing could show it and the scene after doesn't. When every claim is met, write the narration too: one sentence in the third person saying what happened, naming people and things by their names, not their handles.\n\nFirst go through the claims, a sentence each. Then end your reply with one fenced JSON block and nothing after it, such as:\n\n```json\n{\"criteria\": [{\"claim\": \"[lantern1] is on [hook1].\", \"status\": \"met\"}], \"narration\": \"Ada hangs the lantern on the hook.\"}\n```\n\nor, where a claim is not met, with no narration:\n\n```json\n{\"criteria\": [{\"claim\": \"[lantern1] is on [hook1].\", \"status\": \"met\"}, {\"claim\": \"[lantern1] is lit.\", \"status\": \"noPosition\"}]}\n```"
       }
+    },
+    "e23": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 1024,
+      "wording": {
+        "instruction": "Check each numbered claim against the scene after. It is met when the scene after shows it; noPosition when no place for a thing can show it (a thing that changes what it is like, a thing the scene doesn't have, or a relation made or ended); refused when a change it needs was not recorded; missed when a place for a thing could show it and the scene after doesn't. When every claim is met (or there are none), write the narration too: one sentence in the third person saying what happened, naming people and things by their names, not their handles.\n\nFirst go through the claims by number, a sentence each. Then end your reply with one fenced JSON block and nothing after it, a status for each claim's number, such as:\n\n```json\n{\"statuses\": {\"1\": \"met\"}, \"narration\": \"Ada hangs the lantern on the hook.\"}\n```\n\nor, where a claim is not met, with no narration:\n\n```json\n{\"statuses\": {\"1\": \"met\", \"2\": \"noPosition\"}}\n```"
+      }
     }
   }
 }

@@ -18,11 +18,17 @@ import {
     type ChangePositionsState, type TryToPersistStudyConfig,
 } from './studyNode'
 
-/** The built-in wording (CR-1): the premise, the fewest claims in the scene's terms, things by handle, describe-then-fenced-JSON. */
+/**
+ * The built-in wording (CR-1, as the user reframed it after run 22): the changes the action makes from the scene before, each a claim about
+ * the world once it is done, things in the scene by handle and a thing the action brings into being in words; describe-then-fenced-JSON,
+ * an empty list where it changes nothing.
+ */
 export const DEFAULT_PERSIST_CRITERIA_WORDING: PersistEvaluateWording = {
-    instruction: 'The action happens as the command says. List what it leaves true: the fewest short claims about the world once it is done, in the scene\'s terms (which things there are, where each one is, what each one is like, and how they are related), each naming things by their handles, such as [cup1]. A thing the scene doesn\'t have is named in words. A claim the scene already shows counts too, when the command asks for it.'
-        + '\n\nFirst say in a sentence or two what the action does. Then end your reply with one fenced JSON block and nothing after it, such as, for "Ada hangs the lantern on the hook and lights it":'
-        + '\n\n```json\n{"criteria": ["[lantern1] is on [hook1].", "[lantern1] is lit."]}\n```',
+    instruction: 'What does the action change? The action happens as the command says. List each change as a short claim about the world once it is done: where a thing ends up, what a thing becomes, or a thing the action brings into being. Name things in the scene before by their handles, such as [cup1]; a thing the action brings into being, such as the pieces of a broken cup, has no handle yet, so name it in words.'
+        + '\n\nFirst say in a sentence or two what the action changes. Then end your reply with one fenced JSON block and nothing after it, such as, for "Ada hangs the lantern on the hook and lights it":'
+        + '\n\n```json\n{"criteria": ["[lantern1] is on [hook1].", "[lantern1] is lit."]}\n```'
+        + '\n\nor, where the action changes nothing:'
+        + '\n\n```json\n{"criteria": []}\n```',
 }
 
 /** Its configuration: Micro at temperature 0, and a `wording` replacing the built-in one (a draft). */
@@ -30,11 +36,11 @@ export type PersistCriteriaConfig = PromptConfigBase & { wording?: PersistEvalua
 
 export type PersistCriteriaInputs = { scene: PersistScene; actorName: string; command: string }
 
-/** The prompt: the scene before in the executor render (the actor by handle), who "you" is, the command, the instruction. */
+/** The prompt: the scene before in the executor render (the actor by handle), labelled so, who "you" is, the command, the instruction. */
 export const persistCriteriaRender = ({ scene, actorName, command }: PersistCriteriaInputs, config: PersistCriteriaConfig): string => {
     const handle = actorHandleFor(scene.handles, actorName)
     return [
-        studySceneText('executor', undefined, { handle, name: actorName })(scene.scene),
+        `The scene before the action:\n\n${studySceneText('executor', undefined, { handle, name: actorName })(scene.scene)}`,
         `In the scene, "you" is ${actorName}, the player's character, [${handle}].`,
         `The player's command: ${command}`,
         (config.wording ?? DEFAULT_PERSIST_CRITERIA_WORDING).instruction,
@@ -53,8 +59,8 @@ export type PersistCriteria = { claims: string[]; handles: string[] }
 export const claimHandles = (claim: string): string[] => [...claim.matchAll(/\[([^\]\s]+)\]/g)].map((match) => match[1])
 
 /**
- * The criteria read (CR-1): the reply's last JSON object's `criteria`, a non-empty list of non-empty strings, every bracketed handle one
- * the scene or the actor has; or every problem, refusing the slot (so the loop below it never runs on a misread).
+ * The criteria read (CR-1): the reply's last JSON object's `criteria`, a list of non-empty strings (empty where the action changes nothing),
+ * every bracketed handle one the scene or the actor has; or every problem, refusing the slot (so the loop below it never runs on a misread).
  */
 export const readPersistCriteriaReply = (reply: string, scene: PersistScene, actorName: string): { value: PersistCriteria } | { problems: string[] } => {
     const read = replyJsonObject(reply)
@@ -62,8 +68,8 @@ export const readPersistCriteriaReply = (reply: string, scene: PersistScene, act
         return { problems: [`criteria: ${read.malformed}`] }
     }
     const criteria = read.object.criteria
-    if (!Array.isArray(criteria) || criteria.length === 0 || criteria.some((claim) => typeof claim !== 'string' || claim.trim() === '')) {
-        return { problems: ['criteria: not a non-empty list of claims'] }
+    if (!Array.isArray(criteria) || criteria.some((claim) => typeof claim !== 'string' || claim.trim() === '')) {
+        return { problems: ['criteria: not a list of claims'] }
     }
     const claims = (criteria as string[]).map((claim) => claim.trim())
     const known = new Set([...scene.handles.map(({ handle }) => handle), actorHandleFor(scene.handles, actorName)])
@@ -74,14 +80,21 @@ export const readPersistCriteriaReply = (reply: string, scene: PersistScene, act
 
 /** The criteria's reader. */
 export const readPersistCriteria = codeNode({
-    version: 1,
+    version: 2,
     run: ({ criteria, scene, actorName }: { criteria: OutputOf<typeof persistCriteriaNode>; scene: PersistScene; actorName: string }) => (
         readPersistCriteriaReply(criteria.reply, scene, actorName)
     ),
 })
 
-/** The claims as the loop and the evaluation are shown them, one a line. */
-export const claimsText = (claims: readonly string[]): string => claims.map((claim) => `- ${claim}`).join('\n')
+/** The claims as the loop is shown them, under their heading, one a line; none, that nothing changes. */
+export const claimsText = (claims: readonly string[]): string => (
+    claims.length === 0 ? 'What the action leaves true: nothing changes.' : `What the action leaves true:\n${claims.map((claim) => `- ${claim}`).join('\n')}`
+)
+
+/** The claims as the evaluation is shown them, numbered, so its statuses answer by number; none, that nothing changes. */
+export const numberedClaimsText = (claims: readonly string[]): string => (
+    claims.length === 0 ? 'What the action leaves true: nothing changes.' : `What the action leaves true:\n${claims.map((claim, index) => `${index + 1}. ${claim}`).join('\n')}`
+)
 
 export type TryToPersistCriteriaInputs = TryToPersistInputs & { criteria: PersistCriteria }
 
@@ -94,7 +107,7 @@ export const tryToPersistCriteriaNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
     render: (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig) => {
         const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
-        const instruction = `What the action leaves true:\n${claimsText(inputs.criteria.claims)}\n\n${(config.wording ?? DEFAULT_PERSIST_WORDING).instruction}`
+        const instruction = `${claimsText(inputs.criteria.claims)}\n\n${(config.wording ?? DEFAULT_PERSIST_WORDING).instruction}`
         return tryToPersistPrompt(sceneText, inputs.actorName, inputs.command, instruction)
     },
     tools: {
