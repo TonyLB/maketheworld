@@ -1,0 +1,3 @@
+{
+    "instruction": "Narrate what happened: one sentence in the third person, naming people and things by their names, not their handles.\n\nFirst say in a sentence or two how the scene after differs from the scene before. Then end your reply with one fenced JSON block and nothing after it, such as:\n\n```json\n{\"narration\": \"Ada hangs the lantern on the hook.\"}\n```"
+}

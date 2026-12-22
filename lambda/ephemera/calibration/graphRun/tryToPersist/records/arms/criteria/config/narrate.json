@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "n25": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 512
+    }
+  }
+}

@@ -13,7 +13,8 @@
 //
 // `persistEvaluate`'s drafts (PE-6) are `<draft>.evaluate.json` in the same folder, its whole wording (`{ instruction }`), carried as its
 // node's `wording` on the arm's base for `evaluate` or its built-in configuration; the built-in wording leaves `wording` out.
-// `persistCriteria`'s (CR-6) are `<draft>.criteria.json`, the same shape, for node `criteria`.
+// `persistCriteria`'s (CR-6) are `<draft>.criteria.json`, the same shape, for node `criteria`; the fanned evaluation's (PC-5)
+// `<draft>.check.json` for node `check` (one claim's check) and `<draft>.narrate.json` for node `narrate`.
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -24,6 +25,7 @@ import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
 import { DEFAULT_PERSIST_EVALUATE_WORDING, isPersistEvaluateWording, persistEvaluateNode, type PersistEvaluateWording } from './persistEvaluate'
 import { DEFAULT_PERSIST_CRITERIA_WORDING, persistCriteriaNode } from './persistCriteria'
+import { DEFAULT_PERSIST_CRITERIA_CHECK_WORDING, DEFAULT_PERSIST_NARRATION_WORDING, persistCriteriaCheck, persistNarrationNode } from './persistCriteriaCheck'
 import { isStudyActor, isStudyEnd, STUDY_ACTORS, STUDY_ENDS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
 
 /** The drafts folder, relative to lambda/ephemera, where the CLIs run. */
@@ -33,6 +35,8 @@ export const TRY_TO_PERSIST_DRAFTS = '../../taskPlanning/lambda/ephemera/dataSou
 const DRAFTED_NODE = 'attempt'
 const EVALUATE_NODE = 'evaluate'
 const CRITERIA_NODE = 'criteria'
+const CHECK_NODE = 'check'
+const NARRATE_NODE = 'narrate'
 
 /** A draft file read as JSON, or why not. */
 const readDraft = (dir: string, file: string): { parsed: unknown } | { problems: string[] } => {
@@ -88,8 +92,14 @@ export const tryToPersistDraftConfig = (
     if (node === CRITERIA_NODE) {
         return persistCriteriaDraftConfig(draft, current, dir)
     }
+    if (node === CHECK_NODE) {
+        return instructionDraftConfig(`${draft}.check.json`, persistCriteriaCheck.body.config, DEFAULT_PERSIST_CRITERIA_CHECK_WORDING, current, dir)
+    }
+    if (node === NARRATE_NODE) {
+        return instructionDraftConfig(`${draft}.narrate.json`, persistNarrationNode.config, DEFAULT_PERSIST_NARRATION_WORDING, current, dir)
+    }
     if (node !== DRAFTED_NODE) {
-        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE}, ${EVALUATE_NODE} and ${CRITERIA_NODE}`] }
+        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE}, ${EVALUATE_NODE}, ${CRITERIA_NODE}, ${CHECK_NODE} and ${NARRATE_NODE}`] }
     }
     const file = resolve(dir, `${draft}.wording.json`)
     if (!existsSync(file)) {

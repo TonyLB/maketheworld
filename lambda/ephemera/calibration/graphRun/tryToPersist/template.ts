@@ -14,6 +14,7 @@ import { codeNode, defineTemplate } from '../../../llm/graph'
 import { persistCriteriaEvaluateNode, persistEvaluateNode, readPersistCriteriaEvaluated, readPersistEvaluated, type StudyPersistReading } from './persistEvaluate'
 import { persistCriteriaNode, readPersistCriteria, tryToPersistCriteriaNode } from './persistCriteria'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
+import { claimList, persistCriteriaCheck, persistNarrationNode, readPersistCriteriaChecked } from './persistCriteriaCheck'
 
 export type TryToPersistRoles = { fixture: string; actorName: string; command: string }
 
@@ -98,5 +99,25 @@ export const tryToPersistCriteriaTemplate = defineTemplate<TryToPersistRoles>()(
         inputs: { scene: { node: 'scene' }, attempt: { node: 'attempt' }, actorName: { root: 'actorName' }, command: { root: 'command' }, criteria: { node: 'readCriteria' } },
     },
     read: { node: readPersistCriteriaEvaluated, inputs: { attempt: { node: 'attempt' }, evaluate: { node: 'evaluate' }, criteria: { node: 'readCriteria' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The template with the evaluation fanned out per claim (PC-5): the criteria and the loop as above; then each claim checked in a call of its
+ * own, in parallel, against the loop's one finished scene (`check`, a list over `claims`), and the narration in its own call beside them
+ * (`narrate`); the outcome is code. The same readout and expectations as the templates above.
+ */
+export const tryToPersistCriteriaCheckedTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    criteria: { node: persistCriteriaNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    readCriteria: { node: readPersistCriteria, inputs: { criteria: { node: 'criteria' }, scene: { node: 'scene' }, actorName: { root: 'actorName' } } },
+    attempt: {
+        node: tryToPersistCriteriaNode,
+        inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' }, criteria: { node: 'readCriteria' } },
+    },
+    claims: { node: claimList, inputs: { criteria: { node: 'readCriteria' } } },
+    check: { node: persistCriteriaCheck, inputs: { claim: { node: 'claims' }, scene: { node: 'scene' }, attempt: { node: 'attempt' }, actorName: { root: 'actorName' } } },
+    narrate: { node: persistNarrationNode, inputs: { scene: { node: 'scene' }, attempt: { node: 'attempt' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    read: { node: readPersistCriteriaChecked, inputs: { attempt: { node: 'attempt' }, claims: { node: 'claims' }, check: { node: 'check' }, narrate: { node: 'narrate' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

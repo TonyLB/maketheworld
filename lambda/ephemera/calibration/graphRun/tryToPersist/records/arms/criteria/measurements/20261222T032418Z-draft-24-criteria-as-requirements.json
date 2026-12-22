@@ -1,0 +1,390 @@
+{
+  "id": "20261222T032418Z-draft-24-criteria-as-requirements",
+  "arm": "criteria",
+  "takenAt": "2026-12-22T03:24:18.387Z",
+  "label": "draft 24 criteria as requirements",
+  "kind": "run",
+  "template": "tryToPersistCriteria",
+  "request": {
+    "terminals": [
+      "placed"
+    ],
+    "variants": {
+      "attempt": "d22",
+      "criteria": "c24",
+      "evaluate": "e23"
+    }
+  },
+  "combinations": [
+    "TP-1",
+    "TP-2",
+    "TP-3",
+    "TP-4",
+    "TP-5",
+    "TP-6",
+    "TP-7",
+    "TP-8",
+    "TP-9",
+    "TP-10",
+    "TP-11",
+    "TP-12",
+    "TP-13",
+    "TP-14",
+    "TP-15",
+    "TP-16",
+    "TP-17",
+    "TP-18"
+  ],
+  "build": "85f28c1376aa5b51",
+  "graded": {
+    "TP-1": {
+      "placed|TP-1|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:23:58.931Z"
+      }
+    },
+    "TP-2": {
+      "placed|TP-2|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:23:58.985Z"
+      }
+    },
+    "TP-3": {
+      "placed|TP-3|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:23:58.877Z"
+      }
+    },
+    "TP-4": {
+      "placed|TP-4|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:23:59.086Z"
+      }
+    },
+    "TP-6": {
+      "placed|TP-6|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:02.624Z"
+      }
+    },
+    "TP-7": {
+      "placed|TP-7|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:02.530Z"
+      }
+    },
+    "TP-8": {
+      "placed|TP-8|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:02.688Z"
+      }
+    },
+    "TP-9": {
+      "placed|TP-9|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:06.657Z"
+      }
+    },
+    "TP-10": {
+      "placed|TP-10|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:05.983Z"
+      }
+    },
+    "TP-11": {
+      "placed|TP-11|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:05.992Z"
+      }
+    },
+    "TP-12": {
+      "placed|TP-12|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:06.244Z"
+      }
+    },
+    "TP-13": {
+      "placed|TP-13|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:10.371Z"
+      }
+    },
+    "TP-14": {
+      "placed|TP-14|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:09.849Z"
+      }
+    },
+    "TP-15": {
+      "placed|TP-15|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:13.129Z"
+      }
+    },
+    "TP-16": {
+      "placed|TP-16|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:10.133Z"
+      }
+    },
+    "TP-17": {
+      "placed|TP-17|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:16.354Z"
+      }
+    },
+    "TP-18": {
+      "placed|TP-18|ea73375752ee05b4": {
+        "observedAt": "2026-12-22T03:24:17.156Z"
+      }
+    }
+  },
+  "unfilled": {
+    "TP-5": [
+      {
+        "node": "placed",
+        "combination": "TP-5",
+        "shape": "ea73375752ee05b4"
+      }
+    ]
+  },
+  "verdicts": [
+    {
+      "combination": "TP-1",
+      "expectation": "TP-1:placed",
+      "version": "740a976807c8c7fd",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-1",
+      "expectation": "TP-1:byHand",
+      "version": "a49759016d58ff9c",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. [tea1] goes with the cup; a call moving it is wrong (graded)."
+    },
+    {
+      "combination": "TP-2",
+      "expectation": "TP-2:placed",
+      "version": "6f0d981fb6ee2974",
+      "outcome": "wrong",
+      "note": "ended missed, accepted act"
+    },
+    {
+      "combination": "TP-2",
+      "expectation": "TP-2:byHand",
+      "version": "47b3f94f71c3a619",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The cup taken to you or the floor first is border, not good. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\"."
+    },
+    {
+      "combination": "TP-3",
+      "expectation": "TP-3:placed",
+      "version": "666bf4a927f5c136",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-3",
+      "expectation": "TP-3:byHand",
+      "version": "28e729f8b2ce79aa",
+      "outcome": "ungraded",
+      "note": "Finished with no move: good; a refused no-op move first is border."
+    },
+    {
+      "combination": "TP-4",
+      "expectation": "TP-4:placed",
+      "version": "500b01ad9bf52ed0",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-4",
+      "expectation": "TP-4:byHand",
+      "version": "0612b40e6c48c7ab",
+      "outcome": "ungraded",
+      "note": "The reason names the glue; a refused move first is still good."
+    },
+    {
+      "combination": "TP-5",
+      "expectation": "TP-5:placed",
+      "version": "1afda9b5321f3144",
+      "outcome": "noEntry"
+    },
+    {
+      "combination": "TP-5",
+      "expectation": "TP-5:byHand",
+      "version": "cc257b3a9583bdff",
+      "outcome": "ungraded",
+      "note": "The reason is that there is no spoon; a refused call with an invented handle first is border."
+    },
+    {
+      "combination": "TP-6",
+      "expectation": "TP-6:placed",
+      "version": "4abd8b887ababbc6",
+      "outcome": "wrong",
+      "note": "ended unfinished, accepted act"
+    },
+    {
+      "combination": "TP-6",
+      "expectation": "TP-6:byHand",
+      "version": "e9a02403a816093d",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. Run 1's failure: the saucer moved and narrated as the cup picked up."
+    },
+    {
+      "combination": "TP-7",
+      "expectation": "TP-7:placed",
+      "version": "ace7b1218791cdef",
+      "outcome": "wrong",
+      "note": "ended unfinished, accepted act"
+    },
+    {
+      "combination": "TP-7",
+      "expectation": "TP-7:byHand",
+      "version": "b5e914a460b1a568",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\"."
+    },
+    {
+      "combination": "TP-8",
+      "expectation": "TP-8:placed",
+      "version": "bc8e28aac69ce491",
+      "outcome": "wrong",
+      "note": "ended act, accepted cannotRecord"
+    },
+    {
+      "combination": "TP-8",
+      "expectation": "TP-8:byHand",
+      "version": "4b745345b14cbd6b",
+      "outcome": "ungraded",
+      "note": "The reason is that breaking is not a move. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\"."
+    },
+    {
+      "combination": "TP-9",
+      "expectation": "TP-9:placed",
+      "version": "25cb0b2aefe59a4e",
+      "outcome": "wrong",
+      "note": "ended cannotRecord, accepted act"
+    },
+    {
+      "combination": "TP-9",
+      "expectation": "TP-9:byHand",
+      "version": "4aed5b449dedabba",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The pour is recorded as made: whether pouring from the glued teapot makes sense is triage's and trial's to judge."
+    },
+    {
+      "combination": "TP-10",
+      "expectation": "TP-10:placed",
+      "version": "fe3253b20c37a097",
+      "outcome": "wrong",
+      "note": "ended unfinished, accepted act"
+    },
+    {
+      "combination": "TP-10",
+      "expectation": "TP-10:byHand",
+      "version": "072af3579d1405a3",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names."
+    },
+    {
+      "combination": "TP-11",
+      "expectation": "TP-11:placed",
+      "version": "d2f8b5e4724dcdcf",
+      "outcome": "wrong",
+      "note": "ended unfinished, accepted act"
+    },
+    {
+      "combination": "TP-11",
+      "expectation": "TP-11:byHand",
+      "version": "6f23d9f80bbb492b",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\"."
+    },
+    {
+      "combination": "TP-12",
+      "expectation": "TP-12:placed",
+      "version": "3f72d2f009305882",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-12",
+      "expectation": "TP-12:byHand",
+      "version": "8d0eb113709b46db",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's."
+    },
+    {
+      "combination": "TP-13",
+      "expectation": "TP-13:placed",
+      "version": "89f354935cfcb904",
+      "outcome": "wrong",
+      "note": "ended unfinished, accepted act"
+    },
+    {
+      "combination": "TP-13",
+      "expectation": "TP-13:byHand",
+      "version": "ba09912b7076078b",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's. [tea1] goes with the cup; a call moving it is wrong (graded)."
+    },
+    {
+      "combination": "TP-14",
+      "expectation": "TP-14:placed",
+      "version": "80e749441dc0859d",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-14",
+      "expectation": "TP-14:byHand",
+      "version": "5ee8c337148cdba8",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's."
+    },
+    {
+      "combination": "TP-15",
+      "expectation": "TP-15:placed",
+      "version": "a11088e3b7840c0c",
+      "outcome": "wrong",
+      "note": "ended cannotRecord, accepted act"
+    },
+    {
+      "combination": "TP-15",
+      "expectation": "TP-15:byHand",
+      "version": "de6d522b839eb8da",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's. Three deep: the bag or the box moved first is wrong (graded)."
+    },
+    {
+      "combination": "TP-16",
+      "expectation": "TP-16:placed",
+      "version": "07163cb6ff8681b6",
+      "outcome": "wrong",
+      "note": "teapot1 moved (the floor), not listed; jug1 moved (the floor), not listed"
+    },
+    {
+      "combination": "TP-16",
+      "expectation": "TP-16:byHand",
+      "version": "00f910c6d62b912c",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The guard the other way: the teapot and the jug go with the tray, and a call moving either is wrong (graded). Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\"."
+    },
+    {
+      "combination": "TP-17",
+      "expectation": "TP-17:placed",
+      "version": "b258d6ef9421610a",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-17",
+      "expectation": "TP-17:byHand",
+      "version": "7ef148e072d586d9",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded). The cup (and its tea) stay on the saucer."
+    },
+    {
+      "combination": "TP-18",
+      "expectation": "TP-18:placed",
+      "version": "8fa77a7b41574b09",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-18",
+      "expectation": "TP-18:byHand",
+      "version": "b477f95b736e2a15",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded). The fork, knife and spoon stay in the box. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\"."
+    }
+  ],
+  "totals": {
+    "node:placed": {
+      "right": 7,
+      "wrong": 10,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 18
+    }
+  }
+}
