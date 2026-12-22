@@ -128,7 +128,11 @@ export const DEFAULT_PERSIST_CRITERIA_EVALUATE_WORDING: PersistEvaluateWording =
 
 export type PersistCriteriaEvaluateInputs = PersistEvaluateInputs & { criteria: { claims: string[] } }
 
-/** The prompt (CR-4): the command, who "you" is, the claims numbered, the scene after (the executor render, the actor by handle), the answers' log, the instruction. */
+/**
+ * The prompt (CR-4): the command, who "you" is, the claims numbered, the scene after (the executor render, the actor by handle), then the
+ * changes the record refused (the log's "Not recorded:" lines; the moves made show in the scene after, and a log beside the numbered
+ * claims was read as more of them, run 23), the instruction.
+ */
 export const persistCriteriaEvaluateRender = async ({ scene, attempt, actorName, command, criteria }: PersistCriteriaEvaluateInputs, config: PersistEvaluateConfig): Promise<string> => {
     const { log, moves } = attempt.result
     if (log === undefined) {
@@ -143,10 +147,16 @@ export const persistCriteriaEvaluateRender = async ({ scene, attempt, actorName,
         `The player's command: ${command}`,
         `In the scene, "you" is ${actorName}, the player's character, [${handle}].`,
         numberedClaimsText(criteria.claims),
-        `The changes asked for, as the record answered them:\n${log.length === 0 ? 'No change was made.' : log.join('\n')}`,
         `The scene after the changes:\n\n${studySceneText('executor', undefined, { handle, name: actorName })(after.scene)}`,
+        refusedText(log),
         (config.wording ?? DEFAULT_PERSIST_CRITERIA_EVALUATE_WORDING).instruction,
     ].join('\n\n')
+}
+
+/** The changes the record refused, from the answers' log; none, so. */
+export const refusedText = (log: readonly string[]): string => {
+    const refused = log.filter((line) => line.startsWith('Not recorded:'))
+    return refused.length === 0 ? 'Changes the record refused: none.' : `Changes the record refused:\n${refused.join('\n')}`
 }
 
 export const persistCriteriaEvaluateNode = promptNode({

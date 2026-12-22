@@ -19,15 +19,15 @@ import {
 } from './studyNode'
 
 /**
- * The built-in wording (CR-1, as the user reframed it after run 22): the changes the action makes from the scene before, each a claim about
- * the world once it is done, things in the scene by handle and a thing the action brings into being in words; describe-then-fenced-JSON,
- * an empty list where it changes nothing.
+ * The built-in wording (CR-1, as the user reframed it after runs 22 and 23): what must be so once the action is done for it to be done as
+ * the command says, a requirement already met included, each a claim by its result; things in the scene by handle and a thing the action
+ * brings into being in words; describe-then-fenced-JSON, an empty list where the command needs nothing.
  */
 export const DEFAULT_PERSIST_CRITERIA_WORDING: PersistEvaluateWording = {
-    instruction: 'What does the action change? The action happens as the command says. List each change as a short claim about the world once it is done: where a thing ends up, what a thing becomes, or a thing the action brings into being. Name things in the scene before by their handles, such as [cup1]; a thing the action brings into being, such as the pieces of a broken cup, has no handle yet, so name it in words.'
-        + '\n\nFirst say in a sentence or two what the action changes. Then end your reply with one fenced JSON block and nothing after it, such as, for "Ada hangs the lantern on the hook and lights it":'
+    instruction: 'What must be so once the action is done, for it to be done as the command says? List each as a short claim: where a thing ends up, what a thing becomes, or a thing the action brings into being. Name things in the scene before by their handles, such as [cup1]; a thing the action brings into being, such as the pieces of a broken cup, has no handle yet, so name it in words.'
+        + '\n\nFirst say in a sentence or two what the action needs. Then end your reply with one fenced JSON block and nothing after it, such as, for "Ada hangs the lantern on the hook and lights it":'
         + '\n\n```json\n{"criteria": ["[lantern1] is on [hook1].", "[lantern1] is lit."]}\n```'
-        + '\n\nor, where the action changes nothing:'
+        + '\n\nor, where the action needs nothing:'
         + '\n\n```json\n{"criteria": []}\n```',
 }
 
@@ -112,6 +112,9 @@ export const tryToPersistCriteriaNode = toolLoopNode({
     },
     tools: {
         ...tryToPersistStudyNode.tools,
+        // One past the study node's: the guard's answers differ from run 23's (an absent thing goes to the handler), and only this node's
+        // state names criteria, so only its hashes move.
+        version: tryToPersistStudyNode.tools.version + 1,
         initial: (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig): PersistToolsState => (
             { ...tryToPersistStudyNode.tools.initial(inputs, config), criteriaHandles: inputs.criteria.handles } as ChangePositionsState
         ),

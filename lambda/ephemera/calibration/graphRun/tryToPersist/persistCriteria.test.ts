@@ -58,6 +58,9 @@ describe('the moves guard (CR-3)', () => {
         const start = { ...tryToPersistStudyNode.tools.initial({ scene, actorName: 'Robin', command: 'x' }, loopConfig), criteriaHandles: ['cup1', 'table1'] } as ChangePositionsState
         const step = await change.handle(start, { changes: [{ thing: 'saucer1', newPlace: 'floor', placement: 'floor' }, { thing: 'cup1', newPlace: 'table1', placement: 'on' }] })
         expect(textOf(step).split('\n').slice(0, 2)).toEqual(['Not recorded: [saucer1] is named by no criterion.', 'Moved: [cup1] from [saucer1] onto [table1].'])
+        const absent = await change.handle(start, { changes: [{ thing: 'spoon', newPlace: 'table1', placement: 'on' }] })
+        expect(textOf(absent)).not.toContain('named by no criterion')
+        expect(textOf(absent)).toContain('[spoon]')
         expect(('state' in step ? step.state : start).moves).toHaveLength(1)
         const none = await change.handle(start, { changes: [{ thing: '[saucer1]', newPlace: 'floor', placement: 'floor' }] })
         expect(none).toEqual({ text: 'Not recorded: [saucer1] is named by no criterion.\nNothing was changed.', state: start })
@@ -92,15 +95,17 @@ describe('the evaluation against the criteria (CR-4, CR-5)', () => {
     const statuses = (...given: string[]) => ({ statuses: Object.fromEntries(given.map((status, index) => [String(index + 1), status])) })
     const read = (reply: string, stop: 'endTurn' | 'roundCap' = 'endTurn') => readPersistCriteriaEvaluatedResult(attemptOf({ result: { moves }, stop }), { reply }, claims)
 
-    it('shows the command, who you are, the claims numbered, the answers and the scene after, then the instruction', async () => {
+    it('shows the command, who you are, the claims numbered, the scene after and the refused changes alone, then the instruction', async () => {
         const scene = await teaTable()
         const text = await persistCriteriaEvaluateRender(
-            { scene, attempt: attemptOf({ result: { moves: [], log: ['Not recorded: [saucer1] is named by no criterion.'] } }), actorName: 'Robin', command: 'Break the cup.', criteria: { claims } },
+            { scene, attempt: attemptOf({ result: { moves: [], log: ['Already so: [cup1] on [saucer1].', 'Not recorded: [saucer1] is named by no criterion.'] } }), actorName: 'Robin', command: 'Break the cup.', criteria: { claims } },
             persistCriteriaEvaluateNode.config,
         )
         expect(text).toContain(`What the action leaves true:\n1. ${claims[0]}\n2. ${claims[1]}`)
-        expect(text).toContain('The changes asked for, as the record answered them:\nNot recorded: [saucer1] is named by no criterion.')
         expect(text).toContain('The scene after the changes:\n\nScene: The Parlour')
+        expect(text).toContain(`\n\nChanges the record refused:\nNot recorded: [saucer1] is named by no criterion.\n\n${DEFAULT_PERSIST_CRITERIA_EVALUATE_WORDING.instruction}`)
+        expect(text).not.toContain('Already so')
+        expect(text.indexOf('Scene: The Parlour')).toBeLessThan(text.indexOf('Changes the record refused'))
         expect(text.endsWith(DEFAULT_PERSIST_CRITERIA_EVALUATE_WORDING.instruction)).toBe(true)
     })
 
@@ -129,6 +134,7 @@ describe('the evaluation against the criteria (CR-4, CR-5)', () => {
         const scene = await teaTable()
         const text = await persistCriteriaEvaluateRender({ scene, attempt: attemptOf({}), actorName: 'Robin', command: 'Put the cup on the saucer.', criteria: { claims: [] } }, persistCriteriaEvaluateNode.config)
         expect(text).toContain('What the action leaves true: nothing changes.')
+        expect(text).toContain('Changes the record refused: none.')
     })
 
     it('grades the third outcome by its kind alone', async () => {

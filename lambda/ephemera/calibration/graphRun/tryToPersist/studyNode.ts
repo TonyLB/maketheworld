@@ -445,8 +445,9 @@ export const changePositionsToolsFor = (wording: PersistWording, words: ChangePo
 
 /**
  * The moves guard (CR-3; the user, 2026-12-21): where the state names the criteria's handles, a change to a thing none of them names is
- * refused, in L-28's form ("Not recorded: [teapot1] is named by no criterion."), and the rest go to the handler. A thing carried along is
- * no change, so it is never refused. Where the state names none, the handler alone.
+ * refused, in L-28's form ("Not recorded: [teapot1] is named by no criterion."), and the rest go to the handler. A thing the scene doesn't
+ * have goes to the handler too, whose answer ("There is no [spoon] in the scene") is the true one (run 23). A thing carried along is no
+ * change, so it is never refused. Where the state names none, the handler alone.
  */
 export const criteriaGuarded = (handle: LoopTool<PersistToolsState>['handle']): LoopTool<PersistToolsState>['handle'] => async (start, input) => {
     const named = (start as ChangePositionsState).criteriaHandles
@@ -458,7 +459,9 @@ export const criteriaGuarded = (handle: LoopTool<PersistToolsState>['handle']): 
         const thing = typeof change === 'object' && change !== null ? (change as Record<string, unknown>).thing : undefined
         return typeof thing === 'string' ? bareHandle(thing) : undefined
     }
-    const outside = changes.filter((change) => { const thing = thingOf(change); return thing !== undefined && !named.includes(thing) })
+    const state = start as ChangePositionsState
+    const known = new Set([...state.handles.map(({ handle: known }) => known), ...(state.actor !== undefined ? [state.actor.handle] : [])])
+    const outside = changes.filter((change) => { const thing = thingOf(change); return thing !== undefined && known.has(thing) && !named.includes(thing) })
     if (outside.length === 0) {
         return handle(start, input)
     }
