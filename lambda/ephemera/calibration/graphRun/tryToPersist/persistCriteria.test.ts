@@ -38,11 +38,11 @@ describe('persistCriteria (CR-1)', () => {
         expect(text.endsWith(DEFAULT_PERSIST_CRITERIA_WORDING.instruction)).toBe(true)
     })
 
-    it('reads the claims and the handles they name, the actor\'s included, an empty list as nothing changing, and refuses a misread', async () => {
+    it('reads the claims and the handles they name, the actor\'s included, an empty list as nothing changing, an unknown handle as a thing in words, and refuses a misread', async () => {
         const scene = await teaTable()
         expect(readPersistCriteriaReply(block({ criteria: ['[cup1] is held by [robin1].', 'A spoon is on [saucer1].'] }), scene, 'Robin'))
             .toEqual({ value: { claims: ['[cup1] is held by [robin1].', 'A spoon is on [saucer1].'], handles: ['cup1', 'robin1', 'saucer1'] } })
-        expect(readPersistCriteriaReply(block({ criteria: ['[spoon1] is on [saucer1].'] }), scene, 'Robin')).toEqual({ problems: ['criteria: [spoon1] is no handle in the scene'] })
+        expect(readPersistCriteriaReply(block({ criteria: ['[spoon1] is on [saucer1].'] }), scene, 'Robin')).toEqual({ value: { claims: ['[spoon1] is on [saucer1].'], handles: ['saucer1'] } })
         expect(readPersistCriteriaReply(block({ criteria: [] }), scene, 'Robin')).toEqual({ value: { claims: [], handles: [] } })
         expect(readPersistCriteriaReply(block({ criteria: ['[cup1] is held.', ''] }), scene, 'Robin')).toEqual({ problems: ['criteria: not a list of claims'] })
         expect(readPersistCriteriaReply('No block.', scene, 'Robin')).toEqual({ problems: ['criteria: no JSON block'] })

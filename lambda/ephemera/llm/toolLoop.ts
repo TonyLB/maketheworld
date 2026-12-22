@@ -97,6 +97,11 @@ export type RunToolLoopParams<State = undefined> = {
     /** The most rounds (model calls) the loop makes. */
     maxRounds: number;
     round: ToolLoopRound;
+    /**
+     * Asked when the model ends its turn: a reminder to answer it with once, or none. Given one, the loop sends it as the next user turn
+     * and goes on (the round counts against `maxRounds`); a second turn's end stops the loop as any does.
+     */
+    remind?: (state: State) => string | undefined;
 } & (undefined extends State ? { /** The tools' state before any call. */ initial?: State } : { /** The tools' state before any call. */ initial: State })
 
 const SCHEMA_TOP_LEVEL_KEYS = ['type', 'properties', 'required']
@@ -181,7 +186,8 @@ const sumCost = (startedAt: number, trace: ToolLoopRoundTrace<unknown>[]): ToolL
 
 /**
  * Runs a tool loop: sends the conversation, answers each tool call the reply holds (in order, one `user` turn of results), and sends
- * again, until the model ends its turn, stops for another reason, a round fails, or `maxRounds` rounds are made.
+ * again, until the model ends its turn, stops for another reason, a round fails, or `maxRounds` rounds are made. Where `remind` gives a
+ * reminder at the first turn's end, the loop answers with it and goes on.
  */
 export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<State>): Promise<ToolLoopResult<State>> => {
     const startedAt = Date.now()
@@ -190,7 +196,8 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
     if (problems.length > 0) {
         return { text: '', stop: { kind: 'refused', problems }, endState: initial, trace: [], cost: { ms: 0 } }
     }
-    const { tools, maxRounds, round } = params
+    const { tools, maxRounds, round, remind } = params
+    let reminded = false
     const specs = tools.map(({ spec }) => spec)
 
     let messages = params.messages
@@ -237,7 +244,13 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
             ...(reply.latencyMs === undefined ? {} : { latencyMs: reply.latencyMs }),
         }]
         if (reply.stopReason === 'end_turn') {
-            return finish({ kind: 'endTurn' })
+            const reminder = reminded || remind === undefined ? undefined : remind(state)
+            if (reminder === undefined) {
+                return finish({ kind: 'endTurn' })
+            }
+            reminded = true
+            messages = [...messages, { role: 'assistant', content: reply.content }, { role: 'user', content: [{ text: reminder }] }]
+            continue
         }
         if (reply.stopReason !== 'tool_use') {
             return finish({ kind: 'otherStop', stopReason: reply.stopReason })

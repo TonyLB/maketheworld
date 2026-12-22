@@ -12,7 +12,7 @@ import type { ProposedMove } from '../../../dataSource/positions/manipulation/pr
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate } from '../../../llm/graph'
 import { persistCriteriaEvaluateNode, persistEvaluateNode, readPersistCriteriaEvaluated, readPersistEvaluated, type StudyPersistReading } from './persistEvaluate'
-import { persistCriteriaNode, readPersistCriteria, tryToPersistCriteriaNode } from './persistCriteria'
+import { persistCriteriaNode, readPersistCriteria, tryToPersistCriteriaNode, tryToPersistPrimedNode } from './persistCriteria'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 import { claimList, persistCriteriaCheck, persistNarrationNode, readPersistCriteriaChecked } from './persistCriteriaCheck'
 
@@ -119,5 +119,21 @@ export const tryToPersistCriteriaCheckedTemplate = defineTemplate<TryToPersistRo
     check: { node: persistCriteriaCheck, inputs: { claim: { node: 'claims' }, scene: { node: 'scene' }, attempt: { node: 'attempt' }, actorName: { root: 'actorName' } } },
     narrate: { node: persistNarrationNode, inputs: { scene: { node: 'scene' }, attempt: { node: 'attempt' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
     read: { node: readPersistCriteriaChecked, inputs: { attempt: { node: 'attempt' }, claims: { node: 'claims' }, check: { node: 'check' }, narrate: { node: 'narrate' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The loop primed with the criteria (TC-6): `persistCriteria` and its reader, then the study's loop ending with its tools, shown the claims;
+ * the study's reader; the same readout and expectations as the templates above.
+ */
+export const tryToPersistPrimedTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    criteria: { node: persistCriteriaNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    readCriteria: { node: readPersistCriteria, inputs: { criteria: { node: 'criteria' }, scene: { node: 'scene' }, actorName: { root: 'actorName' } } },
+    attempt: {
+        node: tryToPersistPrimedNode,
+        inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' }, criteria: { node: 'readCriteria' } },
+    },
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

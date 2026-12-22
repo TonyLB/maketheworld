@@ -43,6 +43,25 @@ const scripted = (...replies: (ToolLoopRoundReply | { error: string })[]) => {
 }
 
 describe('runToolLoop', () => {
+    it('answers the first turn\'s end with a reminder, once, and stops at the second', async () => {
+        const { round, calls } = scripted(
+            reply([{ text: 'All done.' }], 'end_turn'),
+            reply([{ text: 'Still done.' }], 'end_turn'),
+        )
+        const result = await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round, remind: () => 'End with a tool.' })
+        expect(result.stop).toEqual({ kind: 'endTurn' })
+        expect(calls[1].messages).toEqual([...start, { role: 'assistant', content: [{ text: 'All done.' }] }, { role: 'user', content: [{ text: 'End with a tool.' }] }])
+        expect(calls).toHaveLength(2)
+    })
+
+    it('sends no reminder where remind gives none, and counts a reminded round against the cap', async () => {
+        const none = scripted(reply([{ text: 'Done.' }], 'end_turn'))
+        expect((await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round: none.round, remind: () => undefined })).stop).toEqual({ kind: 'endTurn' })
+        expect(none.calls).toHaveLength(1)
+        const capped = scripted(reply([{ text: 'Done.' }], 'end_turn'))
+        expect((await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 1, round: capped.round, remind: () => 'End with a tool.' })).stop).toEqual({ kind: 'roundCap', maxRounds: 1 })
+    })
+
     it('ends after one round when the model calls no tool', async () => {
         const { round, calls } = scripted(reply([{ text: 'Nothing to do.' }], 'end_turn', { usage: { inputTokens: 10, outputTokens: 3, totalTokens: 13 }, latencyMs: 200 }))
         const tool = moveTool()

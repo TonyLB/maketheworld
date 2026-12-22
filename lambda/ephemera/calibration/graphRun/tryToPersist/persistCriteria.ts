@@ -52,15 +52,16 @@ export const persistCriteriaNode = promptNode({
     render: persistCriteriaRender,
 })
 
-/** The criteria as read: the claims, and the handles they name (bare), the scene's or the actor's. */
+/** The criteria as read: the claims, and the handles they name (bare) that the scene or the actor has. */
 export type PersistCriteria = { claims: string[]; handles: string[] }
 
 /** The bracketed handles a claim names, bare. */
 export const claimHandles = (claim: string): string[] => [...claim.matchAll(/\[([^\]\s]+)\]/g)].map((match) => match[1])
 
 /**
- * The criteria read (CR-1): the reply's last JSON object's `criteria`, a list of non-empty strings (empty where the action changes nothing),
- * every bracketed handle one the scene or the actor has; or every problem, refusing the slot (so the loop below it never runs on a misread).
+ * The criteria read (CR-1): the reply's last JSON object's `criteria`, a list of non-empty strings (empty where the action changes nothing);
+ * or every problem, refusing the slot (so the loop below it never runs on a misread). A bracketed handle the scene and the actor don't have
+ * is a thing named in words, not a misread (TC-5, run 24's `[spoon1]`): the claim stands, and its handles are the known ones alone.
  */
 export const readPersistCriteriaReply = (reply: string, scene: PersistScene, actorName: string): { value: PersistCriteria } | { problems: string[] } => {
     const read = replyJsonObject(reply)
@@ -73,14 +74,13 @@ export const readPersistCriteriaReply = (reply: string, scene: PersistScene, act
     }
     const claims = (criteria as string[]).map((claim) => claim.trim())
     const known = new Set([...scene.handles.map(({ handle }) => handle), actorHandleFor(scene.handles, actorName)])
-    const handles = [...new Set(claims.flatMap(claimHandles))]
-    const unknown = handles.filter((handle) => !known.has(handle))
-    return unknown.length > 0 ? { problems: unknown.map((handle) => `criteria: [${handle}] is no handle in the scene`) } : { value: { claims, handles } }
+    const handles = [...new Set(claims.flatMap(claimHandles))].filter((handle) => known.has(handle))
+    return { value: { claims, handles } }
 }
 
 /** The criteria's reader. */
 export const readPersistCriteria = codeNode({
-    version: 2,
+    version: 3,
     run: ({ criteria, scene, actorName }: { criteria: OutputOf<typeof persistCriteriaNode>; scene: PersistScene; actorName: string }) => (
         readPersistCriteriaReply(criteria.reply, scene, actorName)
     ),
@@ -103,13 +103,16 @@ export type TryToPersistCriteriaInputs = TryToPersistInputs & { criteria: Persis
  * `studyScene: 'executor'`, `studyActor` and `studyEnd: 'evaluate'`), with the criteria shown before the instruction and their handles on
  * the state, so `changePositions` refuses a change to a thing they don't name (CR-3).
  */
+/** The loop's prompt with the claims shown before its instruction. */
+const criteriaLoopRender = (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig): string => {
+    const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
+    const instruction = `${claimsText(inputs.criteria.claims)}\n\n${(config.wording ?? DEFAULT_PERSIST_WORDING).instruction}`
+    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.command, instruction)
+}
+
 export const tryToPersistCriteriaNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
-    render: (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig) => {
-        const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
-        const instruction = `${claimsText(inputs.criteria.claims)}\n\n${(config.wording ?? DEFAULT_PERSIST_WORDING).instruction}`
-        return tryToPersistPrompt(sceneText, inputs.actorName, inputs.command, instruction)
-    },
+    render: criteriaLoopRender,
     tools: {
         ...tryToPersistStudyNode.tools,
         // One past the study node's: the guard's answers differ from run 23's (an absent thing goes to the handler), and only this node's
@@ -119,5 +122,27 @@ export const tryToPersistCriteriaNode = toolLoopNode({
             { ...tryToPersistStudyNode.tools.initial(inputs, config), criteriaHandles: inputs.criteria.handles } as ChangePositionsState
         ),
         tools: studyToolsFor,
+    },
+})
+
+/** The reminder for a turn ended with neither terminal call (TC-3). */
+export const PRIMED_REMINDER = 'End with `finish` or `cannotRecord`.'
+
+/**
+ * The loop primed with the criteria (TC-1 to TC-4; thingOnAThing plan, "Design: tool ends with criteria"): the study node as a draft
+ * configures it, run 14's `changePositions2` being the base (its tools end the command, `finish` with its double entry and `cannotRecord`),
+ * with the claims shown before the instruction. No guard: the state names no criteria. A turn ended with no terminal call is reminded
+ * once (`PRIMED_REMINDER`), then read as the reader reads any loop with no end. Its tools' version is the study node's plus two, past the
+ * criteria loop's, for the reminder.
+ */
+export const tryToPersistPrimedNode = toolLoopNode({
+    config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
+    render: criteriaLoopRender,
+    tools: {
+        ...tryToPersistStudyNode.tools,
+        version: tryToPersistStudyNode.tools.version + 2,
+        initial: (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig): PersistToolsState => tryToPersistStudyNode.tools.initial(inputs, config),
+        tools: studyToolsFor,
+        remind: (state: PersistToolsState) => (state.end === undefined ? PRIMED_REMINDER : undefined),
     },
 })

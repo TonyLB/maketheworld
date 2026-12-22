@@ -148,6 +148,8 @@ export type PromptTools<Inputs, Config, State, Result = never> = {
     initial: (inputs: Inputs, config: Config) => State
     tools: LoopTool<State>[] | ((config: Config) => LoopTool<State>[])
     result?: (endState: State) => Result
+    /** A reminder for the model's first turn's end, from the state there (`runToolLoop`'s `remind`); bump `version` with it. */
+    remind?: (state: State) => string | undefined
 }
 
 /** A node's tools under a configuration: its fixed list, or the list its configuration gives. */
@@ -382,6 +384,7 @@ export const callToolLoop = async <Inputs, Config extends ToolLoopConfig, Form, 
         tools: toolsFor(node.tools, config),
         initial: node.tools.initial(inputs, config),
         maxRounds: config.maxRounds,
+        ...(node.tools.remind === undefined ? {} : { remind: node.tools.remind }),
         round: ({ messages, tools }) => converseTools({
             model: config.model,
             temperature: config.temperature,

@@ -4,6 +4,14 @@
       "model": "NovaMicro",
       "temperature": 0,
       "maxTokens": 512
+    },
+    "k26": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 512,
+      "wording": {
+        "instruction": "Decide the claim's status by these questions, in order, stopping at the first yes:\n1. Does the scene after show the claim? Then it is met.\n2. Is a change the claim needs among the changes the record refused? Then it is refused.\n3. Could a place for a thing show the claim: where a thing is, what it is on or in, or who holds it? Then it is missed.\n4. Otherwise no place for a thing can show it (a thing that changes what it is like, a thing the scene doesn't have, or a relation made or ended): it is noPosition.\n\nFirst answer the questions in order, a sentence each, until one is yes. Then end your reply with one fenced JSON block and nothing after it, such as:\n\n```json\n{\"status\": \"met\"}\n```"
+      }
     }
   }
 }
