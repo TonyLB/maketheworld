@@ -11,6 +11,7 @@ import {
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate } from '../../../llm/graph'
+import { persistEvaluateNode, readPersistEvaluated } from './persistEvaluate'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
 export type TryToPersistRoles = { fixture: string; actorName: string; command: string }
@@ -60,5 +61,20 @@ export const tryToPersistTemplate = defineTemplate<TryToPersistRoles>()({
     attempt: { node: tryToPersistStudyNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
     // The study's reader: production's, but where a draft ends the command in the reply (studyNode.ts, `studyEnd`).
     read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The template with `persistEvaluate` (PE-1): the loop ends its turn, a separate call says what the command came to, and its reader reads
+ * the two. The same readout (`placed`) and expectations as the template above, which is untouched, with its keeps.
+ */
+export const tryToPersistEvaluatedTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    attempt: { node: tryToPersistStudyNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    evaluate: {
+        node: persistEvaluateNode,
+        inputs: { scene: { node: 'scene' }, attempt: { node: 'attempt' }, actorName: { root: 'actorName' }, command: { root: 'command' } },
+    },
+    read: { node: readPersistEvaluated, inputs: { attempt: { node: 'attempt' }, evaluate: { node: 'evaluate' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

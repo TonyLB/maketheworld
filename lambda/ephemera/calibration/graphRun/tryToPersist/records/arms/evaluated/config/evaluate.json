@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "e19": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 1024
+    }
+  }
+}

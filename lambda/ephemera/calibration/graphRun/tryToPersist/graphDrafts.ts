@@ -8,7 +8,11 @@
 // `"studyScene": "executor"` a draft may word the executor render's rules with `"studyRenderTemplates"`, checked here against the
 // family's slot table (a typo fails the draft, not the run) and carried as `studyRenderTemplates`; and may name the actor by a handle
 // with `"studyActor": "handle"` (L-23), refused without the executor scene and changePositions, carried as `studyActor`. A draft may end
-// the command in the reply with `"studyEnd": "reply"` (ER-5), refused without changePositions, carried as `studyEnd`.
+// the command in the reply with `"studyEnd": "reply"` (ER-5), or with the turn's end and `persistEvaluate` after, `"studyEnd": "evaluate"`
+// (PE-2), refused without changePositions, carried as `studyEnd`.
+//
+// `persistEvaluate`'s drafts (PE-6) are `<draft>.evaluate.json` in the same folder, its whole wording (`{ instruction }`), carried as its
+// node's `wording` on the arm's base for `evaluate` or its built-in configuration; the built-in wording leaves `wording` out.
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -17,13 +21,42 @@ import { tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryTo
 import { canonicalJson, type NodeId } from '../../../llm/graph'
 import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/composition/executorRender'
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
+import { DEFAULT_PERSIST_EVALUATE_WORDING, isPersistEvaluateWording, persistEvaluateNode } from './persistEvaluate'
 import { isStudyActor, isStudyEnd, STUDY_ACTORS, STUDY_ENDS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
 
 /** The drafts folder, relative to lambda/ephemera, where the CLIs run. */
 export const TRY_TO_PERSIST_DRAFTS = '../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist'
 
-/** The study's one prompt node. */
+/** The study's prompt nodes: the attempt, and `persistEvaluate` (the evaluated template's). */
 const DRAFTED_NODE = 'attempt'
+const EVALUATE_NODE = 'evaluate'
+
+/** A draft file read as JSON, or why not. */
+const readDraft = (dir: string, file: string): { parsed: unknown } | { problems: string[] } => {
+    const path = resolve(dir, file)
+    if (!existsSync(path)) {
+        return { problems: [`${file} is not in ${dir}`] }
+    }
+    try {
+        return { parsed: JSON.parse(readFileSync(path, 'utf8')) }
+    } catch (error) {
+        return { problems: [`${file} is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
+    }
+}
+
+/** `persistEvaluate`'s configuration with a draft's wording in it: the arm's base for it, or its built-in configuration (PE-6). */
+export const persistEvaluateDraftConfig = (draft: string, current: unknown, dir: string = TRY_TO_PERSIST_DRAFTS): { config: Record<string, unknown> } | { problems: string[] } => {
+    const read = readDraft(dir, `${draft}.evaluate.json`)
+    if ('problems' in read) {
+        return read
+    }
+    if (!isPersistEvaluateWording(read.parsed)) {
+        return { problems: [`${draft}.evaluate.json is not a whole wording: an instruction, a string, and nothing else`] }
+    }
+    const base = (typeof current === 'object' && current !== null ? current : persistEvaluateNode.config) as Record<string, unknown>
+    const { wording: _was, ...settings } = base
+    return { config: { ...settings, ...(canonicalJson(read.parsed) === canonicalJson(DEFAULT_PERSIST_EVALUATE_WORDING) ? {} : { wording: read.parsed }) } }
+}
 
 /**
  * The node's configuration with a draft's wording in it: the arm's current base for the node, or the node's built-in configuration where
@@ -34,8 +67,11 @@ const DRAFTED_NODE = 'attempt'
 export const tryToPersistDraftConfig = (
     node: NodeId, draft: string, current: unknown, dir: string = TRY_TO_PERSIST_DRAFTS,
 ): { config: Record<string, unknown> } | { problems: string[] } => {
+    if (node === EVALUATE_NODE) {
+        return persistEvaluateDraftConfig(draft, current, dir)
+    }
     if (node !== DRAFTED_NODE) {
-        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE}`] }
+        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE} and ${EVALUATE_NODE}`] }
     }
     const file = resolve(dir, `${draft}.wording.json`)
     if (!existsSync(file)) {

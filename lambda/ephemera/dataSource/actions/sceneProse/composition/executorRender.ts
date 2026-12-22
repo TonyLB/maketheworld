@@ -36,13 +36,13 @@ export const EXECUTOR_TEMPLATE_SLOTS: TemplateSlots<ExecutorTemplateKey> = {
     untargeted: ['subject', 'words', 'target'],
 }
 
-/** The defaults: a fastened thing can't be given a new place, and goes along with what it is fastened to. */
+/** The defaults: a fastened thing can't be given a new place (no carry clause: physics, not the record's terms; run 13, 2026-12-20). */
 export const EXECUTOR_TEMPLATES: Templates<ExecutorTemplateKey> = {
     heading: 'The record\'s rules:',
     held: 'You, {actor} {name}, are holding {list}.',
-    hostedChild: '{subject} can\'t be given a new place while it is {words} {host}; a new place for {host} takes {subject} along.',
-    hostedHost: '{child} can\'t be given a new place while {subject} is {words} it; a new place for {subject} takes {child} along.',
-    pair: '{subject} can\'t be given a new place while it is {words} {other}; a new place for {other} takes {subject} along.',
+    hostedChild: '{subject} can\'t be given a new place while it is {words} {host}.',
+    hostedHost: '{child} can\'t be given a new place while {subject} is {words} it.',
+    pair: '{subject} can\'t be given a new place while it is {words} {other}.',
     untargeted: '{subject} can\'t be given a new place while it is {words} {target}.',
 }
 

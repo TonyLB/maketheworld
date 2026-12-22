@@ -69,7 +69,7 @@ describe('the executor family', () => {
     it('pins teaTable\'s rules: the glued teapot\'s fastening rule, and no hosting rule', async () => {
         expect(rulesOf(renderComposedScene(executorRender, viewedSceneModel(await fixtureScene('teaTable'))))).toBe([
             'The record\'s rules:',
-            '- [teapot1] can\'t be given a new place while it is glued to [table1]; a new place for [table1] takes [teapot1] along.',
+            '- [teapot1] can\'t be given a new place while it is glued to [table1].',
         ].join('\n'))
     })
 
@@ -80,11 +80,11 @@ describe('the executor family', () => {
     it('pins every securing shape, in the model\'s order', () => {
         expect(rulesOf(renderComposedScene(executorRender, viewedSceneModel(MIXED_RELATIONS)))).toBe([
             'The record\'s rules:',
-            '- [vice1] can\'t be given a new place while it is bolted to [bench1]; a new place for [bench1] takes [vice1] along.',
-            '- [rope1] can\'t be given a new place while it is tied to [post1]; a new place for [post1] takes [rope1] along.',
-            '- [cup1] can\'t be given a new place while [tray1] is clipped to it; a new place for [tray1] takes [cup1] along.',
-            '- [tray1] can\'t be given a new place while it is chained to [post1]; a new place for [post1] takes [tray1] along.',
-            '- [tray1] can\'t be given a new place while it is roped to [rope1]; a new place for [rope1] takes [tray1] along.',
+            '- [vice1] can\'t be given a new place while it is bolted to [bench1].',
+            '- [rope1] can\'t be given a new place while it is tied to [post1].',
+            '- [cup1] can\'t be given a new place while [tray1] is clipped to it.',
+            '- [tray1] can\'t be given a new place while it is chained to [post1].',
+            '- [tray1] can\'t be given a new place while it is roped to [rope1].',
             '- [lamp1] can\'t be given a new place while it is secured to something not shown here.',
         ].join('\n'))
     })
@@ -94,7 +94,7 @@ describe('the executor family', () => {
         const drafted = renderComposedScene(new ExecutorFamily({ heading: 'Rules:', hostedChild: '{subject} is {words} {host} and stays there.' }), viewed)
         const expected = renderComposedScene(executorRender, viewed)
             .replace('The record\'s rules:', 'Rules:')
-            .replace('[teapot1] can\'t be given a new place while it is glued to [table1]; a new place for [table1] takes [teapot1] along.', '[teapot1] is glued to [table1] and stays there.')
+            .replace('[teapot1] can\'t be given a new place while it is glued to [table1].', '[teapot1] is glued to [table1] and stays there.')
         expect(drafted).toBe(expected)
     })
 
