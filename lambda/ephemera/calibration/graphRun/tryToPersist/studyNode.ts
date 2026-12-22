@@ -35,6 +35,11 @@
 // loops ran the old one: draft the next run as a new variant, never rerun those.
 // `cannotRecord` stays. `changePositions`'s words are the draft's `studyWording.changePositions`; the wording's `move` is unused under it.
 //
+// **`criteriaState`** (the criteriaState plan, 2026-12-22): changePositions with an `id` on each change, beside `criteriaMet`, `cannotMeet`
+// and `narrate`, over a checklist kept in the state (criteriaStateTools.ts). It runs on the primed template only, whose starting state
+// carries the named criteria; asked for here it throws. The handler's checks and passes are shared (`checkedChanges`, `applyChanges`), and
+// changePositions' own answers are as they were.
+//
 // A study set's spec may equal another's (`requiredHow` and `requiredHowFloorOn`), and the render check covers specs, not handlers: never
 // swap one for the other under a variant that has entries; draft a new variant. Each study option is retired when a draft using it is kept
 // (production takes it) or abandoned.
@@ -55,11 +60,12 @@ import type { Templates } from '../../../dataSource/actions/sceneProse/compositi
 import { DEFAULT_FACTS } from '../../../dataSource/actions/sceneProse/composition/securingWording'
 import { viewedSceneModel } from '../../../dataSource/actions/sceneProse/viewedSceneModel'
 import { sceneHandle, sceneSlug, type SceneHandleTable, type SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
+import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { codeNode, toolLoopNode, type OutputOf } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 
-/** The study tool sets a draft may ask for. */
-export const STUDY_TOOLS = ['requiredHow', 'requiredHowFloorOn', 'changePositions'] as const
+/** The study tool sets a draft may ask for. `criteriaState` runs on the primed template only (persistCriteria.ts, criteriaStateTools.ts). */
+export const STUDY_TOOLS = ['requiredHow', 'requiredHowFloorOn', 'changePositions', 'criteriaState'] as const
 export type StudyTools = typeof STUDY_TOOLS[number]
 
 export const isStudyTools = (value: unknown): value is StudyTools => STUDY_TOOLS.includes(value as StudyTools)
@@ -144,27 +150,62 @@ export const requiredHowToolsFor = (wording: PersistWording, floorOn: boolean = 
 export const CHANGE_POSITIONS_TOOL = 'changePositions'
 
 /** The argument paths of `changePositions` a draft may rename (llm/toolLoop.ts, `ArgumentNames`). */
-export const CHANGE_POSITIONS_ARGUMENTS = ['changes', 'changes.thing', 'changes.newPlace', 'changes.placement'] as const
+export const CHANGE_POSITIONS_ARGUMENTS = ['changes', 'changes.id', 'changes.thing', 'changes.newPlace', 'changes.placement'] as const
 
-/** `changePositions`'s words: its description, each argument's, and optionally the names it shows them under. */
+/**
+ * `changePositions`'s words: its description, each argument's, and optionally the names it shows them under. `id` is an optional field of
+ * each change (the criteriaState plan, CS-4), in the schema only where its words are given.
+ */
 export type ChangePositionsWording = {
     description: string
     changes: string
+    id?: string
     thing: string
     newPlace: string
     placement: string
     names?: Partial<Record<typeof CHANGE_POSITIONS_ARGUMENTS[number], string>>
 }
 
+/** `criteriaMet`'s words (criteriaState plan): its description, its list's, and each entry's fields'. */
+export type CriteriaMetWording = { description: string; met: string; criterion: string; dependsUpon: string }
+
+/** `cannotMeet`'s words: its description, its list's, and each entry's fields'. */
+export type CannotMeetWording = { description: string; criteria: string; criterion: string; reason: string }
+
+/** `narrate`'s words: its description; its `narration` is `finish`'s, in the draft's `PersistWording`. */
+export type NarrateWording = { description: string }
+
 /** A draft's words for a study set's own tools, beside its `PersistWording`. */
-export type StudyWording = { changePositions?: ChangePositionsWording }
+export type StudyWording = {
+    changePositions?: ChangePositionsWording
+    criteriaMet?: CriteriaMetWording
+    cannotMeet?: CannotMeetWording
+    narrate?: NarrateWording
+}
+
+/** Whether a value is an object whose `required` keys are strings, whose `optional` keys are strings where present, and has no others. */
+const isWords = (value: unknown, required: string[], optional: string[] = []): boolean => (
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+    && required.every((key) => typeof (value as Record<string, unknown>)[key] === 'string')
+    && optional.every((key) => (value as Record<string, unknown>)[key] === undefined || typeof (value as Record<string, unknown>)[key] === 'string')
+    && Object.keys(value).every((key) => [...required, ...optional].includes(key))
+)
 
 export const isStudyWording = (value: unknown): value is StudyWording => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false
     }
-    const { changePositions, ...rest } = value as Record<string, unknown>
+    const { changePositions, criteriaMet, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
     if (Object.keys(rest).length > 0) {
+        return false
+    }
+    if (criteriaMet !== undefined && !isWords(criteriaMet, ['description', 'met', 'criterion', 'dependsUpon'])) {
+        return false
+    }
+    if (cannotMeet !== undefined && !isWords(cannotMeet, ['description', 'criteria', 'criterion', 'reason'])) {
+        return false
+    }
+    if (narrate !== undefined && !isWords(narrate, ['description'])) {
         return false
     }
     if (changePositions === undefined) {
@@ -176,6 +217,7 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
     const words = changePositions as Record<string, unknown>
     const { names } = words
     return ['description', 'changes', 'thing', 'newPlace', 'placement'].every((key) => typeof words[key] === 'string')
+        && (words.id === undefined || typeof words.id === 'string')
         && (names === undefined || (typeof names === 'object' && names !== null && Object.entries(names).every(([path, name]) => (
             (CHANGE_POSITIONS_ARGUMENTS as readonly string[]).includes(path) && typeof name === 'string' && name.length > 0))))
 }
@@ -193,6 +235,7 @@ export const changePositionsSpecOf = (words: ChangePositionsWording): ToolSpec =
                 items: {
                     type: 'object',
                     properties: {
+                        ...(words.id === undefined ? {} : { id: { type: 'string', description: words.id } }),
                         thing: { type: 'string', description: words.thing },
                         newPlace: { type: 'string', description: words.newPlace },
                         placement: { type: 'string', enum: REQUIRED_HOW_VALUES, description: words.placement },
@@ -215,14 +258,14 @@ export type ChangePositionsState = PersistToolsState & {
 }
 
 /** A place as the study's answers name it: by the handle table first, so the actor with a handle is named by it; otherwise production's. */
-const studyPlaceName = (state: PersistToolsState, id: string): string => {
+export const studyPlaceName = (state: PersistToolsState, id: string): string => {
     const entry = state.handles.find((candidate) => candidate.id === id)
     return entry === undefined ? placeName(state, id) : `[${entry.handle}]`
 }
 
-const ENDED = 'The command has already ended; no more tools can be called.'
+export const ENDED = 'The command has already ended; no more tools can be called.'
 
-type MoveInput = { thing: string; to: string; how?: string }
+export type MoveInput = { thing: string; to: string; how?: string }
 
 /** One change as production's `move` takes it, or the reason it is malformed. */
 /** Under the actor's handle: the handle, and what names no place in the scene (production's message), or nothing. */
@@ -283,7 +326,7 @@ const alreadyHolds = async (state: PersistToolsState, { thing, to, how }: MoveIn
 }
 
 /** The line before the scene in an accepted move's answer (persistTools.ts). */
-const SCENE_NOW = '\n\nThe scene now:\n\n'
+export const SCENE_NOW = '\n\nThe scene now:\n\n'
 
 /** The answer line of a change applied: production's move line ("Moved: [cup1] from [saucer1] onto [table1]."). */
 const movedLine = (text: string): string => text.slice(0, text.indexOf(SCENE_NOW) === -1 ? undefined : text.indexOf(SCENE_NOW))
@@ -305,81 +348,116 @@ const refusedWhole = (start: PersistToolsState, error: string): ToolStep<Persist
     return { text: `${line}\nNothing was changed.`, state: { ...rest, unresolved: [line] } as ChangePositionsState }
 }
 
+/** Production's `move` with its messages naming the changes' fields in place of `thing`, `to` and `how`. */
+const changesMoveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => (
+    moveHandler((code) => arg(({ thing: 'changes.thing', to: 'changes.newPlace', how: 'changes.placement' } as Record<string, string>)[code] ?? code))
+)
+
 /**
- * `changePositions`'s handler: every change checked, then applied in whatever order the record allows (each pass applies the changes
- * legal now, through production's `move` handler, and counts those already so), keeping what it applied. It answers each change's result
- * and the scene after, and notes the changes it could not make as the state's `unresolved`, replacing the last call's note. Refused whole,
- * nothing changed, only for a malformed call (a change missing a field or with a wrong placement, or a thing named twice), and noted too
- * (`refusedWhole`).
+ * A call's changes checked as a whole, each as production's `move` takes it; or the reason the whole call is refused: not a list, a change
+ * missing a field or with a wrong placement, or a thing named twice.
  */
-export const changePositionsHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => {
-    // Production's `move` messages name `thing`, `to` and `how`; here they are the changes' fields.
-    const move = moveHandler((code) => arg(({ thing: 'changes.thing', to: 'changes.newPlace', how: 'changes.placement' } as Record<string, string>)[code] ?? code))
-    return async (start, { changes }): Promise<ToolStep<PersistToolsState>> => {
-        if (start.end !== undefined) {
-            return { error: ENDED }
-        }
-        if (!Array.isArray(changes)) {
-            return refusedWhole(start, `${arg('changes')} must be a list of changes.`)
-        }
-        const { actor } = start as ChangePositionsState
-        const context: ActorContext | undefined = actor === undefined ? undefined : {
-            handle: actor.handle,
-            unknown: (place) => {
-                const found = destinationOf(start, place)
-                return isError(found) ? found.error : undefined
-            },
-        }
-        const inputs = changes.map((change, index) => moveInputOf(arg, change, index, context))
-        const malformed = inputs.find((input): input is { error: string } => 'error' in input)
-        if (malformed !== undefined) {
-            return refusedWhole(start, malformed.error)
-        }
-        const moves = inputs as MoveInput[]
-        const things = moves.map(({ thing }) => bareHandle(thing))
-        const twice = things.find((thing, index) => things.indexOf(thing) !== index)
-        if (twice !== undefined) {
-            return refusedWhole(start, `[${twice}] is in ${arg('changes')} twice: give each thing once, with where it ends up.`)
-        }
-        const { unresolved: _last, ...rest } = start as ChangePositionsState
-        let current: PersistToolsState = rest
-        let pending = moves
-        const lines: string[] = []
-        for (;;) {
-            const stuck: { input: MoveInput; error: string }[] = []
-            for (const input of pending) {
-                if (actor !== undefined && bareHandle(input.thing) === actor.handle) {
-                    stuck.push({ input, error: `[${actor.handle}] is you: a change gives things places, not you.` })
-                    continue
-                }
-                const holds = await alreadyHolds(current, input)
-                if (holds !== undefined) {
-                    lines.push(holds)
-                    continue
-                }
-                const step = await move(current, input)
-                if ('error' in step) {
-                    stuck.push({ input, error: step.error })
-                } else {
-                    current = step.state
-                    lines.push(actor === undefined ? movedLine('text' in step ? step.text : '') : studyMovedLine(current))
-                }
-            }
-            if (stuck.length === 0 || stuck.length === pending.length) {
-                const notMade = stuck.map(({ error }) => `Not recorded: ${error}`)
-                const after = await sceneAfter(current.world, current.moves, current.handles)
-                if (after.verdict !== 'legal') {
-                    throw new Error(`studyNode: the accepted moves no longer dry-run (${after.reason})`)
-                }
-                const state: ChangePositionsState = stuck.length === 0 ? current : { ...current, unresolved: notMade }
-                return {
-                    text: [...(lines.length + notMade.length === 0 ? ['No changes.'] : [...lines, ...notMade])].join('\n') + `${SCENE_NOW}${explicitSceneText(after.scene)}`,
-                    state,
-                }
-            }
-            pending = stuck.map(({ input }) => input)
-        }
+export const checkedChanges = (arg: ArgumentName, start: PersistToolsState, changes: unknown): { inputs: MoveInput[] } | { error: string } => {
+    if (!Array.isArray(changes)) {
+        return { error: `${arg('changes')} must be a list of changes.` }
     }
+    const { actor } = start as ChangePositionsState
+    const context: ActorContext | undefined = actor === undefined ? undefined : {
+        handle: actor.handle,
+        unknown: (place) => {
+            const found = destinationOf(start, place)
+            return isError(found) ? found.error : undefined
+        },
+    }
+    const inputs = changes.map((change, index) => moveInputOf(arg, change, index, context))
+    const malformed = inputs.find((input): input is { error: string } => 'error' in input)
+    if (malformed !== undefined) {
+        return malformed
+    }
+    const moves = inputs as MoveInput[]
+    const things = moves.map(({ thing }) => bareHandle(thing))
+    const twice = things.find((thing, index) => things.indexOf(thing) !== index)
+    if (twice !== undefined) {
+        return { error: `[${twice}] is in ${arg('changes')} twice: give each thing once, with where it ends up.` }
+    }
+    return { inputs: moves }
+}
+
+/** One change's outcome, by its place in the call: moved (with its line and the move), already so (its line), or not recorded (why). */
+export type ChangeOutcome = { index: number } & (
+    | { kind: 'moved'; line: string; move: ProposedMove }
+    | { kind: 'already'; line: string }
+    | { kind: 'refused'; error: string }
+)
+
+/**
+ * Checked changes applied in whatever order the record allows: each pass applies, through production's `move` handler, every change legal
+ * now and counts one already so, until a pass makes no progress. The state they leave, each change's outcome (those made, in the order made,
+ * then those not), and the scene after in the explicit render.
+ */
+export const applyChanges = async (
+    arg: ArgumentName, start: PersistToolsState, changes: { index: number; input: MoveInput }[],
+): Promise<{ current: PersistToolsState; outcomes: ChangeOutcome[]; sceneText: string }> => {
+    const move = changesMoveHandler(arg)
+    const { actor } = start as ChangePositionsState
+    let current: PersistToolsState = start
+    let pending = changes
+    const made: ChangeOutcome[] = []
+    for (;;) {
+        const stuck: { index: number; input: MoveInput; error: string }[] = []
+        for (const { index, input } of pending) {
+            if (actor !== undefined && bareHandle(input.thing) === actor.handle) {
+                stuck.push({ index, input, error: `[${actor.handle}] is you: a change gives things places, not you.` })
+                continue
+            }
+            const holds = await alreadyHolds(current, input)
+            if (holds !== undefined) {
+                made.push({ index, kind: 'already', line: holds })
+                continue
+            }
+            const step = await move(current, input)
+            if ('error' in step) {
+                stuck.push({ index, input, error: step.error })
+            } else {
+                current = step.state
+                const line = actor === undefined ? movedLine('text' in step ? step.text : '') : studyMovedLine(current)
+                made.push({ index, kind: 'moved', line, move: current.moves[current.moves.length - 1] })
+            }
+        }
+        if (stuck.length === 0 || stuck.length === pending.length) {
+            const after = await sceneAfter(current.world, current.moves, current.handles)
+            if (after.verdict !== 'legal') {
+                throw new Error(`studyNode: the accepted moves no longer dry-run (${after.reason})`)
+            }
+            const notMade: ChangeOutcome[] = stuck.map(({ index, error }) => ({ index, kind: 'refused', error }))
+            return { current, outcomes: [...made, ...notMade], sceneText: explicitSceneText(after.scene) }
+        }
+        pending = stuck.map(({ index, input }) => ({ index, input }))
+    }
+}
+
+/** An outcome's answer line: its own line, or "Not recorded:" and why. */
+export const outcomeLine = (outcome: ChangeOutcome): string => (outcome.kind === 'refused' ? `Not recorded: ${outcome.error}` : outcome.line)
+
+/**
+ * `changePositions`'s handler: every change checked (`checkedChanges`), then applied in whatever order the record allows (`applyChanges`),
+ * keeping what it applied. It answers each change's result and the scene after, and notes the changes it could not make as the state's
+ * `unresolved`, replacing the last call's note. Refused whole, nothing changed, only for a malformed call, and noted too (`refusedWhole`).
+ */
+export const changePositionsHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => async (start, { changes }): Promise<ToolStep<PersistToolsState>> => {
+    if (start.end !== undefined) {
+        return { error: ENDED }
+    }
+    const checked = checkedChanges(arg, start, changes)
+    if ('error' in checked) {
+        return refusedWhole(start, checked.error)
+    }
+    const { unresolved: _last, ...rest } = start as ChangePositionsState
+    const { current, outcomes, sceneText } = await applyChanges(arg, rest, checked.inputs.map((input, index) => ({ index, input })))
+    const lines = outcomes.map(outcomeLine)
+    const notMade = outcomes.filter(({ kind }) => kind === 'refused').map(outcomeLine)
+    const state: ChangePositionsState = notMade.length === 0 ? current : { ...current, unresolved: notMade }
+    return { text: (lines.length === 0 ? ['No changes.'] : lines).join('\n') + `${SCENE_NOW}${sceneText}`, state }
 }
 
 /**
@@ -465,6 +543,9 @@ const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): L
     if (config.studyTools === undefined) {
         return persistToolsFor(wording)
     }
+    if (config.studyTools === 'criteriaState') {
+        throw new Error('studyNode: criteriaState runs on the primed template only (tryToPersistPrimed), which gives it the criteria')
+    }
     if (config.studyTools === 'changePositions') {
         const words = config.studyWording?.changePositions
         if (words === undefined) {
@@ -475,14 +556,19 @@ const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): L
     return requiredHowToolsFor(wording, config.studyTools === 'requiredHowFloorOn')
 }
 
+/** A tool answering with the scene after in the configuration's study scene; the tool itself where there is none. */
+export const studySceneAnswers = (config: TryToPersistStudyConfig) => (tool: LoopTool<PersistToolsState>): LoopTool<PersistToolsState> => {
+    if (config.studyScene === undefined) {
+        return tool
+    }
+    const { studyScene, studyRenderTemplates } = config
+    return withSceneAnswers((scene, state) => studySceneText(studyScene, studyRenderTemplates, (state as ChangePositionsState).actor)(scene))(tool)
+}
+
 export const studyToolsFor = (config: TryToPersistStudyConfig): LoopTool<PersistToolsState>[] => {
     const wording = config.wording ?? DEFAULT_PERSIST_WORDING
     const tools = toolSetFor(config, wording)
-    if (config.studyScene === undefined) {
-        return tools
-    }
-    const { studyScene, studyRenderTemplates } = config
-    const answered = withSceneAnswers((scene, state) => studySceneText(studyScene, studyRenderTemplates, (state as ChangePositionsState).actor)(scene))
+    const answered = studySceneAnswers(config)
     return tools.map((tool) => (tool.spec.name === tools[0].spec.name ? answered(tool) : tool))
 }
 

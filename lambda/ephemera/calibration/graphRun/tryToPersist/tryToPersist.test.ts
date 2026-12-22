@@ -216,11 +216,34 @@ describe('the try-to-persist study\'s drafts', () => {
         write('actor', JSON.stringify({ ...positions, studyScene: 'executor', studyActor: 'handle' }))
         expect(tryToPersistDraftConfig('attempt', 'actor', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'changePositions', studyWording, studyScene: 'executor', studyActor: 'handle' } })
         write('fictionActor', JSON.stringify({ ...positions, studyScene: 'fiction', studyActor: 'handle' }))
-        expect(tryToPersistDraftConfig('attempt', 'fictionActor', undefined, dir)).toEqual({ problems: ['fictionActor.wording.json has studyActor without "studyScene": "executor" and "studyTools": "changePositions"'] })
+        expect(tryToPersistDraftConfig('attempt', 'fictionActor', undefined, dir)).toEqual({ problems: ['fictionActor.wording.json has studyActor without "studyScene": "executor" and "studyTools": "changePositions" or "criteriaState"'] })
         write('oddActor', JSON.stringify({ ...positions, studyScene: 'executor', studyActor: 'name' }))
         expect(tryToPersistDraftConfig('attempt', 'oddActor', undefined, dir)).toEqual({ problems: ['oddActor.wording.json names study actor "name": one of handle'] })
         write('d1', JSON.stringify(changed))
         expect(tryToPersistDraftConfig('attempt', 'd1', { ...tryToPersistNode.config, studyActor: 'handle' }, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
+    })
+
+    it('carry a criteriaState draft whole, and refuse one missing its tools\' words, the change\'s id, or the executor scene', () => {
+        const studyWording = {
+            changePositions: { description: 'd', changes: 'c', id: 'i', thing: 't', newPlace: 'n', placement: 'p' },
+            criteriaMet: { description: 'd', met: 'm', criterion: 'c', dependsUpon: 'u' },
+            cannotMeet: { description: 'd', criteria: 'c', criterion: 'n', reason: 'r' },
+            narrate: { description: 'd' },
+        }
+        const draft = { ...changed, studyTools: 'criteriaState', studyWording, studyScene: 'executor', studyActor: 'handle' }
+        write('checklist', JSON.stringify(draft))
+        expect(tryToPersistDraftConfig('attempt', 'checklist', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'criteriaState', studyWording, studyScene: 'executor', studyActor: 'handle' } })
+        const { narrate: _n, ...noNarrate } = studyWording
+        write('noNarrate', JSON.stringify({ ...draft, studyWording: noNarrate }))
+        expect(tryToPersistDraftConfig('attempt', 'noNarrate', undefined, dir)).toEqual({ problems: ['noNarrate.wording.json asks for criteriaState with no studyWording for narrate'] })
+        const { id: _i, ...noId } = studyWording.changePositions
+        write('noId', JSON.stringify({ ...draft, studyWording: { ...studyWording, changePositions: noId } }))
+        expect(tryToPersistDraftConfig('attempt', 'noId', undefined, dir)).toEqual({ problems: ['noId.wording.json asks for criteriaState with no studyWording for changePositions.id'] })
+        const { studyActor: _a, ...fictionDraft } = draft
+        write('fictionChecklist', JSON.stringify({ ...fictionDraft, studyScene: 'fiction' }))
+        expect(tryToPersistDraftConfig('attempt', 'fictionChecklist', undefined, dir)).toEqual({ problems: ['fictionChecklist.wording.json asks for criteriaState without "studyScene": "executor"'] })
+        write('oddWords', JSON.stringify({ ...draft, studyWording: { ...studyWording, narrate: { description: 'd', narration: 'x' } } }))
+        expect(tryToPersistDraftConfig('attempt', 'oddWords', undefined, dir)).toMatchObject({ problems: [expect.stringMatching(/studyWording that isn't whole/)] })
     })
 
     it('read persistCriteria\'s drafts on the arm\'s base for it, and refuse one not whole or missing', () => {
@@ -253,7 +276,7 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'none', undefined, dir)).toEqual({ problems: [expect.stringContaining('none.wording.json is not in')] })
         expect(tryToPersistDraftConfig('attempt', 'bad', undefined, dir)).toEqual({ problems: [expect.stringContaining('bad.wording.json is not a whole wording')] })
         expect(tryToPersistDraftConfig('attempt', 'broken', undefined, dir)).toEqual({ problems: [expect.stringContaining('broken.wording.json is not JSON')] })
-        expect(tryToPersistDraftConfig('attempt', 'unknownTools', undefined, dir)).toEqual({ problems: ['unknownTools.wording.json names study tools "nope": one of requiredHow, requiredHowFloorOn, changePositions'] })
+        expect(tryToPersistDraftConfig('attempt', 'unknownTools', undefined, dir)).toEqual({ problems: ['unknownTools.wording.json names study tools "nope": one of requiredHow, requiredHowFloorOn, changePositions, criteriaState'] })
         expect(tryToPersistDraftConfig('attempt', 'unknownScene', undefined, dir)).toEqual({ problems: ['unknownScene.wording.json names study scene "nope": one of fiction, executor'] })
         expect(tryToPersistDraftConfig('attempt', 'loneTemplates', undefined, dir)).toEqual({ problems: ['loneTemplates.wording.json has studyRenderTemplates without "studyScene": "executor"'] })
         expect(tryToPersistDraftConfig('attempt', 'badTemplates', undefined, dir)).toEqual({ problems: [

@@ -15,6 +15,9 @@ import { replyJsonObject } from '../../../llm/stageContract'
 import {
     actorHandleFor, actorOf, studySceneText, studyToolsFor, tryToPersistStudyNode, type TryToPersistStudyConfig,
 } from './studyNode'
+import {
+    checklistStart, criteriaStateDone, criteriaStateRank, criteriaStateReminder, criteriaStateToolsFor,
+} from './criteriaStateTools'
 
 /** An instruction-only prompt's whole wording, as a draft gives it. */
 export type InstructionWording = { instruction: string }
@@ -158,8 +161,15 @@ export const PRIMED_REMINDER = 'End with `finish` or `cannotRecord`.'
  * The loop primed with the criteria (TC-1 to TC-4; thingOnAThing plan, "Design: tool ends with criteria"): the study node as a draft
  * configures it, run 14's `changePositions2` being the base (its tools end the command, `finish` with its double entry and `cannotRecord`),
  * with the claims shown before the instruction. No guard: the state names no criteria. A turn ended with no terminal call is reminded
- * once (`PRIMED_REMINDER`), then read as the reader reads any loop with no end. Its tools' version is the study node's plus two (one was
- * a guarded criteria loop's, since deleted), and stays so, for the recorded entries and the keep.
+ * once (`PRIMED_REMINDER`), then read as the reader reads any loop with no end.
+ *
+ * Under `"studyTools": "criteriaState"` (the criteriaState plan) the loop keeps the claims as a checklist in its state, which needs them
+ * named: its tools are `criteriaStateToolsFor`'s, its reminder names what the checklist still needs, its round runs the scene's calls
+ * first (`rank`), and code stops it once the command has ended (`done`). Under every other configuration its starting state, tools,
+ * reminder and round are as they were, and `rank` and `done` change nothing (no call has their names; no state has a checklist).
+ *
+ * Its tools' version is the study node's plus two (one was a guarded criteria loop's, since deleted), and stays so, for the recorded
+ * entries and the keep: the criteriaState set changes nothing a recorded configuration renders or answers.
  */
 export const tryToPersistPrimedNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
@@ -167,8 +177,20 @@ export const tryToPersistPrimedNode = toolLoopNode({
     tools: {
         ...tryToPersistStudyNode.tools,
         version: tryToPersistStudyNode.tools.version + 2,
-        initial: (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig): PersistToolsState => tryToPersistStudyNode.tools.initial(inputs, config),
-        tools: studyToolsFor,
-        remind: (state: PersistToolsState) => (state.end === undefined ? PRIMED_REMINDER : undefined),
+        initial: (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig): PersistToolsState => {
+            const start = tryToPersistStudyNode.tools.initial(inputs, config)
+            if (config.studyTools !== 'criteriaState') {
+                return start
+            }
+            const { criteria } = inputs
+            if (!isNamed(criteria)) {
+                throw new Error('criteriaState needs named criteria (c29\'s shape, { claim, name })')
+            }
+            return { ...start, ...checklistStart(criteria.criteria) } as PersistToolsState
+        },
+        tools: (config: TryToPersistStudyConfig) => (config.studyTools === 'criteriaState' ? criteriaStateToolsFor(config) : studyToolsFor(config)),
+        remind: (state: PersistToolsState) => ('checklist' in state ? criteriaStateReminder(state) : state.end === undefined ? PRIMED_REMINDER : undefined),
+        rank: criteriaStateRank,
+        done: criteriaStateDone,
     },
 })

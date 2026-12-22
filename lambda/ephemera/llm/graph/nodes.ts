@@ -6,7 +6,7 @@
 import type { Message } from '@aws-sdk/client-bedrock-runtime'
 import { canonicalJson, shortHash } from './canonical'
 import type { NovaModel } from '../novaModel'
-import { runToolLoop, type LoopTool, type ToolLoopCost, type ToolLoopRoundReply, type ToolLoopRoundTrace, type ToolSpec } from '../toolLoop'
+import { runToolLoop, type LoopTool, type ToolCall, type ToolLoopCost, type ToolLoopRoundReply, type ToolLoopRoundTrace, type ToolSpec } from '../toolLoop'
 
 /** What a node gives: its value, or every problem that refused it. A refusal is an output, not a crash. */
 export type NodeResult<T> = { value: T } | { problems: string[] }
@@ -150,6 +150,10 @@ export type PromptTools<Inputs, Config, State, Result = never> = {
     result?: (endState: State) => Result
     /** A reminder for the model's first turn's end, from the state there (`runToolLoop`'s `remind`); bump `version` with it. */
     remind?: (state: State) => string | undefined
+    /** The order a round's calls run in, by rank (`runToolLoop`'s `rank`); bump `version` with it. */
+    rank?: (call: ToolCall) => number
+    /** Whether the state needs no more rounds, asked after each round is answered (`runToolLoop`'s `done`); bump `version` with it. */
+    done?: (state: State) => boolean
 }
 
 /** A node's tools under a configuration: its fixed list, or the list its configuration gives. */
@@ -165,8 +169,11 @@ export type ToolLoopNode<Inputs, Config extends ToolLoopConfig, Form, State, Res
     tools: PromptTools<Inputs, Config, State, Result>
 }
 
-/** How a recorded tool loop stopped: the model ended its turn, stopped for another reason, or still asked for tools at the round cap. */
-export type ToolLoopStopKind = 'endTurn' | 'otherStop' | 'roundCap'
+/**
+ * How a recorded tool loop stopped: the model ended its turn, stopped for another reason, still asked for tools at the round cap, or
+ * the tools' `done` stopped it.
+ */
+export type ToolLoopStopKind = 'endTurn' | 'otherStop' | 'roundCap' | 'done'
 
 /**
  * What a tool-loop node records beside a prompt's fields (`reply` is the last answered round's text, raw): the end state the handlers
@@ -385,6 +392,8 @@ export const callToolLoop = async <Inputs, Config extends ToolLoopConfig, Form, 
         initial: node.tools.initial(inputs, config),
         maxRounds: config.maxRounds,
         ...(node.tools.remind === undefined ? {} : { remind: node.tools.remind }),
+        ...(node.tools.rank === undefined ? {} : { rank: node.tools.rank }),
+        ...(node.tools.done === undefined ? {} : { done: node.tools.done }),
         round: ({ messages, tools }) => converseTools({
             model: config.model,
             temperature: config.temperature,

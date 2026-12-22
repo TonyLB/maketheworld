@@ -123,6 +123,52 @@ describe('runToolLoop', () => {
         }])
     })
 
+    it('runs a round\'s calls by rank, answering them in the order made, each result with the state its call left', async () => {
+        // `check` reads the moves made so far: given first, ranked after `move`, it sees the move made in its round.
+        const check: LoopTool<Moves> = {
+            spec: { name: 'check', description: 'Counts the moves.', inputSchema: { type: 'object', properties: {} } },
+            handle: (moves) => ({ text: `${moves.length} moves`, state: moves }),
+        }
+        const { round, calls } = scripted(
+            reply([toolUse('c', {}, 'check'), toolUse('m', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'),
+            reply([{ text: 'Done.' }], 'end_turn'),
+        )
+        const result = await runToolLoop({
+            messages: start, tools: [moveTool(), check], initial: [], maxRounds: 4, round, rank: ({ name }) => (name === 'check' ? 1 : 0),
+        })
+        expect(calls[1].messages.slice(-1)).toEqual([{
+            role: 'user',
+            content: [
+                { toolResult: { toolUseId: 'c', content: [{ text: '1 moves' }] } },
+                { toolResult: { toolUseId: 'm', content: [{ text: '[cup1] is now on [shelf1]' }] } },
+            ],
+        }])
+        expect(result.trace[0]).toMatchObject({ results: [{ toolUseId: 'c', state: [{ thing: '[cup1]', to: '[shelf1]' }] }, { toolUseId: 'm' }] })
+        const unranked = scripted(
+            reply([toolUse('c', {}, 'check'), toolUse('m', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'),
+            reply([{ text: 'Done.' }], 'end_turn'),
+        )
+        await runToolLoop({ messages: start, tools: [moveTool(), check], initial: [], maxRounds: 4, round: unranked.round })
+        expect(unranked.calls[1].messages.slice(-1)[0].content?.[0]).toEqual({ toolResult: { toolUseId: 'c', content: [{ text: '0 moves' }] } })
+    })
+
+    it('stops once done says the state needs no more, after the round is answered, with no further call', async () => {
+        const { round, calls } = scripted(
+            reply([toolUse('a', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'),
+            reply([toolUse('b', { thing: '[saucer1]', to: '[shelf1]' })], 'tool_use'),
+        )
+        const result = await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round, done: (moves) => moves.length >= 1 })
+        expect(result.stop).toEqual({ kind: 'done' })
+        expect(calls).toHaveLength(1)
+        expect(result.endState).toEqual([{ thing: '[cup1]', to: '[shelf1]' }])
+        expect(result.trace).toHaveLength(1)
+        expect(result.trace[0]).toMatchObject({ results: [{ toolUseId: 'a', answer: { text: '[cup1] is now on [shelf1]' } }] })
+        const never = scripted(reply([toolUse('a', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'), reply([{ text: 'Done.' }], 'end_turn'))
+        const going = await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round: never.round, done: () => false })
+        expect(going.stop).toEqual({ kind: 'endTurn' })
+        expect(never.calls).toHaveLength(2)
+    })
+
     it('sends a JSON answer as a json block', async () => {
         const tool: LoopTool = { spec: moveSpec, handle: () => ({ json: { listing: ['[cup1] on [shelf1]'] } }) }
         const { round, calls } = scripted(reply([toolUse('t1', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'), reply([], 'end_turn'))

@@ -242,6 +242,13 @@ describe('the changePositions tools', () => {
         })
     })
 
+    it('show an id on each change only where the words give one (the criteriaState plan, CS-4)', () => {
+        const items = (spec: typeof change.spec) => (spec.inputSchema.properties.changes as { items: { properties: Record<string, unknown> } }).items.properties
+        expect(items(change.spec)).not.toHaveProperty('id')
+        const [withId] = changePositionsToolsFor(DEFAULT_PERSIST_WORDING, { ...words, id: 'A name.' })
+        expect(items(withId.spec).id).toEqual({ type: 'string', description: 'A name.' })
+    })
+
     it('record a change, answer with it and the scene after, and leave the command open for finish', async () => {
         const start = await startOf('sideboard')
         const step = await change.handle(start, { changes: [{ thing: '[spoon1]', newPlace: 'you', placement: 'held' }] })

@@ -150,6 +150,19 @@ describe('a tool-loop prompt node in a template', () => {
         expect((outcome(await result, 'place') as { output: unknown }).output).toMatchObject({ stop: 'roundCap', rounds: 1, endState: { shelf: ['cup'] } })
     })
 
+    it('passes the tools\' `done` and `rank` to the loop: a loop its `done` stopped is recorded with stop done', async () => {
+        const base = placeNode()
+        const ranked: string[] = []
+        const stopped = templateOf(toolLoopNode({
+            ...base,
+            tools: { ...base.tools, done: ({ shelf }: Shelf) => shelf.length >= 1, rank: ({ name }) => { ranked.push(name); return 0 } },
+        }))
+        const { rounds, result } = run({}, stopped)
+        expect((outcome(await result, 'place') as { output: unknown }).output).toMatchObject({ stop: 'done', rounds: 1, endState: { shelf: ['cup'] } })
+        expect(rounds.calls).toHaveLength(1)
+        expect(ranked).toEqual(['place'])
+    })
+
     it('refuses the slot where the loop refuses its settings, naming the problem', async () => {
         const refused = templateOf(toolLoopNode({ ...placeNode(), config: { ...config, maxRounds: 0 } }))
         const { rounds, result } = run({}, refused)

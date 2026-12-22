@@ -8,7 +8,8 @@
 //
 // The loop owns the tools' state. It starts from the caller's `initial`, each handler is a pure step from the state and its input to its
 // answer and the next state, and the loop threads the state through the calls in the order they were made, so no handler keeps state of
-// its own. A refused call leaves the state as it was. The state after each call is in the trace, and the last is the loop's `endState`.
+// its own (a caller's `rank` may reorder a round's calls; the answers still go back in the order made). A refused call leaves the
+// state as it was. The state after each call is in the trace, and the last is the loop's `endState`.
 //
 
 import type { ContentBlock, Message, TokenUsage, ToolResultBlock, ToolResultContentBlock } from '@aws-sdk/client-bedrock-runtime'
@@ -69,7 +70,8 @@ export type ToolLoopRoundTrace<State = unknown> = AnsweredRoundTrace<State> | { 
  * How the loop stopped. `endTurn`: the model ended its turn. `otherStop`: any other stop reason but a tool call (`max_tokens`,
  * `malformed_tool_use`, ...), named. `roundCap`: the model still asked for tools after the last round allowed (that round's calls were
  * answered, so the trace and the end state include them). `failed`: a round failed, or its reply could not be answered.
- * `refused`: the loop's settings were refused before any call.
+ * `refused`: the loop's settings were refused before any call. `done`: the caller's `done` said, after a round's calls were answered, that
+ * the tools' state needs no more rounds (those answers are in the trace and the end state, and were never sent).
  */
 export type ToolLoopStop =
     | { kind: 'endTurn' }
@@ -77,6 +79,7 @@ export type ToolLoopStop =
     | { kind: 'roundCap'; maxRounds: number }
     | { kind: 'failed'; error: string }
     | { kind: 'refused'; problems: string[] }
+    | { kind: 'done' }
 
 /** A loop's whole cost: its wall time, and Bedrock's latency and tokens summed over the rounds that reported them. */
 export type ToolLoopCost = { ms: number; latencyMs?: number; inputTokens?: number; outputTokens?: number }
@@ -102,6 +105,13 @@ export type RunToolLoopParams<State = undefined> = {
      * and goes on (the round counts against `maxRounds`); a second turn's end stops the loop as any does.
      */
     remind?: (state: State) => string | undefined;
+    /**
+     * The order a round's calls run in: they run sorted by rank, lowest first, calls of one rank in the order made; with none, in the order
+     * made. The answers go back in the order made whatever the order run, each with the state its call left.
+     */
+    rank?: (call: ToolCall) => number;
+    /** Asked after a round's calls are answered: where it says the state is done, the loop stops (`done`) with no further call. */
+    done?: (state: State) => boolean;
 } & (undefined extends State ? { /** The tools' state before any call. */ initial?: State } : { /** The tools' state before any call. */ initial: State })
 
 const SCHEMA_TOP_LEVEL_KEYS = ['type', 'properties', 'required']
@@ -185,9 +195,10 @@ const sumCost = (startedAt: number, trace: ToolLoopRoundTrace<unknown>[]): ToolL
 }
 
 /**
- * Runs a tool loop: sends the conversation, answers each tool call the reply holds (in order, one `user` turn of results), and sends
- * again, until the model ends its turn, stops for another reason, a round fails, or `maxRounds` rounds are made. Where `remind` gives a
- * reminder at the first turn's end, the loop answers with it and goes on.
+ * Runs a tool loop: sends the conversation, answers each tool call the reply holds (in order, or by `rank`; one `user` turn of results
+ * in the order made), and sends again, until the model ends its turn, stops for another reason, a round fails, `done` says the state
+ * needs no more, or `maxRounds` rounds are made. Where `remind` gives a reminder at the first turn's end, the loop answers with it and
+ * goes on.
  */
 export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<State>): Promise<ToolLoopResult<State>> => {
     const startedAt = Date.now()
@@ -196,7 +207,7 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
     if (problems.length > 0) {
         return { text: '', stop: { kind: 'refused', problems }, endState: initial, trace: [], cost: { ms: 0 } }
     }
-    const { tools, maxRounds, round, remind } = params
+    const { tools, maxRounds, round, remind, rank, done } = params
     let reminded = false
     const specs = tools.map(({ spec }) => spec)
 
@@ -220,19 +231,24 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
             : unanswerable > 0
                 ? `the reply holds ${unanswerable} tool call(s) without a toolUseId, which cannot be answered`
                 : calls.length === 0 ? 'the reply stopped for a tool call but holds none' : undefined
-        const results: ToolCallResult<State>[] = []
+        const answered = new Map<number, ToolCallResult<State>>()
         if (reply.stopReason === 'tool_use' && unanswerableProblem === undefined) {
-            for (const call of calls) {
+            const indices = calls.map((_call, index) => index)
+            const ranks = rank === undefined ? undefined : calls.map(rank)
+            const runOrder = ranks === undefined ? indices : [...indices].sort((a, b) => (ranks[a] - ranks[b]) || (a - b))
+            for (const index of runOrder) {
+                const call = calls[index]
                 const step = await stepCall(tools, state, call)
                 if ('error' in step) {
-                    results.push({ toolUseId: call.toolUseId, answer: step })
+                    answered.set(index, { toolUseId: call.toolUseId, answer: step })
                 } else {
                     const { state: given, ...answer } = step as ({ text: string } | { json: Record<string, unknown> }) & { state?: State }
                     state = 'state' in step ? given as State : state
-                    results.push({ toolUseId: call.toolUseId, answer, ...(state === undefined ? {} : { state }) })
+                    answered.set(index, { toolUseId: call.toolUseId, answer, ...(state === undefined ? {} : { state }) })
                 }
             }
         }
+        const results = calls.flatMap((_call, index) => { const result = answered.get(index); return result === undefined ? [] : [result] })
         trace = [...trace, {
             ms: Date.now() - roundStart,
             text,
@@ -257,6 +273,9 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
         }
         if (unanswerableProblem !== undefined) {
             return finish({ kind: 'failed', error: unanswerableProblem })
+        }
+        if (done !== undefined && done(state)) {
+            return finish({ kind: 'done' })
         }
         messages = [
             ...messages,

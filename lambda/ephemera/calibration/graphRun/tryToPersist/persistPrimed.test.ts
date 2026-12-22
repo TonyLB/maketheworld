@@ -9,7 +9,7 @@ import { outcomeOf, runTemplate, type RunResult, type SlotOutcome } from '../../
 import type { LoopTool } from '../../../llm/toolLoop'
 import { PRIMED_REMINDER, tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistPrimedTemplate } from './template'
-import { tryToPersistStudyNode, type ChangePositionsWording } from './studyNode'
+import { tryToPersistStudyNode, type ChangePositionsWording, type StudyWording } from './studyNode'
 
 const words: ChangePositionsWording = { description: 'Records.', changes: 'The changes.', thing: 'The thing.', newPlace: 'Where.', placement: 'How.' }
 /** Run 14's configuration in shape: changePositions, the executor scene, the actor's handle; the command ended by the tools. */
@@ -67,5 +67,75 @@ describe('the loop primed with the criteria (TC-1 to TC-4)', () => {
         expect(calls[2].messages[calls[2].messages.length - 1]).toEqual({ role: 'user', content: [{ text: PRIMED_REMINDER }] })
         expect(outcome('read')).toMatchObject({ status: 'done', output: { kind: 'act', narration: 'Robin puts the cup on the table.' } })
         expect(outcome('placed')).toMatchObject({ status: 'done', output: { kind: 'act', placed: { cup1: 'on table1' } } })
+    })
+})
+
+describe('the primed loop under criteriaState (the criteriaState plan)', () => {
+    const studyWording: StudyWording = {
+        changePositions: { ...words, id: 'A name.' },
+        criteriaMet: { description: 'Marks.', met: 'The met.', criterion: 'Its name.', dependsUpon: 'Its changes.' },
+        cannotMeet: { description: 'Ends.', criteria: 'The unmeetable.', criterion: 'Its name.', reason: 'Why.' },
+        narrate: { description: 'Narrates.' },
+    }
+    const checklistConfig = { ...primedConfig, studyTools: 'criteriaState', studyWording } as const
+    const named = { criteria: [{ claim: '[cup1] is on [table1].', name: 'cup-on-table' }], handles: ['cup1', 'table1'] }
+
+    it('starts from the named criteria as a checklist, with the actor\'s handle; refuses unnamed criteria; an empty list starts all met', async () => {
+        const scene = await teaTable()
+        const inputs = { scene, actorName: 'Robin', command: 'Put the cup on the table.', criteria: named }
+        const start = tryToPersistPrimedNode.tools.initial(inputs, checklistConfig as never) as PersistToolsState & { checklist?: unknown; actor?: unknown }
+        expect(start.checklist).toEqual([{ name: 'cup-on-table', claim: '[cup1] is on [table1].', status: 'open' }])
+        expect(start.actor).toEqual({ handle: 'robin1', name: 'Robin' })
+        expect(() => tryToPersistPrimedNode.tools.initial({ ...inputs, criteria: { criteria: [{ claim: '[cup1] is on [table1].' }], handles: [] } }, checklistConfig as never))
+            .toThrow(/named criteria/)
+        const none = tryToPersistPrimedNode.tools.initial({ ...inputs, criteria: { criteria: [], handles: [] } }, checklistConfig as never) as PersistToolsState & { checklist?: unknown }
+        expect(none.checklist).toEqual([])
+        const tools = (tryToPersistPrimedNode.tools.tools as (c: unknown) => LoopTool<PersistToolsState>[])(checklistConfig)
+        expect(tools.map(({ spec }) => spec.name)).toEqual(['changePositions', 'criteriaMet', 'cannotMeet', 'narrate'])
+    })
+
+    it('leaves every other configuration\'s starting state as it was, and its render hash apart from the checklist\'s', async () => {
+        const scene = await teaTable()
+        const inputs = { scene, actorName: 'Robin', command: 'Put the cup on the table.', criteria: named }
+        expect(tryToPersistPrimedNode.tools.initial(inputs, primedConfig as never)).toEqual(tryToPersistStudyNode.tools.initial(inputs, primedConfig as never))
+        const before = await renderPrompt(tryToPersistPrimedNode, inputs, primedConfig as never)
+        const checklist = await renderPrompt(tryToPersistPrimedNode, inputs, checklistConfig as never)
+        expect(before.prompt).toBe(checklist.prompt)
+        expect(before.renderHash).not.toBe(checklist.renderHash)
+        expect(() => (tryToPersistStudyNode.tools.tools as (c: unknown) => unknown)(checklistConfig)).toThrow(/primed template only/)
+    })
+
+    it('runs the template in one round: moves, marks and narrate together, ranked, then stopped by code; the act read', async () => {
+        const converse = async (_call: ConverseCall) => ({ reply: block({ criteria: [{ claim: '[cup1] is on [table1].', name: 'cup-on-table' }] }) })
+        const calls: ConverseToolsCall[] = []
+        const toolUse = (id: string, name: string, input: unknown) => ({ toolUse: { toolUseId: id, name, input } }) as ContentBlock
+        const converseTools: ConverseTools = async (call) => {
+            calls.push(call)
+            return {
+                content: [
+                    toolUse('n', 'narrate', { narration: 'Robin puts the cup on the table.' }),
+                    toolUse('m', 'criteriaMet', { met: [{ criterion: 'cup-on-table', dependsUpon: ['cup-to-table'] }] }),
+                    toolUse('c', 'changePositions', { changes: [{ id: 'cup-to-table', thing: 'cup1', newPlace: 'table1', placement: 'on' }] }),
+                ],
+                stopReason: 'tool_use',
+            }
+        }
+        const result = await runTemplate(tryToPersistPrimedTemplate, { terminals: ['placed'], combinations: ['C-1'] }, {
+            combinations: { 'C-1': { fixture: 'teaTable', actorName: 'Robin', command: 'Put the cup on the table.' } },
+            configurations: { attempt: { base: checklistConfig } },
+            calibration: true, converse, converseTools, now: () => 'now',
+        })
+        const outcome = (node: string) => outcomeOf(result as Extract<RunResult, { outcomes: unknown }>, 'C-1', node) as SlotOutcome
+        expect(calls).toHaveLength(1)
+        expect(outcome('attempt')).toMatchObject({ status: 'done', output: { stop: 'done', rounds: 1 } })
+        expect(outcome('read')).toMatchObject({ status: 'done', output: { kind: 'act', narration: 'Robin puts the cup on the table.' } })
+        expect(outcome('placed')).toMatchObject({ status: 'done', output: { kind: 'act', placed: { cup1: 'on table1' } } })
+    })
+
+    it('reminds a turn ended with the checklist open by what it needs, and the old reminder elsewhere', async () => {
+        const scene = await teaTable()
+        const start = tryToPersistPrimedNode.tools.initial({ scene, actorName: 'Robin', command: 'x', criteria: named }, checklistConfig as never)
+        expect(tryToPersistPrimedNode.tools.remind!(start)).toBe('Still open: cup-on-table. Settle each with criteriaMet or cannotMeet.')
+        expect(tryToPersistPrimedNode.tools.remind!({ end: undefined } as PersistToolsState)).toBe(PRIMED_REMINDER)
     })
 })

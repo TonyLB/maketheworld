@@ -8,6 +8,8 @@
 // `"studyScene": "executor"` a draft may word the executor render's rules with `"studyRenderTemplates"`, checked here against the
 // family's slot table (a typo fails the draft, not the run) and carried as `studyRenderTemplates`; and may name the actor by a handle
 // with `"studyActor": "handle"` (L-23), refused without the executor scene and changePositions, carried as `studyActor`.
+// `"studyTools": "criteriaState"` (the criteriaState plan; the primed template only) takes `studyWording` for `changePositions` with its
+// `id`, `criteriaMet`, `cannotMeet` and `narrate`, and the executor scene, and is refused without them.
 //
 // `persistCriteria`'s drafts (CR-6) are `<draft>.criteria.json` in the same folder, its whole wording (`{ instruction }`), carried as its
 // node's `wording` on the arm's base for `criteria` or its built-in configuration; the built-in wording leaves `wording` out. Drafts 19 to
@@ -95,10 +97,23 @@ export const tryToPersistDraftConfig = (
         return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
     }
     if (studyWording !== undefined && !isStudyWording(studyWording)) {
-        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string, and any names a map of its argument paths to strings`] }
+        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string (and id, optional), any names a map of its argument paths to strings; criteriaMet's description, met, criterion and dependsUpon; cannotMeet's description, criteria, criterion and reason; narrate's description`] }
     }
     if (studyTools === 'changePositions' && (studyWording === undefined || studyWording.changePositions === undefined)) {
         return { problems: [`${draft}.wording.json asks for changePositions with no studyWording.changePositions`] }
+    }
+    if (studyTools === 'criteriaState') {
+        const words = studyWording ?? {}
+        const missing = [
+            ...(words.changePositions === undefined ? ['changePositions'] : words.changePositions.id === undefined ? ['changePositions.id'] : []),
+            ...(['criteriaMet', 'cannotMeet', 'narrate'] as const).filter((tool) => words[tool] === undefined),
+        ]
+        if (missing.length > 0) {
+            return { problems: [`${draft}.wording.json asks for criteriaState with no studyWording for ${missing.join(', ')}`] }
+        }
+        if (studyScene !== 'executor') {
+            return { problems: [`${draft}.wording.json asks for criteriaState without "studyScene": "executor"`] }
+        }
     }
     if (studyScene !== undefined && !isStudyScene(studyScene)) {
         return { problems: [`${draft}.wording.json names study scene ${JSON.stringify(studyScene)}: one of ${STUDY_SCENES.join(', ')}`] }
@@ -113,8 +128,8 @@ export const tryToPersistDraftConfig = (
     if (studyActor !== undefined && !isStudyActor(studyActor)) {
         return { problems: [`${draft}.wording.json names study actor ${JSON.stringify(studyActor)}: one of ${STUDY_ACTORS.join(', ')}`] }
     }
-    if (studyActor !== undefined && (studyScene !== 'executor' || studyTools !== 'changePositions')) {
-        return { problems: [`${draft}.wording.json has studyActor without "studyScene": "executor" and "studyTools": "changePositions"`] }
+    if (studyActor !== undefined && (studyScene !== 'executor' || (studyTools !== 'changePositions' && studyTools !== 'criteriaState'))) {
+        return { problems: [`${draft}.wording.json has studyActor without "studyScene": "executor" and "studyTools": "changePositions" or "criteriaState"`] }
     }
     if (!isPersistWording(wording)) {
         return { problems: [`${draft}.wording.json is not a whole wording: instruction, and move's, finish's and cannotRecord's descriptions, each a string, and any names a map of the tool's inputs to strings`] }
