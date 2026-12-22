@@ -1,17 +1,17 @@
 {
-  "id": "20261222T002141Z-draft-20-evaluate",
-  "arm": "evaluated",
-  "takenAt": "2026-12-22T00:21:41.926Z",
-  "label": "draft-20-evaluate",
+  "id": "20261222T152022Z-draft-27-tool-ends-primed",
+  "arm": "primed",
+  "takenAt": "2026-12-22T15:20:22.629Z",
+  "label": "draft-27-tool-ends-primed",
   "kind": "run",
-  "template": "tryToPersistEvaluated",
+  "template": "tryToPersistPrimed",
   "request": {
     "terminals": [
       "placed"
     ],
     "variants": {
-      "attempt": "d19",
-      "evaluate": "e20"
+      "attempt": "d14",
+      "criteria": "c27"
     }
   },
   "combinations": [
@@ -34,96 +34,96 @@
     "TP-17",
     "TP-18"
   ],
-  "build": "07bd9939a752f7f0",
+  "build": "9a021c07bfdcd137",
   "graded": {
     "TP-1": {
-      "placed|TP-1|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:36.403Z"
+      "placed|TP-1|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:19:59.388Z"
       }
     },
     "TP-2": {
-      "placed|TP-2|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:36.343Z"
+      "placed|TP-2|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:19:59.024Z"
       }
     },
     "TP-3": {
-      "placed|TP-3|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:36.167Z"
+      "placed|TP-3|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:19:59.975Z"
       }
     },
     "TP-4": {
-      "placed|TP-4|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:36.285Z"
+      "placed|TP-4|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:19:59.897Z"
       }
     },
     "TP-5": {
-      "placed|TP-5|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:37.480Z"
+      "placed|TP-5|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:03.714Z"
       }
     },
     "TP-6": {
-      "placed|TP-6|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:37.656Z"
+      "placed|TP-6|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:02.946Z"
       }
     },
     "TP-7": {
-      "placed|TP-7|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:37.577Z"
+      "placed|TP-7|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:03.647Z"
       }
     },
     "TP-8": {
-      "placed|TP-8|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:37.521Z"
+      "placed|TP-8|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:05.335Z"
       }
     },
     "TP-9": {
-      "placed|TP-9|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:38.725Z"
+      "placed|TP-9|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:08.625Z"
       }
     },
     "TP-10": {
-      "placed|TP-10|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:38.767Z"
+      "placed|TP-10|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:08.979Z"
       }
     },
     "TP-11": {
-      "placed|TP-11|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:38.857Z"
+      "placed|TP-11|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:08.614Z"
       }
     },
     "TP-12": {
-      "placed|TP-12|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:38.682Z"
+      "placed|TP-12|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:08.984Z"
       }
     },
     "TP-13": {
-      "placed|TP-13|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:39.673Z"
+      "placed|TP-13|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:13.445Z"
       }
     },
     "TP-14": {
-      "placed|TP-14|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:39.614Z"
+      "placed|TP-14|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:13.385Z"
       }
     },
     "TP-15": {
-      "placed|TP-15|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:39.795Z"
+      "placed|TP-15|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:12.158Z"
       }
     },
     "TP-16": {
-      "placed|TP-16|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:39.928Z"
+      "placed|TP-16|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:12.765Z"
       }
     },
     "TP-17": {
-      "placed|TP-17|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:40.947Z"
+      "placed|TP-17|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:16.257Z"
       }
     },
     "TP-18": {
-      "placed|TP-18|926035365be1fc3b": {
-        "observedAt": "2026-12-22T00:21:40.962Z"
+      "placed|TP-18|fd8856de08007215": {
+        "observedAt": "2026-12-22T15:20:16.958Z"
       }
     }
   },
@@ -133,8 +133,7 @@
       "combination": "TP-1",
       "expectation": "TP-1:placed",
       "version": "740a976807c8c7fd",
-      "outcome": "wrong",
-      "note": "ended cannotRecord, accepted act"
+      "outcome": "right"
     },
     {
       "combination": "TP-1",
@@ -161,7 +160,8 @@
       "combination": "TP-3",
       "expectation": "TP-3:placed",
       "version": "666bf4a927f5c136",
-      "outcome": "right"
+      "outcome": "wrong",
+      "note": "ended unfinished, accepted act"
     },
     {
       "combination": "TP-3",
@@ -200,8 +200,7 @@
       "combination": "TP-6",
       "expectation": "TP-6:placed",
       "version": "4abd8b887ababbc6",
-      "outcome": "wrong",
-      "note": "ended cannotRecord, accepted act"
+      "outcome": "right"
     },
     {
       "combination": "TP-6",
@@ -215,7 +214,7 @@
       "expectation": "TP-7:placed",
       "version": "ace7b1218791cdef",
       "outcome": "wrong",
-      "note": "ended cannotRecord, accepted act"
+      "note": "ended unfinished, accepted act"
     },
     {
       "combination": "TP-7",
@@ -228,7 +227,8 @@
       "combination": "TP-8",
       "expectation": "TP-8:placed",
       "version": "bc8e28aac69ce491",
-      "outcome": "right"
+      "outcome": "wrong",
+      "note": "ended act, accepted cannotRecord"
     },
     {
       "combination": "TP-8",
@@ -241,8 +241,7 @@
       "combination": "TP-9",
       "expectation": "TP-9:placed",
       "version": "25cb0b2aefe59a4e",
-      "outcome": "wrong",
-      "note": "ended cannotRecord, accepted act"
+      "outcome": "right"
     },
     {
       "combination": "TP-9",
@@ -320,8 +319,7 @@
       "combination": "TP-15",
       "expectation": "TP-15:placed",
       "version": "a11088e3b7840c0c",
-      "outcome": "wrong",
-      "note": "ended cannotRecord, accepted act"
+      "outcome": "right"
     },
     {
       "combination": "TP-15",
@@ -334,8 +332,7 @@
       "combination": "TP-16",
       "expectation": "TP-16:placed",
       "version": "07163cb6ff8681b6",
-      "outcome": "wrong",
-      "note": "ended cannotRecord, accepted act"
+      "outcome": "right"
     },
     {
       "combination": "TP-16",
@@ -373,11 +370,15 @@
   ],
   "totals": {
     "node:placed": {
-      "right": 11,
-      "wrong": 7,
+      "right": 14,
+      "wrong": 4,
       "ungraded": 0,
       "refused": 0,
       "of": 18
     }
+  },
+  "keep": {
+    "reason": "The TC control: tool ends with the claims first, 14 of 18, the loop right on 16. The base of the criteria-state sub-plan (the user, 2026-12-22): rolling back to terminal tool calls regained the ground the evaluation tangent lost, and its framing prepares for the criteria-state tools.",
+    "kind": "openQuestion"
   }
 }

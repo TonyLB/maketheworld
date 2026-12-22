@@ -667,13 +667,14 @@ The judge prompt in code is v45 (2026-11-06): [`frame/frameJudge.ts`](../dataSou
 
 **Micro is the target (user, 2026-11-09).** The project is meant for hobbyists running communities, and Nova 2 Lite is slower and several times the price, so cost is weighed at that scale. A prompt may be developed on Lite when Micro is costing too much time, but it then owes a calibration pass back to Micro once the problem is understood. A task can be left on Lite only after that pass has been made in earnest and Micro still can't do it.
 
-What the drafts have shown, for whoever writes the next prompt for Micro, grouped by mechanism so a new failure can be named in these terms. Attributions are the user's where marked. The evidence comes from six series, cited by series and draft:
+What the drafts have shown, for whoever writes the next prompt for Micro, grouped by mechanism so a new failure can be named in these terms. Attributions are the user's where marked. The evidence comes from seven series, cited by series and draft:
 - **the judge,** v29 to v45 (2026-11-05 to 2026-11-06);
 - **the oracle,** drafts 1 to 12 (2026-11-09 to 2026-11-10; [`oracleLoopDrafts/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/iterations.md));
 - **the rule cell,** drafts 1 to 3 (2026-11-10; [`ruleCell/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/ruleCell/iterations.md));
 - **the play-by-play,** drafts 1 to 33b (2026-11-10 to 2026-11-21; [`playByPlay/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/playByPlay/iterations.md)), a generator read by hand;
 - **the trial's verdict,** drafts 1 to 7 (2026-11-16; [`trial/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/trial/iterations.md)), a judge choosing between an argument and its rebuttal;
 - **the tool-loop probe,** one batch of 18 runs and its graph-harness rerun (2026-12-17; [Tool-loop probe](#tool-loop-probe)), tool use with a stub tool, no notes kept.
+- **the try-to-persist executor,** runs 0 to 27 of the `tryToPersist` study (2026-12-18 to 2026-12-22; [`tryToPersist/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist/iterations.md)), a tool loop over the real persist tools.
 
 #### 1. What Micro reads
 
@@ -809,6 +810,18 @@ From the [tool-loop probe](#tool-loop-probe)'s batch (six cases, 3 repeats each,
 - **The pour gave up with no move** ("The moves available cannot carry out the command to pour tea."), where run 1 built a workaround first.
 - **A missing `how` is read and fixed:** twice the first call left it out, and the next call gave it.
 - **The narration matches the moves** in every finished run but the cup picked up; its tense is mixed (past in most, present once), where `finish`'s example is present.
+
+**Across the thing-on-a-thing drafts** (the `tryToPersist` study, runs 14 to 27, 2026-12-20 to 2026-12-22; [`tryToPersist/iterations.md`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist/iterations.md), whose run notes hold each case's evidence). Run 14's loop (`changePositions`, ended by the `finish` and `cannotRecord` tools) scored 15 of 18. Runs 15 to 26 added a way of ending after the loop: the verdict in the reply, an evaluation call, criteria and an evaluation, and per-claim checks. The best of those scored 14 and the worst 3. Over those runs the loop's own moves were right on 13 to 16 cases every time; what moved the grade was the ending, which cost 1 to 12 cases the loop had right. Run 27 went back to tool ends, with the criteria shown first and no evaluation, and scored 14 with the loop right on 16. The behaviours behind those losses, each seen in several runs:
+
+- **The nearest list-like text becomes the items of a task that lists.** One evaluation asked for a status per claim, and took in turn the claims' text, the log's lines (when the log sat after the numbered claims) and the scene's sentences (when the log was moved) as more claims to give statuses to (runs 22 to 24). The loop listed a tray's contents as changes (TP-16); examples of the final form were copied into tool rounds as empty JSON blocks (run 18).
+- **A claim is checked against the exact words on the page.** "On the floor" was judged missed against a render that lists the room's contents (run 25); "not explicitly" was the answer for claims the scene plainly showed (run 26); the actor was named `held` (runs 11 and 13). Each stage brings its own words ("possession", "on the ground", "the floor"), so every added stage is one more place where the words can fail to match.
+- **Where categories blur, one becomes the default:** `cannotRecord` in runs 19 and 20, `missed` in run 25, `noPosition` in run 26. Ending the turn with no terminal call ("no need to call `finish`", runs 12, 16 and 27) is the loop's form of it.
+- **Every sentence of an instruction is acted on,** including one written against an error not yet seen: "a claim the scene already shows counts too" filled the claims with the scene before (run 22); "where things end, not how they got there" became a reason to refuse (run 20).
+- **A frame in one prompt's words reaches the next prompt's verdicts:** run 19's evaluation refused on "the scene can't show the action", a frame from `persist1`'s "show what the command does" (the user's diagnosis, run 20).
+- **The loop's procedural habit comes back when a rewording drops what held it off:** the container procedure (moving the box and bag to reach the coin, TP-15) and a host's contents moved with it (TP-16), lost at drafts 15 to 18 and inherited by every later loop, came back right in run 27 under run 14's wording.
+- **About four cases flip with any small rewording** (runs 12 to 15, and run 27 against run 14), and each added prompt adds its own.
+- **Claims that are already met can stand in for ending.** In run 27, TP-3 (its one claim already true) and TP-7 (one move) recorded right and then said there was "no need to call `finish` or `cannotRecord`"; a reminder at the turn's end ("End with `finish` or `cannotRecord`.") was answered the same way. Run 14, the same loop without the claims, planned "`changePositions` then `finish`" on both.
+- **A claim no position can show is recorded as the nearest position:** given "[cup1] is broken into pieces.", the loop moved the cup to the floor as "a placeholder for the scattered pieces" and narrated the break (TP-8, run 27), where `cannotRecord` was meant.
 
 ### Known behaviour of the built judge
 

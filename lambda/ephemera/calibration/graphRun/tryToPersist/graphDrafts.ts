@@ -7,14 +7,12 @@
 // (`changePositions`: `"studyWording": { "changePositions": … }`), carried as `studyWording`, and is refused without them. Under
 // `"studyScene": "executor"` a draft may word the executor render's rules with `"studyRenderTemplates"`, checked here against the
 // family's slot table (a typo fails the draft, not the run) and carried as `studyRenderTemplates`; and may name the actor by a handle
-// with `"studyActor": "handle"` (L-23), refused without the executor scene and changePositions, carried as `studyActor`. A draft may end
-// the command in the reply with `"studyEnd": "reply"` (ER-5), or with the turn's end and `persistEvaluate` after, `"studyEnd": "evaluate"`
-// (PE-2), refused without changePositions, carried as `studyEnd`.
+// with `"studyActor": "handle"` (L-23), refused without the executor scene and changePositions, carried as `studyActor`.
 //
-// `persistEvaluate`'s drafts (PE-6) are `<draft>.evaluate.json` in the same folder, its whole wording (`{ instruction }`), carried as its
-// node's `wording` on the arm's base for `evaluate` or its built-in configuration; the built-in wording leaves `wording` out.
-// `persistCriteria`'s (CR-6) are `<draft>.criteria.json`, the same shape, for node `criteria`; the fanned evaluation's (PC-5)
-// `<draft>.check.json` for node `check` (one claim's check) and `<draft>.narrate.json` for node `narrate`.
+// `persistCriteria`'s drafts (CR-6) are `<draft>.criteria.json` in the same folder, its whole wording (`{ instruction }`), carried as its
+// node's `wording` on the arm's base for `criteria` or its built-in configuration; the built-in wording leaves `wording` out. Drafts 19 to
+// 26's other files (`.evaluate.json`, `.check.json`, `.narrate.json`, and wordings with `studyEnd`) are the record of a deleted
+// experiment, no longer read.
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -23,20 +21,15 @@ import { tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryTo
 import { canonicalJson, type NodeId } from '../../../llm/graph'
 import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/composition/executorRender'
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
-import { DEFAULT_PERSIST_EVALUATE_WORDING, isPersistEvaluateWording, persistEvaluateNode, type PersistEvaluateWording } from './persistEvaluate'
-import { DEFAULT_PERSIST_CRITERIA_WORDING, persistCriteriaNode } from './persistCriteria'
-import { DEFAULT_PERSIST_CRITERIA_CHECK_WORDING, DEFAULT_PERSIST_NARRATION_WORDING, persistCriteriaCheck, persistNarrationNode } from './persistCriteriaCheck'
-import { isStudyActor, isStudyEnd, STUDY_ACTORS, STUDY_ENDS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
+import { DEFAULT_PERSIST_CRITERIA_WORDING, isInstructionWording, persistCriteriaNode, type InstructionWording } from './persistCriteria'
+import { isStudyActor, STUDY_ACTORS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS } from './studyNode'
 
 /** The drafts folder, relative to lambda/ephemera, where the CLIs run. */
 export const TRY_TO_PERSIST_DRAFTS = '../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist'
 
-/** The study's prompt nodes: the attempt, and `persistEvaluate` (the evaluated template's). */
+/** The study's prompt nodes: the attempt, and `persistCriteria` (the primed template's). */
 const DRAFTED_NODE = 'attempt'
-const EVALUATE_NODE = 'evaluate'
 const CRITERIA_NODE = 'criteria'
-const CHECK_NODE = 'check'
-const NARRATE_NODE = 'narrate'
 
 /** A draft file read as JSON, or why not. */
 const readDraft = (dir: string, file: string): { parsed: unknown } | { problems: string[] } => {
@@ -53,24 +46,19 @@ const readDraft = (dir: string, file: string): { parsed: unknown } | { problems:
 
 /** An instruction-only node's configuration with a draft's wording in it: the arm's base for it, or its built-in configuration. */
 const instructionDraftConfig = (
-    file: string, builtIn: Record<string, unknown>, defaults: PersistEvaluateWording, current: unknown, dir: string,
+    file: string, builtIn: Record<string, unknown>, defaults: InstructionWording, current: unknown, dir: string,
 ): { config: Record<string, unknown> } | { problems: string[] } => {
     const read = readDraft(dir, file)
     if ('problems' in read) {
         return read
     }
-    if (!isPersistEvaluateWording(read.parsed)) {
+    if (!isInstructionWording(read.parsed)) {
         return { problems: [`${file} is not a whole wording: an instruction, a string, and nothing else`] }
     }
     const base = (typeof current === 'object' && current !== null ? current : builtIn) as Record<string, unknown>
     const { wording: _was, ...settings } = base
     return { config: { ...settings, ...(canonicalJson(read.parsed) === canonicalJson(defaults) ? {} : { wording: read.parsed }) } }
 }
-
-/** `persistEvaluate`'s configuration with a draft's wording in it (PE-6). */
-export const persistEvaluateDraftConfig = (draft: string, current: unknown, dir: string = TRY_TO_PERSIST_DRAFTS) => (
-    instructionDraftConfig(`${draft}.evaluate.json`, persistEvaluateNode.config, DEFAULT_PERSIST_EVALUATE_WORDING, current, dir)
-)
 
 /** `persistCriteria`'s configuration with a draft's wording in it (CR-6). */
 export const persistCriteriaDraftConfig = (draft: string, current: unknown, dir: string = TRY_TO_PERSIST_DRAFTS) => (
@@ -86,20 +74,11 @@ export const persistCriteriaDraftConfig = (draft: string, current: unknown, dir:
 export const tryToPersistDraftConfig = (
     node: NodeId, draft: string, current: unknown, dir: string = TRY_TO_PERSIST_DRAFTS,
 ): { config: Record<string, unknown> } | { problems: string[] } => {
-    if (node === EVALUATE_NODE) {
-        return persistEvaluateDraftConfig(draft, current, dir)
-    }
     if (node === CRITERIA_NODE) {
         return persistCriteriaDraftConfig(draft, current, dir)
     }
-    if (node === CHECK_NODE) {
-        return instructionDraftConfig(`${draft}.check.json`, persistCriteriaCheck.body.config, DEFAULT_PERSIST_CRITERIA_CHECK_WORDING, current, dir)
-    }
-    if (node === NARRATE_NODE) {
-        return instructionDraftConfig(`${draft}.narrate.json`, persistNarrationNode.config, DEFAULT_PERSIST_NARRATION_WORDING, current, dir)
-    }
     if (node !== DRAFTED_NODE) {
-        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE}, ${EVALUATE_NODE}, ${CRITERIA_NODE}, ${CHECK_NODE} and ${NARRATE_NODE}`] }
+        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE} and ${CRITERIA_NODE}`] }
     }
     const file = resolve(dir, `${draft}.wording.json`)
     if (!existsSync(file)) {
@@ -111,7 +90,7 @@ export const tryToPersistDraftConfig = (
     } catch (error) {
         return { problems: [`${draft}.wording.json is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
     }
-    const { studyTools, studyScene, studyWording, studyRenderTemplates, studyActor, studyEnd, ...wording } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
+    const { studyTools, studyScene, studyWording, studyRenderTemplates, studyActor, ...wording } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
     if (studyTools !== undefined && !isStudyTools(studyTools)) {
         return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
     }
@@ -137,17 +116,11 @@ export const tryToPersistDraftConfig = (
     if (studyActor !== undefined && (studyScene !== 'executor' || studyTools !== 'changePositions')) {
         return { problems: [`${draft}.wording.json has studyActor without "studyScene": "executor" and "studyTools": "changePositions"`] }
     }
-    if (studyEnd !== undefined && !isStudyEnd(studyEnd)) {
-        return { problems: [`${draft}.wording.json names study end ${JSON.stringify(studyEnd)}: one of ${STUDY_ENDS.join(', ')}`] }
-    }
-    if (studyEnd !== undefined && studyTools !== 'changePositions') {
-        return { problems: [`${draft}.wording.json has studyEnd without "studyTools": "changePositions"`] }
-    }
     if (!isPersistWording(wording)) {
         return { problems: [`${draft}.wording.json is not a whole wording: instruction, and move's, finish's and cannotRecord's descriptions, each a string, and any names a map of the tool's inputs to strings`] }
     }
     const base = (typeof current === 'object' && current !== null ? current : tryToPersistNode.config) as Record<string, unknown>
-    const { wording: _was, studyTools: _wasTools, studyScene: _wasScene, studyWording: _wasWords, studyRenderTemplates: _wasTemplates, studyActor: _wasActor, studyEnd: _wasEnd, ...settings } = base
+    const { wording: _was, studyTools: _wasTools, studyScene: _wasScene, studyWording: _wasWords, studyRenderTemplates: _wasTemplates, studyActor: _wasActor, ...settings } = base
     return {
         config: {
             ...settings,
@@ -157,7 +130,6 @@ export const tryToPersistDraftConfig = (
             ...(studyWording !== undefined ? { studyWording } : {}),
             ...(studyRenderTemplates !== undefined ? { studyRenderTemplates } : {}),
             ...(studyActor !== undefined ? { studyActor } : {}),
-            ...(studyEnd !== undefined ? { studyEnd } : {}),
         },
     }
 }

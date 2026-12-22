@@ -16,7 +16,7 @@ import { tryToPersistCases, tryToPersistCorpus } from './corpus'
 import { tryToPersistRows } from './expectations'
 import { tryToPersistDraftConfig } from './graphDrafts'
 import { tryToPersistStudyNode } from './studyNode'
-import { DEFAULT_PERSIST_EVALUATE_WORDING, persistEvaluateNode } from './persistEvaluate'
+import { persistCriteriaNode } from './persistCriteria'
 
 // The try-to-persist study end to end, with fake rounds: the local side runs the template through `GraphRun`, records what returns, and
 // the trace rides in the response, never in the records.
@@ -223,30 +223,13 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'd1', { ...tryToPersistNode.config, studyActor: 'handle' }, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
     })
 
-    it('carry a draft\'s reply ending under changePositions, and refuse it otherwise', () => {
-        const studyWording = { changePositions: { description: 'd', changes: 'c', thing: 't', newPlace: 'n', placement: 'p' } }
-        write('replyEnd', JSON.stringify({ ...changed, studyTools: 'changePositions', studyWording, studyEnd: 'reply' }))
-        expect(tryToPersistDraftConfig('attempt', 'replyEnd', undefined, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed, studyTools: 'changePositions', studyWording, studyEnd: 'reply' } })
-        write('moveEnd', JSON.stringify({ ...changed, studyTools: 'requiredHow', studyEnd: 'reply' }))
-        expect(tryToPersistDraftConfig('attempt', 'moveEnd', undefined, dir)).toEqual({ problems: ['moveEnd.wording.json has studyEnd without "studyTools": "changePositions"'] })
-        write('oddEnd', JSON.stringify({ ...changed, studyTools: 'changePositions', studyWording, studyEnd: 'tool' }))
-        expect(tryToPersistDraftConfig('attempt', 'oddEnd', undefined, dir)).toEqual({ problems: ['oddEnd.wording.json names study end "tool": one of reply, evaluate'] })
-        write('d1', JSON.stringify(changed))
-        expect(tryToPersistDraftConfig('attempt', 'd1', { ...tryToPersistNode.config, studyEnd: 'reply' }, dir)).toEqual({ config: { ...tryToPersistNode.config, wording: changed } })
-    })
-
-    it('read persistEvaluate\'s drafts as its wording, on the arm\'s base for it or its built-in settings, and refuse one not whole', () => {
-        writeFileSync(join(dir, 'e1.evaluate.json'), JSON.stringify({ instruction: 'Say what the record shows.' }))
-        expect(tryToPersistDraftConfig('evaluate', 'e1', undefined, dir)).toEqual({ config: { ...persistEvaluateNode.config, wording: { instruction: 'Say what the record shows.' } } })
-        expect(tryToPersistDraftConfig('evaluate', 'e1', { ...persistEvaluateNode.config, maxTokens: 512, wording: { instruction: 'old' } }, dir))
-            .toEqual({ config: { ...persistEvaluateNode.config, maxTokens: 512, wording: { instruction: 'Say what the record shows.' } } })
-        writeFileSync(join(dir, 'builtIn.evaluate.json'), JSON.stringify(DEFAULT_PERSIST_EVALUATE_WORDING))
-        expect(tryToPersistDraftConfig('evaluate', 'builtIn', undefined, dir)).toEqual({ config: persistEvaluateNode.config })
-        writeFileSync(join(dir, 'extra.evaluate.json'), JSON.stringify({ instruction: 'x', form: 'y' }))
-        expect(tryToPersistDraftConfig('evaluate', 'extra', undefined, dir)).toEqual({ problems: ['extra.evaluate.json is not a whole wording: an instruction, a string, and nothing else'] })
-        expect(tryToPersistDraftConfig('evaluate', 'none', undefined, dir)).toEqual({ problems: [`none.evaluate.json is not in ${dir}`] })
-        write('evalEnd', JSON.stringify({ ...changed, studyTools: 'changePositions', studyWording: { changePositions: { description: 'd', changes: 'c', thing: 't', newPlace: 'n', placement: 'p' } }, studyEnd: 'evaluate' }))
-        expect(tryToPersistDraftConfig('attempt', 'evalEnd', undefined, dir)).toMatchObject({ config: { studyEnd: 'evaluate' } })
+    it('read persistCriteria\'s drafts on the arm\'s base for it, and refuse one not whole or missing', () => {
+        writeFileSync(join(dir, 'c1.criteria.json'), JSON.stringify({ instruction: 'List the claims.' }))
+        expect(tryToPersistDraftConfig('criteria', 'c1', { ...persistCriteriaNode.config, maxTokens: 512, wording: { instruction: 'old' } }, dir))
+            .toEqual({ config: { ...persistCriteriaNode.config, maxTokens: 512, wording: { instruction: 'List the claims.' } } })
+        writeFileSync(join(dir, 'extra.criteria.json'), JSON.stringify({ instruction: 'x', form: 'y' }))
+        expect(tryToPersistDraftConfig('criteria', 'extra', undefined, dir)).toEqual({ problems: ['extra.criteria.json is not a whole wording: an instruction, a string, and nothing else'] })
+        expect(tryToPersistDraftConfig('criteria', 'none', undefined, dir)).toEqual({ problems: [`none.criteria.json is not in ${dir}`] })
     })
 
     it('carry a draft\'s executor render templates under the executor scene, and drop a base\'s where the draft names none', () => {
@@ -266,7 +249,7 @@ describe('the try-to-persist study\'s drafts', () => {
         write('loneTemplates', JSON.stringify({ ...changed, studyScene: 'fiction', studyRenderTemplates: { heading: 'Rules:' } }))
         write('badTemplates', JSON.stringify({ ...changed, studyScene: 'executor', studyRenderTemplates: { pair: '{thing} is tied.', carry: 'x' } }))
         write('badWords', JSON.stringify({ ...changed, studyWording: { changePositions: { description: 'x' } } }))
-        expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt, evaluate, criteria, check and narrate'] })
+        expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt and criteria'] })
         expect(tryToPersistDraftConfig('attempt', 'none', undefined, dir)).toEqual({ problems: [expect.stringContaining('none.wording.json is not in')] })
         expect(tryToPersistDraftConfig('attempt', 'bad', undefined, dir)).toEqual({ problems: [expect.stringContaining('bad.wording.json is not a whole wording')] })
         expect(tryToPersistDraftConfig('attempt', 'broken', undefined, dir)).toEqual({ problems: [expect.stringContaining('broken.wording.json is not JSON')] })

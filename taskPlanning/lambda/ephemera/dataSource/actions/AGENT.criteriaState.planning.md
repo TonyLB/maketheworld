@@ -1,6 +1,6 @@
 # Criteria state: the persist loop keeps a checklist beside the scene
 
-**Status (2026-12-22): written; gated on the TC control.** A sub-plan of [`AGENT.thingOnAThing.planning.md`](AGENT.thingOnAThing.planning.md), booked to follow its "Design: tool ends with criteria" (TC-1 to TC-6). Nothing is built. Next: the TC control's run; then this plan's Slice 0 (the gate).
+**Status (2026-12-22): the gate passed; Slice 1 next.** A sub-plan of [`AGENT.thingOnAThing.planning.md`](AGENT.thingOnAThing.planning.md), booked to follow its "Design: tool ends with criteria" (TC-1 to TC-6). Nothing is built. The TC control ran 2026-12-22 (run 27): 14 of 18, TP-8 no worse; the loop right on 16, and the two ending failures (TP-3, TP-7) are the loop stopping without `finish` once the claims look met. **The gate passed** (the user, 2026-12-22: rolling back to terminal tool calls, even untuned, regained the ground the evaluation tangent lost, and TC's framing prepares for the criteria-state tools). Run 27 is kept as `20261222T152022Z-draft-27-tool-ends-primed` (`openQuestion`), and this plan's arm `criteriaState` is branched from it. Next: Slice 1, CS-1 to CS-5 with the user.
 
 An implementation plan under [`taskPlanning/AGENT.md`](../../../../AGENT.md). The design is the user's (2026-12-22); the open rows are mine, for review.
 
@@ -59,7 +59,7 @@ The tool results carry instructions that change with the checklist's state. For 
 
 Pending work is `[ ]` and done work `[X]`; mark each nested line as it lands.
 
-- [ ] **Slice 0: the gate.** Read the TC control's result (thingOnAThing plan). If it is passably well, branch this plan's arm from TC's keep; if not, record why and wait.
+- [X] **Slice 0: the gate.** Read the TC control's result (thingOnAThing plan). If it is passably well, branch this plan's arm from TC's keep; if not, record why and wait. *Done 2026-12-22: run 27, 14 of 18, passed (the user); kept, and arm `criteriaState` branched from the keep. The two failures it carries in (TP-3, TP-7: no `finish` once the claims look met) are this plan's first look-fors.*
 - [ ] **Slice 1: the design settled.** CS-1 to CS-5 decided with the user, and the tools' shapes and wording written here for review.
 - [ ] **Slice 2: built for one deploy.** The checklist in state, the identities, `criteriaMet` and `cannotMeet`, the outcome in code, the phase instructions; tests; the first draft.
 - [ ] **Slice 3: the first run** against TC's base, read case by case: the loop's moves, the checklist's settling, the rounds.
@@ -68,7 +68,7 @@ Pending work is `[ ]` and done work `[X]`; mark each nested line as it lands.
 
 | Slice | Done |
 | --- | --- |
-| (none yet) | |
+| Slice 0 | 2026-12-22: TC (run 27) 14/18 passed the gate; kept; arm `criteriaState` branched |
 
 ## Verification
 

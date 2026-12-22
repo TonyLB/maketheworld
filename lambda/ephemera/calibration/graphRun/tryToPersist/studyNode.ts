@@ -35,30 +35,18 @@
 // loops ran the old one: draft the next run as a new variant, never rerun those.
 // `cannotRecord` stays. `changePositions`'s words are the draft's `studyWording.changePositions`; the wording's `move` is unused under it.
 //
-// **`"studyEnd": "reply"`** (the user, 2026-12-21; the plan's "Design: the ending as the reply", ER-1 to ER-6): the command ends with the
-// loop, not a tool. `finish` and `cannotRecord` leave the tools (`changePositions` alone, so its double entry goes with `finish`), and the
-// model ends its turn with a fenced JSON verdict, `{"narration": …}` or `{"cannotRecord": …}`, which `readStudyPersist` reads. The node's
-// `form` (`'replyVerdict'`) marks such an output, so the reader reads the reply only there and every earlier draft reads as recorded. A
-// narration after a refusal is read as any narration is (ER-3). Only with changePositions (graphDrafts.ts). The wording's `finish` and
-// `cannotRecord` stay in the draft, unused under it.
-//
-// **`"studyEnd": "evaluate"`** (the user, 2026-12-21; the plan's "Design: `persistEvaluate`", PE-1 to PE-8): the same tools (`changePositions`
-// alone), with no verdict in the reply: the turn's end ends the loop, and `persistEvaluate` (persistEvaluate.ts), a separate call, says
-// what the command came to. The state keeps a log of every answer line (`ChangePositionsState.log`: recorded, already so and not
-// recorded, in call order), started empty so only this option's render covers it, and the node's result carries it for the evaluation.
-//
 // A study set's spec may equal another's (`requiredHow` and `requiredHowFloorOn`), and the render check covers specs, not handlers: never
 // swap one for the other under a variant that has entries; draft a new variant. Each study option is retired when a draft using it is kept
 // (production takes it) or abandoned.
 //
 import {
     ACTOR_WORDS, bareHandle, currentPlaceOf, destinationOf, FLOOR_WORDS, HOW, isError, moveHandler, moveSpecOf, persistToolsFor, placeName, thingOf,
-    type ArgumentName, type PersistEnd, type PersistToolsState,
+    type ArgumentName, type PersistToolsState,
 } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING, type PersistWording } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { explicitSceneText, sceneAfter } from '../../../dataSource/actions/tryToPersist/sceneAfter'
 import {
-    readPersistResult, tryToPersistNode, tryToPersistPrompt, type PersistReading, type PersistResult, type TryToPersistConfig, type TryToPersistInputs,
+    readPersistResult, tryToPersistNode, tryToPersistPrompt, type TryToPersistConfig, type TryToPersistInputs,
 } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { FactsFamily } from '../../../dataSource/actions/sceneProse/composition/constraintsAsFacts'
 import { ExecutorFamily, type ExecutorActor, type ExecutorTemplateKey } from '../../../dataSource/actions/sceneProse/composition/executorRender'
@@ -67,8 +55,7 @@ import type { Templates } from '../../../dataSource/actions/sceneProse/compositi
 import { DEFAULT_FACTS } from '../../../dataSource/actions/sceneProse/composition/securingWording'
 import { viewedSceneModel } from '../../../dataSource/actions/sceneProse/viewedSceneModel'
 import { sceneHandle, sceneSlug, type SceneHandleTable, type SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
-import { codeNode, toolLoopNode, type OutputOf, type ToolLoopStopKind } from '../../../llm/graph'
-import { replyJsonObject } from '../../../llm/stageContract'
+import { codeNode, toolLoopNode, type OutputOf } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 
 /** The study tool sets a draft may ask for. */
@@ -88,15 +75,6 @@ export const STUDY_ACTORS = ['handle'] as const
 export type StudyActor = typeof STUDY_ACTORS[number]
 
 export const isStudyActor = (value: unknown): value is StudyActor => STUDY_ACTORS.includes(value as StudyActor)
-
-/** How a draft may end the command, with `changePositions`: a verdict in the model's reply (ER-1), or the turn's end with `persistEvaluate` after (PE-2). */
-export const STUDY_ENDS = ['reply', 'evaluate'] as const
-export type StudyEnd = typeof STUDY_ENDS[number]
-
-export const isStudyEnd = (value: unknown): value is StudyEnd => STUDY_ENDS.includes(value as StudyEnd)
-
-/** The study node's reply form: `'replyVerdict'` where the command ends in the reply, none otherwise. */
-export type StudyForm = 'replyVerdict' | undefined
 
 /** The actor's handle, minted as a thing's is (its name's slug, then the first counter no scene handle has): Robin is `robin1`. */
 export const actorHandleFor = (handles: SceneHandleTable, actorName: string): string => {
@@ -234,13 +212,7 @@ export const changePositionsSpecOf = (words: ChangePositionsWording): ToolSpec =
 export type ChangePositionsState = PersistToolsState & {
     unresolved?: string[]
     actor?: ExecutorActor
-    log?: string[]
-    /** The handles the criteria name (CR-3): a change to any other thing is refused. Absent, nothing is refused for it. */
-    criteriaHandles?: string[]
 }
-
-/** The study node's result: production's, and under `studyEnd: 'evaluate'` the answers' log. */
-export type StudyPersistResult = PersistResult & { log?: string[] }
 
 /** A place as the study's answers name it: by the handle table first, so the actor with a handle is named by it; otherwise production's. */
 const studyPlaceName = (state: PersistToolsState, id: string): string => {
@@ -433,83 +405,11 @@ export const guardedFinish = (finish: LoopTool<PersistToolsState>): LoopTool<Per
 })
 
 /** The changePositions tools under a draft's words: `changePositions`, renamed as its words say, production's `finish` guarded, and `cannotRecord`. */
-export const changePositionsToolsFor = (wording: PersistWording, words: ChangePositionsWording, endInReply: boolean = false): LoopTool<PersistToolsState>[] => {
+export const changePositionsToolsFor = (wording: PersistWording, words: ChangePositionsWording): LoopTool<PersistToolsState>[] => {
     const names: ArgumentNames = words.names ?? {}
-    const changePositions = renamedTool({ spec: changePositionsSpecOf(words), handle: criteriaGuarded(changePositionsHandler(shownName(names))) }, names)
-    if (endInReply) {
-        return [changePositions]
-    }
+    const changePositions = renamedTool({ spec: changePositionsSpecOf(words), handle: changePositionsHandler(shownName(names)) }, names)
     const [, finish, cannotRecord] = persistToolsFor(wording)
     return [changePositions, guardedFinish(finish), cannotRecord]
-}
-
-/**
- * The moves guard (CR-3; the user, 2026-12-21): where the state names the criteria's handles, a change to a thing none of them names is
- * refused, in L-28's form ("Not recorded: [teapot1] is named by no criterion."), and the rest go to the handler. A thing the scene doesn't
- * have goes to the handler too, whose answer ("There is no [spoon] in the scene") is the true one (run 23). A thing carried along is no
- * change, so it is never refused. Where the state names none, the handler alone.
- */
-export const criteriaGuarded = (handle: LoopTool<PersistToolsState>['handle']): LoopTool<PersistToolsState>['handle'] => async (start, input) => {
-    const named = (start as ChangePositionsState).criteriaHandles
-    const { changes } = input
-    if (named === undefined || !Array.isArray(changes)) {
-        return handle(start, input)
-    }
-    const thingOf = (change: unknown): string | undefined => {
-        const thing = typeof change === 'object' && change !== null ? (change as Record<string, unknown>).thing : undefined
-        return typeof thing === 'string' ? bareHandle(thing) : undefined
-    }
-    const state = start as ChangePositionsState
-    const known = new Set([...state.handles.map(({ handle: known }) => known), ...(state.actor !== undefined ? [state.actor.handle] : [])])
-    const outside = changes.filter((change) => { const thing = thingOf(change); return thing !== undefined && known.has(thing) && !named.includes(thing) })
-    if (outside.length === 0) {
-        return handle(start, input)
-    }
-    const lines = outside.map((change) => `Not recorded: [${thingOf(change)}] is named by no criterion.`)
-    const kept = changes.filter((change) => !outside.includes(change))
-    if (kept.length === 0) {
-        return { text: `${lines.join('\n')}\nNothing was changed.`, state: start }
-    }
-    const step = await handle(start, { ...input, changes: kept })
-    return 'text' in step ? { ...step, text: `${lines.join('\n')}\n${step.text}` } : step
-}
-
-/**
- * A reply's verdict (ER-1): its last fenced JSON object, holding exactly one of `narration` and `cannotRecord`, a non-empty string; or why
- * there is none.
- */
-export const replyVerdictOf = (reply: string): PersistEnd | { problem: string } => {
-    const read = replyJsonObject(reply)
-    if ('malformed' in read) {
-        return { problem: read.malformed }
-    }
-    const keys = (['narration', 'cannotRecord'] as const).filter((key) => key in read.object)
-    if (keys.length !== 1) {
-        return { problem: keys.length === 0 ? 'neither narration nor cannotRecord' : 'both narration and cannotRecord' }
-    }
-    const value = read.object[keys[0]]
-    if (typeof value !== 'string' || value.trim() === '') {
-        return { problem: `${keys[0]} is not a non-empty string` }
-    }
-    return keys[0] === 'narration' ? { narration: value.trim() } : { cannotRecord: value.trim() }
-}
-
-/**
- * What a command came to, under the study (ER-2): where the output ends in the reply, an ended turn's verdict read into production's
- * reading (a narration an act, `cannotRecord` with its moves dropped), and no verdict, or any other stop, `unfinished`; otherwise
- * production's reading of the tools' end.
- */
-export const readStudyPersistResult = (
-    { form, reply, result, stop }: { form?: StudyForm; reply: string; result: PersistResult; stop: ToolLoopStopKind },
-): PersistReading => {
-    if (form !== 'replyVerdict') {
-        return readPersistResult(result, stop)
-    }
-    if (stop !== 'endTurn') {
-        return { kind: 'unfinished', stop }
-    }
-    const verdict = replyVerdictOf(reply)
-    return 'problem' in verdict ? { kind: 'unfinished', stop } : readPersistResult({ moves: result.moves, end: verdict }, stop)
 }
 
 /** The explicit render's Fiction alone: the scene's heading, its Fiction, and `End of scene.`, with no list of things. */
@@ -528,20 +428,6 @@ export const studySceneText = (studyScene: StudyScene, templates?: StudyRenderTe
     const family = new ExecutorFamily(templates, actor)
     return (scene) => renderComposedScene(family, viewedSceneModel(scene))
 }
-
-/** A tool whose answer lines (all but the scene after, and "Nothing was changed.") are added to the state's log, where it keeps one (PE-3). */
-export const withAnswerLog = (tool: LoopTool<PersistToolsState>): LoopTool<PersistToolsState> => ({
-    spec: tool.spec,
-    handle: async (state, input) => {
-        const step = await tool.handle(state, input)
-        const log = (step as { state?: ChangePositionsState }).state?.log
-        if (!('text' in step) || log === undefined) {
-            return step
-        }
-        const lines = movedLine(step.text).split('\n').filter((line) => line.trim() !== '' && line !== 'Nothing was changed.')
-        return { ...step, state: { ...step.state, log: [...log, ...lines] } as ChangePositionsState }
-    },
-})
 
 /** A tool whose accepted moves answer with the scene after in the given render (given the state, for the actor), in place of the explicit render. */
 export const withSceneAnswers = (sceneText: (scene: SceneModel, state: PersistToolsState) => string) => (tool: LoopTool<PersistToolsState>): LoopTool<PersistToolsState> => ({
@@ -568,8 +454,6 @@ export type TryToPersistStudyConfig = TryToPersistConfig & {
     studyRenderTemplates?: StudyRenderTemplates
     /** The actor as a handled thing (L-23; `studyScene: 'executor'` and `studyTools: 'changePositions'` only). */
     studyActor?: StudyActor
-    /** The command ended in the reply, not by a tool (ER-1 to ER-6; `studyTools: 'changePositions'` only). */
-    studyEnd?: StudyEnd
 }
 
 /** The actor a configuration names by a handle, for a command's inputs; none without `studyActor`. */
@@ -586,8 +470,7 @@ const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): L
         if (words === undefined) {
             throw new Error('studyNode: changePositions needs studyWording.changePositions')
         }
-        const tools = changePositionsToolsFor(wording, words, config.studyEnd !== undefined)
-        return config.studyEnd === 'evaluate' ? tools.map(withAnswerLog) : tools
+        return changePositionsToolsFor(wording, words)
     }
     return requiredHowToolsFor(wording, config.studyTools === 'requiredHowFloorOn')
 }
@@ -606,31 +489,26 @@ export const studyToolsFor = (config: TryToPersistStudyConfig): LoopTool<Persist
 /** Production's node with its tools and scene chosen by `studyTools` and `studyScene`: production's where there are none. */
 export const tryToPersistStudyNode = toolLoopNode({
     config: tryToPersistNode.config as TryToPersistStudyConfig,
-    form: (config: TryToPersistStudyConfig): StudyForm => (config.studyEnd === 'reply' ? 'replyVerdict' : undefined),
     render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig) => (config.studyScene !== undefined
         ? tryToPersistPrompt(studySceneText(config.studyScene, config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene), inputs.actorName, inputs.command, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction)
         : tryToPersistNode.render(inputs, config)),
     tools: {
         ...tryToPersistNode.tools,
         // Under `studyActor`, the actor's handle in the table and on the state (L-23, AH-1); otherwise production's starting state.
-        // Under `studyEnd: 'evaluate'`, an empty log (PE-3).
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
-            const produced = tryToPersistNode.tools.initial(inputs, config)
-            const start = config.studyEnd === 'evaluate' ? { ...produced, log: [] } as ChangePositionsState : produced
+            const start = tryToPersistNode.tools.initial(inputs, config)
             const actor = actorOf(config, inputs)
             return actor === undefined ? start : { ...start, handles: [...start.handles, { handle: actor.handle, id: start.world.actorId }], actor } as ChangePositionsState
         },
         tools: studyToolsFor,
-        // Production's result, and the log where the state keeps one.
-        result: (state: PersistToolsState): StudyPersistResult => {
-            const { log } = state as ChangePositionsState
-            return { ...tryToPersistNode.tools.result!(state), ...(log !== undefined ? { log } : {}) }
-        },
     },
 })
 
-/** The study's reader: the study node's output, read as `readStudyPersistResult` reads it. */
+/**
+ * The study's reader: production's reading of the study node's output. Its version stays 1: it reads every recorded output that a live arm
+ * holds as it did when the study also ended commands in the reply (an option since deleted).
+ */
 export const readStudyPersist = codeNode({
     version: 1,
-    run: ({ attempt }: { attempt: OutputOf<typeof tryToPersistStudyNode> }) => ({ value: readStudyPersistResult(attempt) }),
+    run: ({ attempt }: { attempt: OutputOf<typeof tryToPersistStudyNode> }) => ({ value: readPersistResult(attempt.result, attempt.stop) }),
 })
