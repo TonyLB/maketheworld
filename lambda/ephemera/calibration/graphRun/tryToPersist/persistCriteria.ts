@@ -58,43 +58,88 @@ export const persistCriteriaNode = promptNode({
     render: persistCriteriaRender,
 })
 
-/** The criteria as read: the claims, and the handles they name (bare) that the scene or the actor has. */
-export type PersistCriteria = { claims: string[]; handles: string[] }
+/**
+ * One criterion: its claim, and its name where the criteria call gave one (criteriaState plan, CS-3: names are the call's, so later tools
+ * can refer to a criterion). A reply under the built-in wording names none; a named reply names every one.
+ */
+export type Criterion = { claim: string; name?: string }
+
+/** A criterion known by name: what a loop that refers to criteria by name requires. */
+export type NamedCriterion = Criterion & { name: string }
+
+/** The criteria as read: each criterion, and the handles the claims name (bare) that the scene or the actor has. */
+export type PersistCriteria<C extends Criterion = Criterion> = { criteria: C[]; handles: string[] }
+
+/** Whether every criterion has a name (an empty list does, trivially). */
+export const isNamed = (criteria: PersistCriteria): criteria is PersistCriteria<NamedCriterion> => (
+    criteria.criteria.every(({ name }) => name !== undefined)
+)
 
 /** The bracketed handles a claim names, bare. */
 export const claimHandles = (claim: string): string[] => [...claim.matchAll(/\[([^\]\s]+)\]/g)].map((match) => match[1])
 
+const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+
 /**
- * The criteria read (CR-1): the reply's last JSON object's `criteria`, a list of non-empty strings (empty where the action changes nothing);
- * or every problem, refusing the slot (so the loop below it never runs on a misread). A bracketed handle the scene and the actor don't have
- * is a thing named in words, not a misread (TC-5, run 24's `[spoon1]`): the claim stands, and its handles are the known ones alone.
+ * The reply's `criteria` as criteria: a list of claims (the built-in wording's), each unnamed, or a list of `{ claim, name }` (a named
+ * wording's), each named; or the problem. A mix of the two, an entry missing either field or with one empty, and two claims sharing a
+ * name are misreads.
+ */
+const criteriaOf = (given: unknown): Criterion[] | { problem: string } => {
+    if (!Array.isArray(given)) {
+        return { problem: 'not a list of claims' }
+    }
+    if (given.every(isNonEmptyString)) {
+        return given.map((claim) => ({ claim: claim.trim() }))
+    }
+    const named = given.every((entry) => (
+        typeof entry === 'object' && entry !== null && !Array.isArray(entry)
+        && isNonEmptyString((entry as Record<string, unknown>).claim) && isNonEmptyString((entry as Record<string, unknown>).name)
+    ))
+    if (!named) {
+        return { problem: 'not a list of claims, or of claims each with a name' }
+    }
+    const criteria = (given as { claim: string; name: string }[]).map(({ claim, name }) => ({ claim: claim.trim(), name: name.trim() }))
+    const names = criteria.map(({ name }) => name)
+    const twice = names.find((name, index) => names.indexOf(name) !== index)
+    return twice === undefined ? criteria : { problem: `two claims are named ${twice}` }
+}
+
+/**
+ * The criteria read (CR-1): the reply's last JSON object's `criteria` (`criteriaOf`; empty where the action changes nothing); or every
+ * problem, refusing the slot (so the loop below it never runs on a misread). A bracketed handle the scene and the actor don't have is a
+ * thing named in words, not a misread (TC-5, run 24's `[spoon1]`): the claim stands, and its handles are the known ones alone.
  */
 export const readPersistCriteriaReply = (reply: string, scene: PersistScene, actorName: string): { value: PersistCriteria } | { problems: string[] } => {
     const read = replyJsonObject(reply)
     if ('malformed' in read) {
         return { problems: [`criteria: ${read.malformed}`] }
     }
-    const criteria = read.object.criteria
-    if (!Array.isArray(criteria) || criteria.some((claim) => typeof claim !== 'string' || claim.trim() === '')) {
-        return { problems: ['criteria: not a list of claims'] }
+    const criteria = criteriaOf(read.object.criteria)
+    if ('problem' in criteria) {
+        return { problems: [`criteria: ${criteria.problem}`] }
     }
-    const claims = (criteria as string[]).map((claim) => claim.trim())
     const known = new Set([...scene.handles.map(({ handle }) => handle), actorHandleFor(scene.handles, actorName)])
-    const handles = [...new Set(claims.flatMap(claimHandles))].filter((handle) => known.has(handle))
-    return { value: { claims, handles } }
+    const handles = [...new Set(criteria.flatMap(({ claim }) => claimHandles(claim)))].filter((handle) => known.has(handle))
+    return { value: { criteria, handles } }
 }
 
 /** The criteria's reader. */
 export const readPersistCriteria = codeNode({
-    version: 3,
+    version: 4,
     run: ({ criteria, scene, actorName }: { criteria: OutputOf<typeof persistCriteriaNode>; scene: PersistScene; actorName: string }) => (
         readPersistCriteriaReply(criteria.reply, scene, actorName)
     ),
 })
 
-/** The claims as the loop is shown them, under their heading, one a line; none, that nothing changes. */
-export const claimsText = (claims: readonly string[]): string => (
-    claims.length === 0 ? 'What the action leaves true: nothing changes.' : `What the action leaves true:\n${claims.map((claim) => `- ${claim}`).join('\n')}`
+/**
+ * The claims as the loop is shown them, under their heading, one a line, each after its name where it has one; none, that nothing
+ * changes. Unnamed, the lines are as they were before names, so a loop shown them renders as it did.
+ */
+export const claimsText = (criteria: readonly Criterion[]): string => (
+    criteria.length === 0
+        ? 'What the action leaves true: nothing changes.'
+        : `What the action leaves true:\n${criteria.map(({ claim, name }) => `- ${name === undefined ? '' : `${name}: `}${claim}`).join('\n')}`
 )
 
 export type TryToPersistCriteriaInputs = TryToPersistInputs & { criteria: PersistCriteria }
@@ -102,7 +147,7 @@ export type TryToPersistCriteriaInputs = TryToPersistInputs & { criteria: Persis
 /** The loop's prompt with the claims shown before its instruction. */
 const criteriaLoopRender = (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig): string => {
     const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
-    const instruction = `${claimsText(inputs.criteria.claims)}\n\n${(config.wording ?? DEFAULT_PERSIST_WORDING).instruction}`
+    const instruction = `${claimsText(inputs.criteria.criteria)}\n\n${(config.wording ?? DEFAULT_PERSIST_WORDING).instruction}`
     return tryToPersistPrompt(sceneText, inputs.actorName, inputs.command, instruction)
 }
 

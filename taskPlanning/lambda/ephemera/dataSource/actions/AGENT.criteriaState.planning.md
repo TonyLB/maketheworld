@@ -1,6 +1,6 @@
 # Criteria state: the persist loop keeps a checklist beside the scene
 
-**Status (2026-12-22): the gate passed; Slice 1 next.** A sub-plan of [`AGENT.thingOnAThing.planning.md`](AGENT.thingOnAThing.planning.md), booked to follow its "Design: tool ends with criteria" (TC-1 to TC-6). Nothing is built. The TC control ran 2026-12-22 (run 27): 14 of 18, TP-8 no worse; the loop right on 16, and the two ending failures (TP-3, TP-7) are the loop stopping without `finish` once the claims look met. **The gate passed** (the user, 2026-12-22: rolling back to terminal tool calls, even untuned, regained the ground the evaluation tangent lost, and TC's framing prepares for the criteria-state tools). Run 27 is kept as `20261222T152022Z-draft-27-tool-ends-primed` (`openQuestion`), and this plan's arm `criteriaState` is branched from it. Next: Slice 1, CS-1 to CS-7 with the user (CS-1 to CS-7 decided 2026-12-22; the tools' shapes and wording next; CS-3 adds Slice 1b, the criteria call minting names).
+**Status (2026-12-22): Slice 1 done; Slice 1b next.** A sub-plan of [`AGENT.thingOnAThing.planning.md`](AGENT.thingOnAThing.planning.md), booked to follow its "Design: tool ends with criteria" (TC-1 to TC-6). Nothing is built. The TC control ran 2026-12-22 (run 27): 14 of 18, TP-8 no worse; the loop right on 16, and the two ending failures (TP-3, TP-7) are the loop stopping without `finish` once the claims look met. **The gate passed** (the user, 2026-12-22: rolling back to terminal tool calls, even untuned, regained the ground the evaluation tangent lost, and TC's framing prepares for the criteria-state tools). Run 27 is kept as `20261222T152022Z-draft-27-tool-ends-primed` (`openQuestion`), and this plan's arm `criteriaState` is branched from it. Slice 1 done (the user, 2026-12-22): CS-1 to CS-7 decided, and the tools' shapes and wording written ("Design: the tools' shapes and wording"). Next: Slice 1b, the criteria call minting names (CS-3).
 
 An implementation plan under [`taskPlanning/AGENT.md`](../../../../AGENT.md). The design is the user's (2026-12-22); the open rows are mine, for review.
 
@@ -72,23 +72,114 @@ The tool results carry instructions that change with the checklist's state. For 
 | CS-6 | **The ending, once the outcome is code's.** **Decided (the user, 2026-12-22):** neither `finish` nor `cannotRecord` is a judgment the model makes any more. Any criterion marked by `cannotMeet` decides `cannotRecord`, with those criteria's reasons, and code ends the loop then, with no further call. Every criterion met is answered with the instruction to narrate, and the line goes to a **narration-only tool** (`finish` without its judgment), accepted only when every criterion is met and otherwise refused with the open criteria listed. A tool, not the reply, because tool ends regained the ground the reply ends lost (run 17: 7 cases lost to reply form). **A turn ended with criteria still open is `unfinished`** (the user), after the reminder, which now names what the checklist still needs. **Removed in Slice 2:** `guardedFinish`'s double entry (an open criterion does its job) and the `cannotRecord` tool (`cannotMeet` replaces it) | Slice 1 | Decided |
 | CS-7 | **A met criterion undone by a later move** (booked by the user, 2026-12-22). `dependsUpon` checks that an action was recorded, not that its effect still holds. A criterion marked met on `cup-to-table` stays met if a later round moves the cup to the floor. Should a later recorded change to a thing reopen the criteria that depend on its earlier actions? Whatever the rule, reopening can only reach criteria marked with `id`s: a mark with an empty `dependsUpon` (CS-2) records no link to any action. **Decided (the user, 2026-12-22): yes, a superseding action reopens the criteria resting on the action it supersedes**, by a rule general across tools rather than hard-coded to `changePositions` (the user: a later `dissolveRelation` may undo an earlier `establishRelation`). The user's reason: double moves are rare, but the action history makes un-meeting deterministic, and a partial safeguard beats none. The rubric (the agent's, agreed): (1) **Each recorded action carries the facts it writes, as keys,** set by its tool's handler. A move writes its thing's place (`placeOf:[cup1]`); establishing and dissolving one relation write the same key. (2) **A later recorded action writing a key an earlier one wrote supersedes it there.** The criteria whose `dependsUpon` names the superseded action reopen, and the answer names them and the action that superseded it. Micro re-marks them, by the new action's `id` or by `[]` where the criterion still holds. (3) **The rule compares keys and never knows tool kinds:** a new tool joins by declaring what it writes. A change counted as already so writes nothing, and a refused one isn't recorded, so neither supersedes anything. (4) **In the scene handler,** so under CS-1 a same-round `criteriaMet` sees the reopened state. (5) **Declared keys, not a world diff per action:** the state keeps moves, not a world, and every handler re-runs them (`PersistToolsState`, `tryToPersist/AGENT.md` "The tools"). A diff would cost a dry run per action and would catch no more.. Known limits: it reopens some criteria that still hold (the cup moved onto a saucer that is on the table, under "the cup is on the table"), at the cost of a re-mark; it misses indirect effects (the saucer carrying the cup moved off the table: the cup's own key is untouched), criteria not about a written fact ("the lantern is lit", until a tool writes it), and marks with `[]` or a missing link. Slice 3 look-for: **oscillation**, where contradictory criteria on one thing (wrong criteria, which CS-5 lets through) reopen each other until the round cap (`unfinished`). That outcome is better than the act both would wrongly have recorded without reopening | Slice 1 | Decided |
 
+## Design: the tools' shapes and wording (Slice 1; done 2026-12-22)
+
+**Standing:** written by the agent. The user kept `narrate` and marked Slice 1 done (2026-12-22). The other points marked mine below weren't reviewed one by one; they are the basis Slice 2 builds from.
+
+Written from CS-1 to CS-7, run 14's wording (`14.wording.json`, the loop run 27 ran) and the current handlers (`changePositionsHandler`, `guardedFinish`, `studyNode.ts`). **The rule for the words:** keep run 14's sentences where the job is unchanged, since about four cases flip with any small rewording (calibration practice), and add a sentence only for an error a run has shown (`llm/AGENT.practice.md`). The criteria's names and their example names are Slice 1b's (CS-3); `lantern-on-hook` and `lantern-lit` below are placeholders following the criteria call's lantern example.
+
+### The tools
+
+```
+changePositions({ changes: [{ id?, thing, newPlace, placement }] })
+criteriaMet({ met: [{ criterion, dependsUpon: [id] }] })
+cannotMeet({ criteria: [{ criterion, reason }] })
+narrate({ narration })
+```
+
+- **`changePositions`** is run 14's, with an optional `id` on each change (CS-4 (d)). Its words:
+  - description: "Records where things are once the command is done: only the things that end somewhere new, each once. Records every change it can, in an order that works, and counts one already so as done. Returns each change's result, which were not recorded and why, the scene after, and the criteria still open. Does not end the command." (Run 14's, with "and the criteria still open".)
+  - `id` (new): "A short name you choose for this change, from its thing and where it goes, so `criteriaMet` can name it." **No literal example**, because Micro copies examples (B-1), and a copied `id` used twice in one call refuses both changes (CS-4 (a)).
+  - `thing`, `newPlace`, `placement`, `changes`: run 14's.
+- **`criteriaMet`** (new):
+  - description: "Marks criteria met, each with the changes that make it true. A criterion resting on a change that was not recorded stays open. Returns which are met, which are still open and why, and what remains."
+  - `criterion`: "The criterion's name, as the list above gives it."
+  - `dependsUpon`: "The names of the changes that make it true; an empty list where the scene already shows it." (CS-2's meaning: true in the scene as it stands.)
+- **`cannotMeet`** (new; replaces `cannotRecord`, CS-6). Its words are run 14's `cannotRecord`'s, moved from the command to a criterion:
+  - description: "Ends the command with nothing changed, when the record cannot show a criterion: it needs something no position can show (such as breaking a cup), the record refuses a change it needs (such as moving a thing fastened to another), or a thing it needs is not in the scene."
+  - `reason`: "Which of these it is, and why." (Run 14's.)
+  - The old "Not for a command that is already so" sentence is dropped: an already-true criterion now has its own tool (`criteriaMet` with `[]`).
+- **`narrate`** (new name; `finish` without its judgment, CS-6):
+  - description: "Gives the narration once every criterion is met: one sentence saying what happens. Ends the command."
+  - `narration`: run 14's `finish`'s.
+  - **A new name, not `finish`:** run 27's TP-3 and TP-7 ended with "no need to call `finish`", and a name for a step rather than a verdict may not carry that habit. If you'd rather keep `finish`, only the name changes.
+
+### The loop's instruction
+
+Run 14's, with its two ending sentences replaced:
+
+> Update the scene's record for the player's command; the story tells what happens in its narration. Call `changePositions` with every thing the command leaves somewhere new, each with where it is once the command is done. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. **Settle each criterion above: call `criteriaMet` once the scene shows it, naming the changes that make it true, or `cannotMeet` if the record cannot show it. When every criterion is met, call `narrate` with the narration.**
+
+The two sentences "what is on or in a thing stays with it…" and "A thing left where it was…" stay because they are what held off TP-15's and TP-16's procedural habit (calibration's Tool use: lost at drafts 15 to 18, right again under run 14's wording in run 27). The criteria are shown above the instruction, each by name, as `claimsText` lists them after Slice 1b: `- lantern-on-hook: [lantern1] is on [hook1].`
+
+### The answers
+
+Each change's line names its `id` where it has one, in production's forms:
+- `Moved (lantern-to-hook): [lantern1] from [table1] onto [hook1].`
+- `Already so (lantern-to-hook): [lantern1] on [hook1].`
+- `Not recorded (lantern-to-hook): <the refusal, as today>`
+- A duplicate within the call (CS-4 (a)): `Not recorded (lantern-to-hook): two changes are named lantern-to-hook; give each its own name.`
+- An `id` that already names a recorded change (CS-4 (b)): `Not recorded (lantern-to-hook): lantern-to-hook already names a recorded change; give this one a new name.`
+- Reopened (CS-7): `Reopened: lantern-on-hook, which rested on lantern-to-hook; [lantern1] has moved since.`
+
+`criteriaMet` answers each entry:
+- `Met: lantern-on-hook.`
+- `Still open: lantern-on-hook: lantern-to-hook was not recorded (<its reason>).`
+- `Still open: lantern-on-hook: no change is named lantern-to-hok.` (CS-4 (c))
+- `No criterion is named lantern-on-hok.` An unknown criterion name settles nothing.
+- `Already met: lantern-on-hook.` Marking a criterion met again isn't an error.
+
+**The phase line** ends every answer from `changePositions` and `criteriaMet`, last, after the scene, so it is the nearest text to the next call:
+- criteria open: `Still open: lantern-on-hook, lantern-lit.`
+- all met: `Every criterion is met, so the record is complete. Call narrate with one sentence saying what happens.`
+
+**`narrate`** before every criterion is met is refused, and nothing ends: `Not ended. Still open: lantern-lit. Settle each with criteriaMet or cannotMeet first.` The handle check on the line stays as `finish` has it. **`cannotMeet`** with an unknown criterion name is refused, and nothing ends. Otherwise either tool ends the command and **code stops the loop after that round**, with no further model call (CS-6), so the model reads no answer to it.
+
+**The reminder** (one, at a turn ended with the command not ended, as `PRIMED_REMINDER` today):
+- criteria open: `Still open: lantern-lit. Settle each with criteriaMet or cannotMeet.`
+- all met: `Every criterion is met. Call narrate with one sentence saying what happens.`
+
+### The state and the end
+
+- **State** gains three things beside `world`, `handles` and `moves`:
+  - the checklist: each criterion's name, claim, status, and its `dependsUpon` when met;
+  - the recorded actions by `id`: the move each made and the keys it writes (CS-7: a move writes `placeOf:<thing>`; an already-so change writes nothing);
+  - each refused `id`'s latest reason (CS-4).
+- **The end keeps `PersistEnd`'s shape** (`persistTools.ts`): `{ narration }` from `narrate`, or `{ cannotRecord }` with the `cannotMeet` entries' reasons joined (`lantern-lit: <reason>`). So `readStudyPersist`, the `placed` readout and `persistEnd` read it unchanged.
+- **A command with no criteria** (the criteria call's empty list) starts with every criterion met, so `narrate` is accepted at once.
+
+### Beyond what CS-1 to CS-7 decided (mine; `narrate` kept by the user)
+
+- **The round order extends CS-1:** scene calls, then `criteriaMet`, then `cannotMeet`, then `narrate`. A `narrate` in the same round as the marks that complete the checklist is then accepted.
+- **Both ends stop the loop** in code, `narrate` as well as `cannotMeet`. That saves the round today's `finish` spends to be answered "Recorded.". `runToolLoop` stops only at the model's turn end (`toolLoop.ts`) and has no stop on state, so this is a library addition (Slice 2): an optional `done(state)`, asked after a round is answered.
+- **`narrate`** as the tool's name, and no literal example for `id`.
+- **The phase line goes last,** after the scene.
+
 ## Recommended order
 
 Pending work is `[ ]` and done work `[X]`; mark each nested line as it lands.
 
 - [X] **Slice 0: the gate.** Read the TC control's result (thingOnAThing plan). If it is passably well, branch this plan's arm from TC's keep; if not, record why and wait. *Done 2026-12-22: run 27, 14 of 18, passed (the user); kept, and arm `criteriaState` branched from the keep. The two failures it carries in (TP-3, TP-7: no `finish` once the claims look met) are this plan's first look-fors.*
-- [ ] **Slice 1: the design settled.** CS-1 to CS-7 decided with the user, and the tools' shapes and wording written here for review.
+- [X] **Slice 1: the design settled.** CS-1 to CS-7 decided with the user, and the tools' shapes and wording written here for review. *Done 2026-12-22: "Design: the tools' shapes and wording"; `narrate` kept (the user).*
 - [ ] **Slice 1b: the criteria named (CS-3).** The criteria call mints a name for each claim: its instruction and examples, the reply shape, `readPersistCriteriaReply` and `PersistCriteria`, and the loop's shown claims (`claimsText`) carrying the names; tests. Mine, for review: a small run of the criteria call alone against run 27's cases before Slice 2, so a change in the claims isn't read as the checklist's effect.
+  - [X] The type and the reader (`persistCriteria.ts`): `Criterion` (`claim`, `name?`), `PersistCriteria<C>` (`criteria`, `handles`), the refined `NamedCriterion` and its guard `isNamed` for Slice 2. The reader is `readPersistCriteria` v4 and reads both shapes: the built-in's strings, unnamed, and `{ claim, name }`, named. It refuses a mix, a named claim missing a field or with one empty, and a name used twice. **The built-in wording is unchanged and the named wording is draft `c28`:** prompt entries are reused by render hash, and run 27's criteria are the built-in's, so changing the built-in would stop keep 27 reproducing.
+  - [X] The loop's shown claims (`claimsText`): `- name: claim` where named, and byte for byte as before where not, so run 27's loop renders are unchanged.
+  - [X] The draft `28.criteria.json`, and the look-fors in `28.notes.md` written before the run.
+  - [X] Tests (`persistCriteria.test.ts`, `persistPrimed.test.ts`); full suite 573 suites passed, 1 skipped; 7,052 tests passed, 42 skipped; tsc clean (2026-12-22). *Review point 1: the code and the draft's words await the user; CS-3's three points stay open until then.*
+  - [ ] The run (after the user deploys): `graph-arm tryToPersist criteriaState draft criteria 28 --variant c28`, then `graph-run tryToPersist criteriaState --template tryToPersistPrimed --terminals readCriteria --variants criteria=c28 --out <file>`; read against run 27's claims by the look-fors.
+  - [ ] Review point 2: the user decides whether `c28` is Slice 2's criteria base. Then the Progress row, the status line, and the graphHarness Studies paragraph (the reader's named shape).
 - [ ] **Slice 2: built for one deploy.** The checklist in state, the identities, `criteriaMet` and `cannotMeet`, the outcome in code, the phase instructions; tests; the first draft.
   - [ ] The checklist calls ordered after the scene changes within a round (CS-1): an optional ordering step in `runToolLoop`, none where it isn't given, the answers in the model's call order.
+  - [ ] The loop stopped by code once the command ends: an optional `done(state)` in `runToolLoop`, asked after a round is answered (CS-6; "Design: the tools' shapes and wording").
   - [ ] The narration-only tool (CS-6); `guardedFinish`'s double entry and the `cannotRecord` tool removed from this loop; the reminder naming the open criteria.
-- [ ] **Slice 3: the first run** against TC's base, read case by case: the loop's moves, the checklist's settling, the rounds.
+- [ ] **Slice 3: the first run** against TC's base, read case by case: the loop's moves, the checklist's settling, the rounds. **Rounds per case, and how many cases end in one round** (moves, marks and `narrate` together; the user, 2026-12-22: a large latency saving for simple cases). Code keeps that safe: a refused change leaves its criterion open, so `narrate` is refused. Today's floor is two model calls and the usual case three; one round plus `done(state)` is one. The first draft doesn't ask for it (run 9 shows Micro batching unasked); if Slice 3 shows it rare, inviting it is a later one-change draft.
 
 ## Progress
 
 | Slice | Done |
 | --- | --- |
 | Slice 0 | 2026-12-22: TC (run 27) 14/18 passed the gate; kept; arm `criteriaState` branched |
+| Slice 1 | 2026-12-22: CS-1 to CS-7 decided; tools' shapes and wording written; `narrate` kept |
 
 ## Verification
 

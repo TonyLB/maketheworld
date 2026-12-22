@@ -1,7 +1,7 @@
 import { persistSceneOf, type PersistScene } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
-import { DEFAULT_PERSIST_CRITERIA_WORDING, persistCriteriaNode, persistCriteriaRender, readPersistCriteriaReply } from './persistCriteria'
-import { tryToPersistDraftConfig } from './graphDrafts'
+import { DEFAULT_PERSIST_CRITERIA_WORDING, isNamed, persistCriteriaNode, persistCriteriaRender, readPersistCriteriaReply } from './persistCriteria'
+import { TRY_TO_PERSIST_DRAFTS, tryToPersistDraftConfig } from './graphDrafts'
 import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -25,11 +25,33 @@ describe('persistCriteria (CR-1)', () => {
     it('reads the claims and the handles they name, the actor\'s included, an empty list as nothing changing, an unknown handle as a thing in words, and refuses a misread', async () => {
         const scene = await teaTable()
         expect(readPersistCriteriaReply(block({ criteria: ['[cup1] is held by [robin1].', 'A spoon is on [saucer1].'] }), scene, 'Robin'))
-            .toEqual({ value: { claims: ['[cup1] is held by [robin1].', 'A spoon is on [saucer1].'], handles: ['cup1', 'robin1', 'saucer1'] } })
-        expect(readPersistCriteriaReply(block({ criteria: ['[spoon1] is on [saucer1].'] }), scene, 'Robin')).toEqual({ value: { claims: ['[spoon1] is on [saucer1].'], handles: ['saucer1'] } })
-        expect(readPersistCriteriaReply(block({ criteria: [] }), scene, 'Robin')).toEqual({ value: { claims: [], handles: [] } })
-        expect(readPersistCriteriaReply(block({ criteria: ['[cup1] is held.', ''] }), scene, 'Robin')).toEqual({ problems: ['criteria: not a list of claims'] })
+            .toEqual({ value: { criteria: [{ claim: '[cup1] is held by [robin1].' }, { claim: 'A spoon is on [saucer1].' }], handles: ['cup1', 'robin1', 'saucer1'] } })
+        expect(readPersistCriteriaReply(block({ criteria: ['[spoon1] is on [saucer1].'] }), scene, 'Robin')).toEqual({ value: { criteria: [{ claim: '[spoon1] is on [saucer1].' }], handles: ['saucer1'] } })
+        expect(readPersistCriteriaReply(block({ criteria: [] }), scene, 'Robin')).toEqual({ value: { criteria: [], handles: [] } })
+        expect(readPersistCriteriaReply(block({ criteria: ['[cup1] is held.', ''] }), scene, 'Robin')).toEqual({ problems: ['criteria: not a list of claims, or of claims each with a name'] })
+        expect(readPersistCriteriaReply(block({ criteria: 'x' }), scene, 'Robin')).toEqual({ problems: ['criteria: not a list of claims'] })
         expect(readPersistCriteriaReply('No block.', scene, 'Robin')).toEqual({ problems: ['criteria: no JSON block'] })
+    })
+
+    it('reads named claims with their names, trimmed (CS-3), and an unnamed list as not named', async () => {
+        const scene = await teaTable()
+        const read = readPersistCriteriaReply(block({ criteria: [{ claim: ' [cup1] is on [table1]. ', name: ' cup-on-table ' }, { claim: '[cup1] is full.', name: 'cup-full' }] }), scene, 'Robin')
+        expect(read).toEqual({ value: { criteria: [{ claim: '[cup1] is on [table1].', name: 'cup-on-table' }, { claim: '[cup1] is full.', name: 'cup-full' }], handles: ['cup1', 'table1'] } })
+        expect('value' in read && isNamed(read.value)).toBe(true)
+        expect(isNamed({ criteria: [{ claim: '[cup1] is on [table1].' }], handles: [] })).toBe(false)
+        expect(isNamed({ criteria: [], handles: [] })).toBe(true)
+    })
+
+    it('refuses a mix of claims and named claims, a named claim missing or empty in either field, and two claims with one name', async () => {
+        const scene = await teaTable()
+        const refused = (criteria: unknown) => readPersistCriteriaReply(block({ criteria }), scene, 'Robin')
+        const notNamed = { problems: ['criteria: not a list of claims, or of claims each with a name'] }
+        expect(refused(['[cup1] is held.', { claim: '[cup1] is full.', name: 'cup-full' }])).toEqual(notNamed)
+        expect(refused([{ claim: '[cup1] is full.' }])).toEqual(notNamed)
+        expect(refused([{ name: 'cup-full' }])).toEqual(notNamed)
+        expect(refused([{ claim: '[cup1] is full.', name: ' ' }])).toEqual(notNamed)
+        expect(refused([{ claim: '', name: 'cup-full' }])).toEqual(notNamed)
+        expect(refused([{ claim: '[cup1] is full.', name: 'cup-done' }, { claim: '[cup1] is held.', name: ' cup-done' }])).toEqual({ problems: ['criteria: two claims are named cup-done'] })
     })
 })
 
@@ -44,5 +66,12 @@ describe('persistCriteria\'s drafts (CR-6)', () => {
         } finally {
             rmSync(dir, { recursive: true, force: true })
         }
+    })
+
+    it('reads draft 28, the named criteria, as a wording of its own, and draft 27 as the built-in one', () => {
+        const drafts = join(__dirname, '../../..', TRY_TO_PERSIST_DRAFTS)
+        const named = tryToPersistDraftConfig('criteria', '28', undefined, drafts)
+        expect(named).toMatchObject({ config: { wording: { instruction: expect.stringContaining('"name": "lantern-on-hook"') } } })
+        expect(tryToPersistDraftConfig('criteria', '27', undefined, drafts)).toEqual({ config: persistCriteriaNode.config })
     })
 })

@@ -23,13 +23,20 @@ const teaTable = async () => {
 describe('the loop primed with the criteria (TC-1 to TC-4)', () => {
     it('shows the claims before the instruction, starts with no criteria on its state, and ends with run 14\'s tools', async () => {
         const scene = await teaTable()
-        const criteria = { claims: ['[cup1] is on [table1].'], handles: ['cup1', 'table1'] }
+        const criteria = { criteria: [{ claim: '[cup1] is on [table1].' }], handles: ['cup1', 'table1'] }
         const rendered = await renderPrompt(tryToPersistPrimedNode, { scene, actorName: 'Robin', command: 'Put the cup on the table.', criteria }, primedConfig as never)
         expect(rendered.prompt).toContain(`What the action leaves true:\n- [cup1] is on [table1].\n\n${DEFAULT_PERSIST_WORDING.instruction}`)
         const start = tryToPersistPrimedNode.tools.initial({ scene, actorName: 'Robin', command: 'x', criteria }, primedConfig as never) as PersistToolsState & { criteriaHandles?: string[] }
         expect(start.criteriaHandles).toBeUndefined()
         const tools = (tryToPersistPrimedNode.tools.tools as (c: unknown) => LoopTool<PersistToolsState>[])(primedConfig)
         expect(tools.map(({ spec }) => spec.name)).toEqual(['changePositions', 'finish', 'cannotRecord'])
+    })
+
+    it('shows each claim after its name where the criteria are named (CS-3)', async () => {
+        const scene = await teaTable()
+        const criteria = { criteria: [{ claim: '[cup1] is on [table1].', name: 'cup-on-table' }, { claim: '[cup1] is full.', name: 'cup-full' }], handles: ['cup1', 'table1'] }
+        const rendered = await renderPrompt(tryToPersistPrimedNode, { scene, actorName: 'Robin', command: 'Put the cup on the table.', criteria }, primedConfig as never)
+        expect(rendered.prompt).toContain(`What the action leaves true:\n- cup-on-table: [cup1] is on [table1].\n- cup-full: [cup1] is full.\n\n${DEFAULT_PERSIST_WORDING.instruction}`)
     })
 
     it('reminds a turn ended with no terminal call, and not one ended by a tool', () => {
