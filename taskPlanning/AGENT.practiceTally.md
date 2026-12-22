@@ -53,6 +53,8 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-20 | `AGENT.practice.md: A restatement of someone's design must keep its outcomes` | Draft 10's end test "the scene shows where the command leaves things" framed the job as positions; the user: TP-8's breaking-as-a-move is that sentence followed literally. |
 | 2026-12-21 | `lambda/ephemera/llm/AGENT.practice.md: When a stated rule is steadily violated, look for a stronger competing instruction` | Read run 20's "can't show the action" refusals as my e20 sentence's and proposed a symptom fix; the user: diagnose the leak first; run 19 already had them, from e19's "the record shows the command". |
 | 2026-12-21 | `lambda/ephemera/calibration/AGENT.practice.md: A draft budget is a review interval, not a lifetime` | Runs 22 to 26 each diagnosed from the latest run alone and proposed the next fix (four new pieces, 3 to 9 of 18); no cross-run review called. The user named the pattern. |
+| 2026-12-22 | `AGENT.practice.md: A restatement of someone's design must keep its outcomes` | CS-1 answer proposed refusing a `criteriaMet` on a refused dependency and kept `finish`/`cannotRecord` as a third tier; the criteria-state design already said the criterion stays open and the outcome is code's. |
+| 2026-12-22 | `taskPlanning/AGENT.md: Follow the root Getting Started pattern for complex tasks` | The criteriaState sub-plan was written without a Getting Started; the user noticed when asking me to follow it. |
 
 ## Is this instrument firing?
 
