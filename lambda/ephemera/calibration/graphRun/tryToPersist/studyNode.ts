@@ -231,7 +231,13 @@ export const changePositionsSpecOf = (words: ChangePositionsWording): ToolSpec =
  * The tools' state under changePositions: production's, the changes the latest `changePositions` could not make, and, under
  * `studyActor: 'handle'`, the actor's handle and name (its entry is in the handle table too, so the tools resolve it as a thing's).
  */
-export type ChangePositionsState = PersistToolsState & { unresolved?: string[]; actor?: ExecutorActor; log?: string[] }
+export type ChangePositionsState = PersistToolsState & {
+    unresolved?: string[]
+    actor?: ExecutorActor
+    log?: string[]
+    /** The handles the criteria name (CR-3): a change to any other thing is refused. Absent, nothing is refused for it. */
+    criteriaHandles?: string[]
+}
 
 /** The study node's result: production's, and under `studyEnd: 'evaluate'` the answers' log. */
 export type StudyPersistResult = PersistResult & { log?: string[] }
@@ -429,12 +435,40 @@ export const guardedFinish = (finish: LoopTool<PersistToolsState>): LoopTool<Per
 /** The changePositions tools under a draft's words: `changePositions`, renamed as its words say, production's `finish` guarded, and `cannotRecord`. */
 export const changePositionsToolsFor = (wording: PersistWording, words: ChangePositionsWording, endInReply: boolean = false): LoopTool<PersistToolsState>[] => {
     const names: ArgumentNames = words.names ?? {}
-    const changePositions = renamedTool({ spec: changePositionsSpecOf(words), handle: changePositionsHandler(shownName(names)) }, names)
+    const changePositions = renamedTool({ spec: changePositionsSpecOf(words), handle: criteriaGuarded(changePositionsHandler(shownName(names))) }, names)
     if (endInReply) {
         return [changePositions]
     }
     const [, finish, cannotRecord] = persistToolsFor(wording)
     return [changePositions, guardedFinish(finish), cannotRecord]
+}
+
+/**
+ * The moves guard (CR-3; the user, 2026-12-21): where the state names the criteria's handles, a change to a thing none of them names is
+ * refused, in L-28's form ("Not recorded: [teapot1] is named by no criterion."), and the rest go to the handler. A thing carried along is
+ * no change, so it is never refused. Where the state names none, the handler alone.
+ */
+export const criteriaGuarded = (handle: LoopTool<PersistToolsState>['handle']): LoopTool<PersistToolsState>['handle'] => async (start, input) => {
+    const named = (start as ChangePositionsState).criteriaHandles
+    const { changes } = input
+    if (named === undefined || !Array.isArray(changes)) {
+        return handle(start, input)
+    }
+    const thingOf = (change: unknown): string | undefined => {
+        const thing = typeof change === 'object' && change !== null ? (change as Record<string, unknown>).thing : undefined
+        return typeof thing === 'string' ? bareHandle(thing) : undefined
+    }
+    const outside = changes.filter((change) => { const thing = thingOf(change); return thing !== undefined && !named.includes(thing) })
+    if (outside.length === 0) {
+        return handle(start, input)
+    }
+    const lines = outside.map((change) => `Not recorded: [${thingOf(change)}] is named by no criterion.`)
+    const kept = changes.filter((change) => !outside.includes(change))
+    if (kept.length === 0) {
+        return { text: `${lines.join('\n')}\nNothing was changed.`, state: start }
+    }
+    const step = await handle(start, { ...input, changes: kept })
+    return 'text' in step ? { ...step, text: `${lines.join('\n')}\n${step.text}` } : step
 }
 
 /**
@@ -536,7 +570,7 @@ export type TryToPersistStudyConfig = TryToPersistConfig & {
 }
 
 /** The actor a configuration names by a handle, for a command's inputs; none without `studyActor`. */
-const actorOf = (config: TryToPersistStudyConfig, { scene, actorName }: TryToPersistInputs): ExecutorActor | undefined => (
+export const actorOf = (config: TryToPersistStudyConfig, { scene, actorName }: TryToPersistInputs): ExecutorActor | undefined => (
     config.studyActor === 'handle' ? { handle: actorHandleFor(scene.handles, actorName), name: actorName } : undefined
 )
 
@@ -555,7 +589,7 @@ const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): L
     return requiredHowToolsFor(wording, config.studyTools === 'requiredHowFloorOn')
 }
 
-const studyToolsFor = (config: TryToPersistStudyConfig): LoopTool<PersistToolsState>[] => {
+export const studyToolsFor = (config: TryToPersistStudyConfig): LoopTool<PersistToolsState>[] => {
     const wording = config.wording ?? DEFAULT_PERSIST_WORDING
     const tools = toolSetFor(config, wording)
     if (config.studyScene === undefined) {

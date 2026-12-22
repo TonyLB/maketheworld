@@ -11,7 +11,8 @@ import {
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate } from '../../../llm/graph'
-import { persistEvaluateNode, readPersistEvaluated } from './persistEvaluate'
+import { persistCriteriaEvaluateNode, persistEvaluateNode, readPersistCriteriaEvaluated, readPersistEvaluated, type StudyPersistReading } from './persistEvaluate'
+import { persistCriteriaNode, readPersistCriteria, tryToPersistCriteriaNode } from './persistCriteria'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
 export type TryToPersistRoles = { fixture: string; actorName: string; command: string }
@@ -31,9 +32,9 @@ const scene = codeNode({
  * and put back too (PR-4, the user, 2026-12-18): a host moved out of the way and returned is a move the case didn't ask for, so it is
  * graded, not hidden. The handles are the scene's, so a case's expectations are written as the cases are.
  */
-export type PersistPlacement = { kind: PersistReading['kind']; placed?: Record<string, string> }
+export type PersistPlacement = { kind: StudyPersistReading['kind']; placed?: Record<string, string> }
 
-export const placementOf = (persistScene: PersistScene, reading: PersistReading): PersistPlacement => {
+export const placementOf = (persistScene: PersistScene, reading: StudyPersistReading): PersistPlacement => {
     if (reading.kind !== 'act') {
         return { kind: reading.kind }
     }
@@ -52,7 +53,7 @@ export const placementOf = (persistScene: PersistScene, reading: PersistReading)
 /** The study's readout: the run's placement, from the scene's handles and the reading. */
 const placed = codeNode({
     version: 2,
-    run: ({ scene, read }: { scene: PersistScene; read: PersistReading }) => ({ value: placementOf(scene, read) }),
+    run: ({ scene, read }: { scene: PersistScene; read: StudyPersistReading }) => ({ value: placementOf(scene, read) }),
 })
 
 export const tryToPersistTemplate = defineTemplate<TryToPersistRoles>()({
@@ -76,5 +77,26 @@ export const tryToPersistEvaluatedTemplate = defineTemplate<TryToPersistRoles>()
         inputs: { scene: { node: 'scene' }, attempt: { node: 'attempt' }, actorName: { root: 'actorName' }, command: { root: 'command' } },
     },
     read: { node: readPersistEvaluated, inputs: { attempt: { node: 'attempt' }, evaluate: { node: 'evaluate' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The template with the criteria first (CR-6): `persistCriteria` states what the action leaves true and its reader checks the handles;
+ * the loop makes the claims true, moving only what they name; the evaluation checks each claim against the scene after; the outcome is
+ * code. The same readout and expectations as the templates above.
+ */
+export const tryToPersistCriteriaTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    criteria: { node: persistCriteriaNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    readCriteria: { node: readPersistCriteria, inputs: { criteria: { node: 'criteria' }, scene: { node: 'scene' }, actorName: { root: 'actorName' } } },
+    attempt: {
+        node: tryToPersistCriteriaNode,
+        inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' }, criteria: { node: 'readCriteria' } },
+    },
+    evaluate: {
+        node: persistCriteriaEvaluateNode,
+        inputs: { scene: { node: 'scene' }, attempt: { node: 'attempt' }, actorName: { root: 'actorName' }, command: { root: 'command' }, criteria: { node: 'readCriteria' } },
+    },
+    read: { node: readPersistCriteriaEvaluated, inputs: { attempt: { node: 'attempt' }, evaluate: { node: 'evaluate' }, criteria: { node: 'readCriteria' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

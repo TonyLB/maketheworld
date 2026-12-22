@@ -51,6 +51,7 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-19 | `AGENT.practice.md: A restatement of someone's design must keep its outcomes` | Wrote L-9 as "carry out the command by moving the thing it acts on"; the user: the action happens in narration, and `move` updates the durable record, not enacts the command. |
 | 2026-12-20 | `lambda/ephemera/calibration/AGENT.practice.md: A draft loop is expected to run long` | Counted thingOnAThing's draft budget down as a lifetime ("four of five spent", "the last draft"); the user: a budget is a review interval, and stopping is a review's decision. |
 | 2026-12-20 | `AGENT.practice.md: A restatement of someone's design must keep its outcomes` | Draft 10's end test "the scene shows where the command leaves things" framed the job as positions; the user: TP-8's breaking-as-a-move is that sentence followed literally. |
+| 2026-12-21 | `lambda/ephemera/llm/AGENT.practice.md: When a stated rule is steadily violated, look for a stronger competing instruction` | Read run 20's "can't show the action" refusals as my e20 sentence's and proposed a symptom fix; the user: diagnose the leak first; run 19 already had them, from e19's "the record shows the command". |
 
 ## Is this instrument firing?
 

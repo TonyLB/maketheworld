@@ -1,0 +1,134 @@
+import { persistSceneOf, type PersistScene } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
+import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
+import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
+import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
+import { renderPrompt, type OutputOf } from '../../../llm/graph'
+import type { LoopTool, ToolStep } from '../../../llm/toolLoop'
+import {
+    DEFAULT_PERSIST_CRITERIA_WORDING, persistCriteriaNode, persistCriteriaRender, readPersistCriteriaReply, tryToPersistCriteriaNode,
+} from './persistCriteria'
+import {
+    DEFAULT_PERSIST_CRITERIA_EVALUATE_WORDING, persistCriteriaEvaluateNode, persistCriteriaEvaluateRender, readPersistCriteriaEvaluatedResult,
+} from './persistEvaluate'
+import { placementOf, tryToPersistCriteriaTemplate } from './template'
+import { changePositionsToolsFor, tryToPersistStudyNode, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
+import { tryToPersistDraftConfig } from './graphDrafts'
+import { mkdtempSync, rmSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+
+const teaTable = async (): Promise<PersistScene> => {
+    const { roomId, actorId, graphs, names, exits } = sceneFixture('teaTable')
+    return persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) })
+}
+const block = (object: unknown) => `Thinking it over.\n\n\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
+const words: ChangePositionsWording = { description: 'Records.', changes: 'The changes.', thing: 'The thing.', newPlace: 'Where.', placement: 'How.' }
+const loopConfig = { ...tryToPersistStudyNode.config, wording: DEFAULT_PERSIST_WORDING, studyTools: 'changePositions' as const, studyWording: { changePositions: words }, studyScene: 'executor' as const, studyActor: 'handle' as const, studyEnd: 'evaluate' as const }
+type Attempt = OutputOf<typeof tryToPersistStudyNode>
+const attemptOf = (fields: Partial<Attempt>): Attempt => ({ reply: '', stop: 'endTurn', rounds: 1, result: { moves: [], log: [] }, ...fields }) as Attempt
+
+describe('persistCriteria (CR-1)', () => {
+    it('shows the scene before with the actor\'s handle, who you are, the command and the instruction', async () => {
+        const scene = await teaTable()
+        const text = persistCriteriaRender({ scene, actorName: 'Robin', command: 'Pick up the cup.' }, persistCriteriaNode.config)
+        expect(text.startsWith('Scene: The Parlour')).toBe(true)
+        expect(text).toContain('You, [robin1] Robin, are holding nothing.')
+        expect(text).toContain('In the scene, "you" is Robin, the player\'s character, [robin1].\n\nThe player\'s command: Pick up the cup.')
+        expect(text.endsWith(DEFAULT_PERSIST_CRITERIA_WORDING.instruction)).toBe(true)
+    })
+
+    it('reads the claims and the handles they name, the actor\'s included, and refuses a misread', async () => {
+        const scene = await teaTable()
+        expect(readPersistCriteriaReply(block({ criteria: ['[cup1] is held by [robin1].', 'A spoon is on [saucer1].'] }), scene, 'Robin'))
+            .toEqual({ value: { claims: ['[cup1] is held by [robin1].', 'A spoon is on [saucer1].'], handles: ['cup1', 'robin1', 'saucer1'] } })
+        expect(readPersistCriteriaReply(block({ criteria: ['[spoon1] is on [saucer1].'] }), scene, 'Robin')).toEqual({ problems: ['criteria: [spoon1] is no handle in the scene'] })
+        expect(readPersistCriteriaReply(block({ criteria: [] }), scene, 'Robin')).toEqual({ problems: ['criteria: not a non-empty list of claims'] })
+        expect(readPersistCriteriaReply('No block.', scene, 'Robin')).toEqual({ problems: ['criteria: no JSON block'] })
+    })
+})
+
+describe('the moves guard (CR-3)', () => {
+    const [change] = changePositionsToolsFor(DEFAULT_PERSIST_WORDING, words, true)
+    const textOf = (step: ToolStep<PersistToolsState>): string => ('text' in step ? step.text : JSON.stringify(step))
+
+    it('refuses a change to a thing no criterion names and records the rest; refuses a call of only such changes, changing nothing', async () => {
+        const scene = await teaTable()
+        const start = { ...tryToPersistStudyNode.tools.initial({ scene, actorName: 'Robin', command: 'x' }, loopConfig), criteriaHandles: ['cup1', 'table1'] } as ChangePositionsState
+        const step = await change.handle(start, { changes: [{ thing: 'saucer1', newPlace: 'floor', placement: 'floor' }, { thing: 'cup1', newPlace: 'table1', placement: 'on' }] })
+        expect(textOf(step).split('\n').slice(0, 2)).toEqual(['Not recorded: [saucer1] is named by no criterion.', 'Moved: [cup1] from [saucer1] onto [table1].'])
+        expect(('state' in step ? step.state : start).moves).toHaveLength(1)
+        const none = await change.handle(start, { changes: [{ thing: '[saucer1]', newPlace: 'floor', placement: 'floor' }] })
+        expect(none).toEqual({ text: 'Not recorded: [saucer1] is named by no criterion.\nNothing was changed.', state: start })
+    })
+})
+
+describe('the loop under the criteria (CR-2)', () => {
+    it('shows the claims before the instruction, and starts with their handles, the log and the actor', async () => {
+        const scene = await teaTable()
+        const criteria = { claims: ['[cup1] is held by [robin1].'], handles: ['cup1', 'robin1'] }
+        const rendered = await renderPrompt(tryToPersistCriteriaNode, { scene, actorName: 'Robin', command: 'Pick up the cup.', criteria }, loopConfig)
+        expect(rendered.prompt).toContain(`What the action leaves true:\n- [cup1] is held by [robin1].\n\n${DEFAULT_PERSIST_WORDING.instruction}`)
+        const start = tryToPersistCriteriaNode.tools.initial({ scene, actorName: 'Robin', command: 'x', criteria }, loopConfig) as ChangePositionsState
+        expect([start.criteriaHandles, start.log, start.actor?.handle]).toEqual([['cup1', 'robin1'], [], 'robin1'])
+        const tools = (tryToPersistCriteriaNode.tools.tools as (c: typeof loopConfig) => LoopTool<PersistToolsState>[])(loopConfig)
+        expect(tools.map(({ spec }) => spec.name)).toEqual(['changePositions'])
+    })
+})
+
+describe('the evaluation against the criteria (CR-4, CR-5)', () => {
+    const claims = ['[cup1] is on [table1].', '[cup1] is broken.']
+    const moves = [{ moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'OBJECT#Table' }] as ProposedMove[]
+    const statuses = (...given: string[]) => ({ criteria: claims.map((claim, index) => ({ claim, status: given[index] })) })
+    const read = (reply: string, stop: 'endTurn' | 'roundCap' = 'endTurn') => readPersistCriteriaEvaluatedResult(attemptOf({ result: { moves }, stop }), { reply }, claims)
+
+    it('shows the command, who you are, the claims, the answers and the scene after, then the instruction', async () => {
+        const scene = await teaTable()
+        const text = await persistCriteriaEvaluateRender(
+            { scene, attempt: attemptOf({ result: { moves: [], log: ['Not recorded: [saucer1] is named by no criterion.'] } }), actorName: 'Robin', command: 'Break the cup.', criteria: { claims } },
+            persistCriteriaEvaluateNode.config,
+        )
+        expect(text).toContain(`What the action leaves true:\n- ${claims[0]}\n- ${claims[1]}`)
+        expect(text).toContain('The changes asked for, as the record answered them:\nNot recorded: [saucer1] is named by no criterion.')
+        expect(text).toContain('The scene after the changes:\n\nScene: The Parlour')
+        expect(text.endsWith(DEFAULT_PERSIST_CRITERIA_EVALUATE_WORDING.instruction)).toBe(true)
+    })
+
+    it('derives the outcome: all met an act, noPosition or refused cannotRecord with those claims, missed the third outcome', () => {
+        expect(read(block({ ...statuses('met', 'met'), narration: 'Robin breaks the cup.' }))).toEqual({ kind: 'act', moves, narration: 'Robin breaks the cup.' })
+        expect(read(block(statuses('met', 'noPosition')))).toEqual({ kind: 'cannotRecord', reason: '[cup1] is broken. (noPosition)' })
+        expect(read(block(statuses('refused', 'noPosition')))).toEqual({ kind: 'cannotRecord', reason: '[cup1] is on [table1]. (refused) [cup1] is broken. (noPosition)' })
+        expect(read(block(statuses('missed', 'noPosition')))).toEqual({ kind: 'missed', claims: ['[cup1] is on [table1].'] })
+    })
+
+    it('reads all met with no narration, a status for the wrong number of claims, an unknown status, or a round cap, as unfinished', () => {
+        expect(read(block(statuses('met', 'met')))).toEqual({ kind: 'unfinished', stop: 'endTurn' })
+        expect(read(block({ criteria: [{ claim: claims[0], status: 'met' }] }))).toEqual({ kind: 'unfinished', stop: 'endTurn' })
+        expect(read(block(statuses('met', 'maybe')))).toEqual({ kind: 'unfinished', stop: 'endTurn' })
+        expect(read(block({ ...statuses('met', 'met'), narration: 'x' }), 'roundCap')).toEqual({ kind: 'unfinished', stop: 'roundCap' })
+    })
+
+    it('grades the third outcome by its kind alone', async () => {
+        expect(placementOf(await teaTable(), { kind: 'missed', claims })).toEqual({ kind: 'missed' })
+    })
+})
+
+describe('the criteria template and its drafts (CR-6)', () => {
+    it('plans the criteria and their reader before the loop, which the evaluation and the outcome read too', () => {
+        expect(Object.keys(tryToPersistCriteriaTemplate.nodes)).toEqual(['scene', 'criteria', 'readCriteria', 'attempt', 'evaluate', 'read', 'placed'])
+        expect(tryToPersistCriteriaTemplate.nodes.attempt.inputs.criteria).toEqual({ node: 'readCriteria' })
+        expect(tryToPersistCriteriaTemplate.nodes.read.inputs).toEqual({ attempt: { node: 'attempt' }, evaluate: { node: 'evaluate' }, criteria: { node: 'readCriteria' } })
+    })
+
+    it('reads persistCriteria\'s drafts as its wording', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'criteriaDrafts-'))
+        try {
+            writeFileSync(join(dir, 'c1.criteria.json'), JSON.stringify({ instruction: 'List the claims.' }))
+            expect(tryToPersistDraftConfig('criteria', 'c1', undefined, dir)).toEqual({ config: { ...persistCriteriaNode.config, wording: { instruction: 'List the claims.' } } })
+            writeFileSync(join(dir, 'builtIn.criteria.json'), JSON.stringify(DEFAULT_PERSIST_CRITERIA_WORDING))
+            expect(tryToPersistDraftConfig('criteria', 'builtIn', undefined, dir)).toEqual({ config: persistCriteriaNode.config })
+        } finally {
+            rmSync(dir, { recursive: true, force: true })
+        }
+    })
+})

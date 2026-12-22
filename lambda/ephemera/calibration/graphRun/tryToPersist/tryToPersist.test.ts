@@ -266,7 +266,7 @@ describe('the try-to-persist study\'s drafts', () => {
         write('loneTemplates', JSON.stringify({ ...changed, studyScene: 'fiction', studyRenderTemplates: { heading: 'Rules:' } }))
         write('badTemplates', JSON.stringify({ ...changed, studyScene: 'executor', studyRenderTemplates: { pair: '{thing} is tied.', carry: 'x' } }))
         write('badWords', JSON.stringify({ ...changed, studyWording: { changePositions: { description: 'x' } } }))
-        expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt and evaluate'] })
+        expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt, evaluate and criteria'] })
         expect(tryToPersistDraftConfig('attempt', 'none', undefined, dir)).toEqual({ problems: [expect.stringContaining('none.wording.json is not in')] })
         expect(tryToPersistDraftConfig('attempt', 'bad', undefined, dir)).toEqual({ problems: [expect.stringContaining('bad.wording.json is not a whole wording')] })
         expect(tryToPersistDraftConfig('attempt', 'broken', undefined, dir)).toEqual({ problems: [expect.stringContaining('broken.wording.json is not JSON')] })

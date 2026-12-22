@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "c22": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 1024
+    }
+  }
+}
