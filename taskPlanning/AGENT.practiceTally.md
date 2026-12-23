@@ -57,6 +57,7 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-22 | `taskPlanning/AGENT.md: Follow the root Getting Started pattern for complex tasks` | The criteriaState sub-plan was written without a Getting Started; the user noticed when asking me to follow it. |
 | 2026-12-22 | `AGENT.practice.md: An empty search is not absence` | Said run 30's output had no traces from a compact-JSON grep on a pretty-printed file; built the reading on a fresh probe with different criteria; the user asked how to get the trace, and the traces were in the run's file. |
 | 2026-12-22 | `AGENT.practice.md: Answer a question about a mechanism from the mechanism` | Said joins and improvised things in triage's grounded plan would reach persist; the join defers on both (`triage/join.ts`), so they never do. The user caught it. |
+| 2026-12-23 | `AGENT.practice.md: Answer a question about a mechanism from the mechanism` | Run 36's notes said `TP-19.pbp` took 3 rounds "(the cap)"; its trace's stop was `done`, and the cap is 6, found reading run 37. |
 
 ## Is this instrument firing?
 

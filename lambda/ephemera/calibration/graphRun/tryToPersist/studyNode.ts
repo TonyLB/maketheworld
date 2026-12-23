@@ -44,7 +44,7 @@
 // action plan's steps and consequences, marked with `markMet`, `markMethod` and `cannotMeet` (planChecklist.ts). It runs on its own
 // template only (`tryToPersistPlanChecklist`); asked for here it throws.
 //
-// **`pairedMoves`** (the pairedMoves plan's proof of concept, PM-1 to PM-6): the plan's checklist, each change naming the entries it carries
+// **`pairedMoves`** (the paired-moves proof of concept, PM-1 to PM-6): the plan's checklist, each change naming the entries it carries
 // out in its `marksMet`, with no `id`; `alreadyHolds` and `markMethod` check off entries that need no change (pairedMoves.ts). It runs on its
 // own template only (`tryToPersistPairedMoves`); asked for here it throws.
 //

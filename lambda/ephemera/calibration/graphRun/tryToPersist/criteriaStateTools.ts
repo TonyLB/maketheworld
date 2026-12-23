@@ -73,8 +73,12 @@ export type ChecklistWords = {
     markTools: readonly string[]
     /** How the reminder and a refused `narrate` ask for marks: `Settle each with criteriaMet or cannotMeet`. */
     askToMark: string
+    /** Before the entries still open, in the phase line, the reminder and a refused `narrate`: `Still open`. */
+    openEntries: string
     /** Every entry settled: `Every criterion is met`. */
     allSettled: string
+    /** After `allSettled` in the phase line: `, so the record is complete`; empty for none. */
+    settledTail: string
     /** A name no entry has: `No criterion is named x.` */
     unknown: (name: string) => string
     /** A mark on an entry already settled: `Already met: x.` */
@@ -90,7 +94,9 @@ export type MetWords = { met: { entry: string; listError: string; entryError: (i
 export const CRITERIA_WORDS: ChecklistWords & MetWords = {
     markTools: [CRITERIA_MET_TOOL],
     askToMark: `Settle each with ${CRITERIA_MET_TOOL} or ${CANNOT_MEET_TOOL}`,
+    openEntries: 'Still open',
     allSettled: 'Every criterion is met',
+    settledTail: ', so the record is complete',
     unknown: (name) => `No criterion is named ${name}.`,
     alreadySettled: (name) => `Already met: ${name}.`,
     met: {
@@ -122,8 +128,8 @@ const openNames = (state: CriteriaState): string[] => state.checklist.filter(({ 
 export const phaseLineOf = (words: ChecklistWords) => (state: CriteriaState): string => {
     const open = openNames(state)
     return open.length > 0
-        ? `Still open: ${open.join(', ')}.`
-        : `${words.allSettled}, so the record is complete. Call ${NARRATE_TOOL} with one sentence saying what happens.`
+        ? `${words.openEntries}: ${open.join(', ')}.`
+        : `${words.allSettled}${words.settledTail}. Call ${NARRATE_TOOL} with one sentence saying what happens.`
 }
 
 /** The criteria's phase line. */
@@ -136,7 +142,7 @@ export const checklistReminderOf = (words: ChecklistWords) => (state: PersistToo
     }
     const open = openNames(state)
     return open.length > 0
-        ? `Still open: ${open.join(', ')}. ${words.askToMark}.`
+        ? `${words.openEntries}: ${open.join(', ')}. ${words.askToMark}.`
         : `${words.allSettled}. Call ${NARRATE_TOOL} with one sentence saying what happens.`
 }
 
@@ -377,7 +383,7 @@ export const narrateToolOf = (words: ChecklistWords) => (finish: LoopTool<Persis
         }
         const open = openNames(checklistOf(given))
         if (open.length > 0) {
-            return { error: `Not ended. Still open: ${open.join(', ')}. ${words.askToMark} first.` }
+            return { error: `Not ended. ${words.openEntries}: ${open.join(', ')}. ${words.askToMark} first.` }
         }
         return finish.handle(given, input)
     },

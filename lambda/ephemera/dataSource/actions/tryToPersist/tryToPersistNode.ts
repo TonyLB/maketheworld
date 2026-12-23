@@ -11,7 +11,7 @@ import { codeNode, toolLoopNode, type OutputOf, type ToolLoopConfig, type ToolLo
 import type { ActorLudicCache } from '../../positions/ludicCache/actorCache'
 import type { SceneExit, SceneHandleTable, SceneModel } from '../../positions/ludicCache/sceneModel'
 import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
-import { renderPlanForGenerator, viewPlan, type ActionPlan, type PlanView } from '../actionPlan/actionPlan'
+import { renderPlanForGenerator, viewPlan, type ActionPlan, type PlanRenderOptions, type PlanView } from '../actionPlan/actionPlan'
 import { persistToolsFor, type PersistEnd, type PersistToolsState } from './persistTools'
 import { DEFAULT_PERSIST_WORDING, type PersistWording } from './persistWording'
 import type { PersistWorld } from './persistWorld'
@@ -55,24 +55,28 @@ export const TRY_TO_PERSIST_INSTRUCTION = DEFAULT_PERSIST_WORDING.instruction
  */
 export const PERSIST_PLAN_VIEW: PlanView = { reads: { step: 'all', intent: 'all', consequence: 'all', possibility: 'all', concern: 'all', improvise: 'all' } }
 
+/** A study's marks on persist's render (`PlanRenderOptions`): short labels by path, and steps with sub-steps as headings. */
+export type PersistPlanMarks = Pick<PlanRenderOptions, 'entryLabels' | 'expandedSteps'>
+
 /**
  * The plan as persist's prompts show it: its view, rendered bare (PI-1): no paths, standing tags or `already answers`, and no intent
- * restating its step. Persist records the action as handed to it; what may reach it is upstream's call. `entryLabels` (a study's, by
- * path) shows a short label after a step's or consequence's kind; without it the render is unchanged.
+ * restating its step. Persist records the action as handed to it; what may reach it is upstream's call. A study's `marks` show a short
+ * label after a step's or consequence's kind (`entryLabels`) and a step with sub-steps as a heading (`expandedSteps`); without them the
+ * render is unchanged.
  */
-export const persistPlanText = (plan: ActionPlan, entryLabels?: Readonly<Record<string, string>>): string =>
-    renderPlanForGenerator(viewPlan(plan, PERSIST_PLAN_VIEW), { restatedIntents: 'omitted', bookkeeping: 'omitted', ...(entryLabels !== undefined ? { entryLabels } : {}) })
+export const persistPlanText = (plan: ActionPlan, marks: PersistPlanMarks = {}): string =>
+    renderPlanForGenerator(viewPlan(plan, PERSIST_PLAN_VIEW), { restatedIntents: 'omitted', bookkeeping: 'omitted', ...marks })
 
 /**
  * The prompt: the scene, who "you" is, the plan (PI-2, triage's label), the instruction. Nothing on how to format a call (Nova's tool-use
- * guidance). `entryLabels` as `persistPlanText` takes them.
+ * guidance). `marks` as `persistPlanText` takes them.
  */
 export const tryToPersistPrompt = (
-    sceneText: string, actorName: string, plan: ActionPlan, instruction: string = TRY_TO_PERSIST_INSTRUCTION, entryLabels?: Readonly<Record<string, string>>,
+    sceneText: string, actorName: string, plan: ActionPlan, instruction: string = TRY_TO_PERSIST_INSTRUCTION, marks: PersistPlanMarks = {},
 ): string => [
     sceneText,
     `In the scene, "you" is ${actorName}, the player's character.`,
-    `The plan:\n${persistPlanText(plan, entryLabels)}`,
+    `The plan:\n${persistPlanText(plan, marks)}`,
     instruction,
 ].join('\n\n')
 

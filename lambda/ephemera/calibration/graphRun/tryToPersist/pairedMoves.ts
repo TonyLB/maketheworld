@@ -1,5 +1,5 @@
 //
-// Paired moves (taskPlanning's pairedMoves plan, the proof of concept, PM-1 to PM-6): the plan's checklist (planChecklist.ts), each scene
+// Paired moves (the paired-moves proof of concept, PM-1 to PM-6 in the criteriaState plan's paired-moves design section; drafts 34 to 37): the plan's checklist (planChecklist.ts), each scene
 // change naming the entries it carries out. `changePositions` takes on every change a `marksMet`, the ids of the steps and consequences that
 // change carries out, required and non-empty, and no `id`: a change recorded checks off its entries, and a change the record refuses leaves
 // them open with its reason. An entry that needs no change is checked off with why: `alreadyHolds` (the scene already shows it) or
@@ -14,11 +14,25 @@
 // - **A refused change's claim** (rule 3): an entry a change named, where the record refused the change, can't then be checked off by
 //   `alreadyHolds`; a later recorded change checking it off clears the claim. A call refused whole for its shape makes no claim.
 //
+// **The checklist is the plan's leaves** (the user, 2026-12-23, after run 35): a step with sub-steps is the heading of its sub-section, its
+// words as their purpose, with no id and no status, since it is done exactly when its sub-steps and their consequences are. Only entries
+// get ids, steps and consequences numbered apart in render order (`s1`…, `c1`…), so no id implies a parent. The plan checklist's ids and
+// render are unchanged (planChecklist.ts).
+//
+// **`markMethod` takes any step** (the user, 2026-12-23, before run 36: CS-9's restriction lifted for this set): a top-level step that
+// happens and leaves nothing the record keeps ("wave my hand jauntily") is method, since no other tool records it truly. A consequence is
+// still refused: it is an outcome, not something that happens. The plan checklist keeps CS-9.
+//
+// **The term is "answer"** (draft 37, the attempt framing; the user's, 2026-12-23): the model tries to record the plan, and each tool call
+// is its answer for the entries it names, a claim that can be wrong. Code's lines say "answered" and "still to answer", and the phase line
+// once all are answered drops "so the record is complete". The plan checklist's and the criteria's lines are unchanged.
+//
 // `"studyTools": "pairedMoves"` on its own node and template (`tryToPersistPairedMoves`, template.ts). Study code.
 //
+import { viewPlan, type ActionPlan, type StepItem } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistToolsFor, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import type { TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { PERSIST_PLAN_VIEW, tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 import {
@@ -26,15 +40,44 @@ import {
     inParentheses, narrateToolOf, withPhaseLineOf, type ChecklistWords, type CriteriaState,
 } from './criteriaStateTools'
 import {
-    cannotMeetEntriesSpecOf, listToolSpec, MARK_METHOD_TOOL, markMethodHandlerOf, markMethodSpecOf, PLAN_WORDS, planChecklistRender, planEntries,
+    cannotMeetEntriesSpecOf, entryLabelsOf, listToolSpec, MARK_METHOD_TOOL, markMethodHandlerOf, markMethodSpecOf, PLAN_WORDS, type MethodWords,
     type PlanEntry,
 } from './planChecklist'
 import {
-    applyChanges, changePositionsSpecOf, checkedChanges, ENDED, isCannotMeetEntriesWording, SCENE_NOW, studyPlaceName, studySceneAnswers,
-    tryToPersistStudyNode, type AlreadyHoldsWording, type TryToPersistStudyConfig,
+    actorOf, applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, ENDED, isCannotMeetEntriesWording, SCENE_NOW, studyPlaceName, studySceneAnswers,
+    studySceneText, tryToPersistStudyNode, type AlreadyHoldsWording, type TryToPersistStudyConfig,
 } from './studyNode'
 
 export const ALREADY_HOLDS_TOOL = 'alreadyHolds'
+
+/** Whether a step's items hold sub-steps: then it is a heading, not an entry. */
+const hasSubSteps = (items: readonly StepItem[]): boolean => items.some(({ kind }) => kind === 'step')
+
+/**
+ * The plan's checklist under paired moves: its leaves in persist's view, in render order. Each step without sub-steps is an entry `s<n>`
+ * (the plan's own step where it is a top-level one), each consequence an entry `c<n>`, numbered apart; a step with
+ * sub-steps is a heading, and its items are visited in its place.
+ */
+export const pairedEntries = (plan: ActionPlan): PlanEntry[] => {
+    const counts = { steps: 0, consequences: 0 }
+    const entryOf = (name: string, path: string, kind: PlanEntry['kind'], says: string, ownStep: boolean): PlanEntry => ({ name, path, kind, says, ownStep, status: 'open' })
+    const visit = (path: string, says: string, items: readonly StepItem[], ownStep: boolean): PlanEntry[] => [
+        ...(hasSubSteps(items) ? [] : [entryOf(`s${++counts.steps}`, path, 'step', says, ownStep)]),
+        ...items.flatMap((item) => (
+            item.kind === 'step' ? visit(item.path, item.says, item.items, false)
+                : item.kind === 'consequence' ? [entryOf(`c${++counts.consequences}`, item.path, 'consequence', item.says, false)]
+                    : []
+        )),
+    ]
+    return viewPlan(plan, PERSIST_PLAN_VIEW).steps.flatMap(({ path, says, items }) => visit(path, says, items, true))
+}
+
+/** The prompt: the study's, the plan rendered with each entry's id after its kind and each step with sub-steps as a heading. */
+const pairedMovesRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
+    const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
+    const marks = { entryLabels: entryLabelsOf(pairedEntries(inputs.plan)), expandedSteps: 'headings' as const }
+    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, marks)
+}
 
 /** The state under paired moves: the plan's checklist, and each entry a refused change claimed, with the record's reason (rule 3). */
 export type PairedMovesState = CriteriaState<PlanEntry> & { claims: Record<string, string> }
@@ -44,13 +87,27 @@ const pairedOf = (state: PersistToolsState): PairedMovesState => {
     return { ...checklist, claims: (state as Partial<PairedMovesState>).claims ?? {} }
 }
 
-/** The paired moves' words on the checklist platform: "checked off", the instruction's term. */
-export const PAIRED_WORDS: ChecklistWords = {
+/** The ways to answer an entry, in the reminder, a refused `narrate` and the refusals. */
+const ANSWER_TOOLS = `${CHANGE_POSITIONS_TOOL}, ${ALREADY_HOLDS_TOOL}, ${MARK_METHOD_TOOL} or ${CANNOT_MEET_TOOL}`
+
+/**
+ * The paired moves' words on the checklist platform: "answered", the instruction's term (draft 37, the attempt framing: each answer is
+ * the model's claim, and closing every entry is not what makes the record right, so the settled phase line has no tail).
+ */
+export const PAIRED_WORDS: ChecklistWords & MethodWords = {
     markTools: [ALREADY_HOLDS_TOOL, MARK_METHOD_TOOL],
-    askToMark: `Check off each with a change's marksMet, ${ALREADY_HOLDS_TOOL}, ${MARK_METHOD_TOOL} or ${CANNOT_MEET_TOOL}`,
-    allSettled: 'Every step and consequence is checked off',
+    askToMark: `Answer each with ${ANSWER_TOOLS}`,
+    openEntries: 'Still to answer',
+    allSettled: 'Every step and consequence is answered',
+    settledTail: '',
     unknown: PLAN_WORDS.unknown,
-    alreadySettled: (name) => `Already checked off: ${name}.`,
+    alreadySettled: (name) => `Already answered: ${name}.`,
+    method: {
+        marked: (name) => `Answered on your word: ${name}.`,
+        refused: (name, why) => `Not answered: ${name} ${why}; answer it with ${CHANGE_POSITIONS_TOOL}, ${ALREADY_HOLDS_TOOL} or ${CANNOT_MEET_TOOL}.`,
+        listError: 'steps must be a list of the steps you answer, each with entry and why.',
+        entryError: (index) => `Entry ${index + 1}: entry and why must each be given as a string. Nothing was answered.`,
+    },
     cannotMeet: PLAN_WORDS.cannotMeet,
 }
 
@@ -82,7 +139,7 @@ const checkedOff = (state: PairedMovesState, ids: string[], key: string | undefi
     const checklist = state.checklist.map((entry) => (open.includes(entry.name) ? { ...entry, status: 'met' as const, dependsUpon: key === undefined ? [] : [key] } : entry))
     const claims = Object.fromEntries(Object.entries(state.claims).filter(([name]) => !open.includes(name)))
     const line = [
-        ...(open.length === 0 ? [] : [`Met: ${open.join(', ')}.`]),
+        ...(open.length === 0 ? [] : [`Carries out: ${open.join(', ')}.`]),
         ...settled.map(PAIRED_WORDS.alreadySettled),
     ].join(' ')
     return { state: { ...state, checklist, claims }, line }
@@ -129,7 +186,7 @@ export const pairedChangePositionsHandler = (arg: ArgumentName): LoopTool<Persis
         if (outcome.kind === 'refused') {
             const open = ids.filter((id) => state.checklist.some(({ name, status }) => name === id && status === 'open'))
             state = { ...state, claims: { ...state.claims, ...Object.fromEntries(open.map((id) => [id, outcome.error])) } }
-            notRecorded.push({ index: outcome.index, line: `Not recorded: ${outcome.error}${open.length === 0 ? '' : ` Still open: ${open.join(', ')}.`}` })
+            notRecorded.push({ index: outcome.index, line: `Not recorded: ${outcome.error}${open.length === 0 ? '' : ` ${PAIRED_WORDS.openEntries}: ${open.join(', ')}.`}` })
             return
         }
         let key: string | undefined
@@ -148,7 +205,8 @@ export const pairedChangePositionsHandler = (arg: ArgumentName): LoopTool<Persis
 }
 
 /**
- * `alreadyHolds`: each named entry checked off as already so in the scene, its `why` kept on its entry; any entry. An entry a refused change
+ * `alreadyHolds`: each named entry checked off as already so in the scene, on the model's word (nothing checks it, so the answer says so:
+ * `Answered on your word: s1.`, draft 35's assertion framing, worded "answered" since draft 37), its `why` kept on its entry; any entry. An entry a refused change
  * claimed is not (rule 3), and the answer says why; an entry already checked off answers so. An entry missing its id or its `why` refuses
  * the call, and nothing is checked off. Answers each entry, without the scene.
  */
@@ -158,13 +216,13 @@ export const alreadyHoldsHandler: LoopTool<PersistToolsState>['handle'] = (given
     }
     const start = pairedOf(given)
     if (!Array.isArray(entries) || entries.length === 0) {
-        return { error: 'entries must be a list of steps and consequences the scene already shows, each with entry and why.' }
+        return { error: 'entries must be a list of the steps and consequences you answer, each with entry and why.' }
     }
     const holds: { name: string; why: string }[] = []
     for (const [index, given] of entries.entries()) {
         const { entry: name, why } = fieldsOf(given)
         if (typeof name !== 'string' || name.trim() === '' || typeof why !== 'string' || why.trim() === '') {
-            return { error: `Entry ${index + 1}: entry and why must each be given as a string. Nothing was checked off.` }
+            return { error: PAIRED_WORDS.method.entryError(index) }
         }
         holds.push({ name: name.trim(), why: why.trim() })
     }
@@ -179,10 +237,10 @@ export const alreadyHoldsHandler: LoopTool<PersistToolsState>['handle'] = (given
         }
         const claim = start.claims[name]
         if (claim !== undefined) {
-            return `Not checked off: ${name} was claimed by a change that was not recorded (${inParentheses(claim)}); record a change that carries it out, or mark it with ${CANNOT_MEET_TOOL}.`
+            return `Not answered: ${name} was claimed by a change that was not recorded (${inParentheses(claim)}); record a change that carries it out, or answer it with ${CANNOT_MEET_TOOL}.`
         }
         checklist = checklist.map((candidate) => (candidate.name === name ? { ...candidate, status: 'met' as const, why } : candidate))
-        return `Holds: ${name}.`
+        return `Answered on your word: ${name}.`
     })
     return { text: lines.join('\n'), state: { ...start, checklist } }
 }
@@ -218,26 +276,27 @@ export const pairedMovesToolsFor = (config: TryToPersistStudyConfig): LoopTool<P
     return [
         phased(studySceneAnswers(config)(changes)),
         phased({ spec: alreadyHoldsSpecOf(alreadyHolds), handle: alreadyHoldsHandler }),
-        phased({ spec: markMethodSpecOf(markMethod), handle: markMethodHandlerOf(PAIRED_WORDS, `a change's marksMet, ${ALREADY_HOLDS_TOOL} or ${CANNOT_MEET_TOOL}`) }),
+        phased({ spec: markMethodSpecOf(markMethod), handle: markMethodHandlerOf(PAIRED_WORDS, 'accepted') }),
         { spec: cannotMeetEntriesSpecOf(cannotMeet), handle: cannotMeetHandlerOf(PAIRED_WORDS) },
         narrateToolOf(PAIRED_WORDS)(finish, narrate.description),
     ]
 }
 
 /**
- * The loop of paired moves: the plan checklist's render (the plan shown with entry ids), starting with every entry open and no claims. Its
+ * The loop of paired moves: the plan shown with its entries' ids and its steps with sub-steps as headings, starting with every entry open
+ * and no claims. Its
  * round runs the scene's calls first, then `alreadyHolds` and `markMethod` (`rank`); code stops it once the command has ended (`done`); a
  * turn ended with the command open is reminded once with what the checklist still needs. A new node, so its tools' version is the study
  * node's.
  */
 export const tryToPersistPairedMovesNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
-    render: planChecklistRender,
+    render: pairedMovesRender,
     tools: {
         ...tryToPersistStudyNode.tools,
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             onlyPairedMoves(config)
-            return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...checklistOfEntries(planEntries(inputs.plan)), claims: {} } as PersistToolsState
+            return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...checklistOfEntries(pairedEntries(inputs.plan)), claims: {} } as PersistToolsState
         },
         tools: pairedMovesToolsFor,
         remind: pairedMovesReminder,

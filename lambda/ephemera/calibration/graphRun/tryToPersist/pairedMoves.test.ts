@@ -3,14 +3,14 @@ import type { ContentBlock } from '@aws-sdk/client-bedrock-runtime'
 import { toolSpecProblems, type LoopTool, type ToolStep } from '../../../llm/toolLoop'
 import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import { persistSceneOf } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { persistPlanText, persistSceneOf } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { renderPrompt, type ConverseTools, type ConverseToolsCall } from '../../../llm/graph'
 import { outcomeOf, runTemplate, type RunResult, type SlotOutcome } from '../../../llm/graph/run'
 import { checklistOfEntries } from './criteriaStateTools'
 import { tryToPersistPlans } from './corpusPlans'
-import { pairedMovesToolsFor, tryToPersistPairedMovesNode, type PairedMovesState } from './pairedMoves'
-import { planChecklistToolsFor, planEntries, tryToPersistPlanChecklistNode } from './planChecklist'
+import { pairedEntries, pairedMovesToolsFor, tryToPersistPairedMovesNode, type PairedMovesState } from './pairedMoves'
+import { entryLabelsOf, planChecklistToolsFor, tryToPersistPlanChecklistNode } from './planChecklist'
 import { tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistPairedMovesTemplate } from './template'
 import { tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig } from './studyNode'
@@ -63,6 +63,46 @@ const phaseOf = (step: ToolStep<PersistToolsState>): string => textOf(step).spli
 const statusOf = (state: PairedMovesState) => Object.fromEntries(state.checklist.map(({ name, status }) => [name, status]))
 const move = (thing: string, newPlace: string, placement: string, marksMet: unknown) => ({ thing, newPlace, placement, marksMet })
 
+describe('the paired-moves checklist: the plan\'s leaves', () => {
+    it('numbers leaf steps and consequences apart in render order, a step with sub-steps a heading with no entry', () => {
+        const names = (plan: string) => pairedEntries(tryToPersistPlans[plan]).map(({ name, kind, says, ownStep }) => `${name} ${kind}${ownStep ? ' (own)' : ''}: ${says}`)
+        expect(names('TP-1')).toEqual(['s1 step (own): put [cup1] on [table1]'])
+        expect(names('TP-8.deferred')).toEqual(['s1 step (own): Break [cup1]', 'c1 consequence: [cup1] breaks into [cup-pieces1]', 'c2 consequence: [tea1] spills onto [saucer1]'])
+        expect(names('TP-2.expanded')).toEqual([
+            's1 step: take [cup1] off [saucer1] and put it on [table1]',
+            'c1 consequence: [tea1] stays in [cup1]',
+            's2 step: put [saucer1] on top of [cup1]',
+        ])
+        expect(names('TP-19.pbp')).toEqual([
+            's1 step: pick up [mug1]',
+            's2 step: tilt [mug1] over [cup1]',
+            'c1 consequence: [coffee1] is in [cup1]',
+            's3 step: turn [mug1] upright',
+            's4 step: set [mug1] back on [sideboard1]',
+        ])
+    })
+
+    it('renders a step with sub-steps as their heading, its words and intent kept, each entry with its id', () => {
+        const pbp = tryToPersistPlans['TP-19.pbp']
+        expect(persistPlanText(pbp, { entryLabels: entryLabelsOf(pairedEntries(pbp)), expandedSteps: 'headings' })).toBe([
+            'To pour [coffee1] from [mug1] into [cup1]:',
+            '  - intent: Pour the coffee from the mug into the cup.',
+            '  - step s1: pick up [mug1]',
+            '    - intent: [mug1] is held',
+            '  - step s2: tilt [mug1] over [cup1]',
+            '    - intent: the coffee pours out',
+            '    - consequence c1: [coffee1] is in [cup1]',
+            '  - step s3: turn [mug1] upright',
+            '    - intent: [mug1] is upright',
+            '  - step s4: set [mug1] back on [sideboard1]',
+            '    - intent: [mug1] rests on [sideboard1]',
+        ].join('\n'))
+        const tp1 = tryToPersistPlans['TP-1']
+        expect(persistPlanText(tp1, { entryLabels: entryLabelsOf(pairedEntries(tp1)), expandedSteps: 'headings' })).toBe('Step s1: put [cup1] on [table1]\n  - intent: Put the cup on the table.')
+        expect(persistPlanText(pbp, { expandedSteps: 'steps' })).toBe(persistPlanText(pbp))
+    })
+})
+
 describe('the paired-moves tools', () => {
     it('are changePositions with marksMet and no id, alreadyHolds, markMethod, cannotMeet over entries and narrate, within the schema subset Nova reads', () => {
         expect(tools.map(({ spec }) => spec.name)).toEqual(['changePositions', 'alreadyHolds', 'markMethod', 'cannotMeet', 'narrate'])
@@ -82,8 +122,8 @@ describe('the paired-moves tools', () => {
         const start = await startOf('teaTable', 'TP-1')
         expect(start.claims).toEqual({})
         const moved = await change.handle(start, { changes: [move('cup1', 'table1', 'on', ['s1'])] })
-        expect(linesOf(moved)).toEqual(['Moved: [cup1] from [saucer1] onto [table1]. Met: s1.'])
-        expect(phaseOf(moved)).toBe('Every step and consequence is checked off, so the record is complete. Call narrate with one sentence saying what happens.')
+        expect(linesOf(moved)).toEqual(['Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.'])
+        expect(phaseOf(moved)).toBe('Every step and consequence is answered. Call narrate with one sentence saying what happens.')
         expect(stateOf(moved).checklist[0]).toMatchObject({ status: 'met', dependsUpon: ['change 1'] })
         expect(stateOf(await narrate.handle(stateOf(moved), { narration: 'Robin puts the cup on the table.' })).end).toEqual({ narration: 'Robin puts the cup on the table.' })
     })
@@ -110,12 +150,12 @@ describe('the paired-moves tools', () => {
     it('check off with alreadyHolds, its why kept, and let an already-so change check off its entry (PM-2)', async () => {
         const start = await startOf('teaTable', 'TP-3')
         const held = await alreadyHolds.handle(start, { entries: [{ entry: 's1', why: '[cup1] is already on [saucer1].' }, { entry: 's9', why: 'x' }] })
-        expect(linesOf(held)).toEqual(['Holds: s1.', 'No entry is s9.'])
+        expect(linesOf(held)).toEqual(['Answered on your word: s1.', 'No entry is s9.'])
         expect(stateOf(held).checklist[0]).toMatchObject({ status: 'met', why: '[cup1] is already on [saucer1].' })
-        expect(linesOf(await alreadyHolds.handle(stateOf(held), { entries: [{ entry: 's1', why: 'again' }] }))).toEqual(['Already checked off: s1.'])
-        expect(errorOf(await alreadyHolds.handle(start, { entries: [{ entry: 's1' }] }))).toBe('Entry 1: entry and why must each be given as a string. Nothing was checked off.')
+        expect(linesOf(await alreadyHolds.handle(stateOf(held), { entries: [{ entry: 's1', why: 'again' }] }))).toEqual(['Already answered: s1.'])
+        expect(errorOf(await alreadyHolds.handle(start, { entries: [{ entry: 's1' }] }))).toBe('Entry 1: entry and why must each be given as a string. Nothing was answered.')
         const already = await change.handle(start, { changes: [move('cup1', 'saucer1', 'on', ['s1'])] })
-        expect(linesOf(already)).toEqual(['Already so: [cup1] on [saucer1]. Met: s1.'])
+        expect(linesOf(already)).toEqual(['Already so: [cup1] on [saucer1]. Carries out: s1.'])
         expect(stateOf(already).checklist[0]).toMatchObject({ status: 'met', dependsUpon: [] })
     })
 
@@ -123,36 +163,41 @@ describe('the paired-moves tools', () => {
         const start = await startOf('teaTable', 'TP-5')
         const refused = await change.handle(start, { changes: [move('spoon1', 'saucer1', 'on', ['s1'])] })
         const [line] = linesOf(refused)
-        expect(line).toMatch(/^Not recorded: .+ Still open: s1\.$/)
+        expect(line).toMatch(/^Not recorded: .+ Still to answer: s1\.$/)
         expect(Object.keys(stateOf(refused).claims)).toEqual(['s1'])
         const held = await alreadyHolds.handle(stateOf(refused), { entries: [{ entry: 's1', why: 'x' }] })
-        expect(linesOf(held)).toEqual([expect.stringMatching(/^Not checked off: s1 was claimed by a change that was not recorded \(.+\); record a change that carries it out, or mark it with cannotMeet\.$/)])
+        expect(linesOf(held)).toEqual([expect.stringMatching(/^Not answered: s1 was claimed by a change that was not recorded \(.+\); record a change that carries it out, or answer it with cannotMeet\.$/)])
         expect(statusOf(stateOf(held))).toEqual({ s1: 'open' })
         expect(stateOf(await cannotMeet.handle(stateOf(held), { entries: [{ entry: 's1', reason: 'There is no spoon.' }] })).end).toEqual({ cannotRecord: 's1: There is no spoon.' })
     })
 
-    it('clear a claim when a later change carries the entry out, an entry already checked off answered so', async () => {
+    it('clear a claim when a later change carries the entry out, an entry already answered answers so', async () => {
         const start = await startOf('teaTable', 'TP-2')
         const refused = stateOf(await change.handle(start, { changes: [move('saucer1', 'cup1', 'on', ['s1'])] }))
         expect(Object.keys(refused.claims)).toEqual(['s1'])
         const both = await change.handle(refused, { changes: [move('saucer1', 'cup1', 'on', ['s1']), move('cup1', 'table1', 'on', ['s1'])] })
-        expect(linesOf(both)).toEqual(['Moved: [cup1] from [saucer1] onto [table1]. Met: s1.', 'Moved: [saucer1] from [table1] onto [cup1]. Already checked off: s1.'])
+        expect(linesOf(both)).toEqual(['Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.', 'Moved: [saucer1] from [table1] onto [cup1]. Already answered: s1.'])
         expect(stateOf(both).claims).toEqual({})
     })
 
     it('reopen an entry a later change supersedes (CS-7, keyed by change), and take method for the step it reopens', async () => {
         const start = await startOf('sideboard', 'TP-19.pbp')
-        const held = stateOf(await change.handle(start, { changes: [move('mug1', 'robin1', 'held', ['s1.1'])] }))
-        expect(statusOf(held)).toMatchObject({ 's1.1': 'met' })
-        const back = await change.handle(held, { changes: [move('mug1', 'sideboard1', 'on', ['s1.4'])] })
-        expect(linesOf(back)).toEqual(['Moved: [mug1] from [robin1] onto [sideboard1]. Met: s1.4.', 'Reopened: s1.1; [mug1] has moved since.'])
-        expect(statusOf(stateOf(back))).toEqual({ s1: 'open', 's1.1': 'open', 's1.2': 'open', 's1.2.c1': 'open', 's1.3': 'open', 's1.4': 'met' })
+        const held = stateOf(await change.handle(start, { changes: [move('mug1', 'robin1', 'held', ['s1'])] }))
+        expect(statusOf(held)).toMatchObject({ s1: 'met' })
+        const back = await change.handle(held, { changes: [move('mug1', 'sideboard1', 'on', ['s4'])] })
+        expect(linesOf(back)).toEqual(['Moved: [mug1] from [robin1] onto [sideboard1]. Carries out: s4.', 'Reopened: s1; [mug1] has moved since.'])
+        expect(statusOf(stateOf(back))).toEqual({ s1: 'open', s2: 'open', c1: 'open', s3: 'open', s4: 'met' })
         const [first, second] = stateOf(back).actions
         expect(first).toMatchObject({ id: 'change 1', supersededBy: 'change 2' })
         expect(second).toEqual({ id: 'change 2', writes: first.writes })
-        const method = await markMethod.handle(stateOf(back), { steps: [{ entry: 's1.1', why: '[mug1] is set back by s1.4.' }, { entry: 's1', why: 'x' }] })
-        expect(linesOf(method)).toEqual(['Method: s1.1.', 'Not marked: s1 is the plan\'s own step; mark it with a change\'s marksMet, alreadyHolds or cannotMeet.'])
-        expect(errorOf(await narrate.handle(stateOf(method), { narration: 'x' }))).toBe('Not ended. Still open: s1, s1.2, s1.2.c1, s1.3. Check off each with a change\'s marksMet, alreadyHolds, markMethod or cannotMeet first.')
+        const method = await markMethod.handle(stateOf(back), { steps: [{ entry: 's1', why: '[mug1] is set back by s4.' }, { entry: 'c1', why: 'x' }] })
+        expect(linesOf(method)).toEqual(['Answered on your word: s1.', 'Not answered: c1 is a consequence; answer it with changePositions, alreadyHolds or cannotMeet.'])
+        expect(errorOf(await narrate.handle(stateOf(method), { narration: 'x' }))).toBe('Not ended. Still to answer: s2, c1, s3. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet first.')
+        // The plan's own step, a top-level step with no sub-steps, may be method under paired moves (CS-9 lifted: "wave my hand").
+        const own = await markMethod.handle(await startOf('teaTable', 'TP-1'), { steps: [{ entry: 's1', why: 'It happens and leaves nothing.' }] })
+        expect(linesOf(own)).toEqual(['Answered on your word: s1.'])
+        expect(errorOf(await markMethod.handle(stateOf(back), { steps: [] }))).toBe('steps must be a list of the steps you answer, each with entry and why.')
+        expect(errorOf(await markMethod.handle(stateOf(back), { steps: [{ entry: 's2' }] }))).toBe('Entry 1: entry and why must each be given as a string. Nothing was answered.')
     })
 })
 
@@ -161,11 +206,12 @@ describe('the paired-moves node and template', () => {
         const scene = await persistScene('sideboard')
         const inputs = { scene, actorName: 'Robin', plan: tryToPersistPlans['TP-19.pbp'] }
         const rendered = await renderPrompt(tryToPersistPairedMovesNode, inputs, config as never)
-        expect(rendered.prompt).toContain('The plan:\nStep s1: pour [coffee1] from [mug1] into [cup1]\n')
+        expect(rendered.prompt).toContain('The plan:\nTo pour [coffee1] from [mug1] into [cup1]:\n')
+        expect(rendered.prompt).toContain('    - consequence c1: [coffee1] is in [cup1]\n')
         expect(rendered.prompt).toContain(`- intent: [mug1] rests on [sideboard1]\n\n${DEFAULT_PERSIST_WORDING.instruction}`)
         const start = tryToPersistPairedMovesNode.tools.initial(inputs, config as never) as PairedMovesState & { actor?: unknown }
-        expect(start).toMatchObject({ ...checklistOfEntries(planEntries(tryToPersistPlans['TP-19.pbp'])), claims: {}, actor: { handle: 'robin1', name: 'Robin' } })
-        expect(tryToPersistPairedMovesNode.tools.remind!(start)).toBe('Still open: s1, s1.1, s1.2, s1.2.c1, s1.3, s1.4. Check off each with a change\'s marksMet, alreadyHolds, markMethod or cannotMeet.')
+        expect(start).toMatchObject({ ...checklistOfEntries(pairedEntries(tryToPersistPlans['TP-19.pbp'])), claims: {}, actor: { handle: 'robin1', name: 'Robin' } })
+        expect(tryToPersistPairedMovesNode.tools.remind!(start)).toBe('Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.')
     })
 
     it('runs pairedMoves only, and no other node runs it', async () => {
@@ -186,8 +232,8 @@ describe('the paired-moves node and template', () => {
             return {
                 content: [
                     toolUse('n', 'narrate', { narration: 'Robin pours the coffee into the cup.' }),
-                    toolUse('w', 'markMethod', { steps: ['s1.1', 's1.2', 's1.3', 's1.4'].map((entry) => ({ entry, why: 'The mug ends where it began.' })) }),
-                    toolUse('c', 'changePositions', { changes: [move('coffee1', 'cup1', 'in', ['s1', 's1.2.c1'])] }),
+                    toolUse('w', 'markMethod', { steps: ['s1', 's2', 's3', 's4'].map((entry) => ({ entry, why: 'The mug ends where it began.' })) }),
+                    toolUse('c', 'changePositions', { changes: [move('coffee1', 'cup1', 'in', ['c1'])] }),
                 ],
                 stopReason: 'tool_use',
             }

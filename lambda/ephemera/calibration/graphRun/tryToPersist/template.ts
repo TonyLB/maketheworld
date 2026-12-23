@@ -95,7 +95,7 @@ export const tryToPersistPlanChecklistTemplate = defineTemplate<TryToPersistRole
 })
 
 /**
- * The loop of paired moves (the pairedMoves plan's proof of concept): the plan's checklist, each change naming the entries it carries out
+ * The loop of paired moves (the paired-moves proof of concept, drafts 34 to 37): the plan's checklist, each change naming the entries it carries out
  * (pairedMoves.ts); the study's reader; the same readout and expectations as the templates above.
  */
 export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>()({

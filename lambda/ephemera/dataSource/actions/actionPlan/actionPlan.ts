@@ -331,7 +331,18 @@ export type PlanRenderOptions = {
      * consequences take one; a possibility's branches don't.
      */
     entryLabels?: Readonly<Record<string, string>>
+    /**
+     * `headings`: a step with sub-steps is shown as the heading of its sub-section, its words as their purpose (`To <says>:`, and
+     * `- to <says>:` for a sub-step), with no label (the paired-moves proof of concept, the user, 2026-12-23: only entries take ids, and a step with
+     * sub-steps isn't one). Its items are shown under it as before. `steps`, the default: every step on its own line as a step.
+     */
+    expandedSteps?: 'steps' | 'headings'
 }
+
+/** Whether a step's line is a heading: it has sub-steps, under `expandedSteps: 'headings'`. */
+const isHeading = (items: readonly StepItem[], options: PlanRenderOptions): boolean => (
+    options.expandedSteps === 'headings' && items.some(({ kind }) => kind === 'step')
+)
 
 /** Whether an item is an intent the render leaves out: one restating its step's words, under `restatedIntents: 'omitted'`. */
 const omittedIntent = (item: StepItem, stepSays: string, options: PlanRenderOptions): boolean => (
@@ -346,7 +357,7 @@ const itemLines = (item: StepItem, stepSays: string, options: PlanRenderOptions,
     }
     if (item.kind === 'step') {
         return [
-            `${indent}- step${marks(item.path, item.standing, options)}: ${item.says}`,
+            isHeading(item.items, options) ? `${indent}- to ${item.says}:` : `${indent}- step${marks(item.path, item.standing, options)}: ${item.says}`,
             ...answerLines(item.alreadyAnswers, `${indent}  `, options),
             ...item.items.flatMap((inner) => itemLines(inner, item.says, options, depth + 1)),
         ]
@@ -377,7 +388,7 @@ const itemLines = (item: StepItem, stepSays: string, options: PlanRenderOptions,
 export const renderPlanForGenerator = ({ steps, improvised = [] }: ActionPlan, options: PlanRenderOptions = {}): string => [
     ...improvised.map(({ handle, gloss, standing }) => `Improvise [${handle}]${options.bookkeeping === 'omitted' ? '' : uncheckedTag(standing)}: ${gloss}`),
     ...steps.flatMap(({ path, says, standing, alreadyAnswers, items }) => [
-        `Step${marks(path, standing, options)}: ${says}`,
+        isHeading(items, options) ? `To ${says}:` : `Step${marks(path, standing, options)}: ${says}`,
         ...answerLines(alreadyAnswers, '  ', options),
         ...items.flatMap((item) => itemLines(item, says, options)),
     ]),

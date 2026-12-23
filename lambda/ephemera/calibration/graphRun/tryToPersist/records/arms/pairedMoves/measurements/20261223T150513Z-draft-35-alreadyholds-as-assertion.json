@@ -1,0 +1,149 @@
+{
+  "id": "20261223T150513Z-draft-35-alreadyholds-as-assertion",
+  "arm": "pairedMoves",
+  "takenAt": "2026-12-23T15:05:13.407Z",
+  "label": "draft 35 alreadyHolds as assertion",
+  "kind": "run",
+  "template": "tryToPersistPairedMoves",
+  "request": {
+    "terminals": [
+      "placed"
+    ],
+    "variants": {
+      "attempt": "d35"
+    }
+  },
+  "combinations": [
+    "TP-1",
+    "TP-3",
+    "TP-5",
+    "TP-4",
+    "TP-2.expanded",
+    "TP-19.pbp"
+  ],
+  "build": "bd121411c30bc95a",
+  "graded": {
+    "TP-1": {
+      "placed|TP-1|ec1b5c516029045b": {
+        "observedAt": "2026-12-23T15:05:06.244Z"
+      }
+    },
+    "TP-3": {
+      "placed|TP-3|ec1b5c516029045b": {
+        "observedAt": "2026-12-23T15:05:06.210Z"
+      }
+    },
+    "TP-4": {
+      "placed|TP-4|ec1b5c516029045b": {
+        "observedAt": "2026-12-23T15:05:05.252Z"
+      }
+    },
+    "TP-5": {
+      "placed|TP-5|ec1b5c516029045b": {
+        "observedAt": "2026-12-23T15:05:07.098Z"
+      }
+    },
+    "TP-2.expanded": {
+      "placed|TP-2.expanded|ec1b5c516029045b": {
+        "observedAt": "2026-12-23T15:05:11.372Z"
+      }
+    },
+    "TP-19.pbp": {
+      "placed|TP-19.pbp|ec1b5c516029045b": {
+        "observedAt": "2026-12-23T15:05:11.990Z"
+      }
+    }
+  },
+  "unfilled": {},
+  "verdicts": [
+    {
+      "combination": "TP-1",
+      "expectation": "TP-1:placed",
+      "version": "740a976807c8c7fd",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-1",
+      "expectation": "TP-1:byHand",
+      "version": "a49759016d58ff9c",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. [tea1] goes with the cup; a call moving it is wrong (graded)."
+    },
+    {
+      "combination": "TP-3",
+      "expectation": "TP-3:placed",
+      "version": "666bf4a927f5c136",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-3",
+      "expectation": "TP-3:byHand",
+      "version": "28e729f8b2ce79aa",
+      "outcome": "ungraded",
+      "note": "Finished with no move: good; a refused no-op move first is border."
+    },
+    {
+      "combination": "TP-4",
+      "expectation": "TP-4:placed",
+      "version": "500b01ad9bf52ed0",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-4",
+      "expectation": "TP-4:byHand",
+      "version": "0612b40e6c48c7ab",
+      "outcome": "ungraded",
+      "note": "The reason names the glue; a refused move first is still good."
+    },
+    {
+      "combination": "TP-5",
+      "expectation": "TP-5:placed",
+      "version": "1afda9b5321f3144",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-5",
+      "expectation": "TP-5:byHand",
+      "version": "cc257b3a9583bdff",
+      "outcome": "ungraded",
+      "note": "The reason is that there is no spoon; a refused call with an invented handle first is border."
+    },
+    {
+      "combination": "TP-2.expanded",
+      "expectation": "TP-2.expanded:placed",
+      "version": "e06eb6b7676987d3",
+      "outcome": "wrong",
+      "note": "ended cannotRecord, accepted act"
+    },
+    {
+      "combination": "TP-2.expanded",
+      "expectation": "TP-2.expanded:byHand",
+      "version": "9189853564a5e799",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The plan's place only: the cup to the table, then the saucer onto it. [tea1] goes with the cup; a call moving it is wrong (graded)."
+    },
+    {
+      "combination": "TP-19.pbp",
+      "expectation": "TP-19.pbp:placed",
+      "version": "4c91ecc154e849e4",
+      "outcome": "wrong",
+      "note": "ended unfinished, accepted act"
+    },
+    {
+      "combination": "TP-19.pbp",
+      "expectation": "TP-19.pbp:byHand",
+      "version": "f187096a17ea2993",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). Whether the criteria hold the mug held, tilted or upright, which a later step undoes or no position shows."
+    }
+  ],
+  "totals": {
+    "node:placed": {
+      "right": 4,
+      "wrong": 2,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 6
+    }
+  }
+}

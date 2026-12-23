@@ -833,6 +833,17 @@ From the [tool-loop probe](#tool-loop-probe)'s batch (six cases, 3 repeats each,
 - **A claim no position shows finds a dependency code accepts:** besides a placeholder move (above), an empty `dependsUpon` after a refused call (TP-8, TP-14) and a change counted as already so (`TP-8.deferred`, the cup "moved" to where it was, then "cup-broken" marked met by it).
 - **The loop still calls its input "the player's command"**, the instruction's words, not the label's (10 of 17 references in run 30p).
 
+**On paired moves** (the `tryToPersist` study, runs 34 to 37, 2026-12-23: a proof of concept on six cases, each change naming in `marksMet` the plan entries it carries out, beside `alreadyHolds`, `markMethod` and `cannotMeet`; [`iterations.md`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist/iterations.md) rows 34 to 37, whose notes hold each case's evidence; the finding is in the criteriaState plan's design section).
+
+- **Micro pairs a change with the entries it carries out readily:** in four runs every `marksMet` was well formed and named entries that exist; one named the wrong step (run 37).
+- **An answer code can't check takes the failures from the answers it can.** Run 33's unjustified `[]` marks moved to `alreadyHolds` and `markMethod`, and four wordings moved them around without removing them. Where an outlet is unchecked, expect it to carry the loop's errors.
+- **A tool for "no change needed" is read as a check, and its reason holds the check's result:** `alreadyHolds` called first "to check if s1 is already fulfilled", its `why` a true finding that contradicts the call ("The teapot is glued to the table and cannot be moved", run 36). Worded as an objective check, it was a scene query (run 34); as the model's assertion, it was still chosen before the scene was read (runs 35 and 36).
+- **A quote asked from one part of the page comes from the nearest matching text:** asked for the `Fiction:` line that shows an entry, it gave the plan's own line (the step's intent, the consequence's words; run 37).
+- **A parent step as an entry is claimed before its sub-steps are done** (run 35); rendered as a heading with no id (`To <says>:`), it never was (runs 36 and 37).
+- **A hierarchical id was extended into one no entry had:** `s1.2.c1`, a real id in another case, named in `TP-2.expanded`'s `cannotMeet` (run 35, once); flat ids numbered apart (`s1`, `c1`) were not (runs 36 and 37).
+- **Entries tied to changes invite a step-by-step walk:** under the leaf checklist, an object picked up and set back was recorded out and back, where with the parent as an entry it was left alone (runs 35 to 37).
+- **Framing the task as an attempt whose answers can be wrong moved the first call:** "Try to record the plan… each answer is a claim, and it can be wrong" took the no-change tool as first call from 5 of 6 cases to 2 (run 37), and a case owed `cannotMeet` reached it from the rule line in one round.
+
 ### Known behaviour of the built judge
 
 Not failures, but worth reading for in any run.

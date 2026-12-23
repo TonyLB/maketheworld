@@ -275,6 +275,34 @@ describe('the action plan', () => {
             ].join('\n'))
             expect(renderPlanForGenerator(kept, { entryLabels })).toBe(renderPlanForGenerator(kept))
         })
+
+        it('shows a step with sub-steps as their heading under `expandedSteps: headings`, with no label, its items kept, at any depth', () => {
+            const entryLabels = { 'break-cup1': 's9', 'break-cup1.drop-cup1': 's1', 'break-cup1.drop-cup1.cup1-shatters': 'c1', 'break-cup1.tea1-spills': 'c2' }
+            expect(renderPlanForGenerator(kept, { bookkeeping: 'omitted', entryLabels, expandedSteps: 'headings' }).split('\n').slice(1, 6)).toEqual([
+                'To break [cup1]:',
+                '  - intent: Break the cup.',
+                '  - step s1: drop [cup1]',
+                '    - consequence (intended) c1: [cup1] shatters',
+                '  - consequence c2: [tea1] spills',
+            ])
+            // A sub-step with sub-steps of its own is a heading too.
+            const [step] = kept.steps
+            const nested = {
+                ...kept,
+                steps: [{
+                    ...step,
+                    items: step.items.map((item) => (item.kind === 'step'
+                        ? { ...item, items: [...item.items, { ...item, path: 'let-go', says: 'let go of [cup1]', items: [] }] }
+                        : item)),
+                }],
+            }
+            expect(renderPlanForGenerator(nested, { bookkeeping: 'omitted', expandedSteps: 'headings' }).split('\n').slice(3, 6)).toEqual([
+                '  - to drop [cup1]:',
+                '    - consequence (intended): [cup1] shatters',
+                '    - step: let go of [cup1]',
+            ])
+            expect(renderPlanForGenerator(kept, { bookkeeping: 'omitted', expandedSteps: 'steps' })).toBe(renderPlanForGenerator(kept, { bookkeeping: 'omitted' }))
+        })
     })
 
     describe('changes merged in', () => {
