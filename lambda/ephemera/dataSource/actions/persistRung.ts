@@ -1,7 +1,7 @@
 //
 // The try-to-persist rung: the ladder's top for a `Command` no deterministic rung and no Acme order reads,
 // in a Coyote Game room only. Triage screens the command; on "Yes" (or "something may follow") the try-to-persist executor carries
-// it out with the persist tools, and its reading is lowered to a parse result the handler already answers: an attempt for commit, an `Info`,
+// out triage's grounding's plan (the step restated by handle, the player's words its intent) with the persist tools, and its reading is lowered to a parse result the handler already answers: an attempt for commit, an `Info`,
 // or an Abstain. "No" is an `Error` with the branch's reason; "Defer", or a join with an arm missing, is an Abstain.
 //
 // The handler offers the rung the actor's cache only while it is enabled (`PERSIST_RUNG_ENABLED`, `index.ts`); without it, and outside a
@@ -128,8 +128,13 @@ export const persistRung = async (
         log({ route: joined.kind, ...verdict, reading: 'noActorName' })
         return abstain('persist: the actor has no name', confidence)
     }
+    // The join gives "Yes" only with every arm read, so the grounding is there; this guards the type.
+    if (triage.grounding === undefined) {
+        log({ route: joined.kind, ...verdict, reading: 'noGrounding' })
+        return abstain('persist: no grounding plan', confidence)
+    }
     const execution = await executePersist(
-        { scene: persistScene, actorName, command: input.command, ...(triage.grounding === undefined ? {} : { grounding: triage.grounding }) },
+        { scene: persistScene, actorName, plan: triage.grounding.plan },
         deps.converseTools === undefined ? {} : { converseTools: deps.converseTools },
     )
     const executor = summed([execution.cost])

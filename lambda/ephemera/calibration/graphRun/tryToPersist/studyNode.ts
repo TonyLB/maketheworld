@@ -576,7 +576,7 @@ export const studyToolsFor = (config: TryToPersistStudyConfig): LoopTool<Persist
 export const tryToPersistStudyNode = toolLoopNode({
     config: tryToPersistNode.config as TryToPersistStudyConfig,
     render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig) => (config.studyScene !== undefined
-        ? tryToPersistPrompt(studySceneText(config.studyScene, config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene), inputs.actorName, inputs.command, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction)
+        ? tryToPersistPrompt(studySceneText(config.studyScene, config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene), inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction)
         : tryToPersistNode.render(inputs, config)),
     tools: {
         ...tryToPersistNode.tools,

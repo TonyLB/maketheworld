@@ -5,6 +5,7 @@ import { TRY_TO_PERSIST_DRAFTS, tryToPersistDraftConfig } from './graphDrafts'
 import { mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { tryToPersistPlans } from './corpusPlans'
 
 const teaTable = async (): Promise<PersistScene> => {
     const { roomId, actorId, graphs, names, exits } = sceneFixture('teaTable')
@@ -13,12 +14,13 @@ const teaTable = async (): Promise<PersistScene> => {
 const block = (object: unknown) => `Thinking it over.\n\n\`\`\`json\n${JSON.stringify(object)}\n\`\`\``
 
 describe('persistCriteria (CR-1)', () => {
-    it('shows the scene before with the actor\'s handle, who you are, the command and the instruction', async () => {
+    it('shows the scene before with the actor\'s handle, who you are, the plan and the instruction', async () => {
         const scene = await teaTable()
-        const text = persistCriteriaRender({ scene, actorName: 'Robin', command: 'Pick up the cup.' }, persistCriteriaNode.config)
+        const text = persistCriteriaRender({ scene, actorName: 'Robin', plan: tryToPersistPlans['TP-6'] }, persistCriteriaNode.config)
         expect(text.startsWith('The scene before the action:\n\nScene: The Parlour')).toBe(true)
         expect(text).toContain('You, [robin1] Robin, are holding nothing.')
-        expect(text).toContain('In the scene, "you" is Robin, the player\'s character, [robin1].\n\nThe player\'s command: Pick up the cup.')
+        expect(text).toContain('In the scene, "you" is Robin, the player\'s character, [robin1].\n\nThe plan:\nStep: pick up [cup1]\n  - intent: Pick up the cup.\n\n')
+        expect(text).not.toContain('The player\'s command')
         expect(text.endsWith(DEFAULT_PERSIST_CRITERIA_WORDING.instruction)).toBe(true)
     })
 

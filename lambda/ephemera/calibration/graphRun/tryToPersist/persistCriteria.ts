@@ -7,7 +7,8 @@
 //
 // Study code until a pipeline using it is kept as a production candidate.
 //
-import { tryToPersistPrompt, type PersistScene, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { persistPlanText, tryToPersistPrompt, type PersistScene, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { codeNode, promptNode, toolLoopNode, type OutputOf, type PromptConfigBase } from '../../../llm/graph'
@@ -43,15 +44,18 @@ export const DEFAULT_PERSIST_CRITERIA_WORDING: InstructionWording = {
 /** Its configuration: Micro at temperature 0, and a `wording` replacing the built-in one (a draft). */
 export type PersistCriteriaConfig = PromptConfigBase & { wording?: InstructionWording }
 
-export type PersistCriteriaInputs = { scene: PersistScene; actorName: string; command: string }
+export type PersistCriteriaInputs = { scene: PersistScene; actorName: string; plan: ActionPlan }
 
-/** The prompt: the scene before in the executor render (the actor by handle), labelled so, who "you" is, the command, the instruction. */
-export const persistCriteriaRender = ({ scene, actorName, command }: PersistCriteriaInputs, config: PersistCriteriaConfig): string => {
+/**
+ * The prompt: the scene before in the executor render (the actor by handle), labelled so, who "you" is, the plan as the loop is shown it
+ * (`persistPlanText`, under `The plan:`; persistPlanInput PI-6), the instruction.
+ */
+export const persistCriteriaRender = ({ scene, actorName, plan }: PersistCriteriaInputs, config: PersistCriteriaConfig): string => {
     const handle = actorHandleFor(scene.handles, actorName)
     return [
         `The scene before the action:\n\n${studySceneText('executor', undefined, { handle, name: actorName })(scene.scene)}`,
         `In the scene, "you" is ${actorName}, the player's character, [${handle}].`,
-        `The player's command: ${command}`,
+        `The plan:\n${persistPlanText(plan)}`,
         (config.wording ?? DEFAULT_PERSIST_CRITERIA_WORDING).instruction,
     ].join('\n\n')
 }
@@ -151,7 +155,7 @@ export type TryToPersistCriteriaInputs = TryToPersistInputs & { criteria: Persis
 const criteriaLoopRender = (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig): string => {
     const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
     const instruction = `${claimsText(inputs.criteria.criteria)}\n\n${(config.wording ?? DEFAULT_PERSIST_WORDING).instruction}`
-    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.command, instruction)
+    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, instruction)
 }
 
 /** The reminder for a turn ended with neither terminal call (TC-3). */

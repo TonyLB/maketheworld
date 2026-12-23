@@ -208,6 +208,54 @@ describe('the action plan', () => {
         })
     })
 
+    describe('bookkeeping (persistPlanInput, PI-1 and PI-7)', () => {
+        const kept: ActionPlan = {
+            improvised: [{ handle: 'pieces1', gloss: 'the pieces of the cup', standing: 'unchecked' }],
+            steps: [{
+                path: 'break-cup1', says: 'break [cup1]', suppliedBy: 'player', standing: 'unchecked', alreadyAnswers: ['how hard'],
+                items: [
+                    { kind: 'intent', path: 'break-cup1.intent', standing: 'unchecked', says: 'Break the cup.' },
+                    {
+                        kind: 'step', path: 'break-cup1.drop-cup1', standing: 'confirmed', says: 'drop [cup1]', suppliedBy: 'system', alreadyAnswers: ['from where'],
+                        items: [{ kind: 'consequence', path: 'break-cup1.drop-cup1.cup1-shatters', standing: 'unchecked', says: '[cup1] shatters', intended: true }],
+                    },
+                    {
+                        kind: 'consequence', path: 'break-cup1.tea1-spills', standing: 'unchecked', says: '[tea1] spills',
+                        rules: [{ kind: 'rule', path: 'glue1', standing: 'unchecked', rule: 'glue1', stance: 'causes' }],
+                    },
+                    {
+                        kind: 'possibility', path: 'break-cup1.execution', standing: 'unchecked', openness: 'execution', says: 'whether it breaks',
+                        branches: [{ kind: 'maybe', path: 'break-cup1.maybe-1', items: [{ kind: 'consequence', path: 'break-cup1.cup1-bounces', says: '[cup1] bounces' }] }],
+                    },
+                    { kind: 'concern', path: 'break-cup1.mess', standing: 'unchecked', says: 'a mess' },
+                ],
+            }],
+        }
+
+        it('is shown by default, as before', () => {
+            const lines = renderPlanForGenerator(kept).split('\n')
+            expect(lines).toContain('Step break-cup1 (unchecked): break [cup1]')
+            expect(lines).toContain('  - already answers: how hard')
+            expect(lines).toContain('Improvise [pieces1] (unchecked): the pieces of the cup')
+        })
+
+        it('leaves out paths, standing tags and `already answers` at every depth under `omitted`', () => {
+            expect(renderPlanForGenerator(kept, { bookkeeping: 'omitted' })).toBe([
+                'Improvise [pieces1]: the pieces of the cup',
+                'Step: break [cup1]',
+                '  - intent: Break the cup.',
+                '  - step: drop [cup1]',
+                '    - consequence (intended): [cup1] shatters',
+                '  - consequence: [tea1] spills',
+                '    - Rule (Causes): [glue1]',
+                '  - possibility (execution): whether it breaks',
+                '    - maybe:',
+                '      - consequence: [cup1] bounces',
+                '  - concern: a mess',
+            ].join('\n'))
+        })
+    })
+
     describe('changes merged in', () => {
         let handles: string[] = []
         beforeAll(async () => {

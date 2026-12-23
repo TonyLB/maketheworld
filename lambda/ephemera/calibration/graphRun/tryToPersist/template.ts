@@ -1,9 +1,10 @@
 //
 // The try-to-persist template (dataSource/actions/tryToPersist/AGENT.md; the seed of oracleLoop's stage 3 suite): the try-to-persist node run as a graph on EphemeraCalibrationFunction. A code
-// node folds the fixture's world into the scene and handles the node takes; the try-to-persist node carries out the command with the command
-// tools; its reader says what the command came to; `placed` says where that left things, the study's readout (oracleLoop stage 3). The
+// node folds the fixture's world into the scene and handles the node takes; the try-to-persist node carries out the case's plan with the
+// command tools; its reader says what the command came to; `placed` says where that left things, the study's readout (oracleLoop stage 3). The
 // trace rides on the slot's outcome in the response and is never recorded.
 //
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
 import {
     persistSceneOf, type PersistReading, type PersistScene,
@@ -14,7 +15,7 @@ import { codeNode, defineTemplate } from '../../../llm/graph'
 import { persistCriteriaNode, readPersistCriteria, tryToPersistPrimedNode } from './persistCriteria'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
-export type TryToPersistRoles = { fixture: string; actorName: string; command: string }
+export type TryToPersistRoles = { fixture: string; actorName: string; plan: ActionPlan }
 
 /** The fixture's world, only the fields the tools read, folded into the scene and handles the try-to-persist node takes. */
 const scene = codeNode({
@@ -58,7 +59,7 @@ const placed = codeNode({
 export const tryToPersistTemplate = defineTemplate<TryToPersistRoles>()({
     scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
     // The study version of the node (studyNode.ts): production's, unless a draft asks for study tools.
-    attempt: { node: tryToPersistStudyNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    attempt: { node: tryToPersistStudyNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
     // The study's reader: production's reading of the study node's output.
     read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
@@ -70,11 +71,11 @@ export const tryToPersistTemplate = defineTemplate<TryToPersistRoles>()({
  */
 export const tryToPersistPrimedTemplate = defineTemplate<TryToPersistRoles>()({
     scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
-    criteria: { node: persistCriteriaNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    criteria: { node: persistCriteriaNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
     readCriteria: { node: readPersistCriteria, inputs: { criteria: { node: 'criteria' }, scene: { node: 'scene' }, actorName: { root: 'actorName' } } },
     attempt: {
         node: tryToPersistPrimedNode,
-        inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' }, criteria: { node: 'readCriteria' } },
+        inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' }, criteria: { node: 'readCriteria' } },
     },
     read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },

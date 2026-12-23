@@ -120,10 +120,16 @@ describe('the try-to-persist rung', () => {
         expect(rounds.calls).toHaveLength(0)
     })
 
-    it('passes triage\'s grounding on to the executor', async () => {
+    it('hands the executor triage\'s grounding\'s plan: the step restated by handle, rendered bare, and lowers with the command\'s words', async () => {
         const execute = jest.spyOn(persistTemplate, 'executePersist')
-        await run(TRIAGE_YES, TP1_SCRIPT)
-        expect(execute).toHaveBeenCalledWith(expect.objectContaining({ grounding: expect.objectContaining({ plan: expect.anything() }) }), expect.anything())
+        const { result, rounds } = await run(TRIAGE_YES, TP1_SCRIPT)
+        const [[{ plan }]] = execute.mock.calls
+        expect(plan.steps).toEqual([expect.objectContaining({ says: 'put [cup1] on [table1]', standing: 'unchecked' })])
+        const prompt = (rounds.calls[0].messages[0].content?.[0] as { text: string }).text
+        expect(prompt).toContain('\n\nThe plan:\nStep: put [cup1] on [table1]\n  - intent: put the cup on the table\n\n')
+        expect(prompt).not.toContain('(unchecked)')
+        expect(prompt).not.toContain('The player\'s command')
+        expect((result as Extract<ParseCommandResult, { type: 'CommandAttempt' }>).attempt).toMatchObject({ words: 'put the cup on the table' })
     })
 
     it('logs the route, the join and the costs', async () => {

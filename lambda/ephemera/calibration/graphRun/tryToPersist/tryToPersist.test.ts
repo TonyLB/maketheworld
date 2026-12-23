@@ -12,7 +12,9 @@ import { recordStore } from '../../graphHarness/store'
 import { handleGraphRun } from '../handleGraphRun'
 import { grade } from '../../graphHarness/grade'
 import { studies } from '../../graphHarness/studies'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { tryToPersistCases, tryToPersistCorpus } from './corpus'
+import { TRY_TO_PERSIST_VARIANTS, tryToPersistPlans } from './corpusPlans'
 import { tryToPersistRows } from './expectations'
 import { tryToPersistDraftConfig } from './graphDrafts'
 import { tryToPersistStudyNode } from './studyNode'
@@ -56,7 +58,39 @@ describe('the try-to-persist study', () => {
 
     it('has an expectation row for every case, and a combination per case on its fixture', () => {
         expect(Object.keys(tryToPersistRows).sort()).toEqual(Object.keys(tryToPersistCases).sort())
-        expect(tryToPersistCorpus.combinations['TP-10'].roles).toEqual({ fixture: 'teaTableHammerHeld', actorName: 'actor', command: 'TP-10' })
+        expect(tryToPersistCorpus.combinations['TP-10'].roles).toEqual({ fixture: 'teaTableHammerHeld', actorName: 'actor', plan: 'TP-10' })
+    })
+
+    it('gives every case and variant a plan element, a variant on its base case\'s fixture (persistPlanInput, PI-5)', () => {
+        expect(Object.keys(tryToPersistPlans).sort()).toEqual([...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)].sort())
+        Object.entries(tryToPersistCorpus.combinations).forEach(([id, { roles }]) => {
+            expect(tryToPersistCorpus.elements[roles.plan]).toMatchObject({ kind: 'plan', content: tryToPersistPlans[id] })
+        })
+        expect(tryToPersistCorpus.combinations['TP-2.expanded'].roles).toEqual({ fixture: 'teaTable', actorName: 'actor', plan: 'TP-2.expanded' })
+    })
+
+    it('names only things its fixture\'s scene has, or its plan improvises', async () => {
+        const handlesIn = (text: string): string[] => [...text.matchAll(/\[([^\]]+)\]/g)].flatMap(([, inner]) => inner.split('|').map((handle) => handle.trim()))
+        const textsOf = (items: readonly unknown[]): string[] => items.flatMap((item) => {
+            const { says, items: inner, rules } = item as { says?: string; items?: unknown[]; rules?: { rule: string }[] }
+            return [...(says === undefined ? [] : [says]), ...(rules ?? []).map(({ rule }) => `[${rule}]`), ...textsOf(inner ?? [])]
+        })
+        for (const [id, { roles }] of Object.entries(tryToPersistCorpus.combinations)) {
+            const plan = tryToPersistCorpus.elements[roles.plan].content as ActionPlan
+            const { roomId, actorId, graphs, names, exits } = sceneFixture(roles.fixture)
+            const { handles } = await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) })
+            const known = new Set([...handles.map(({ handle }) => handle), ...(plan.improvised ?? []).map(({ handle }) => handle)])
+            const named = textsOf(plan.steps).flatMap(handlesIn)
+            expect([id, named.filter((handle) => !known.has(handle))]).toEqual([id, []])
+        }
+    })
+
+    it('builds TP-2.expanded as playByPlay\'s expansion: the player\'s step, then the cup to the table and the saucer onto it (PI-7)', () => {
+        const [step] = tryToPersistPlans['TP-2.expanded'].steps
+        expect(step).toMatchObject({ says: 'put [saucer1] on [cup1]', suppliedBy: 'player' })
+        expect(step.items.filter(({ kind }) => kind === 'step').map((item) => (item as { says: string }).says)).toEqual([
+            'take [cup1] off [saucer1] and put it on [table1]', 'put [saucer1] on top of [cup1]',
+        ])
     })
 
     it('runs the case through the try-to-persist node and its reader, returning the trace but recording none', async () => {
@@ -81,12 +115,13 @@ describe('the try-to-persist study', () => {
         expect(written.some((text) => text.includes('"traces"') || text.includes('"trace"') || text.includes('toolUseId'))).toBe(false)
     })
 
-    it('prompts with the fixture\'s scene, the actor\'s name and the command', async () => {
+    it('prompts with the fixture\'s scene, the actor\'s name and the case\'s plan', async () => {
         const micro = fakeMicro()
         await run(micro.converseTools)
         const { roomId, actorId, graphs, names } = sceneFixture('teaTableHammerHeld')
         const { scene } = await persistSceneOf({ roomId, actorId, graphs, names })
-        expect(micro.calls[0].messages[0].content).toEqual([{ text: tryToPersistPrompt(explicitSceneText(scene), 'Robin', 'Put the hammer on the table.') }])
+        expect(micro.calls[0].messages[0].content).toEqual([{ text: tryToPersistPrompt(explicitSceneText(scene), 'Robin', tryToPersistPlans['TP-10']) }])
+        expect(micro.calls[0].messages[0].content?.[0]).toMatchObject({ text: expect.stringContaining('The plan:\nStep: put [hammer1] on [table1]\n  - intent: Put the hammer on the table.') })
     })
 
     it('reuses the recorded attempt on a second run, with no round and no trace', async () => {
@@ -130,29 +165,34 @@ describe('the try-to-persist wording as configuration', () => {
         return {
             scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }),
             actorName: tryToPersistCorpus.elements[roles.actorName].content as string,
-            command: tryToPersistCorpus.elements[roles.command].content as string,
+            plan: tryToPersistCorpus.elements[roles.plan].content as ActionPlan,
         }
     }
 
-    it('renders every case as persist1 was called, under the built-in configuration and under the built-in wording given explicitly', async () => {
-        expect(attempts).toHaveLength(11)
-        for (const { key, output } of attempts) {
-            const inputs = await inputsOf(key.combination)
-            expect((await renderPrompt(tryToPersistNode, inputs, tryToPersistNode.config)).renderHash).toBe(output.value.renderHash)
-            expect((await renderPrompt(tryToPersistNode, inputs, { ...tryToPersistNode.config, wording: DEFAULT_PERSIST_WORDING })).renderHash).toBe(output.value.renderHash)
+    // The keeps' render hashes were pinned here until persistPlanInput (2026-12-22): the plan replaced the command, so every case renders
+    // anew and no keep's prompt is reproduced. What still holds is pinned without them.
+    it('renders every case alike under the built-in configuration and under the built-in wording given explicitly, and as production in the study node', async () => {
+        for (const combination of Object.keys(tryToPersistCorpus.combinations)) {
+            const inputs = await inputsOf(combination)
+            const builtIn = (await renderPrompt(tryToPersistNode, inputs, tryToPersistNode.config)).renderHash
+            expect((await renderPrompt(tryToPersistNode, inputs, { ...tryToPersistNode.config, wording: DEFAULT_PERSIST_WORDING })).renderHash).toBe(builtIn)
             // The study's node, with no study tools asked for, is production's.
-            expect((await renderPrompt(tryToPersistStudyNode, inputs, tryToPersistStudyNode.config)).renderHash).toBe(output.value.renderHash)
+            expect((await renderPrompt(tryToPersistStudyNode, inputs, tryToPersistStudyNode.config)).renderHash).toBe(builtIn)
         }
     })
 
-    it('renders persist2 (draft 4) as it was called: a wording with no names is unchanged by the names layer', async () => {
-        const keep = JSON.parse(readFileSync(join(__dirname, 'records', 'archive', '20261219T160739Z-draft-4-record-framing', 'entries.json'), 'utf8')) as typeof kept
+    it('renders persist2\'s draft (4) alike in production\'s node and the study\'s', async () => {
         const config = JSON.parse(readFileSync(join(__dirname, 'records', 'archive', '20261219T160739Z-draft-4-record-framing', 'config.json'), 'utf8')) as { attempt: { variants: Record<string, typeof tryToPersistNode.config> } }
-        const drafted = keep.filter(({ key }) => key.node === 'attempt')
-        expect(drafted).toHaveLength(Object.keys(tryToPersistCases).length)
-        for (const { key, output } of drafted) {
-            expect((await renderPrompt(tryToPersistNode, await inputsOf(key.combination), config.attempt.variants.d4)).renderHash).toBe(output.value.renderHash)
-            expect((await renderPrompt(tryToPersistStudyNode, await inputsOf(key.combination), config.attempt.variants.d4)).renderHash).toBe(output.value.renderHash)
+        for (const combination of Object.keys(tryToPersistCases)) {
+            const inputs = await inputsOf(combination)
+            expect((await renderPrompt(tryToPersistStudyNode, inputs, config.attempt.variants.d4)).renderHash).toBe((await renderPrompt(tryToPersistNode, inputs, config.attempt.variants.d4)).renderHash)
+        }
+    })
+
+    it('renders no case as persist1 was called: the plan replaced the command', async () => {
+        expect(attempts).toHaveLength(11)
+        for (const { key, output } of attempts) {
+            expect((await renderPrompt(tryToPersistNode, await inputsOf(key.combination), tryToPersistNode.config)).renderHash).not.toBe(output.value.renderHash)
         }
     })
 

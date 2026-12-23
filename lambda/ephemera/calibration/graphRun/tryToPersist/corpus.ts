@@ -1,14 +1,17 @@
 //
 // The try-to-persist study's corpus (dataSource/actions/tryToPersist/AGENT.md; the seed of oracleLoop's stage 3 suite): commands the steel thread's tools must handle, on `teaTable`,
 // `teaTableHammerHeld`, `sideboard` and `deepChain`, one combination each, all played by one actor. Its expectations (`expectations.ts`, oracleLoop stage 3) are kept
-// out of the elements, so editing them changes no element's version.
+// out of the elements, so editing them changes no element's version. Each case's input is its plan (`corpusPlans.ts`, persistPlanInput, the
+// user, 2026-12-22), seeded once from triage; its command stays here as the player's words, the source the seeding ran on. A variant is
+// its own combination and plan element, on its base case's fixture (`TP-2.expanded`, the oracle study's `OC-20.proposed` naming).
 //
 import type { Corpus } from '../../graphHarness/records'
 import { versionedCorpus, type AuthoredCorpus } from '../../graphHarness/versions'
+import { TRY_TO_PERSIST_VARIANTS, tryToPersistPlans } from './corpusPlans'
 
 export const TRY_TO_PERSIST_ACTOR = 'Robin'
 
-/** A case: its fixture and the player's command. */
+/** A case: its fixture and the player's command (the words its plan was seeded from). */
 type TryToPersistCase = { fixture: 'teaTable' | 'teaTableHammerHeld' | 'sideboard' | 'deepChain'; command: string }
 
 export const tryToPersistCases: Record<string, TryToPersistCase> = {
@@ -41,9 +44,10 @@ export const tryToPersistCorpus: Corpus = versionedCorpus({
     elements: {
         ...Object.fromEntries(fixtures.map((name): [string, AuthoredCorpus['elements'][string]] => [name, { id: name, kind: 'fixture', content: name }])),
         actor: { id: 'actor', kind: 'actorName', content: TRY_TO_PERSIST_ACTOR },
-        ...Object.fromEntries(Object.entries(tryToPersistCases).map(([id, { command }]): [string, AuthoredCorpus['elements'][string]] => [id, { id, kind: 'command', content: command }])),
+        ...Object.fromEntries(Object.entries(tryToPersistPlans).map(([id, plan]): [string, AuthoredCorpus['elements'][string]] => [id, { id, kind: 'plan', content: plan }])),
     },
-    combinations: Object.fromEntries(Object.entries(tryToPersistCases).map(([id, { fixture }]) => [
-        id, { id, roles: { fixture, actorName: 'actor', command: id } },
-    ])),
+    combinations: Object.fromEntries([
+        ...Object.entries(tryToPersistCases).map(([id, { fixture }]) => [id, { id, roles: { fixture, actorName: 'actor', plan: id } }]),
+        ...Object.entries(TRY_TO_PERSIST_VARIANTS).map(([id, base]) => [id, { id, roles: { fixture: tryToPersistCases[base].fixture, actorName: 'actor', plan: id } }]),
+    ]),
 })

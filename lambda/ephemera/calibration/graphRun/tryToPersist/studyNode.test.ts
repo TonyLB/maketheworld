@@ -9,6 +9,7 @@ import type { ProposedMove } from '../../../dataSource/positions/manipulation/pr
 import { placementOf } from './template'
 import { actorHandleFor, changePositionsToolsFor, fictionSceneText, readStudyPersist, requiredHowToolsFor, tryToPersistStudyNode, studySceneText, withSceneAnswers, type ChangePositionsState, type ChangePositionsWording } from './studyNode'
 import { tryToPersistDraftConfig } from './graphDrafts'
+import { tryToPersistPlans } from './corpusPlans'
 
 const startOf = async (name: string): Promise<PersistToolsState> => {
     const { roomId, actorId, graphs, names, exits } = sceneFixture(name)
@@ -93,7 +94,7 @@ describe('the required-how tools with on taken for the floor (requiredHowFloorOn
 describe('the study scene in the Fiction alone', () => {
     const inputsOf = async (fixture: string) => {
         const { roomId, actorId, graphs, names, exits } = sceneFixture(fixture)
-        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', command: 'Take the coin.' }
+        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', plan: tryToPersistPlans['TP-15'] }
     }
 
     it('is the explicit render\'s heading, Fiction and close, without the list of things', async () => {
@@ -131,7 +132,7 @@ describe('the study scene in the Fiction alone', () => {
 describe('the study scene in the executor render', () => {
     const inputsOf = async (name: string) => {
         const { roomId, actorId, graphs, names, exits } = sceneFixture(name)
-        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', command: 'Put the cup on the table.' }
+        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', plan: tryToPersistPlans['TP-1'] }
     }
 
     it('replaces the scene in the prompt with the executor render, its rules in the draft\'s templates over the defaults', async () => {
@@ -162,7 +163,7 @@ describe('the study scene in the executor render', () => {
 describe('the actor as a handled thing (studyActor, L-23)', () => {
     const inputsOf = async (name: string) => {
         const { roomId, actorId, graphs, names, exits } = sceneFixture(name)
-        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', command: 'Pick up the cup.' }
+        return { scene: await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }), actorName: 'Robin', plan: tryToPersistPlans['TP-6'] }
     }
     const words: ChangePositionsWording = { description: 'Records.', changes: 'The changes.', thing: 'The thing.', newPlace: 'Where.', placement: 'How.' }
     const config = { ...tryToPersistStudyNode.config, studyTools: 'changePositions' as const, studyWording: { changePositions: words }, studyScene: 'executor' as const, studyActor: 'handle' as const }
@@ -400,7 +401,7 @@ describe('the changePositions tools', () => {
         expect(drafted.map(({ spec }) => spec.name)).toEqual(['changePositions', 'finish', 'cannotRecord'])
         const { roomId, actorId, graphs, names, exits } = sceneFixture('sideboard')
         const scene = await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) })
-        const rendered = await renderPrompt(tryToPersistStudyNode, { scene, actorName: 'Robin', command: 'Take the spoon out of the box.' }, config)
+        const rendered = await renderPrompt(tryToPersistStudyNode, { scene, actorName: 'Robin', plan: tryToPersistPlans['TP-14'] }, config)
         expect(rendered.prompt.startsWith(fictionSceneText(scene.scene))).toBe(true)
         const step = await drafted[0].handle(await startOf('sideboard'), { changes: [{ thing: 'spoon1', newPlace: 'you', placement: 'held' }] })
         expect(textOf(step)).toContain('\n\nThe scene now:\n\nScene: The Dining Room\n\nFiction:\n')
