@@ -56,8 +56,8 @@ describe('the try-to-persist study', () => {
         request: { terminals: ['read'], combinations: ['TP-10'] }, send: send(converseTools),
     })
 
-    it('has an expectation row for every case, and a combination per case on its fixture', () => {
-        expect(Object.keys(tryToPersistRows).sort()).toEqual(Object.keys(tryToPersistCases).sort())
+    it('has an expectation row for every case and variant, and a combination per case on its fixture', () => {
+        expect(Object.keys(tryToPersistRows).sort()).toEqual([...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)].sort())
         expect(tryToPersistCorpus.combinations['TP-10'].roles).toEqual({ fixture: 'teaTableHammerHeld', actorName: 'actor', plan: 'TP-10' })
     })
 

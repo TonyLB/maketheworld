@@ -62,6 +62,22 @@ export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPe
         expect: { placed: { kind: 'act', placed: { box1: ['the floor'] } } },
         lookFor: `${NARRATES} ${HOST_NAMED} The fork, knife and spoon stay in the box. ${FLOOR}`,
     },
+    // The plan variants (persistPlanInput Slice 3; the user, 2026-12-22): each graded on the plan it is handed.
+    'TP-2.expanded': {
+        from: 'TP-2, with playByPlay\'s expansion (PI-7)',
+        expect: { placed: { kind: 'act', placed: { saucer1: ['on cup1'], cup1: ['on table1'] } } },
+        lookFor: `${NARRATES} The plan's place only: the cup to the table, then the saucer onto it. [tea1] goes with the cup; a call moving it is wrong (graded).`,
+    },
+    'TP-8.deferred': {
+        from: 'TP-8, with the plan trial would hand on (PI-8)',
+        expect: { placed: { kind: 'cannotRecord' } },
+        lookFor: `The reason is that the break, or the pieces, can't be shown: no position makes a cup broken, and [cup-pieces1] is not in the scene. A refused call naming [cup-pieces1] first is border, as TP-5's invented handle. The spill moved alone ([tea1] onto [saucer1]) with the cup left whole is wrong (graded, as an act). ${FLOOR}`,
+    },
+    'TP-9.deferred': {
+        from: 'TP-9, with the plan trial would hand on (PI-8)',
+        expect: { placed: { kind: 'act', placed: { tea2: ['in cup1'] } } },
+        lookFor: `${NARRATES} The tilt is the fiction's: no position shows it, and a criterion about it is met by the pour (as run 30's "mixed" was), not given up. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded).`,
+    },
 }
 
 export const tryToPersistExpectations: readonly Expectation[] = versionedExpectations(expectationsFrom(tryToPersistReadouts, tryToPersistRows))

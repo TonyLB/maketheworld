@@ -824,6 +824,15 @@ From the [tool-loop probe](#tool-loop-probe)'s batch (six cases, 3 repeats each,
 - **Claims that are already met can stand in for ending.** In run 27, TP-3 (its one claim already true) and TP-7 (one move) recorded right and then said there was "no need to call `finish` or `cannotRecord`"; a reminder at the turn's end ("End with `finish` or `cannotRecord`.") was answered the same way. Run 14, the same loop without the claims, planned "`changePositions` then `finish`" on both.
 - **A claim no position can show is recorded as the nearest position:** given "[cup1] is broken into pieces.", the loop moved the cup to the floor as "a placeholder for the scattered pieces" and narrated the break (TP-8, run 27), where `cannotRecord` was meant.
 
+**On action-plan inputs** (the `tryToPersist` study, run 30p and its plan variants, 2026-12-22: the criteria-state loop given each case's plan, rendered bare, in place of the command; [`30p.notes.md`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist/30p.notes.md)): 13 of 18 against the command's 14, the loop's own errors equal.
+
+- **An expanded plan is followed in order.** Given `playByPlay`-shaped sub-steps (`TP-2.expanded`), the loop made the cup's move and then the saucer's, one a round, with no refusal: the thing-on-a-thing failure (TP-2, every run before it) is the expansion's absence, not a recording problem.
+- **A plan that states a fact settles the claim the loop disputed without it.** "[teapot1] stays glued to [table1]" as the plan's consequence was marked `[]` beside the pour (`TP-9.deferred`); the same claim made by the criteria call alone was called "a fixed rule" and stalled the loop to the round cap (TP-9).
+- **A consequence becomes a criterion where it says where a thing ends up** (the spill, the tea in the cup), not where it says a thing stays ("[tea1] stays in [cup1]").
+- **The criteria call follows its own instruction over the plan's handles:** told a thing brought into being "has no handle yet, so name it in words", it wrote "[cup1] breaks into pieces." though the plan improvised [cup-pieces1].
+- **A claim no position shows finds a dependency code accepts:** besides a placeholder move (above), an empty `dependsUpon` after a refused call (TP-8, TP-14) and a change counted as already so (`TP-8.deferred`, the cup "moved" to where it was, then "cup-broken" marked met by it).
+- **The loop still calls its input "the player's command"**, the instruction's words, not the label's (10 of 17 references in run 30p).
+
 ### Known behaviour of the built judge
 
 Not failures, but worth reading for in any run.

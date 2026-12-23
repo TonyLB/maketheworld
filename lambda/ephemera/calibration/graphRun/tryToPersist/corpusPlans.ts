@@ -56,7 +56,7 @@ export const tryToPersistPlans: Readonly<Record<string, ActionPlan>> = {
     'TP-16': grounded('put [tray1] on the floor', 'Put the tray on the floor.'),
     'TP-17': grounded('pick up [saucer1]', 'Pick up the saucer.'),
     'TP-18': grounded('put [box1] on the floor', 'Put the box on the floor.'),
-    // PI-7 (the user, 2026-12-22): the cup goes to the table, the tea with it; graded strictly in Slice 3.
+    // persistPlanInput PI-7 (the user, 2026-12-22): the cup goes to the table, the tea with it; graded strictly by its row.
     'TP-2.expanded': merged(TP_2, {
         changes: [{
             add: 'steps', to: TP_2.steps[0].path, steps: [

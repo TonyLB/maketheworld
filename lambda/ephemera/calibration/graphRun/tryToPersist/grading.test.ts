@@ -2,6 +2,7 @@ import { persistSceneOf, type PersistReading, type PersistScene } from '../../..
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { tryToPersistCases } from './corpus'
+import { TRY_TO_PERSIST_VARIANTS } from './corpusPlans'
 import { tryToPersistExpectations } from './expectations'
 import { persistEnd } from './rubrics'
 import { placementOf } from './template'
@@ -78,9 +79,9 @@ describe('persistEnd', () => {
 })
 
 describe('the study\'s expectations', () => {
-    it('grade every case on `placed` and read every case by hand', () => {
+    it('grade every case and variant on `placed` and read each by hand', () => {
         const ids = tryToPersistExpectations.map(({ id }) => id).sort()
-        const cases = Object.keys(tryToPersistCases)
+        const cases = [...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)]
         expect(ids).toEqual(cases.flatMap((id) => [`${id}:byHand`, `${id}:placed`]).sort())
         expect(tryToPersistExpectations.filter(({ node }) => node === 'placed').every(({ rubric }) => rubric.name === 'persistEnd')).toBe(true)
     })
