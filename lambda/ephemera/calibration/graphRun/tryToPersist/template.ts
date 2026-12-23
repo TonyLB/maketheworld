@@ -13,6 +13,7 @@ import type { ProposedMove } from '../../../dataSource/positions/manipulation/pr
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate } from '../../../llm/graph'
 import { persistCriteriaNode, readPersistCriteria, tryToPersistPrimedNode } from './persistCriteria'
+import { tryToPersistPlanChecklistNode } from './planChecklist'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
 export type TryToPersistRoles = { fixture: string; actorName: string; plan: ActionPlan }
@@ -77,6 +78,17 @@ export const tryToPersistPrimedTemplate = defineTemplate<TryToPersistRoles>()({
         node: tryToPersistPrimedNode,
         inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' }, criteria: { node: 'readCriteria' } },
     },
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The loop over the plan as its checklist (the criteriaState plan, "Design: the plan as the checklist"): no criteria call; the loop's
+ * checklist is built by code from the plan (planChecklist.ts); the study's reader; the same readout and expectations as the templates above.
+ */
+export const tryToPersistPlanChecklistTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    attempt: { node: tryToPersistPlanChecklistNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
     read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

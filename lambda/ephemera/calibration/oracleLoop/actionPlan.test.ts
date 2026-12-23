@@ -254,6 +254,27 @@ describe('the action plan', () => {
                 '  - concern: a mess',
             ].join('\n'))
         })
+
+        it('shows an entry label after a step\'s or consequence\'s kind under `omitted`, never a branch\'s, and nothing under `shown`', () => {
+            const entryLabels = {
+                'break-cup1': 's1', 'break-cup1.drop-cup1': 's1.1', 'break-cup1.drop-cup1.cup1-shatters': 's1.1.c1', 'break-cup1.tea1-spills': 's1.c1',
+                'break-cup1.cup1-bounces': 'x1',
+            }
+            expect(renderPlanForGenerator(kept, { bookkeeping: 'omitted', entryLabels })).toBe([
+                'Improvise [pieces1]: the pieces of the cup',
+                'Step s1: break [cup1]',
+                '  - intent: Break the cup.',
+                '  - step s1.1: drop [cup1]',
+                '    - consequence (intended) s1.1.c1: [cup1] shatters',
+                '  - consequence s1.c1: [tea1] spills',
+                '    - Rule (Causes): [glue1]',
+                '  - possibility (execution): whether it breaks',
+                '    - maybe:',
+                '      - consequence: [cup1] bounces',
+                '  - concern: a mess',
+            ].join('\n'))
+            expect(renderPlanForGenerator(kept, { entryLabels })).toBe(renderPlanForGenerator(kept))
+        })
     })
 
     describe('changes merged in', () => {

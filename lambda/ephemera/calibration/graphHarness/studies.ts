@@ -57,7 +57,7 @@ export const studies: Readonly<Record<string, Study>> = {
         expectations: tryToPersistExpectations,
         readouts: tryToPersistReadouts,
         rubrics: tryToPersistRubrics,
-        templates: ['tryToPersist', 'tryToPersistPrimed'],
+        templates: ['tryToPersist', 'tryToPersistPrimed', 'tryToPersistPlanChecklist'],
         drafts: { dir: TRY_TO_PERSIST_DRAFTS, configFor: tryToPersistDraftConfig },
     },
 }

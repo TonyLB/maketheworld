@@ -16,14 +16,16 @@
 // **The round** (CS-1): `rank` runs a round's scene calls first, then `criteriaMet`, `cannotMeet` and `narrate`, so a mark is checked
 // against the changes made in its round. `done` stops the loop once the command has ended, with no further call (CS-6).
 //
-// Runs on the primed template only (persistCriteria.ts), whose starting state carries the named criteria. Study code.
+// **One checklist platform, two members** (the criteriaState plan's Slice 4b build note 1): the checklist, its marks, its ends and its
+// answers are worded by a `ChecklistWords` record, so the same handlers settle the criteria call's named claims (`CRITERIA_WORDS`, the
+// primed template, persistCriteria.ts) and the action plan's steps and consequences (`PLAN_WORDS`, planChecklist.ts). Study code.
 //
 import { type ToolCall, type LoopTool, type ToolSpec, type ToolStep, renamedTool, shownName, type ArgumentNames } from '../../../llm/toolLoop'
 import { persistToolsFor, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import type { NamedCriterion } from './persistCriteria'
 import {
-    applyChanges, changePositionsSpecOf, checkedChanges, ENDED, SCENE_NOW, studyPlaceName, studySceneAnswers,
+    applyChanges, changePositionsSpecOf, checkedChanges, ENDED, isCannotMeetWording, SCENE_NOW, studyPlaceName, studySceneAnswers,
     type CannotMeetWording, type ChangeOutcome, type ChangePositionsState, type CriteriaMetWording, type TryToPersistStudyConfig,
 } from './studyNode'
 
@@ -31,58 +33,124 @@ export const CRITERIA_MET_TOOL = 'criteriaMet'
 export const CANNOT_MEET_TOOL = 'cannotMeet'
 export const NARRATE_TOOL = 'narrate'
 
-/** One criterion on the checklist: its name and claim, its status, and, once met, the changes it rests on. */
-export type ChecklistEntry = { name: string; claim: string; status: 'open' | 'met' | 'cannotMeet'; dependsUpon?: string[] }
+/**
+ * An entry's status: open until marked; `met`, resting on the changes named; `method`, a sub-step that needs no change of its own (the
+ * plan's checklist only); `cannotMeet`, which ends the command.
+ */
+export type ChecklistStatus = 'open' | 'met' | 'method' | 'cannotMeet'
+
+/**
+ * One entry on the checklist: its name (a criterion's, or a plan entry's short id), its status, and, once met, the changes it rests on.
+ * A criterion carries its claim; a plan entry its kind and words (planChecklist.ts).
+ */
+export type ChecklistEntry = { name: string; status: ChecklistStatus; dependsUpon?: string[] }
+
+/** One criterion on the checklist: an entry with its claim. */
+export type CriterionEntry = ChecklistEntry & { claim: string }
 
 /** A recorded change with an `id`: the keys it writes, and the change that superseded it there, if one has. */
 export type RecordedAction = { id: string; writes: string[]; supersededBy?: string }
 
 /** The checklist's part of the state. */
-export type Checklist = { checklist: ChecklistEntry[]; actions: RecordedAction[]; refusedIds: Record<string, string> }
+export type Checklist<E extends ChecklistEntry = ChecklistEntry> = { checklist: E[]; actions: RecordedAction[]; refusedIds: Record<string, string> }
 
-export type CriteriaState = ChangePositionsState & Checklist
+export type CriteriaState<E extends ChecklistEntry = ChecklistEntry> = ChangePositionsState & Checklist<E>
+
+/** A checklist's start: every entry open, no actions. An empty list starts with every entry settled. */
+export const checklistOfEntries = <E extends ChecklistEntry>(entries: readonly E[]): Checklist<E> => ({ checklist: [...entries], actions: [], refusedIds: {} })
 
 /** The checklist a loop starts from: every named criterion open, no actions. An empty list starts with every criterion met. */
-export const checklistStart = (criteria: readonly NamedCriterion[]): Checklist => ({
-    checklist: criteria.map(({ name, claim }) => ({ name, claim, status: 'open' })),
-    actions: [],
-    refusedIds: {},
-})
+export const checklistStart = (criteria: readonly NamedCriterion[]): Checklist<CriterionEntry> => (
+    checklistOfEntries(criteria.map(({ name, claim }) => ({ name, claim, status: 'open' as const })))
+)
+
+/**
+ * How a checklist is worded, in the tools' answers and refusals (a member's settings on the platform): what an entry is called, the tools
+ * that mark entries, and the fields of `met`'s and `cannotMeet`'s entries.
+ */
+export type ChecklistWords = {
+    /** The tools that mark entries, run after the scene's calls in a round. */
+    markTools: readonly string[]
+    /** How the reminder and a refused `narrate` ask for marks: `Settle each with criteriaMet or cannotMeet`. */
+    askToMark: string
+    /** Every entry settled: `Every criterion is met`. */
+    allSettled: string
+    /** A name no entry has: `No criterion is named x.` */
+    unknown: (name: string) => string
+    /** A mark on an entry already settled: `Already met: x.` */
+    alreadySettled: (name: string) => string
+    /** `met`'s entries: the entry's field, and the refusals of a list or an entry in the wrong shape. */
+    met: { entry: string; listError: string; entryError: (index: number) => string; dependsUponError: (index: number) => string }
+    /** `cannotMeet`'s list and entry fields, and the refusals of a list or an entry in the wrong shape. */
+    cannotMeet: { list: string; entry: string; listError: string; entryError: (index: number) => string }
+}
+
+/** The criteria's words (the criteriaState plan, Slice 1's design): every answer as Slice 2 built it. */
+export const CRITERIA_WORDS: ChecklistWords = {
+    markTools: [CRITERIA_MET_TOOL],
+    askToMark: `Settle each with ${CRITERIA_MET_TOOL} or ${CANNOT_MEET_TOOL}`,
+    allSettled: 'Every criterion is met',
+    unknown: (name) => `No criterion is named ${name}.`,
+    alreadySettled: (name) => `Already met: ${name}.`,
+    met: {
+        entry: 'criterion',
+        listError: 'met must be a list of criteria, each with criterion and dependsUpon.',
+        entryError: (index) => `Entry ${index + 1}: criterion must be a criterion's name, given as a string.`,
+        dependsUponError: (index) => `Entry ${index + 1}: dependsUpon must be a list of the changes' names; an empty list where the scene already shows it.`,
+    },
+    cannotMeet: {
+        list: 'criteria',
+        entry: 'criterion',
+        listError: 'criteria must be a list of the criteria the record cannot show, each with criterion and reason.',
+        entryError: (index) => `Entry ${index + 1}: criterion and reason must each be given as a string. Nothing was ended.`,
+    },
+}
 
 const hasChecklist = (state: PersistToolsState): state is CriteriaState => Array.isArray((state as Partial<CriteriaState>).checklist)
 
-const checklistOf = (state: PersistToolsState): CriteriaState => {
+export const checklistOf = (state: PersistToolsState): CriteriaState => {
     if (!hasChecklist(state)) {
-        throw new Error('criteriaStateTools: the state has no checklist (criteriaState runs on the primed template only)')
+        throw new Error('criteriaStateTools: the state has no checklist (a checklist set runs on its own template only)')
     }
     return state
 }
 
 const openNames = (state: CriteriaState): string[] => state.checklist.filter(({ status }) => status === 'open').map(({ name }) => name)
 
-/** The line that ends each answer of `changePositions` and `criteriaMet`: the criteria still open, or what remains once all are met. */
-export const phaseLine = (state: CriteriaState): string => {
+/** The line that ends each answer of `changePositions` and the marking tools: the entries still open, or what remains once all are settled. */
+export const phaseLineOf = (words: ChecklistWords) => (state: CriteriaState): string => {
     const open = openNames(state)
     return open.length > 0
         ? `Still open: ${open.join(', ')}.`
-        : `Every criterion is met, so the record is complete. Call ${NARRATE_TOOL} with one sentence saying what happens.`
+        : `${words.allSettled}, so the record is complete. Call ${NARRATE_TOOL} with one sentence saying what happens.`
 }
 
+/** The criteria's phase line. */
+export const phaseLine = phaseLineOf(CRITERIA_WORDS)
+
 /** The reminder at a turn ended with the command not ended, where the state has a checklist; none otherwise. */
-export const criteriaStateReminder = (state: PersistToolsState): string | undefined => {
+export const checklistReminderOf = (words: ChecklistWords) => (state: PersistToolsState): string | undefined => {
     if (!hasChecklist(state) || state.end !== undefined) {
         return undefined
     }
     const open = openNames(state)
     return open.length > 0
-        ? `Still open: ${open.join(', ')}. Settle each with ${CRITERIA_MET_TOOL} or ${CANNOT_MEET_TOOL}.`
-        : `Every criterion is met. Call ${NARRATE_TOOL} with one sentence saying what happens.`
+        ? `Still open: ${open.join(', ')}. ${words.askToMark}.`
+        : `${words.allSettled}. Call ${NARRATE_TOOL} with one sentence saying what happens.`
 }
 
-/** The order a round's calls run in (CS-1): the scene's first, then the marks, the ends last. */
-export const criteriaStateRank = ({ name }: ToolCall): number => ({ [CRITERIA_MET_TOOL]: 1, [CANNOT_MEET_TOOL]: 2, [NARRATE_TOOL]: 3 } as Record<string, number>)[name] ?? 0
+/** The criteria's reminder. */
+export const criteriaStateReminder = checklistReminderOf(CRITERIA_WORDS)
 
-/** Whether the loop is done: a checklist loop whose command has ended (CS-6). */
+/** The order a round's calls run in (CS-1): the scene's first, then the marks, the ends last. */
+export const checklistRankOf = (words: ChecklistWords) => ({ name }: ToolCall): number => (
+    words.markTools.includes(name) ? 1 : ({ [CANNOT_MEET_TOOL]: 2, [NARRATE_TOOL]: 3 } as Record<string, number>)[name] ?? 0
+)
+
+/** The criteria's round order. */
+export const criteriaStateRank = checklistRankOf(CRITERIA_WORDS)
+
+/** Whether the loop is done: a checklist loop whose command has ended (CS-6). The same for every member. */
 export const criteriaStateDone = (state: PersistToolsState): boolean => hasChecklist(state) && state.end !== undefined
 
 /** A change's `id` as given: a non-empty string, trimmed, or none (CS-4 (d)). */
@@ -201,94 +269,106 @@ const dependencyProblem = (state: CriteriaState, id: string): string | undefined
     return reason === undefined ? `no change is named ${id}` : `${id} was not recorded (${inParentheses(reason)})`
 }
 
-type MetEntry = { criterion: string; dependsUpon: string[] }
+type MetEntry = { name: string; dependsUpon: string[] }
 
-const metEntriesOf = (met: unknown): MetEntry[] | { error: string } => {
+/** An entry of a list given to a tool, as a record of its fields (none where it isn't an object). */
+export const fieldsOf = (entry: unknown): Record<string, unknown> => (
+    (typeof entry === 'object' && entry !== null && !Array.isArray(entry) ? entry : {}) as Record<string, unknown>
+)
+
+const metEntriesOf = (words: ChecklistWords, met: unknown): MetEntry[] | { error: string } => {
     if (!Array.isArray(met)) {
-        return { error: 'met must be a list of criteria, each with criterion and dependsUpon.' }
+        return { error: words.met.listError }
     }
     const entries: MetEntry[] = []
     for (const [index, entry] of met.entries()) {
-        const { criterion, dependsUpon } = (typeof entry === 'object' && entry !== null && !Array.isArray(entry) ? entry : {}) as Record<string, unknown>
-        if (typeof criterion !== 'string' || criterion.trim() === '') {
-            return { error: `Entry ${index + 1}: criterion must be a criterion's name, given as a string.` }
+        const { [words.met.entry]: name, dependsUpon } = fieldsOf(entry)
+        if (typeof name !== 'string' || name.trim() === '') {
+            return { error: words.met.entryError(index) }
         }
         if (!Array.isArray(dependsUpon) || !dependsUpon.every((id) => typeof id === 'string')) {
-            return { error: `Entry ${index + 1}: dependsUpon must be a list of the changes' names; an empty list where the scene already shows it.` }
+            return { error: words.met.dependsUponError(index) }
         }
-        entries.push({ criterion: criterion.trim(), dependsUpon: dependsUpon.map((id) => id.trim()) })
+        entries.push({ name: name.trim(), dependsUpon: dependsUpon.map((id) => id.trim()) })
     }
     return entries
 }
 
 /**
- * `criteriaMet`: each entry's criterion marked met where every change it names is recorded and not superseded, or where it names none
- * (CS-2: true in the scene as it stands). Otherwise it stays open, and the answer says why. Answers each entry, without the scene.
+ * The met tool (`criteriaMet`, `markMet`): each entry marked met where every change it names is recorded and not superseded, or where it
+ * names none (CS-2: true in the scene as it stands). Otherwise it stays open, and the answer says why. Answers each entry, without the scene.
  */
-export const criteriaMetHandler: LoopTool<PersistToolsState>['handle'] = (given, { met }) => {
+export const metHandlerOf = (words: ChecklistWords): LoopTool<PersistToolsState>['handle'] => (given, { met }) => {
     if (given.end !== undefined) {
         return { error: ENDED }
     }
     const start = checklistOf(given)
-    const entries = metEntriesOf(met)
+    const entries = metEntriesOf(words, met)
     if ('error' in entries) {
         return entries
     }
     let checklist = start.checklist
-    const lines = entries.map(({ criterion, dependsUpon }) => {
-        const entry = checklist.find(({ name }) => name === criterion)
+    const lines = entries.map(({ name, dependsUpon }) => {
+        const entry = checklist.find((candidate) => candidate.name === name)
         if (entry === undefined) {
-            return `No criterion is named ${criterion}.`
+            return words.unknown(name)
         }
-        if (entry.status === 'met') {
-            return `Already met: ${criterion}.`
+        if (entry.status !== 'open') {
+            return words.alreadySettled(name)
         }
         const problems = dependsUpon.flatMap((id) => { const problem = dependencyProblem(start, id); return problem === undefined ? [] : [problem] })
         if (problems.length > 0) {
-            return `Still open: ${criterion}: ${problems.join('; ')}.`
+            return `Still open: ${name}: ${problems.join('; ')}.`
         }
-        checklist = checklist.map((candidate) => (candidate.name === criterion ? { ...candidate, status: 'met' as const, dependsUpon } : candidate))
-        return `Met: ${criterion}.`
+        checklist = checklist.map((candidate) => (candidate.name === name ? { ...candidate, status: 'met' as const, dependsUpon } : candidate))
+        return `Met: ${name}.`
     })
     return { text: lines.join('\n'), state: { ...start, checklist } }
 }
 
+/** `criteriaMet`. */
+export const criteriaMetHandler = metHandlerOf(CRITERIA_WORDS)
+
 /**
- * `cannotMeet`: the named criteria marked as not to be met, and the command ended with nothing changed, its reason those criteria's
- * (CS-6). A name no criterion has, or an entry without its reason, refuses the call, and nothing ends.
+ * `cannotMeet`: the named entries marked as not to be met, and the command ended with nothing changed, its reason those entries'
+ * (CS-6), each as `name: reason`, joined by `; `. A name no entry has, or an entry without its reason, refuses the call, and nothing ends.
  */
-export const cannotMeetHandler: LoopTool<PersistToolsState>['handle'] = (given, { criteria }) => {
+export const cannotMeetHandlerOf = (words: ChecklistWords): LoopTool<PersistToolsState>['handle'] => (given, input) => {
     if (given.end !== undefined) {
         return { error: ENDED }
     }
     const start = checklistOf(given)
-    if (!Array.isArray(criteria) || criteria.length === 0) {
-        return { error: 'criteria must be a list of the criteria the record cannot show, each with criterion and reason.' }
+    const list = input[words.cannotMeet.list]
+    if (!Array.isArray(list) || list.length === 0) {
+        return { error: words.cannotMeet.listError }
     }
-    const entries: { criterion: string; reason: string }[] = []
-    for (const [index, entry] of criteria.entries()) {
-        const { criterion, reason } = (typeof entry === 'object' && entry !== null && !Array.isArray(entry) ? entry : {}) as Record<string, unknown>
-        if (typeof criterion !== 'string' || criterion.trim() === '' || typeof reason !== 'string' || reason.trim() === '') {
-            return { error: `Entry ${index + 1}: criterion and reason must each be given as a string. Nothing was ended.` }
+    const entries: { name: string; reason: string }[] = []
+    for (const [index, entry] of list.entries()) {
+        const { [words.cannotMeet.entry]: name, reason } = fieldsOf(entry)
+        if (typeof name !== 'string' || name.trim() === '' || typeof reason !== 'string' || reason.trim() === '') {
+            return { error: words.cannotMeet.entryError(index) }
         }
-        if (!start.checklist.some(({ name }) => name === criterion.trim())) {
-            return { error: `No criterion is named ${criterion.trim()}. Nothing was ended.` }
+        if (!start.checklist.some((candidate) => candidate.name === name.trim())) {
+            return { error: `${words.unknown(name.trim())} Nothing was ended.` }
         }
-        entries.push({ criterion: criterion.trim(), reason: reason.trim() })
+        entries.push({ name: name.trim(), reason: reason.trim() })
     }
-    const names = entries.map(({ criterion }) => criterion)
+    const names = entries.map(({ name }) => name)
     return {
         text: 'Recorded: nothing will change.',
         state: {
             ...start,
             checklist: start.checklist.map((entry) => (names.includes(entry.name) ? { ...entry, status: 'cannotMeet' as const } : entry)),
-            end: { cannotRecord: entries.map(({ criterion, reason }) => `${criterion}: ${reason}`).join('; ') },
+            end: { cannotRecord: entries.map(({ name, reason }) => `${name}: ${reason}`).join('; ') },
         },
     }
 }
 
-/** `narrate`: production's `finish`, accepted only once every criterion is met; before that, refused with the open criteria named. */
-export const narrateTool = (finish: LoopTool<PersistToolsState>, description: string): LoopTool<PersistToolsState> => ({
+/** `cannotMeet` over criteria. */
+export const cannotMeetHandler = cannotMeetHandlerOf(CRITERIA_WORDS)
+
+/** `narrate`: production's `finish`, accepted only once every entry is settled; before that, refused with the open entries named. */
+export const narrateToolOf = (words: ChecklistWords) => (finish: LoopTool<PersistToolsState>, description: string): LoopTool<PersistToolsState> => ({
     spec: { ...finish.spec, name: NARRATE_TOOL, description },
     handle: (given, input) => {
         if (given.end !== undefined) {
@@ -296,23 +376,29 @@ export const narrateTool = (finish: LoopTool<PersistToolsState>, description: st
         }
         const open = openNames(checklistOf(given))
         if (open.length > 0) {
-            return { error: `Not ended. Still open: ${open.join(', ')}. Settle each with ${CRITERIA_MET_TOOL} or ${CANNOT_MEET_TOOL} first.` }
+            return { error: `Not ended. Still open: ${open.join(', ')}. ${words.askToMark} first.` }
         }
         return finish.handle(given, input)
     },
 })
 
+/** `narrate` over criteria. */
+export const narrateTool = narrateToolOf(CRITERIA_WORDS)
+
 /** A tool whose answers end with the phase line, after the scene where there is one. */
-export const withPhaseLine = (tool: LoopTool<PersistToolsState>): LoopTool<PersistToolsState> => ({
+export const withPhaseLineOf = (words: ChecklistWords) => (tool: LoopTool<PersistToolsState>): LoopTool<PersistToolsState> => ({
     spec: tool.spec,
     handle: async (state, input) => {
         const step = await tool.handle(state, input)
         if (!('text' in step) || !hasChecklist(step.state)) {
             return step
         }
-        return { ...step, text: `${step.text}\n\n${phaseLine(step.state)}` }
+        return { ...step, text: `${step.text}\n\n${phaseLineOf(words)(step.state)}` }
     },
 })
+
+/** The criteria's phase-line wrapper. */
+export const withPhaseLine = withPhaseLineOf(CRITERIA_WORDS)
 
 export const criteriaMetSpecOf = (words: CriteriaMetWording): ToolSpec => ({
     name: CRITERIA_MET_TOOL,
@@ -367,8 +453,8 @@ export const cannotMeetSpecOf = (words: CannotMeetWording): ToolSpec => ({
 export const criteriaStateToolsFor = (config: TryToPersistStudyConfig): LoopTool<PersistToolsState>[] => {
     const words = config.studyWording
     const { changePositions, criteriaMet, cannotMeet, narrate } = words ?? {}
-    if (changePositions === undefined || changePositions.id === undefined || criteriaMet === undefined || cannotMeet === undefined || narrate === undefined) {
-        throw new Error('criteriaStateTools: criteriaState needs studyWording for changePositions (with id), criteriaMet, cannotMeet and narrate')
+    if (changePositions === undefined || changePositions.id === undefined || criteriaMet === undefined || !isCannotMeetWording(cannotMeet) || narrate === undefined) {
+        throw new Error('criteriaStateTools: criteriaState needs studyWording for changePositions (with id), criteriaMet, cannotMeet (over criteria) and narrate')
     }
     const names: ArgumentNames = changePositions.names ?? {}
     const changes = renamedTool({ spec: changePositionsSpecOf(changePositions), handle: criteriaChangePositionsHandler(shownName(names)) }, names)

@@ -292,10 +292,17 @@ const uncheckedTag = (standing: Standing): string => (standing === 'unchecked' ?
 
 const STANCE_WORDS: Record<RuleStance, string> = { violation: 'Violation', causes: 'Causes', voids: 'Voids' }
 
-/** An item's path and standing tag after its kind (` <path> (unchecked)`), or nothing under `bookkeeping: 'omitted'`. */
-const marks = (path: string, standing: Standing, options: PlanRenderOptions): string => (
-    options.bookkeeping === 'omitted' ? '' : ` ${path}${uncheckedTag(standing)}`
-)
+/**
+ * An item's path and standing tag after its kind (` <path> (unchecked)`); under `bookkeeping: 'omitted'`, its entry label where
+ * `entryLabels` gives its path one (` s1.2`), and otherwise nothing.
+ */
+const marks = (path: string, standing: Standing, options: PlanRenderOptions): string => {
+    if (options.bookkeeping !== 'omitted') {
+        return ` ${path}${uncheckedTag(standing)}`
+    }
+    const label = options.entryLabels?.[path]
+    return label === undefined ? '' : ` ${label}`
+}
 
 /** A rule under its consequence: `Rule (Violation) <path>: [<handle>]` (the user's wording). */
 const ruleLine = ({ path, standing, rule, stance }: RuleItem, indent: string, options: PlanRenderOptions): string =>
@@ -318,6 +325,12 @@ export type PlanRenderOptions = {
      * PI-1 and PI-7, the user, 2026-12-22): for a piece that records the action as handed to it. The data keeps them all.
      */
     bookkeeping?: 'shown' | 'omitted'
+    /**
+     * Under `bookkeeping: 'omitted'`, a label by path shown after an item's kind in place of its path: a reader that refers to items by
+     * short labels minted by code (the criteriaState plan's checklist, CS-10: `Step s1:`, `- consequence s1.2.c1:`). Steps and
+     * consequences take one; a possibility's branches don't.
+     */
+    entryLabels?: Readonly<Record<string, string>>
 }
 
 /** Whether an item is an intent the render leaves out: one restating its step's words, under `restatedIntents: 'omitted'`. */

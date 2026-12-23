@@ -40,6 +40,10 @@
 // carries the named criteria; asked for here it throws. The handler's checks and passes are shared (`checkedChanges`, `applyChanges`), and
 // changePositions' own answers are as they were.
 //
+// **`planChecklist`** (the criteriaState plan's "Design: the plan as the checklist", Slice 4b): the same checklist, built by code from the
+// action plan's steps and consequences, marked with `markMet`, `markMethod` and `cannotMeet` (planChecklist.ts). It runs on its own
+// template only (`tryToPersistPlanChecklist`); asked for here it throws.
+//
 // A study set's spec may equal another's (`requiredHow` and `requiredHowFloorOn`), and the render check covers specs, not handlers: never
 // swap one for the other under a variant that has entries; draft a new variant. Each study option is retired when a draft using it is kept
 // (production takes it) or abandoned.
@@ -64,8 +68,11 @@ import type { ProposedMove } from '../../../dataSource/positions/manipulation/pr
 import { codeNode, toolLoopNode, type OutputOf } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 
-/** The study tool sets a draft may ask for. `criteriaState` runs on the primed template only (persistCriteria.ts, criteriaStateTools.ts). */
-export const STUDY_TOOLS = ['requiredHow', 'requiredHowFloorOn', 'changePositions', 'criteriaState'] as const
+/**
+ * The study tool sets a draft may ask for. `criteriaState` runs on the primed template only (persistCriteria.ts, criteriaStateTools.ts),
+ * `planChecklist` on the plan-checklist template only (planChecklist.ts).
+ */
+export const STUDY_TOOLS = ['requiredHow', 'requiredHowFloorOn', 'changePositions', 'criteriaState', 'planChecklist'] as const
 export type StudyTools = typeof STUDY_TOOLS[number]
 
 export const isStudyTools = (value: unknown): value is StudyTools => STUDY_TOOLS.includes(value as StudyTools)
@@ -169,17 +176,28 @@ export type ChangePositionsWording = {
 /** `criteriaMet`'s words (criteriaState plan): its description, its list's, and each entry's fields'. */
 export type CriteriaMetWording = { description: string; met: string; criterion: string; dependsUpon: string }
 
-/** `cannotMeet`'s words: its description, its list's, and each entry's fields'. */
+/** `cannotMeet`'s words over criteria: its description, its list's, and each entry's fields'. */
 export type CannotMeetWording = { description: string; criteria: string; criterion: string; reason: string }
+
+/** `cannotMeet`'s words over the plan's entries (`planChecklist`): its description, its list's, and each entry's fields'. */
+export type CannotMeetEntriesWording = { description: string; entries: string; entry: string; reason: string }
+
+/** `markMet`'s words (`planChecklist`): its description, its list's, and each entry's fields'. */
+export type MarkMetWording = { description: string; met: string; entry: string; dependsUpon: string }
+
+/** `markMethod`'s words (`planChecklist`): its description, its list's, and each entry's fields'. */
+export type MarkMethodWording = { description: string; steps: string; entry: string; why: string }
 
 /** `narrate`'s words: its description; its `narration` is `finish`'s, in the draft's `PersistWording`. */
 export type NarrateWording = { description: string }
 
-/** A draft's words for a study set's own tools, beside its `PersistWording`. */
+/** A draft's words for a study set's own tools, beside its `PersistWording`. `cannotMeet` takes the shape of the set's checklist. */
 export type StudyWording = {
     changePositions?: ChangePositionsWording
     criteriaMet?: CriteriaMetWording
-    cannotMeet?: CannotMeetWording
+    markMet?: MarkMetWording
+    markMethod?: MarkMethodWording
+    cannotMeet?: CannotMeetWording | CannotMeetEntriesWording
     narrate?: NarrateWording
 }
 
@@ -191,18 +209,30 @@ const isWords = (value: unknown, required: string[], optional: string[] = []): b
     && Object.keys(value).every((key) => [...required, ...optional].includes(key))
 )
 
+/** Whether `cannotMeet`'s words are over criteria. */
+export const isCannotMeetWording = (value: unknown): value is CannotMeetWording => isWords(value, ['description', 'criteria', 'criterion', 'reason'])
+
+/** Whether `cannotMeet`'s words are over the plan's entries. */
+export const isCannotMeetEntriesWording = (value: unknown): value is CannotMeetEntriesWording => isWords(value, ['description', 'entries', 'entry', 'reason'])
+
 export const isStudyWording = (value: unknown): value is StudyWording => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false
     }
-    const { changePositions, criteriaMet, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
+    const { changePositions, criteriaMet, markMet, markMethod, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
     if (Object.keys(rest).length > 0) {
         return false
     }
     if (criteriaMet !== undefined && !isWords(criteriaMet, ['description', 'met', 'criterion', 'dependsUpon'])) {
         return false
     }
-    if (cannotMeet !== undefined && !isWords(cannotMeet, ['description', 'criteria', 'criterion', 'reason'])) {
+    if (markMet !== undefined && !isWords(markMet, ['description', 'met', 'entry', 'dependsUpon'])) {
+        return false
+    }
+    if (markMethod !== undefined && !isWords(markMethod, ['description', 'steps', 'entry', 'why'])) {
+        return false
+    }
+    if (cannotMeet !== undefined && !isCannotMeetWording(cannotMeet) && !isCannotMeetEntriesWording(cannotMeet)) {
         return false
     }
     if (narrate !== undefined && !isWords(narrate, ['description'])) {
@@ -545,6 +575,9 @@ const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): L
     }
     if (config.studyTools === 'criteriaState') {
         throw new Error('studyNode: criteriaState runs on the primed template only (tryToPersistPrimed), which gives it the criteria')
+    }
+    if (config.studyTools === 'planChecklist') {
+        throw new Error('studyNode: planChecklist runs on the plan-checklist template only (tryToPersistPlanChecklist), which builds its checklist')
     }
     if (config.studyTools === 'changePositions') {
         const words = config.studyWording?.changePositions

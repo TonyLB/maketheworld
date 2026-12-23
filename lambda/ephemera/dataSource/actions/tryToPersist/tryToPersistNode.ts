@@ -57,16 +57,22 @@ export const PERSIST_PLAN_VIEW: PlanView = { reads: { step: 'all', intent: 'all'
 
 /**
  * The plan as persist's prompts show it: its view, rendered bare (PI-1): no paths, standing tags or `already answers`, and no intent
- * restating its step. Persist records the action as handed to it; what may reach it is upstream's call.
+ * restating its step. Persist records the action as handed to it; what may reach it is upstream's call. `entryLabels` (a study's, by
+ * path) shows a short label after a step's or consequence's kind; without it the render is unchanged.
  */
-export const persistPlanText = (plan: ActionPlan): string =>
-    renderPlanForGenerator(viewPlan(plan, PERSIST_PLAN_VIEW), { restatedIntents: 'omitted', bookkeeping: 'omitted' })
+export const persistPlanText = (plan: ActionPlan, entryLabels?: Readonly<Record<string, string>>): string =>
+    renderPlanForGenerator(viewPlan(plan, PERSIST_PLAN_VIEW), { restatedIntents: 'omitted', bookkeeping: 'omitted', ...(entryLabels !== undefined ? { entryLabels } : {}) })
 
-/** The prompt: the scene, who "you" is, the plan (PI-2, triage's label), the instruction. Nothing on how to format a call (Nova's tool-use guidance). */
-export const tryToPersistPrompt = (sceneText: string, actorName: string, plan: ActionPlan, instruction: string = TRY_TO_PERSIST_INSTRUCTION): string => [
+/**
+ * The prompt: the scene, who "you" is, the plan (PI-2, triage's label), the instruction. Nothing on how to format a call (Nova's tool-use
+ * guidance). `entryLabels` as `persistPlanText` takes them.
+ */
+export const tryToPersistPrompt = (
+    sceneText: string, actorName: string, plan: ActionPlan, instruction: string = TRY_TO_PERSIST_INSTRUCTION, entryLabels?: Readonly<Record<string, string>>,
+): string => [
     sceneText,
     `In the scene, "you" is ${actorName}, the player's character.`,
-    `The plan:\n${persistPlanText(plan)}`,
+    `The plan:\n${persistPlanText(plan, entryLabels)}`,
     instruction,
 ].join('\n\n')
 
