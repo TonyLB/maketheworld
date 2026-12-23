@@ -13,6 +13,7 @@ import type { ProposedMove } from '../../../dataSource/positions/manipulation/pr
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate } from '../../../llm/graph'
 import { persistCriteriaNode, readPersistCriteria, tryToPersistPrimedNode } from './persistCriteria'
+import { tryToPersistPairedMovesNode } from './pairedMoves'
 import { tryToPersistPlanChecklistNode } from './planChecklist'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
@@ -89,6 +90,17 @@ export const tryToPersistPrimedTemplate = defineTemplate<TryToPersistRoles>()({
 export const tryToPersistPlanChecklistTemplate = defineTemplate<TryToPersistRoles>()({
     scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
     attempt: { node: tryToPersistPlanChecklistNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The loop of paired moves (the pairedMoves plan's proof of concept): the plan's checklist, each change naming the entries it carries out
+ * (pairedMoves.ts); the study's reader; the same readout and expectations as the templates above.
+ */
+export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    attempt: { node: tryToPersistPairedMovesNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
     read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

@@ -66,7 +66,7 @@ export const checklistStart = (criteria: readonly NamedCriterion[]): Checklist<C
 
 /**
  * How a checklist is worded, in the tools' answers and refusals (a member's settings on the platform): what an entry is called, the tools
- * that mark entries, and the fields of `met`'s and `cannotMeet`'s entries.
+ * that mark entries, and the fields of `cannotMeet`'s entries. A member with a met tool adds its words (`MetWords`).
  */
 export type ChecklistWords = {
     /** The tools that mark entries, run after the scene's calls in a round. */
@@ -79,14 +79,15 @@ export type ChecklistWords = {
     unknown: (name: string) => string
     /** A mark on an entry already settled: `Already met: x.` */
     alreadySettled: (name: string) => string
-    /** `met`'s entries: the entry's field, and the refusals of a list or an entry in the wrong shape. */
-    met: { entry: string; listError: string; entryError: (index: number) => string; dependsUponError: (index: number) => string }
     /** `cannotMeet`'s list and entry fields, and the refusals of a list or an entry in the wrong shape. */
     cannotMeet: { list: string; entry: string; listError: string; entryError: (index: number) => string }
 }
 
+/** The met tool's entries: the entry's field, and the refusals of a list or an entry in the wrong shape. */
+export type MetWords = { met: { entry: string; listError: string; entryError: (index: number) => string; dependsUponError: (index: number) => string } }
+
 /** The criteria's words (the criteriaState plan, Slice 1's design): every answer as Slice 2 built it. */
-export const CRITERIA_WORDS: ChecklistWords = {
+export const CRITERIA_WORDS: ChecklistWords & MetWords = {
     markTools: [CRITERIA_MET_TOOL],
     askToMark: `Settle each with ${CRITERIA_MET_TOOL} or ${CANNOT_MEET_TOOL}`,
     allSettled: 'Every criterion is met',
@@ -257,7 +258,7 @@ export const criteriaChangePositionsHandler = (arg: ArgumentName): LoopTool<Pers
 }
 
 /** A reason as it reads inside parentheses: trimmed, its closing full stop dropped. */
-const inParentheses = (reason: string): string => reason.trim().replace(/\.$/, '')
+export const inParentheses = (reason: string): string => reason.trim().replace(/\.$/, '')
 
 /** Why a mark cannot rest on a change named `id`, or none where it can (a recorded change not superseded). */
 const dependencyProblem = (state: CriteriaState, id: string): string | undefined => {
@@ -276,7 +277,7 @@ export const fieldsOf = (entry: unknown): Record<string, unknown> => (
     (typeof entry === 'object' && entry !== null && !Array.isArray(entry) ? entry : {}) as Record<string, unknown>
 )
 
-const metEntriesOf = (words: ChecklistWords, met: unknown): MetEntry[] | { error: string } => {
+const metEntriesOf = (words: MetWords, met: unknown): MetEntry[] | { error: string } => {
     if (!Array.isArray(met)) {
         return { error: words.met.listError }
     }
@@ -298,7 +299,7 @@ const metEntriesOf = (words: ChecklistWords, met: unknown): MetEntry[] | { error
  * The met tool (`criteriaMet`, `markMet`): each entry marked met where every change it names is recorded and not superseded, or where it
  * names none (CS-2: true in the scene as it stands). Otherwise it stays open, and the answer says why. Answers each entry, without the scene.
  */
-export const metHandlerOf = (words: ChecklistWords): LoopTool<PersistToolsState>['handle'] => (given, { met }) => {
+export const metHandlerOf = (words: ChecklistWords & MetWords): LoopTool<PersistToolsState>['handle'] => (given, { met }) => {
     if (given.end !== undefined) {
         return { error: ENDED }
     }

@@ -44,6 +44,10 @@
 // action plan's steps and consequences, marked with `markMet`, `markMethod` and `cannotMeet` (planChecklist.ts). It runs on its own
 // template only (`tryToPersistPlanChecklist`); asked for here it throws.
 //
+// **`pairedMoves`** (the pairedMoves plan's proof of concept, PM-1 to PM-6): the plan's checklist, each change naming the entries it carries
+// out in its `marksMet`, with no `id`; `alreadyHolds` and `markMethod` check off entries that need no change (pairedMoves.ts). It runs on its
+// own template only (`tryToPersistPairedMoves`); asked for here it throws.
+//
 // A study set's spec may equal another's (`requiredHow` and `requiredHowFloorOn`), and the render check covers specs, not handlers: never
 // swap one for the other under a variant that has entries; draft a new variant. Each study option is retired when a draft using it is kept
 // (production takes it) or abandoned.
@@ -70,9 +74,9 @@ import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpe
 
 /**
  * The study tool sets a draft may ask for. `criteriaState` runs on the primed template only (persistCriteria.ts, criteriaStateTools.ts),
- * `planChecklist` on the plan-checklist template only (planChecklist.ts).
+ * `planChecklist` on the plan-checklist template only (planChecklist.ts), `pairedMoves` on the paired-moves template only (pairedMoves.ts).
  */
-export const STUDY_TOOLS = ['requiredHow', 'requiredHowFloorOn', 'changePositions', 'criteriaState', 'planChecklist'] as const
+export const STUDY_TOOLS = ['requiredHow', 'requiredHowFloorOn', 'changePositions', 'criteriaState', 'planChecklist', 'pairedMoves'] as const
 export type StudyTools = typeof STUDY_TOOLS[number]
 
 export const isStudyTools = (value: unknown): value is StudyTools => STUDY_TOOLS.includes(value as StudyTools)
@@ -157,16 +161,18 @@ export const requiredHowToolsFor = (wording: PersistWording, floorOn: boolean = 
 export const CHANGE_POSITIONS_TOOL = 'changePositions'
 
 /** The argument paths of `changePositions` a draft may rename (llm/toolLoop.ts, `ArgumentNames`). */
-export const CHANGE_POSITIONS_ARGUMENTS = ['changes', 'changes.id', 'changes.thing', 'changes.newPlace', 'changes.placement'] as const
+export const CHANGE_POSITIONS_ARGUMENTS = ['changes', 'changes.id', 'changes.thing', 'changes.newPlace', 'changes.placement', 'changes.marksMet'] as const
 
 /**
  * `changePositions`'s words: its description, each argument's, and optionally the names it shows them under. `id` is an optional field of
- * each change (the criteriaState plan, CS-4), in the schema only where its words are given.
+ * each change (the criteriaState plan, CS-4), in the schema only where its words are given. `marksMet` is a required field of each change
+ * (the entries it carries out, `pairedMoves`), in the schema only where its words are given.
  */
 export type ChangePositionsWording = {
     description: string
     changes: string
     id?: string
+    marksMet?: string
     thing: string
     newPlace: string
     placement: string
@@ -188,6 +194,9 @@ export type MarkMetWording = { description: string; met: string; entry: string; 
 /** `markMethod`'s words (`planChecklist`): its description, its list's, and each entry's fields'. */
 export type MarkMethodWording = { description: string; steps: string; entry: string; why: string }
 
+/** `alreadyHolds`'s words (`pairedMoves`): its description, its list's, and each entry's fields'. */
+export type AlreadyHoldsWording = { description: string; entries: string; entry: string; why: string }
+
 /** `narrate`'s words: its description; its `narration` is `finish`'s, in the draft's `PersistWording`. */
 export type NarrateWording = { description: string }
 
@@ -197,6 +206,7 @@ export type StudyWording = {
     criteriaMet?: CriteriaMetWording
     markMet?: MarkMetWording
     markMethod?: MarkMethodWording
+    alreadyHolds?: AlreadyHoldsWording
     cannotMeet?: CannotMeetWording | CannotMeetEntriesWording
     narrate?: NarrateWording
 }
@@ -219,7 +229,7 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false
     }
-    const { changePositions, criteriaMet, markMet, markMethod, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
+    const { changePositions, criteriaMet, markMet, markMethod, alreadyHolds, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
     if (Object.keys(rest).length > 0) {
         return false
     }
@@ -230,6 +240,9 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
         return false
     }
     if (markMethod !== undefined && !isWords(markMethod, ['description', 'steps', 'entry', 'why'])) {
+        return false
+    }
+    if (alreadyHolds !== undefined && !isWords(alreadyHolds, ['description', 'entries', 'entry', 'why'])) {
         return false
     }
     if (cannotMeet !== undefined && !isCannotMeetWording(cannotMeet) && !isCannotMeetEntriesWording(cannotMeet)) {
@@ -248,6 +261,7 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
     const { names } = words
     return ['description', 'changes', 'thing', 'newPlace', 'placement'].every((key) => typeof words[key] === 'string')
         && (words.id === undefined || typeof words.id === 'string')
+        && (words.marksMet === undefined || typeof words.marksMet === 'string')
         && (names === undefined || (typeof names === 'object' && names !== null && Object.entries(names).every(([path, name]) => (
             (CHANGE_POSITIONS_ARGUMENTS as readonly string[]).includes(path) && typeof name === 'string' && name.length > 0))))
 }
@@ -269,8 +283,9 @@ export const changePositionsSpecOf = (words: ChangePositionsWording): ToolSpec =
                         thing: { type: 'string', description: words.thing },
                         newPlace: { type: 'string', description: words.newPlace },
                         placement: { type: 'string', enum: REQUIRED_HOW_VALUES, description: words.placement },
+                        ...(words.marksMet === undefined ? {} : { marksMet: { type: 'array', items: { type: 'string' }, description: words.marksMet } }),
                     },
-                    required: ['thing', 'newPlace', 'placement'],
+                    required: ['thing', 'newPlace', 'placement', ...(words.marksMet === undefined ? [] : ['marksMet'])],
                 },
             },
         },
@@ -578,6 +593,9 @@ const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): L
     }
     if (config.studyTools === 'planChecklist') {
         throw new Error('studyNode: planChecklist runs on the plan-checklist template only (tryToPersistPlanChecklist), which builds its checklist')
+    }
+    if (config.studyTools === 'pairedMoves') {
+        throw new Error('studyNode: pairedMoves runs on the paired-moves template only (tryToPersistPairedMoves), which builds its checklist')
     }
     if (config.studyTools === 'changePositions') {
         const words = config.studyWording?.changePositions

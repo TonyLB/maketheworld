@@ -196,6 +196,9 @@ export const tryToPersistPrimedNode = toolLoopNode({
             if (config.studyTools === 'planChecklist') {
                 throw new Error('persistCriteria: planChecklist runs on the plan-checklist template only (tryToPersistPlanChecklist), not the primed one')
             }
+            if (config.studyTools === 'pairedMoves') {
+                throw new Error('persistCriteria: pairedMoves runs on the paired-moves template only (tryToPersistPairedMoves), not the primed one')
+            }
             return config.studyTools === 'criteriaState' ? criteriaStateToolsFor(config) : studyToolsFor(config)
         },
         remind: (state: PersistToolsState) => ('checklist' in state ? criteriaStateReminder(state) : state.end === undefined ? PRIMED_REMINDER : undefined),

@@ -9,7 +9,7 @@ import type { Expectation } from '../../graphHarness/records'
 import { expectationsFrom, readout, type Provides, type ReadoutRow } from '../../graphHarness/readouts'
 import { versionedExpectations } from '../../graphHarness/versions'
 import type { PersistEndParams } from './rubrics'
-import type { PersistPlacement, tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate } from './template'
+import type { PersistPlacement, tryToPersistPairedMovesTemplate, tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate } from './template'
 
 export const tryToPersistReadouts = {
     placed: readout<PersistPlacement>()({ expect: (params: PersistEndParams) => [{ rubric: { name: 'persistEnd', params } }] }),
@@ -19,6 +19,7 @@ export const tryToPersistReadouts = {
 export const TRY_TO_PERSIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistTemplate, typeof tryToPersistReadouts> = true
 export const TRY_TO_PERSIST_PRIMED_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPrimedTemplate, typeof tryToPersistReadouts> = true
 export const TRY_TO_PERSIST_PLAN_CHECKLIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPlanChecklistTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_PAIRED_MOVES_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPairedMovesTemplate, typeof tryToPersistReadouts> = true
 
 const NARRATES = 'The narration says what the moves did, naming things by their names.'
 /** The "the floor" watch item (tryToPersist AGENT.md, Known limits). */

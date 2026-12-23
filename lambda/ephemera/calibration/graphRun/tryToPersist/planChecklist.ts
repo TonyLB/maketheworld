@@ -20,7 +20,7 @@ import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec } from '../../../llm/toolLoop'
 import {
     CANNOT_MEET_TOOL, cannotMeetHandlerOf, checklistOf, checklistOfEntries, checklistRankOf, checklistReminderOf, criteriaChangePositionsHandler,
-    criteriaStateDone, fieldsOf, metHandlerOf, narrateToolOf, phaseLineOf, withPhaseLineOf, type ChecklistEntry, type ChecklistWords,
+    criteriaStateDone, fieldsOf, metHandlerOf, narrateToolOf, phaseLineOf, withPhaseLineOf, type ChecklistEntry, type ChecklistWords, type MetWords,
 } from './criteriaStateTools'
 import {
     actorOf, changePositionsSpecOf, ENDED, isCannotMeetEntriesWording, studySceneAnswers, studySceneText, tryToPersistStudyNode,
@@ -72,7 +72,7 @@ export const planEntries = (plan: ActionPlan): PlanEntry[] => (
 export const entryLabelsOf = (entries: readonly PlanEntry[]): Record<string, string> => Object.fromEntries(entries.map(({ path, name }) => [path, name]))
 
 /** The plan's words on the checklist platform (the design's "The answers"). */
-export const PLAN_WORDS: ChecklistWords = {
+export const PLAN_WORDS: ChecklistWords & MetWords = {
     markTools: [MARK_MET_TOOL, MARK_METHOD_TOOL],
     askToMark: `Mark each with ${MARK_MET_TOOL}, ${MARK_METHOD_TOOL} or ${CANNOT_MEET_TOOL}`,
     allSettled: 'Every step and consequence is marked',
@@ -99,10 +99,10 @@ export const planChecklistRank = checklistRankOf(PLAN_WORDS)
 
 /**
  * `markMethod` (CS-9): each named sub-step marked method, its `why` kept on its entry. The plan's own step and a consequence are not
- * marked, and the answer says how to mark them; an entry already marked answers so. An entry missing its id or its `why` refuses the call,
- * and nothing is marked. Answers each entry, without the scene.
+ * marked, and the answer says how to mark them (`redirect`, the set's ways: "markMet or cannotMeet"); an entry already marked answers so.
+ * An entry missing its id or its `why` refuses the call, and nothing is marked. Answers each entry, without the scene.
  */
-export const markMethodHandler: LoopTool<PersistToolsState>['handle'] = (given, { steps }) => {
+export const markMethodHandlerOf = (words: ChecklistWords, redirect: string): LoopTool<PersistToolsState>['handle'] => (given, { steps }) => {
     if (given.end !== undefined) {
         return { error: ENDED }
     }
@@ -122,16 +122,16 @@ export const markMethodHandler: LoopTool<PersistToolsState>['handle'] = (given, 
     const lines = marks.map(({ name, why }) => {
         const found = checklist.find((candidate) => candidate.name === name)
         if (found === undefined) {
-            return PLAN_WORDS.unknown(name)
+            return words.unknown(name)
         }
         if (found.status !== 'open') {
-            return PLAN_WORDS.alreadySettled(name)
+            return words.alreadySettled(name)
         }
         if (found.ownStep) {
-            return `Not marked: ${name} is the plan's own step; mark it with ${MARK_MET_TOOL} or ${CANNOT_MEET_TOOL}.`
+            return `Not marked: ${name} is the plan's own step; mark it with ${redirect}.`
         }
         if (found.kind === 'consequence') {
-            return `Not marked: ${name} is a consequence; mark it with ${MARK_MET_TOOL} or ${CANNOT_MEET_TOOL}.`
+            return `Not marked: ${name} is a consequence; mark it with ${redirect}.`
         }
         checklist = checklist.map((candidate) => (candidate.name === name ? { ...candidate, status: 'method' as const, why } : candidate))
         return `Method: ${name}.`
@@ -139,8 +139,11 @@ export const markMethodHandler: LoopTool<PersistToolsState>['handle'] = (given, 
     return { text: lines.join('\n'), state: { ...start, checklist } }
 }
 
+/** The plan checklist's `markMethod`. */
+export const markMethodHandler = markMethodHandlerOf(PLAN_WORDS, `${MARK_MET_TOOL} or ${CANNOT_MEET_TOOL}`)
+
 /** A marking tool's spec: one list of objects, each entry's fields required. */
-const listToolSpec = (name: string, description: string, list: string, listDescription: string, fields: Record<string, { type: 'string' | 'list'; description: string }>): ToolSpec => ({
+export const listToolSpec = (name: string, description: string, list: string, listDescription: string, fields: Record<string, { type: 'string' | 'list'; description: string }>): ToolSpec => ({
     name,
     description,
     inputSchema: {
@@ -203,8 +206,8 @@ export const planChecklistToolsFor = (config: TryToPersistStudyConfig): LoopTool
     ]
 }
 
-/** The prompt: the study's, the plan rendered with each entry's id after its kind. */
-const planChecklistRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
+/** The prompt: the study's, the plan rendered with each entry's id after its kind. Shared by the paired-moves node (pairedMoves.ts). */
+export const planChecklistRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
     const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
     return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, entryLabelsOf(planEntries(inputs.plan)))
 }
