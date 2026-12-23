@@ -6,5 +6,23 @@
     "wording": {
       "instruction": "What must be so once the action is done, for it to be done as the command says? List each as a short claim: where a thing ends up, what a thing becomes, or a thing the action brings into being. Name things in the scene before by their handles, such as [cup1]; a thing the action brings into being, such as the pieces of a broken cup, has no handle yet, so name it in words.\n\nFirst say in a sentence or two what the action needs. Then end your reply with one fenced JSON block and nothing after it, such as, for \"Ada hangs the lantern on the hook and lights it\":\n\n```json\n{\"criteria\": [{\"claim\": \"[lantern1] is on [hook1].\", \"name\": \"lantern-on-hook\"}, {\"claim\": \"[lantern1] is lit.\", \"name\": \"lantern-lit\"}]}\n```\n\nor, where the action needs nothing:\n\n```json\n{\"criteria\": []}\n```"
     }
+  },
+  "variants": {
+    "c31": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 1024,
+      "wording": {
+        "instruction": "What does the plan ask for? List each thing as a short claim about how things will be once it is done: where a thing ends up, what a thing becomes, or a thing it brings into being. Name things in the scene before by their handles, such as [cup1]; a thing the action brings into being, such as the pieces of a broken cup, has no handle yet, so name it in words.\n\nFirst say in a sentence or two what the action needs. Then end your reply with one fenced JSON block and nothing after it, such as, for \"Ada hangs the lantern on the hook and lights it\":\n\n```json\n{\"criteria\": [{\"claim\": \"[lantern1] is on [hook1].\", \"name\": \"lantern-on-hook\"}, {\"claim\": \"[lantern1] is lit.\", \"name\": \"lantern-lit\"}]}\n```\n\nor, where the action needs nothing:\n\n```json\n{\"criteria\": []}\n```"
+      }
+    },
+    "c32": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 1024,
+      "wording": {
+        "instruction": "Go through the plan's steps, and the steps under them, noting where each leaves the things it moves, what it makes of a thing, and each consequence listed under it. List as claims what still holds once the last step is done, each a short claim. Name things by their handles, as the plan does, such as [cup1]; a thing the action brings into being, such as the pieces of a broken cup, has no handle yet, so name it in words.\n\nFirst say in a sentence or two what each step does. Then end your reply with one fenced JSON block and nothing after it, such as, for a plan whose step is \"hang [lantern1] on [hook1] and light it\":\n\n```json\n{\"criteria\": [{\"claim\": \"[lantern1] is on [hook1].\", \"name\": \"lantern-on-hook\"}, {\"claim\": \"[lantern1] is lit.\", \"name\": \"lantern-lit\"}]}\n```\n\nor, where the action needs nothing:\n\n```json\n{\"criteria\": []}\n```"
+      }
+    }
   }
 }

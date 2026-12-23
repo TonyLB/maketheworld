@@ -36,6 +36,9 @@ export const tryToPersistCases: Record<string, TryToPersistCase> = {
     // The host named, with something on or in it (the user's balance, 2026-12-19): the host moves alone, and what it holds comes along.
     'TP-17': { fixture: 'teaTable', command: 'Pick up the saucer.' },
     'TP-18': { fixture: 'sideboard', command: 'Put the box on the floor.' },
+    // A pour from a vessel that can move (the criteriaState plan, Slice 4, the user, 2026-12-22): the base of `TP-19.pbp`, whose play-by-play
+    // expansion has steps a later one undoes (the mug picked up, then set back) and steps no position records (tilted, upright).
+    'TP-19': { fixture: 'sideboard', command: 'Pour the coffee from the mug into the cup.' },
 }
 
 const fixtures = [...new Set(Object.values(tryToPersistCases).map(({ fixture }) => fixture))]

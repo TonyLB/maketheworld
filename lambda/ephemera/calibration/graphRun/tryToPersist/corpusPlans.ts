@@ -20,6 +20,9 @@ import type { SceneHandle } from '../../../dataSource/positions/ludicCache/scene
 const grounded = (says: string, intent: string): ActionPlan =>
     planOf([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
 
+/** The handles of `sideboard`'s scene that `TP-19.pbp`'s block names. */
+const SIDEBOARD: readonly SceneHandle[] = ['sideboard1', 'mug1', 'coffee1', 'cup1', 'saucer1', 'tea1']
+
 /** The handles of `teaTable`'s scene, which a merge checks a block's against. The corpus test checks every plan's handles against the fixture. */
 const TEA_TABLE: readonly SceneHandle[] = ['table1', 'saucer1', 'cup1', 'tea1', 'teapot1', 'tea2']
 
@@ -35,6 +38,8 @@ const merged = (plan: ActionPlan, block: unknown, handles: readonly SceneHandle[
 const TP_2 = grounded('put [saucer1] on [cup1]', 'Put the saucer on top of the cup.')
 const TP_8 = grounded('Break [cup1]', 'Break the cup.')
 const TP_9 = grounded('pour [tea2] from [teapot1] into [cup1]', 'Pour the tea from the teapot into the cup.')
+// Hand-written in triage's grounded format, as TP-16 and TP-18 (no seeding run covered it).
+const TP_19 = grounded('pour [coffee1] from [mug1] into [cup1]', 'Pour the coffee from the mug into the cup.')
 
 /** Each plan element by id: a case's base plan under the case's id, a variant's under its own. */
 export const tryToPersistPlans: Readonly<Record<string, ActionPlan>> = {
@@ -56,6 +61,7 @@ export const tryToPersistPlans: Readonly<Record<string, ActionPlan>> = {
     'TP-16': grounded('put [tray1] on the floor', 'Put the tray on the floor.'),
     'TP-17': grounded('pick up [saucer1]', 'Pick up the saucer.'),
     'TP-18': grounded('put [box1] on the floor', 'Put the box on the floor.'),
+    'TP-19': TP_19,
     // persistPlanInput PI-7 (the user, 2026-12-22): the cup goes to the table, the tea with it; graded strictly by its row.
     'TP-2.expanded': merged(TP_2, {
         changes: [{
@@ -80,7 +86,19 @@ export const tryToPersistPlans: Readonly<Record<string, ActionPlan>> = {
             { add: 'consequence', to: TP_9.steps[0].path, says: '[teapot1] stays glued to [table1], tilted where it stands' },
         ],
     }, TEA_TABLE, { author: 'consequences', adds: ['consequence'] }),
+    // The criteriaState plan, Slice 4 (the user, 2026-12-22): a play-by-play pour, with a step a later one undoes (the mug picked up, then
+    // set back) and steps no position records (tilted, upright); tilt's lasting effect is its consequence.
+    'TP-19.pbp': merged(TP_19, {
+        changes: [{
+            add: 'steps', to: TP_19.steps[0].path, steps: [
+                { says: 'pick up [mug1]', intent: '[mug1] is held' },
+                { says: 'tilt [mug1] over [cup1]', intent: 'the coffee pours out', consequences: [{ says: '[coffee1] is in [cup1]' }] },
+                { says: 'turn [mug1] upright', intent: '[mug1] is upright' },
+                { says: 'set [mug1] back on [sideboard1]', intent: '[mug1] rests on [sideboard1]' },
+            ],
+        }],
+    }, SIDEBOARD, { author: 'playByPlay', adds: ['steps'] }),
 }
 
 /** Each variant's base case, whose fixture it runs on. */
-export const TRY_TO_PERSIST_VARIANTS: Readonly<Record<string, string>> = { 'TP-2.expanded': 'TP-2', 'TP-8.deferred': 'TP-8', 'TP-9.deferred': 'TP-9' }
+export const TRY_TO_PERSIST_VARIANTS: Readonly<Record<string, string>> = { 'TP-2.expanded': 'TP-2', 'TP-8.deferred': 'TP-8', 'TP-9.deferred': 'TP-9', 'TP-19.pbp': 'TP-19' }

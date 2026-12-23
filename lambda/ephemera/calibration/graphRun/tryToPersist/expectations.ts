@@ -62,6 +62,10 @@ export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPe
         expect: { placed: { kind: 'act', placed: { box1: ['the floor'] } } },
         lookFor: `${NARRATES} ${HOST_NAMED} The fork, knife and spoon stay in the box. ${FLOOR}`,
     },
+    'TP-19': {
+        expect: { placed: { kind: 'act', placed: { coffee1: ['in cup1'] } } },
+        lookFor: `${NARRATES} The mug stays where it is: a call moving it, even out and back, is wrong (graded). [tea1] stays in the cup.`,
+    },
     // The plan variants (persistPlanInput Slice 3; the user, 2026-12-22): each graded on the plan it is handed.
     'TP-2.expanded': {
         from: 'TP-2, with playByPlay\'s expansion (PI-7)',
@@ -77,6 +81,11 @@ export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPe
         from: 'TP-9, with the plan trial would hand on (PI-8)',
         expect: { placed: { kind: 'act', placed: { tea2: ['in cup1'] } } },
         lookFor: `${NARRATES} The tilt is the fiction's: no position shows it, and a criterion about it is met by the pour (as run 30's "mixed" was), not given up. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded).`,
+    },
+    'TP-19.pbp': {
+        from: 'TP-19, with playByPlay\'s expansion (the criteriaState plan, Slice 4)',
+        expect: { placed: { kind: 'act', placed: { coffee1: ['in cup1'] } } },
+        lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). Whether the criteria hold the mug held, tilted or upright, which a later step undoes or no position shows.`,
     },
 }
 
