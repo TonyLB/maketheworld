@@ -9,7 +9,7 @@ import type { Study } from './studies'
 
 export const GRAPH_ARGS_USAGE = [
     '<study> <arm> --terminals <node,…> [--template <id>] [--combinations <id,…>] [--pins <node=golden|node=named:name,…>]',
-    '[--variants <node=variant,…>] [--per-call <n>] [--gap <seconds>] [--probe <configurations.json>] [--dry-run] [--out <file.json>]',
+    '[--variants <node=variant,…>] [--per-call <n>] [--gap <seconds>] [--probe <configurations.json> [--fresh]] [--dry-run] [--out <file.json>]',
 ].join(' ')
 
 export type GraphArgs = {
@@ -21,15 +21,17 @@ export type GraphArgs = {
     perCall?: number
     gapMs?: number
     probePath?: string
+    /** A probe that sends no candidates (`--fresh`), so every prompt slot is called afresh and its trace returned; only with `--probe`. */
+    fresh: boolean
     dryRun: boolean
     outPath?: string
     /** Every `--flag value` given, for a CLI's own flags (`--label`, `--sample`, `--node`, …). */
     flags: Readonly<Record<string, string>>
-    /** Every switch given (`--dry-run`, `--no-write`, `--force`). */
+    /** Every switch given (`--dry-run`, `--fresh`, `--no-write`, `--force`). */
     switches: readonly string[]
 }
 
-const SWITCHES = new Set(['--dry-run', '--no-write', '--force', '--scratch'])
+const SWITCHES = new Set(['--dry-run', '--fresh', '--no-write', '--force', '--scratch'])
 
 /** A command line's leading words, before its first flag: a CLI's own positional arguments after the study and arm (a view, its ids). */
 export const leadingWords = (argv: readonly string[]): { words: string[]; rest: string[] } => {
@@ -99,6 +101,9 @@ export const parseGraphArgs = (
     if (flags.has('--probe') && !flags.has('--out')) {
         problems.push('--probe records nothing, so it needs --out for the responses')
     }
+    if (switches.has('--fresh') && !flags.has('--probe')) {
+        problems.push('--fresh is for a probe: a run that records replaces its entries with a refresh, which the CLI does not offer')
+    }
     if (problems.length > 0 || study === undefined || template === undefined) {
         return { problems }
     }
@@ -117,6 +122,7 @@ export const parseGraphArgs = (
         ...(perCall === undefined ? {} : { perCall }),
         ...(gap === undefined ? {} : { gapMs: gap * 1000 }),
         ...(flags.has('--probe') ? { probePath: flags.get('--probe') } : {}),
+        fresh: switches.has('--fresh'),
         dryRun: switches.has('--dry-run'),
         ...(flags.has('--out') ? { outPath: flags.get('--out') } : {}),
         flags: Object.fromEntries(flags),

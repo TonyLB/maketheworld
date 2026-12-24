@@ -1,0 +1,61 @@
+{
+    "instruction": "The scene's record is under `Fiction:`: where each thing is. The plan is under `The plan:`, and each of its steps and consequences has an id after its kind (`s1`, `s1.2`, `s1.2.c1`). Check off every step and consequence, each in one of these ways. Where the plan, once done, leaves a thing somewhere new, call `changePositions` with that thing and where it ends up, and give in its `marksMet` the ids of the steps and consequences that change carries out. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. Where a step or consequence needs no change, check it off yourself, with why: `alreadyHolds` if you can quote a line under `Fiction:` that already shows it; `markMethod` if it is a step under another step that leaves nothing the record keeps, such as one a later step undoes. Where the record cannot show a step or consequence, call `cannotMeet`. When every step and consequence is checked off, call `narrate` with the narration.",
+    "move": {
+        "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+        "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+        "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+        "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+        "names": {
+            "to": "newPlace",
+            "how": "placement"
+        }
+    },
+    "finish": {
+        "description": "Ends the command once the scene shows what the command changes, with one sentence saying what happens. If the latest `changePositions` left changes unrecorded, it first lists them and asks to be called again.",
+        "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+    },
+    "cannotRecord": {
+        "description": "Ends the command with nothing changed, when the record cannot show what the command does: the command changes something no position can show (such as breaking a cup), the record refuses a change (such as moving a thing fastened to another), or a thing the command needs is not in the scene. Not for a command that is already so: that is `finish` with no changes.",
+        "reason": "Which of these it is, and why."
+    },
+    "studyTools": "pairedMoves",
+    "studyScene": "executor",
+    "studyWording": {
+        "changePositions": {
+            "description": "Records where things are once the command is done: only the things that end somewhere new, each once, each checking off the steps and consequences it carries out. Records every change it can, in an order that works, and counts one already so as done. Returns each change's result and what it checked off, which were not recorded and why, the scene after, and the steps and consequences still open. Does not end the command.",
+            "changes": "Each thing the command leaves somewhere new, once, with where it ends up.",
+            "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+            "newPlace": "Where the thing is once the command is done: the handle of a thing, such as [table1]; the handle of a person, to hold it; or the floor.",
+            "placement": "How it is there: on or in, for a thing; held, for a person; floor, for the floor.",
+            "marksMet": "The ids of the steps and consequences this change carries out, as the plan shows them."
+        },
+        "alreadyHolds": {
+            "description": "Checks off steps and consequences you say are already so, with no change. Nothing checks this: it rests on your word, so give for each the line under `Fiction:` that shows it. Returns which are checked off, which are not and why, and what remains.",
+            "entries": "Each step or consequence a line under `Fiction:` already shows, with that line.",
+            "entry": "Its id, as the plan shows it.",
+            "why": "The line under `Fiction:` that shows it, quoted."
+        },
+        "markMethod": {
+            "description": "Marks steps under another step as method: steps whose effect the record doesn't keep, or that a later step undoes, so they need no change of their own. Only for a step under another step. Returns which are marked, and what remains.",
+            "steps": "Each such step, with why it needs no change.",
+            "entry": "Its id, as the plan shows it.",
+            "why": "What the step does that the record doesn't keep, or which step undoes it."
+        },
+        "cannotMeet": {
+            "description": "Ends the command with nothing changed, when the record cannot show a step or consequence: it needs something no position can show (such as breaking a cup), the record refuses a change it needs (such as moving a thing fastened to another), or a thing it needs is not in the scene.",
+            "entries": "Each step or consequence the record cannot show, with why.",
+            "entry": "Its id, as the plan shows it.",
+            "reason": "Which of these it is, and why."
+        },
+        "narrate": {
+            "description": "Gives the narration once every step and consequence is checked off: one sentence saying what happens. Ends the command."
+        }
+    },
+    "studyRenderTemplates": {
+        "hostedChild": "{subject} can't be given a new place while it is {words} {host}.",
+        "hostedHost": "{child} can't be given a new place while {subject} is {words} it.",
+        "pair": "{subject} can't be given a new place while it is {words} {other}.",
+        "untargeted": "{subject} can't be given a new place while it is {words} {target}."
+    },
+    "studyActor": "handle"
+}

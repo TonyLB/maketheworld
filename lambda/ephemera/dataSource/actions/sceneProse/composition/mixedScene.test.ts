@@ -9,8 +9,8 @@
 import type { SceneEntry, SceneModel } from '../../../positions/ludicCache/sceneModel'
 import { withoutSecuring } from '../sceneRules'
 import { filterViewedModel, viewedSceneModel, type ViewedSceneModel } from '../viewedSceneModel'
-import { effectsFamily } from './constraintsAsEffects'
-import { conditionedFacts, constraintsAsFacts, factsFamily, taggedFacts } from './constraintsAsFacts'
+import { EffectsFamily } from './constraintsAsEffects'
+import { conditionedFacts, constraintsAsFacts, FactsFamily, taggedFacts } from './constraintsAsFacts'
 import { IN_FORCE, judgeFamily, judgeFamilyWith, VIOLATION } from './judge'
 import { renderComposedScene, type SceneFamily } from './sceneRenderer'
 import { ACTS_ENABLED, dragSentence, takenSentence } from './securingWording'
@@ -216,9 +216,9 @@ const RULES_IN_FORCE = [
 const scene = (...sections: string[]): string => ['Scene: The Shed', ...sections, 'End of scene.'].join('\n\n')
 
 // The triage pieces' settings, built here from the shared wordings, since a piece's module isn't for this package's tests to import.
-const actsEnabled = factsFamily({ tagged: false, wording: ACTS_ENABLED })
-const taken = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true })
-const dragged = effectsFamily({ effect: dragSentence, marksCarried: false })
+const actsEnabled = new FactsFamily({ tagged: false, wording: ACTS_ENABLED })
+const taken = new EffectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true })
+const dragged = new EffectsFamily({ effect: dragSentence, marksCarried: false })
 
 type Render = (viewed: ViewedSceneModel) => string
 

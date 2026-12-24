@@ -12,11 +12,12 @@ import { isEphemeraObjectId } from '@tonylb/mtw-interfaces/ts/baseClasses'
 import type { EphemeraHostingKind } from '@tonylb/mtw-interfaces/ts/ephemeraMeta'
 import type { EphemeraMembershipHostId } from '@tonylb/mtw-interfaces/ts/ephemeraPositionAdjacency'
 
-import type { LoopTool, ToolSpec, ToolStep } from '../../../llm/toolLoop'
+import { renamedTool, shownName, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 import type { SceneHandleTable } from '../../positions/ludicCache/sceneModel'
 import { parentHostsOf } from '../../positions/ludicGraph/presenceParent'
 import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
 import { dryRunInWorld, graphInWorld, type PersistWorld } from './persistWorld'
+import { DEFAULT_PERSIST_WORDING, type PersistWording } from './persistWording'
 import { refusalText } from './refusalWording'
 import { explicitSceneText, sceneAfter } from './sceneAfter'
 
@@ -39,49 +40,45 @@ export const FINISH_TOOL = 'finish'
 export const CANNOT_RECORD_TOOL = 'cannotRecord'
 
 /** The words `to` takes for the actor and the room, compared in lower case. */
-const ACTOR_WORDS = ['you']
-const FLOOR_WORDS = ['the floor', 'floor']
+export const ACTOR_WORDS = ['you']
+export const FLOOR_WORDS = ['the floor', 'floor']
 
-export const moveSpec: ToolSpec = {
+/** `move`'s spec under a wording. */
+export const moveSpecOf = ({ move }: PersistWording): ToolSpec => ({
     name: MOVE_TOOL,
-    description: 'Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.',
+    description: move.description,
     inputSchema: {
         type: 'object',
         properties: {
-            thing: { type: 'string', description: 'The handle of the thing to move, as the scene names it, such as [cup1].' },
-            to: { type: 'string', description: 'Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.' },
-            how: { type: 'string', enum: ['on', 'in'], description: 'Whether it goes onto or into the thing it goes to. Needed when it goes to a thing; leave it out for you or the floor.' },
+            thing: { type: 'string', description: move.thing },
+            to: { type: 'string', description: move.to },
+            how: { type: 'string', enum: ['on', 'in'], description: move.how },
         },
         required: ['thing', 'to'],
     },
-}
+})
 
-export const finishSpec: ToolSpec = {
+/** `finish`'s spec under a wording. */
+export const finishSpecOf = ({ finish }: PersistWording): ToolSpec => ({
     name: FINISH_TOOL,
-    description: 'Ends the command once its moves are made, with one sentence saying what happened. Returns a confirmation, or an error saying what to fix.',
+    description: finish.description,
     inputSchema: {
         type: 'object',
-        properties: {
-            narration: {
-                type: 'string',
-                description: 'One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook.',
-            },
-        },
+        properties: { narration: { type: 'string', description: finish.narration } },
         required: ['narration'],
     },
-}
+})
 
-export const cannotRecordSpec: ToolSpec = {
+/** `cannotRecord`'s spec under a wording. */
+export const cannotRecordSpecOf = ({ cannotRecord }: PersistWording): ToolSpec => ({
     name: CANNOT_RECORD_TOOL,
-    description: 'Ends the command without changing anything, when the moves available cannot carry it out.',
+    description: cannotRecord.description,
     inputSchema: {
         type: 'object',
-        properties: {
-            reason: { type: 'string', description: 'Why the moves available cannot carry out the command.' },
-        },
+        properties: { reason: { type: 'string', description: cannotRecord.reason } },
         required: ['reason'],
     },
-}
+})
 
 /** A handle as a call gives it, with or without its brackets, as the table holds it. */
 export const bareHandle = (given: string): string => given.trim().replace(/^\[(.*)\]$/, '$1').trim()
@@ -100,15 +97,15 @@ export const placeName = (state: Pick<PersistToolsState, 'world' | 'handles'>, i
     return entry === undefined ? id : `[${entry.handle}]`
 }
 
-/** The id a handle names, or the reason it names none. */
-const thingOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
+/** The id a handle names, or the reason it names none. Exported for a study's tools to wrap (calibration's `studyNode.ts`). */
+export const thingOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
     const handle = bareHandle(given)
     const entry = state.handles.find((candidate) => candidate.handle === handle)
     return entry === undefined ? { error: `There is no [${handle}] in the scene.` } : entry.id as EphemeraMembershipHostId
 }
 
-/** The place `to` names: you, the floor, or a thing's handle. */
-const destinationOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
+/** The place `to` names: you, the floor, or a thing's handle. Exported for a study's tools to wrap. */
+export const destinationOf = (state: PersistToolsState, given: string): EphemeraMembershipHostId | { error: string } => {
     const word = given.trim().toLowerCase()
     if (ACTOR_WORDS.includes(word)) {
         return state.world.actorId
@@ -119,10 +116,10 @@ const destinationOf = (state: PersistToolsState, given: string): EphemeraMembers
     return thingOf(state, given)
 }
 
-const HOW: Record<string, EphemeraHostingKind> = { on: 'On', in: 'In' }
+export const HOW: Record<string, EphemeraHostingKind> = { on: 'On', in: 'In' }
 
-/** Where the thing is now, as the accepted moves left the graphs, and the kind it holds there; or the reason it can't be said. */
-const currentPlaceOf = async (
+/** Where the thing is now, as the accepted moves left the graphs, and the kind it holds there; or the reason it can't be said. Exported for a study's tools to wrap. */
+export const currentPlaceOf = async (
     state: PersistToolsState,
     moved: EphemeraMembershipHostId
 ): Promise<{ host: EphemeraMembershipHostId; kind?: EphemeraHostingKind } | { error: string }> => {
@@ -141,92 +138,102 @@ const currentPlaceOf = async (
     return { host: hosts[0], ...(kind !== undefined ? { kind } : {}) }
 }
 
-const isError = <T>(value: T | { error: string }): value is { error: string } => typeof value === 'object' && value !== null && 'error' in value
+export const isError = <T>(value: T | { error: string }): value is { error: string } => typeof value === 'object' && value !== null && 'error' in value
 
-export const moveTool: LoopTool<PersistToolsState> = {
-    spec: moveSpec,
-    handle: async (state, { thing, to, how }): Promise<ToolStep<PersistToolsState>> => {
-        if (state.end !== undefined) {
-            return { error: ENDED }
-        }
-        if (typeof thing !== 'string' || typeof to !== 'string') {
-            return { error: 'thing and to must each be given as a string.' }
-        }
-        if (how !== undefined && (typeof how !== 'string' || !(how.trim().toLowerCase() in HOW))) {
-            return { error: 'how must be on or in, or left out.' }
-        }
-        const moved = thingOf(state, thing)
-        if (isError(moved)) {
-            return moved
-        }
-        if (!isEphemeraObjectId(moved)) {
-            return { error: `${placeName(state, moved)} is not a thing that can be moved.` }
-        }
-        const destination = destinationOf(state, to)
-        if (isError(destination)) {
-            return destination
-        }
-        const place = await currentPlaceOf(state, moved)
-        if (isError(place)) {
-            return place
-        }
-        const from = place.host
-        const hostingKind = typeof how === 'string' ? HOW[how.trim().toLowerCase()] : undefined
-        const names = { thing: placeName(state, moved), from: placeName(state, from), to: placeName(state, destination) }
-        // A thing moved to another thing with no kind would arrive in it (the planner's default), so the model always says which.
-        if (hostingKind === undefined && destination !== state.world.actorId && destination !== state.world.roomId) {
-            return { error: `Say whether ${names.thing} goes on or in ${names.to}, with how.` }
-        }
-        // The planner refuses a move to where the mover already is only for a view, so a whole thing's is refused here: the same host,
-        // and no other kind asked for.
-        if (from === destination && (hostingKind === undefined || hostingKind === place.kind)) {
-            return { error: refusalText('alreadyOnDestination', names) }
-        }
-        const move: ProposedMove = { moved, from, to: destination, ...(hostingKind !== undefined ? { hostingKind } : {}) }
-        const after = await sceneAfter(state.world, [...state.moves, move], state.handles)
-        if (after.verdict === 'refused') {
-            return { error: refusalText(after.reason, names) }
-        }
-        const preposition = hostingKind === 'In' ? 'into' : hostingKind === 'On' ? 'onto' : 'to'
-        return {
-            text: [`Moved: ${names.thing} from ${names.from} ${preposition} ${names.to}.`, 'The scene now:', explicitSceneText(after.scene)].join('\n\n'),
-            state: { ...state, moves: [...state.moves, move] },
-        }
-    },
+/** An argument's name as the model is shown it (`PersistWording`'s `names`), for the messages that name it. */
+export type ArgumentName = (code: string) => string
+
+/** `move`'s handler, its messages naming arguments as shown. Exported for a study's tools to wrap (calibration's `studyNode.ts`), not to fork. */
+export const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => async (state, { thing, to, how }): Promise<ToolStep<PersistToolsState>> => {
+    if (state.end !== undefined) {
+        return { error: ENDED }
+    }
+    if (typeof thing !== 'string' || typeof to !== 'string') {
+        return { error: `${arg('thing')} and ${arg('to')} must each be given as a string.` }
+    }
+    if (how !== undefined && (typeof how !== 'string' || !(how.trim().toLowerCase() in HOW))) {
+        return { error: `${arg('how')} must be on or in, or left out.` }
+    }
+    const moved = thingOf(state, thing)
+    if (isError(moved)) {
+        return moved
+    }
+    if (!isEphemeraObjectId(moved)) {
+        return { error: `${placeName(state, moved)} is not a thing that can be moved.` }
+    }
+    const destination = destinationOf(state, to)
+    if (isError(destination)) {
+        return destination
+    }
+    const place = await currentPlaceOf(state, moved)
+    if (isError(place)) {
+        return place
+    }
+    const from = place.host
+    const hostingKind = typeof how === 'string' ? HOW[how.trim().toLowerCase()] : undefined
+    const names = { thing: placeName(state, moved), from: placeName(state, from), to: placeName(state, destination) }
+    // A thing moved to another thing with no kind would arrive in it (the planner's default), so the model always says which.
+    if (hostingKind === undefined && destination !== state.world.actorId && destination !== state.world.roomId) {
+        return { error: `Say whether ${names.thing} goes on or in ${names.to}, with ${arg('how')}.` }
+    }
+    // The planner refuses a move to where the mover already is only for a view, so a whole thing's is refused here: the same host,
+    // and no other kind asked for.
+    if (from === destination && (hostingKind === undefined || hostingKind === place.kind)) {
+        return { error: refusalText('alreadyOnDestination', names) }
+    }
+    const move: ProposedMove = { moved, from, to: destination, ...(hostingKind !== undefined ? { hostingKind } : {}) }
+    const after = await sceneAfter(state.world, [...state.moves, move], state.handles)
+    if (after.verdict === 'refused') {
+        return { error: refusalText(after.reason, names) }
+    }
+    const preposition = hostingKind === 'In' ? 'into' : hostingKind === 'On' ? 'onto' : 'to'
+    return {
+        text: [`Moved: ${names.thing} from ${names.from} ${preposition} ${names.to}.`, 'The scene now:', explicitSceneText(after.scene)].join('\n\n'),
+        state: { ...state, moves: [...state.moves, move] },
+    }
 }
 
 /** A bracketed handle in a narration line, such as `[cup1]`. */
 const HANDLE_IN_TEXT = /\[[^\]\s]+\]/
 
-export const finishTool: LoopTool<PersistToolsState> = {
-    spec: finishSpec,
-    handle: (state, { narration }) => {
-        if (state.end !== undefined) {
-            return { error: ENDED }
-        }
-        if (typeof narration !== 'string' || narration.trim().length === 0) {
-            return { error: 'narration must be one sentence, given as a string.' }
-        }
-        const handle = HANDLE_IN_TEXT.exec(narration)
-        if (handle !== null) {
-            return { error: `The narration names ${handle[0]} by its handle. Name people and things by their names, not their handles.` }
-        }
-        return { text: 'Recorded.', state: { ...state, end: { narration: narration.trim() } } }
-    },
+const finishHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => (state, { narration }) => {
+    if (state.end !== undefined) {
+        return { error: ENDED }
+    }
+    if (typeof narration !== 'string' || narration.trim().length === 0) {
+        return { error: `${arg('narration')} must be one sentence, given as a string.` }
+    }
+    const handle = HANDLE_IN_TEXT.exec(narration)
+    if (handle !== null) {
+        return { error: `The narration names ${handle[0]} by its handle. Name people and things by their names, not their handles.` }
+    }
+    return { text: 'Recorded.', state: { ...state, end: { narration: narration.trim() } } }
 }
 
-export const cannotRecordTool: LoopTool<PersistToolsState> = {
-    spec: cannotRecordSpec,
-    handle: (state, { reason }) => {
-        if (state.end !== undefined) {
-            return { error: ENDED }
-        }
-        if (typeof reason !== 'string' || reason.trim().length === 0) {
-            return { error: 'reason must be given as a string.' }
-        }
-        return { text: 'Recorded: nothing will change.', state: { ...state, end: { cannotRecord: reason.trim() } } }
-    },
+const cannotRecordHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => (state, { reason }) => {
+    if (state.end !== undefined) {
+        return { error: ENDED }
+    }
+    if (typeof reason !== 'string' || reason.trim().length === 0) {
+        return { error: `${arg('reason')} must be given as a string.` }
+    }
+    return { text: 'Recorded: nothing will change.', state: { ...state, end: { cannotRecord: reason.trim() } } }
 }
 
-/** The tools, in the order the model is told of them. */
-export const persistTools: LoopTool<PersistToolsState>[] = [moveTool, finishTool, cannotRecordTool]
+/**
+ * The tools under a wording, in the order the model is told of them. Only their words differ by wording: the descriptions, the names the
+ * model sees for the arguments (`renamedTool`), and the messages that name them. The handlers' work is the same.
+ */
+export const persistToolsFor = (wording: PersistWording): LoopTool<PersistToolsState>[] => {
+    const tool = (spec: ToolSpec, handler: (arg: ArgumentName) => LoopTool<PersistToolsState>['handle'], names: Record<string, string> = {}) =>
+        renamedTool({ spec, handle: handler(shownName(names)) }, names)
+    return [
+        tool(moveSpecOf(wording), moveHandler, wording.move.names),
+        tool(finishSpecOf(wording), finishHandler, wording.finish.names),
+        tool(cannotRecordSpecOf(wording), cannotRecordHandler, wording.cannotRecord.names),
+    ]
+}
+
+/** The tools under the built-in wording, which production runs. */
+export const persistTools: LoopTool<PersistToolsState>[] = persistToolsFor(DEFAULT_PERSIST_WORDING)
+export const [moveTool, finishTool, cannotRecordTool] = persistTools

@@ -1,0 +1,3 @@
+{
+    "instruction": "What must be so once the action is done, for it to be done as the command says? List each as a short claim: where a thing ends up, what a thing becomes, or a thing the action brings into being. Name things in the scene before by their handles, such as [cup1]; a thing the action brings into being, such as the pieces of a broken cup, has no handle yet, so name it in words.\n\nFirst say in a sentence or two what the action needs. Then end your reply with one fenced JSON block and nothing after it, such as, for \"Ada hangs the lantern on the hook and lights it\":\n\n```json\n{\"criteria\": [\"[lantern1] is on [hook1].\", \"[lantern1] is lit.\"]}\n```\n\nor, where the action needs nothing:\n\n```json\n{\"criteria\": []}\n```"
+}

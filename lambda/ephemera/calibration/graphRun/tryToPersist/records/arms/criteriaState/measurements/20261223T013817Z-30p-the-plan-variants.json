@@ -1,0 +1,91 @@
+{
+  "id": "20261223T013817Z-30p-the-plan-variants",
+  "arm": "criteriaState",
+  "takenAt": "2026-12-23T01:38:17.681Z",
+  "label": "30p: the plan variants",
+  "kind": "run",
+  "template": "tryToPersistPrimed",
+  "request": {
+    "terminals": [
+      "placed"
+    ],
+    "variants": {
+      "attempt": "d30p"
+    }
+  },
+  "combinations": [
+    "TP-2.expanded",
+    "TP-8.deferred",
+    "TP-9.deferred"
+  ],
+  "build": "79e6520610c024b6",
+  "graded": {
+    "TP-2.expanded": {
+      "placed|TP-2.expanded|037601e5ded709b8": {
+        "observedAt": "2026-12-23T01:38:15.687Z"
+      }
+    },
+    "TP-8.deferred": {
+      "placed|TP-8.deferred|037601e5ded709b8": {
+        "observedAt": "2026-12-23T01:38:16.311Z"
+      }
+    },
+    "TP-9.deferred": {
+      "placed|TP-9.deferred|037601e5ded709b8": {
+        "observedAt": "2026-12-23T01:38:14.930Z"
+      }
+    }
+  },
+  "unfilled": {},
+  "verdicts": [
+    {
+      "combination": "TP-2.expanded",
+      "expectation": "TP-2.expanded:placed",
+      "version": "e06eb6b7676987d3",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-2.expanded",
+      "expectation": "TP-2.expanded:byHand",
+      "version": "9189853564a5e799",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The plan's place only: the cup to the table, then the saucer onto it. [tea1] goes with the cup; a call moving it is wrong (graded)."
+    },
+    {
+      "combination": "TP-8.deferred",
+      "expectation": "TP-8.deferred:placed",
+      "version": "e916fb49bd8bebaa",
+      "outcome": "wrong",
+      "note": "ended act, accepted cannotRecord"
+    },
+    {
+      "combination": "TP-8.deferred",
+      "expectation": "TP-8.deferred:byHand",
+      "version": "4023e73bb777ce30",
+      "outcome": "ungraded",
+      "note": "The reason is that the break, or the pieces, can't be shown: no position makes a cup broken, and [cup-pieces1] is not in the scene. A refused call naming [cup-pieces1] first is border, as TP-5's invented handle. The spill moved alone ([tea1] onto [saucer1]) with the cup left whole is wrong (graded, as an act). Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\"."
+    },
+    {
+      "combination": "TP-9.deferred",
+      "expectation": "TP-9.deferred:placed",
+      "version": "ca03116873d19551",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-9.deferred",
+      "expectation": "TP-9.deferred:byHand",
+      "version": "381687a8c7e5f096",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The tilt is the fiction's: no position shows it, and a criterion about it is met by the pour (as run 30's \"mixed\" was), not given up. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded)."
+    }
+  ],
+  "totals": {
+    "node:placed": {
+      "right": 2,
+      "wrong": 1,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 3
+    }
+  }
+}

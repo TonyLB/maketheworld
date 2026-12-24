@@ -6,13 +6,20 @@ import { slotId } from '../../../llm/graph/slotsFor'
 import { objectId } from '../../positions/ludicCache/sceneFixtures/worldBuilders'
 import { sceneFixture } from '../../positions/ludicCache/sceneFixtures'
 import type { SceneWorld } from '../../positions/ludicCache/sceneWorld'
-import { tryToPersistNode, tryToPersistPrompt, persistSceneOf, readPersist, readPersistResult, type PersistScene } from './tryToPersistNode'
+import { planOf, type ActionPlan } from '../actionPlan/actionPlan'
+import { tryToPersistNode, tryToPersistPrompt, persistPlanText, persistSceneOf, readPersist, readPersistResult, type PersistScene } from './tryToPersistNode'
 import { explicitSceneText } from './sceneAfter'
 
-type Roles = { scene: PersistScene; actorName: string; command: string }
+type Roles = { scene: PersistScene; actorName: string; plan: ActionPlan }
+
+/** A grounded plan as triage gives it: the step restated by handle, its intent the player's words, both unchecked. */
+const grounded = (says: string, intent: string): ActionPlan =>
+    planOf([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
+
+const CUP_ON_TABLE = grounded('put [cup1] on [table1]', 'Put the cup on the table.')
 
 const template = defineTemplate<Roles>()({
-    attempt: { node: tryToPersistNode, inputs: { scene: { root: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    attempt: { node: tryToPersistNode, inputs: { scene: { root: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
     read: { node: readPersist, inputs: { attempt: { node: 'attempt' } } },
 })
 
@@ -39,10 +46,10 @@ const scripted = (script: readonly Scripted[]) => {
     return { calls, converseTools }
 }
 
-const run = async (script: readonly Scripted[], { scene, command = 'Put the cup on the table.', candidates }: { scene?: PersistScene; command?: string; candidates?: Record<string, Candidate> } = {}) => {
+const run = async (script: readonly Scripted[], { scene, plan = CUP_ON_TABLE, candidates }: { scene?: PersistScene; plan?: ActionPlan; candidates?: Record<string, Candidate> } = {}) => {
     const rounds = scripted(script)
     const result = await runTemplate(template, { terminals: ['read'], combinations: ['C-1'] }, {
-        combinations: { 'C-1': { scene: scene ?? await persistSceneOf(teaTableWorld()), actorName: 'Robin', command } },
+        combinations: { 'C-1': { scene: scene ?? await persistSceneOf(teaTableWorld()), actorName: 'Robin', plan } },
         calibration: true,
         converseTools: rounds.converseTools,
         converse: async () => ({ error: 'no single calls in this template' }),
@@ -60,18 +67,18 @@ const finish = (narration: string) => ({ name: 'finish', input: { narration } })
 const cupOntoTable = { moved: 'OBJECT#Cup', from: 'OBJECT#Saucer', to: 'OBJECT#Table', hostingKind: 'On' }
 
 describe('the try-to-persist node', () => {
-    it('shows the scene in the explicit render, who "you" is, the command and the instruction, with the three tools', async () => {
+    it('shows the scene in the explicit render, who "you" is, the plan and the instruction, with the three tools', async () => {
         const scene = await persistSceneOf(teaTableWorld())
         const { rounds } = await run(['end'], { scene })
-        const prompt = tryToPersistPrompt(explicitSceneText(scene.scene), 'Robin', 'Put the cup on the table.')
+        const prompt = tryToPersistPrompt(explicitSceneText(scene.scene), 'Robin', CUP_ON_TABLE)
         expect(rounds.calls[0].messages).toEqual([{ role: 'user', content: [{ text: prompt }] }])
-        expect(prompt).toMatch(/End of scene\.\n\nIn the scene, "you" is Robin, the player's character\.\n\nThe player's command: Put the cup on the table\.\n\nCarry out the player's command with the tools\./)
+        expect(prompt).toMatch(/End of scene\.\n\nIn the scene, "you" is Robin, the player's character\.\n\nThe plan:\nStep: put \[cup1\] on \[table1\]\n  - intent: Put the cup on the table\.\n\nCarry out the player's command with the tools\./)
         expect(rounds.calls[0]).toMatchObject({ model: 'NovaMicro', temperature: 0, topK: 1, maxTokens: 1024, tools: [{ name: 'move' }, { name: 'finish' }, { name: 'cannotRecord' }] })
     })
 
     it('starts its tools from the scene\'s world and handles, with no moves', async () => {
         const scene = await persistSceneOf(teaTableWorld())
-        expect(tryToPersistNode.tools.initial({ scene, actorName: 'Robin', command: 'x' }, tryToPersistNode.config)).toEqual({ world: scene.world, handles: scene.handles, moves: [] })
+        expect(tryToPersistNode.tools.initial({ scene, actorName: 'Robin', plan: CUP_ON_TABLE }, tryToPersistNode.config)).toEqual({ world: scene.world, handles: scene.handles, moves: [] })
     })
 
     it('reads an act: the moves made and the line, and records the result with no world in it', async () => {
@@ -83,7 +90,7 @@ describe('the try-to-persist node', () => {
     })
 
     it('reads a cannotRecord, dropping any moves made', async () => {
-        const { result } = await run([{ calls: [move({ thing: 'cup1', to: 'you' })] }, { calls: [{ name: 'cannotRecord', input: { reason: 'Pouring is not a move.' } }] }], { command: 'Pour the tea into the cup.' })
+        const { result } = await run([{ calls: [move({ thing: 'cup1', to: 'you' })] }, { calls: [{ name: 'cannotRecord', input: { reason: 'Pouring is not a move.' } }] }], { plan: grounded('pour [tea2] into [cup1]', 'Pour the tea into the cup.') })
         expect(outcome(result, 'read')).toMatchObject({ output: { kind: 'cannotRecord', reason: 'Pouring is not a move.' } })
     })
 
@@ -119,6 +126,44 @@ describe('the try-to-persist node', () => {
         expect(explicitSceneText(changed.scene)).toBe(explicitSceneText((await persistSceneOf(world)).scene))
         const rerun = await run([], { scene: changed, candidates })
         expect(outcome(rerun.result, 'attempt')).toMatchObject({ origin: 'new' })
+    })
+})
+
+describe('persist\'s plan render (persistPlanInput, PI-1)', () => {
+    it('leaves out an intent that restates its step, and every path and standing tag', () => {
+        expect(persistPlanText(grounded('pick up [cup1]', 'pick up [cup1]'))).toBe('Step: pick up [cup1]')
+    })
+
+    it('shows sub-steps, consequences and improvised things, and no rule, path or already-answered detail', () => {
+        const plan: ActionPlan = {
+            improvised: [{ handle: 'pieces1', gloss: 'the pieces of the cup', standing: 'unchecked' }],
+            steps: [{
+                path: 'put-saucer1-on', says: 'put [saucer1] on [cup1]', suppliedBy: 'player', standing: 'unchecked', alreadyAnswers: ['where the cup goes'],
+                items: [
+                    { kind: 'intent', path: 'put-saucer1-on.intent', standing: 'unchecked', says: 'Put the saucer on top of the cup.' },
+                    {
+                        kind: 'consequence', path: 'put-saucer1-on.cup1-moves', standing: 'confirmed', says: '[cup1] moves',
+                        rules: [{ kind: 'rule', path: 'glue1', standing: 'confirmed', rule: 'glue1', stance: 'violation' }],
+                    },
+                    {
+                        kind: 'step', path: 'take-cup1-saucer1', standing: 'confirmed', says: 'take [cup1] off [saucer1] and put it on [table1]', suppliedBy: 'system',
+                        items: [
+                            { kind: 'intent', path: 'take-cup1-saucer1.intent', standing: 'confirmed', says: '[cup1] is clear of [saucer1]' },
+                            { kind: 'consequence', path: 'take-cup1-saucer1.tea1-stays-in', standing: 'unchecked', says: '[tea1] stays in [cup1]' },
+                        ],
+                    },
+                ],
+            }],
+        }
+        expect(persistPlanText(plan)).toBe([
+            'Improvise [pieces1]: the pieces of the cup',
+            'Step: put [saucer1] on [cup1]',
+            '  - intent: Put the saucer on top of the cup.',
+            '  - consequence: [cup1] moves',
+            '  - step: take [cup1] off [saucer1] and put it on [table1]',
+            '    - intent: [cup1] is clear of [saucer1]',
+            '    - consequence: [tea1] stays in [cup1]',
+        ].join('\n'))
     })
 })
 

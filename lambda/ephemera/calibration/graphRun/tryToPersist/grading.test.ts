@@ -2,6 +2,7 @@ import { persistSceneOf, type PersistReading, type PersistScene } from '../../..
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { tryToPersistCases } from './corpus'
+import { TRY_TO_PERSIST_VARIANTS } from './corpusPlans'
 import { tryToPersistExpectations } from './expectations'
 import { persistEnd } from './rubrics'
 import { placementOf } from './template'
@@ -40,14 +41,14 @@ describe('placementOf', () => {
         expect(placementOf(scene, act(moves))).toEqual({ kind: 'act', placed: { saucer1: 'the floor' } })
     })
 
-    it('leaves out a thing moved back to where it started', async () => {
+    it('lists a thing moved and put back, where it was put (PR-4)', async () => {
         const scene = await teaTable()
         const [cup, saucer] = [idOf(scene, 'cup1'), idOf(scene, 'saucer1')]
         const moves = [
             { moved: cup, from: saucer, to: scene.world.actorId },
             { moved: cup, from: scene.world.actorId, to: saucer, hostingKind: 'On' },
         ] as ProposedMove[]
-        expect(placementOf(scene, act(moves))).toEqual({ kind: 'act', placed: {} })
+        expect(placementOf(scene, act(moves))).toEqual({ kind: 'act', placed: { cup1: 'on saucer1' } })
     })
 
     it('gives only the kind for an end with no moves to read', async () => {
@@ -78,9 +79,9 @@ describe('persistEnd', () => {
 })
 
 describe('the study\'s expectations', () => {
-    it('grade every case on `placed` and read every case by hand', () => {
+    it('grade every case and variant on `placed` and read each by hand', () => {
         const ids = tryToPersistExpectations.map(({ id }) => id).sort()
-        const cases = Object.keys(tryToPersistCases)
+        const cases = [...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)]
         expect(ids).toEqual(cases.flatMap((id) => [`${id}:byHand`, `${id}:placed`]).sort())
         expect(tryToPersistExpectations.filter(({ node }) => node === 'placed').every(({ rubric }) => rubric.name === 'persistEnd')).toBe(true)
     })

@@ -7,8 +7,8 @@
 // `calibration/oraclePieces/triage/branch.ts`.
 //
 import { replyJsonObject, type StageContract } from '../../../llm/stageContract'
-import { factsFamily } from '../sceneProse/composition/constraintsAsFacts'
-import { effectsFamily } from '../sceneProse/composition/constraintsAsEffects'
+import { FactsFamily } from '../sceneProse/composition/constraintsAsFacts'
+import { EffectsFamily } from '../sceneProse/composition/constraintsAsEffects'
 import { renderComposedScene } from '../sceneProse/composition/sceneRenderer'
 import { ACTS_ENABLED, takenSentence } from '../sceneProse/composition/securingWording'
 import { taggedExplicitScene, type SceneRenderer, type SceneWording } from '../sceneProse/sceneView'
@@ -176,7 +176,7 @@ export const TRIAGE_BRANCH_MAX_TOKENS = 192
  * wording): its fact and its carry line, with no rule handle and no condition, since what a securing forbids is the guard's (the user,
  * 2026-11-26).
  */
-export const actsEnabled = factsFamily({ tagged: false, wording: ACTS_ENABLED })
+export const actsEnabled = new FactsFamily({ tagged: false, wording: ACTS_ENABLED })
 
 export const actsEnabledExplicitScene: SceneRenderer = (viewed) => renderComposedScene(actsEnabled, viewed)
 
@@ -185,7 +185,7 @@ export const actsEnabledExplicitScene: SceneRenderer = (viewed) => renderCompose
  * (`consequencesSuppressed`: the effects family with the take sentence, a secured child left out of its host's carry sentence): the
  * branch reads a securing only for what it lets acts on the taker do (the user, 2026-11-26).
  */
-export const consequencesSuppressed = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true })
+export const consequencesSuppressed = new EffectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true })
 
 export const consequencesSuppressedExplicitScene: SceneRenderer = (viewed) => renderComposedScene(consequencesSuppressed, viewed)
 
@@ -194,7 +194,7 @@ export const consequencesSuppressedExplicitScene: SceneRenderer = (viewed) => re
  * the motion slides or tips it off" (`plainCarry`; the user, 2026-11-30, B18): the exception named our fixtures' own mishaps, and T-3's
  * reply quoted it back ("slides too far and tips off the table"). Whether a motion parts them is the endings' to say.
  */
-export const plainCarry = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true }, { hostingConsequences: 'plain', placement: 'stated' })
+export const plainCarry = new EffectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true }, { hostingConsequences: 'plain', placement: 'stated' })
 
 export const plainCarryExplicitScene: SceneRenderer = (viewed) => renderComposedScene(plainCarry, viewed)
 
@@ -203,7 +203,7 @@ export const plainCarryExplicitScene: SceneRenderer = (viewed) => renderComposed
  * thing, and a securing's take, and nothing of what moving a host does to what rests on it. A carry stated as fact contradicts T-35's trick,
  * and stated truly it needs a hedge ("Y, unless not-Y", the user); the bias that resting things go along is the draft's lesson to state.
  */
-export const relationsOnly = effectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true }, { hostingConsequences: 'omitted', placement: 'stated' })
+export const relationsOnly = new EffectsFamily({ effect: (subject, shape) => takenSentence(subject, shape), marksCarried: true }, { hostingConsequences: 'omitted', placement: 'stated' })
 
 export const relationsOnlyExplicitScene: SceneRenderer = (viewed) => renderComposedScene(relationsOnly, viewed)
 

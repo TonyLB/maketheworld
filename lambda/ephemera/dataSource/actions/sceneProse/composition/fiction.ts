@@ -4,7 +4,7 @@
 // added by steps, then the group sentences of what is on it or in it. Whether a securing's fact is in the Fiction is a step's doing.
 //
 import type { SceneEntry, SceneModel } from '../../../positions/ludicCache/sceneModel'
-import { childGroupSentences, relationSentences } from '../renderSceneRegisters'
+import { childGroupSentences, itemText, listWords, relationSentences } from '../renderSceneRegisters'
 import { exitsLine, relationPhrasesOf, roomRef } from '../sceneWording'
 import { ClauseList, wordLineClauses, type LineClause } from './clauses'
 import { Lines, walkEntries, type LineAssembler, type Walked } from './lines'
@@ -51,8 +51,23 @@ export class FictionBlock implements FictionLine {
     }
 }
 
+/**
+ * What a family changes of the Fiction: `held`, the held sentence, given what is held as the group sentence lists it ("nothing" when
+ * empty) and how many things; without it, "You are holding …".
+ */
+export type FictionOptions = { held?: (list: string, count: number) => string }
+
+/** The held sentence a family words, or the group sentence (`You are holding …`); then the held things' own blocks. */
+const heldLines = (scene: SceneModel, rooted: string[], held: FictionOptions['held']): string[] => {
+    if (held !== undefined) {
+        const list = scene.held.length === 0 ? 'nothing' : listWords(scene.held.map((entry) => itemText(scene, entry)))
+        return [held(list, scene.held.length), ...rooted]
+    }
+    return scene.held.length === 0 ? ['You are holding nothing.'] : [...childGroupSentences(scene, scene.held, { kind: 'held' }), ...rooted]
+}
+
 /** The Fiction, `Fiction:` and the place, its blocks built from the model with no relation yet. */
-export const fictionOf = (scene: SceneModel): Lines<FictionLine> => Lines.of<FictionLine>(
+export const fictionOf = (scene: SceneModel, options: FictionOptions = {}): Lines<FictionLine> => Lines.of<FictionLine>(
     walkEntries(scene).map((walked) => FictionBlock.of(scene, walked)),
     (blocks) => {
         const rooted = (root: Walked['root']): string[] => blocks.filter((block) => block.root === root).flatMap((block) => block.render())
@@ -61,9 +76,7 @@ export const fictionOf = (scene: SceneModel): Lines<FictionLine> => Lines.of<Fic
             ...(scene.contents.length === 0
                 ? [`In ${roomRef(scene)} there is nothing.`]
                 : [...childGroupSentences(scene, scene.contents, { kind: 'room' }), ...rooted('room')]),
-            ...(scene.held.length === 0
-                ? ['You are holding nothing.']
-                : [...childGroupSentences(scene, scene.held, { kind: 'held' }), ...rooted('held')]),
+            ...heldLines(scene, rooted('held'), options.held),
             ...(exitsLine(scene) !== undefined ? [exitsLine(scene) as string] : []),
         ].join('\n')
     },

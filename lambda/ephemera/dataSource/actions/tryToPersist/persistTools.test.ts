@@ -1,6 +1,7 @@
 import { toolSpecProblems, type ToolStep } from '../../../llm/toolLoop'
 import { sceneFixture } from '../../positions/ludicCache/sceneFixtures'
-import { cannotRecordTool, persistTools, finishTool, moveTool, type PersistToolsState } from './persistTools'
+import { cannotRecordTool, persistTools, persistToolsFor, finishTool, moveTool, type PersistToolsState } from './persistTools'
+import { DEFAULT_PERSIST_WORDING } from './persistWording'
 import { REFUSAL_WORDING, refusalText } from './refusalWording'
 import { explicitSceneText, sceneAfter, sceneOf } from './sceneAfter'
 
@@ -143,5 +144,36 @@ describe('the refusal wording', () => {
 
     it('names an unlisted code in a plain sentence', () => {
         expect(refusalText('edgeIdConflict', names)).toBe('The move of [cup1] to [table1] was refused (edgeIdConflict).')
+    })
+})
+
+describe('the persist tools under renamed arguments', () => {
+    const [move, finish, cannotRecord] = persistToolsFor({
+        ...DEFAULT_PERSIST_WORDING,
+        move: { ...DEFAULT_PERSIST_WORDING.move, names: { to: 'destination', how: 'onOrIn' } },
+        finish: { ...DEFAULT_PERSIST_WORDING.finish, names: { narration: 'line' } },
+        cannotRecord: { ...DEFAULT_PERSIST_WORDING.cannotRecord, names: { reason: 'why' } },
+    })
+
+    it('show the new names, each with its argument\'s description', () => {
+        expect(move.spec.inputSchema.properties).toEqual({
+            thing: { type: 'string', description: DEFAULT_PERSIST_WORDING.move.thing },
+            destination: { type: 'string', description: DEFAULT_PERSIST_WORDING.move.to },
+            onOrIn: { type: 'string', enum: ['on', 'in'], description: DEFAULT_PERSIST_WORDING.move.how },
+        })
+        expect(move.spec.inputSchema.required).toEqual(['thing', 'destination'])
+        expect(Object.keys(finish.spec.inputSchema.properties)).toEqual(['line'])
+        expect(Object.keys(cannotRecord.spec.inputSchema.properties)).toEqual(['why'])
+    })
+
+    it('make the same moves, and name the arguments as shown in their messages', async () => {
+        const start = await startOf('teaTable')
+        expect(accepted(await move.handle(start, { thing: 'cup1', destination: 'table1', onOrIn: 'on' })).moves)
+            .toEqual(accepted(await moveTool.handle(start, { thing: 'cup1', to: 'table1', how: 'on' })).moves)
+        expect(refused(await move.handle(start, { thing: 'cup1', destination: 'table1' }))).toBe('Say whether [cup1] goes on or in [table1], with onOrIn.')
+        expect(refused(await move.handle(start, { thing: 'cup1', destination: 'you', onOrIn: 'under' }))).toBe('onOrIn must be on or in, or left out.')
+        expect(refused(await move.handle(start, { thing: 3, destination: 'you' }))).toBe('thing and destination must each be given as a string.')
+        expect(refused(await finish.handle(start, { line: '' }))).toBe('line must be one sentence, given as a string.')
+        expect(refused(await cannotRecord.handle(start, { why: '' }))).toBe('why must be given as a string.')
     })
 })

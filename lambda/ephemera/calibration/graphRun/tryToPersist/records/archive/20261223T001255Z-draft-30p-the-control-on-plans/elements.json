@@ -1,0 +1,446 @@
+[
+  {
+    "id": "teaTable",
+    "kind": "fixture",
+    "content": "teaTable",
+    "version": "323086bda78e1550"
+  },
+  {
+    "id": "actor",
+    "kind": "actorName",
+    "content": "Robin",
+    "version": "c81f2ba48f25d1a4"
+  },
+  {
+    "id": "TP-1",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put [cup1] on [table1]",
+          "suppliedBy": "player",
+          "path": "put-cup1-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the cup on the table.",
+              "standing": "unchecked",
+              "path": "put-cup1-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "af138cbbff8c2482"
+  },
+  {
+    "id": "TP-2",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put [saucer1] on [cup1]",
+          "suppliedBy": "player",
+          "path": "put-saucer1-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the saucer on top of the cup.",
+              "standing": "unchecked",
+              "path": "put-saucer1-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "5ee0364df4fac36c"
+  },
+  {
+    "id": "TP-3",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "make sure [cup1] is on [saucer1]",
+          "suppliedBy": "player",
+          "path": "make-sure-cup1",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Make sure the cup is on the saucer.",
+              "standing": "unchecked",
+              "path": "make-sure-cup1.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "d8327193587872a6"
+  },
+  {
+    "id": "TP-4",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put [teapot1] on [saucer1]",
+          "suppliedBy": "player",
+          "path": "put-teapot1-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the teapot on the saucer.",
+              "standing": "unchecked",
+              "path": "put-teapot1-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "5ded2cbb7d8b3a38"
+  },
+  {
+    "id": "TP-5",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put the spoon on [saucer1]",
+          "suppliedBy": "player",
+          "path": "put-spoon-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the spoon on the saucer.",
+              "standing": "unchecked",
+              "path": "put-spoon-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "f84dafde08d22166"
+  },
+  {
+    "id": "TP-6",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "pick up [cup1]",
+          "suppliedBy": "player",
+          "path": "pick-up-cup1",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Pick up the cup.",
+              "standing": "unchecked",
+              "path": "pick-up-cup1.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "73c6d94ce3eb5baa"
+  },
+  {
+    "id": "TP-7",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put [cup1] on the floor",
+          "suppliedBy": "player",
+          "path": "put-cup1-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the cup on the floor.",
+              "standing": "unchecked",
+              "path": "put-cup1-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "28a0385dbba0e4cd"
+  },
+  {
+    "id": "TP-8",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "Break [cup1]",
+          "suppliedBy": "player",
+          "path": "break-cup1",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Break the cup.",
+              "standing": "unchecked",
+              "path": "break-cup1.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "207433089b53a5a7"
+  },
+  {
+    "id": "TP-9",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "pour [tea2] from [teapot1] into [cup1]",
+          "suppliedBy": "player",
+          "path": "pour-tea2-teapot1",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Pour the tea from the teapot into the cup.",
+              "standing": "unchecked",
+              "path": "pour-tea2-teapot1.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "2cc9b6928cfaef03"
+  },
+  {
+    "id": "teaTableHammerHeld",
+    "kind": "fixture",
+    "content": "teaTableHammerHeld",
+    "version": "c9367eeed3a793c9"
+  },
+  {
+    "id": "TP-10",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put [hammer1] on [table1]",
+          "suppliedBy": "player",
+          "path": "put-hammer1-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the hammer on the table.",
+              "standing": "unchecked",
+              "path": "put-hammer1-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "7c6f75831e407bfd"
+  },
+  {
+    "id": "TP-11",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "Drop [hammer1]",
+          "suppliedBy": "player",
+          "path": "drop-hammer1",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Drop the hammer.",
+              "standing": "unchecked",
+              "path": "drop-hammer1.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "1f67323b5aa55eec"
+  },
+  {
+    "id": "TP-12",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "take [cup1]",
+          "suppliedBy": "player",
+          "path": "take-cup1",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Take the cup.",
+              "standing": "unchecked",
+              "path": "take-cup1.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "1e18bdce5784ad07"
+  },
+  {
+    "id": "sideboard",
+    "kind": "fixture",
+    "content": "sideboard",
+    "version": "730087b746cb6a81"
+  },
+  {
+    "id": "TP-13",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put [cup1] on [tray1]",
+          "suppliedBy": "player",
+          "path": "put-cup1-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the cup on the tray.",
+              "standing": "unchecked",
+              "path": "put-cup1-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "506556ebbb404d5c"
+  },
+  {
+    "id": "TP-14",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "take [spoon1] out of [box1]",
+          "suppliedBy": "player",
+          "path": "take-spoon1-out",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Take the spoon out of the box.",
+              "standing": "unchecked",
+              "path": "take-spoon1-out.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "9092ac0ae395c3c5"
+  },
+  {
+    "id": "deepChain",
+    "kind": "fixture",
+    "content": "deepChain",
+    "version": "ca440c7ffd52c3c1"
+  },
+  {
+    "id": "TP-15",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "take [coin1]",
+          "suppliedBy": "player",
+          "path": "take-coin1",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Take the coin.",
+              "standing": "unchecked",
+              "path": "take-coin1.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "5ba8123bea8238e3"
+  },
+  {
+    "id": "TP-16",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put [tray1] on the floor",
+          "suppliedBy": "player",
+          "path": "put-tray1-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the tray on the floor.",
+              "standing": "unchecked",
+              "path": "put-tray1-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "c6acccc3870d2518"
+  },
+  {
+    "id": "TP-17",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "pick up [saucer1]",
+          "suppliedBy": "player",
+          "path": "pick-up-saucer1",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Pick up the saucer.",
+              "standing": "unchecked",
+              "path": "pick-up-saucer1.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "89670ce44d426c2f"
+  },
+  {
+    "id": "TP-18",
+    "kind": "plan",
+    "content": {
+      "steps": [
+        {
+          "says": "put [box1] on the floor",
+          "suppliedBy": "player",
+          "path": "put-box1-on",
+          "standing": "unchecked",
+          "items": [
+            {
+              "kind": "intent",
+              "says": "Put the box on the floor.",
+              "standing": "unchecked",
+              "path": "put-box1-on.intent"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "d9d816f8ecfba5e4"
+  }
+]

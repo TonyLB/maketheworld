@@ -2,7 +2,7 @@ import { consequencesCells } from '../imaginationPieces/consequences'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
 import { nonRuleCellCells } from '../oraclePieces/nonRuleCell'
-import { bracketChanges, bracketHandles, itemPaths, mergeChanges, mergeStepChanges, mintPaths, orderItems, planChangesContract, planOf, planFromActions, planFromCandidateSteps, planSteps, renderPlanForGenerator, slug, viewPlan, WHOLE_PLAN_VIEW, type ActionPlan, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
+import { bracketChanges, bracketHandles, classifiedPlan, isClassifiedPlan, itemPaths, mergeChanges, mergeStepChanges, mintPaths, orderItems, planChangesContract, planOf, planFromActions, planFromCandidateSteps, planSteps, renderPlanForGenerator, slug, viewPlan, WHOLE_PLAN_VIEW, type ActionPlan, type MergeOptions, type PlanLine } from '../../dataSource/actions/actionPlan/actionPlan'
 import { planFromNonRuleSteps } from './nonRulePlan'
 import { oracleCases } from './oracleCases'
 
@@ -208,6 +208,80 @@ describe('the action plan', () => {
         })
     })
 
+    describe('bookkeeping (persistPlanInput, PI-1 and PI-7)', () => {
+        const kept: ActionPlan = {
+            improvised: [{ handle: 'pieces1', gloss: 'the pieces of the cup', standing: 'unchecked' }],
+            steps: [{
+                path: 'break-cup1', says: 'break [cup1]', suppliedBy: 'player', standing: 'unchecked', alreadyAnswers: ['how hard'],
+                items: [
+                    { kind: 'intent', path: 'break-cup1.intent', standing: 'unchecked', says: 'Break the cup.' },
+                    {
+                        kind: 'step', path: 'break-cup1.drop-cup1', standing: 'confirmed', says: 'drop [cup1]', suppliedBy: 'system', alreadyAnswers: ['from where'],
+                        items: [{ kind: 'consequence', path: 'break-cup1.drop-cup1.cup1-shatters', standing: 'unchecked', says: '[cup1] shatters', intended: true }],
+                    },
+                    {
+                        kind: 'consequence', path: 'break-cup1.tea1-spills', standing: 'unchecked', says: '[tea1] spills',
+                        rules: [{ kind: 'rule', path: 'glue1', standing: 'unchecked', rule: 'glue1', stance: 'causes' }],
+                    },
+                    {
+                        kind: 'possibility', path: 'break-cup1.execution', standing: 'unchecked', openness: 'execution', says: 'whether it breaks',
+                        branches: [{ kind: 'maybe', path: 'break-cup1.maybe-1', items: [{ kind: 'consequence', path: 'break-cup1.cup1-bounces', says: '[cup1] bounces' }] }],
+                    },
+                    { kind: 'concern', path: 'break-cup1.mess', standing: 'unchecked', says: 'a mess' },
+                ],
+            }],
+        }
+
+        it('is shown by default, as before', () => {
+            const lines = renderPlanForGenerator(kept).split('\n')
+            expect(lines).toContain('Step break-cup1 (unchecked): break [cup1]')
+            expect(lines).toContain('  - already answers: how hard')
+            expect(lines).toContain('Improvise [pieces1] (unchecked): the pieces of the cup')
+        })
+
+        it('leaves out paths, standing tags and `already answers` at every depth under `omitted`', () => {
+            expect(renderPlanForGenerator(kept, { bookkeeping: 'omitted' })).toBe([
+                'Improvise [pieces1]: the pieces of the cup',
+                'Step: break [cup1]',
+                '  - intent: Break the cup.',
+                '  - step: drop [cup1]',
+                '    - consequence (intended): [cup1] shatters',
+                '  - consequence: [tea1] spills',
+                '    - Rule (Causes): [glue1]',
+                '  - possibility (execution): whether it breaks',
+                '    - maybe:',
+                '      - consequence: [cup1] bounces',
+                '  - concern: a mess',
+            ].join('\n'))
+        })
+
+        it('takes a reader\'s own head for a step or a consequence at any depth (`heads`), its default where it gives none, the layout its own', () => {
+            const seen: string[] = []
+            const heads = (line: PlanLine): string | undefined => {
+                seen.push(`${line.kind} ${line.depth} ${line.kind === 'step' ? line.step.path : line.consequence.path}`)
+                return line.kind === 'step' && line.step.path === 'break-cup1.drop-cup1' ? '- dropped: [cup1]'
+                    : line.kind === 'step' && line.depth === 0 ? `Head: ${line.step.says}`
+                        : undefined
+            }
+            expect(renderPlanForGenerator(kept, { bookkeeping: 'omitted', heads })).toBe([
+                'Improvise [pieces1]: the pieces of the cup',
+                'Head: break [cup1]',
+                '  - intent: Break the cup.',
+                '  - dropped: [cup1]',
+                '    - consequence (intended): [cup1] shatters',
+                '  - consequence: [tea1] spills',
+                '    - Rule (Causes): [glue1]',
+                '  - possibility (execution): whether it breaks',
+                '    - maybe:',
+                '      - consequence: [cup1] bounces',
+                '  - concern: a mess',
+            ].join('\n'))
+            // A possibility's branch consequences are its own lines, never offered.
+            expect(seen).toEqual(['step 0 break-cup1', 'step 1 break-cup1.drop-cup1', 'consequence 2 break-cup1.drop-cup1.cup1-shatters', 'consequence 1 break-cup1.tea1-spills'])
+            expect(renderPlanForGenerator(kept, { heads: () => undefined })).toBe(renderPlanForGenerator(kept))
+        })
+    })
+
     describe('changes merged in', () => {
         let handles: string[] = []
         beforeAll(async () => {
@@ -230,6 +304,22 @@ describe('the action plan', () => {
             const result = mergeChanges(plan, block, handles, asConsequences)
             return 'problems' in result ? result.problems : []
         }
+
+        it('classifies each step without sub-steps by its effect, refuses a verdict missing or astray, and keeps it through a view and a merge', () => {
+            const plan = h5()
+            const leaves = planSteps(plan).filter(({ items }) => !items.some(({ kind }) => kind === 'step')).map(({ path }) => path)
+            expect(isClassifiedPlan(plan)).toBe(leaves.length === 0)
+            const verdicts = Object.fromEntries(leaves.map((path) => [path, 'lasting' as const]))
+            const classified = classifiedPlan(plan, verdicts)
+            expect(isClassifiedPlan(classified)).toBe(true)
+            expect(planSteps(classified).filter(({ path }) => leaves.includes(path)).map(({ effect }) => effect)).toEqual(leaves.map(() => 'lasting'))
+            expect(() => classifiedPlan(plan, {})).toThrow(/no verdict for/)
+            expect(() => classifiedPlan(plan, { ...verdicts, 'tip-table1.intent': 'passing' })).toThrow(/no step without sub-steps is tip-table1.intent/)
+            expect(isClassifiedPlan(viewPlan(classified, WHOLE_PLAN_VIEW))).toBe(true)
+            expect(isClassifiedPlan(merged(classified, [slide]))).toBe(true)
+            // The generator's render doesn't read it.
+            expect(renderPlanForGenerator(classified)).toBe(renderPlanForGenerator(plan))
+        })
 
         it('h5: the worked example\'s block adds the slide after the intended pour, and the concern last', () => {
             const plan = merged(h5(), [slide, spout])

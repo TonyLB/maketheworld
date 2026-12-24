@@ -1,0 +1,3 @@
+{
+    "instruction": "The action happens as the command says. List what it leaves true: the fewest short claims about the world once it is done, in the scene's terms (which things there are, where each one is, what each one is like, and how they are related), each naming things by their handles, such as [cup1]. A thing the scene doesn't have is named in words. A claim the scene already shows counts too, when the command asks for it.\n\nFirst say in a sentence or two what the action does. Then end your reply with one fenced JSON block and nothing after it, such as, for \"Ada hangs the lantern on the hook and lights it\":\n\n```json\n{\"criteria\": [\"[lantern1] is on [hook1].\", \"[lantern1] is lit.\"]}\n```"
+}

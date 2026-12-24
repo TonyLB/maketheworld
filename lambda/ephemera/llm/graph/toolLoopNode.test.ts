@@ -150,6 +150,19 @@ describe('a tool-loop prompt node in a template', () => {
         expect((outcome(await result, 'place') as { output: unknown }).output).toMatchObject({ stop: 'roundCap', rounds: 1, endState: { shelf: ['cup'] } })
     })
 
+    it('passes the tools\' `done` and `rank` to the loop: a loop its `done` stopped is recorded with stop done', async () => {
+        const base = placeNode()
+        const ranked: string[] = []
+        const stopped = templateOf(toolLoopNode({
+            ...base,
+            tools: { ...base.tools, done: ({ shelf }: Shelf) => shelf.length >= 1, rank: ({ name }) => { ranked.push(name); return 0 } },
+        }))
+        const { rounds, result } = run({}, stopped)
+        expect((outcome(await result, 'place') as { output: unknown }).output).toMatchObject({ stop: 'done', rounds: 1, endState: { shelf: ['cup'] } })
+        expect(rounds.calls).toHaveLength(1)
+        expect(ranked).toEqual(['place'])
+    })
+
     it('refuses the slot where the loop refuses its settings, naming the problem', async () => {
         const refused = templateOf(toolLoopNode({ ...placeNode(), config: { ...config, maxRounds: 0 } }))
         const { rounds, result } = run({}, refused)
@@ -198,6 +211,46 @@ describe('a tool-loop node whose tools give a `result`', () => {
         const plain = outcome(await run().result, 'place') as { output: { renderHash: string } }
         const shelved = outcome(await run({}, shelvedTemplate).result, 'place') as { output: { renderHash: string } }
         expect(shelved.output.renderHash).toBe(plain.output.renderHash)
+    })
+})
+
+describe('a tool-loop node whose tools its configuration gives', () => {
+    type Worded = typeof config & { wording?: string }
+    const wordedNode = toolLoopNode({
+        config: config as Worded,
+        render: ({ command }: PlaceInputs) => `PLACE ${command}`,
+        tools: {
+            version: 1,
+            initial: ({ scene }: PlaceInputs): Shelf => ({ scene, shelf: [] }),
+            tools: ({ wording }: Worded) => [wording === undefined ? placeTool : { ...placeTool, spec: { ...placeTool.spec, description: wording } }],
+        },
+    })
+    const wordedTemplate = templateOf(wordedNode as unknown as ReturnType<typeof placeNode>)
+    const configured = (wording: string) => ({ place: { base: { ...config, wording } } })
+    const runWith = (options: RunArgs & { configurations?: Record<string, unknown> } = {}) => {
+        const rounds = fakeRounds()
+        const result = runTemplate(wordedTemplate, { terminals: ['readShelf'], combinations: ['T-1'] }, {
+            combinations: { 'T-1': combinations['T-1'] },
+            calibration: true,
+            converseTools: rounds.converseTools,
+            converse: async () => ({ error: 'no single calls in this template' }),
+            now: () => 'now',
+            ...(options.candidates === undefined ? {} : { candidates: options.candidates }),
+            ...(options.configurations === undefined ? {} : { configurations: options.configurations as never }),
+        })
+        return { rounds, result }
+    }
+
+    it('renders as the fixed list does where its configuration gives the same tools', async () => {
+        const fixed = outcome(await run().result, 'place') as { output: { renderHash: string } }
+        const worded = outcome(await runWith().result, 'place') as { output: { renderHash: string } }
+        expect(worded.output.renderHash).toBe(fixed.output.renderHash)
+    })
+
+    it('sends and hashes the specs its configuration gives, so a configured wording is a new prompt', async () => {
+        const { rounds, result } = runWith({ candidates: await recorded(), configurations: configured('Put one thing on the shelf.') })
+        expect(outcome(await result, 'place')).toMatchObject({ status: 'done', origin: 'new' })
+        expect(rounds.calls[0].tools).toEqual([{ ...placeTool.spec, description: 'Put one thing on the shelf.' }])
     })
 })
 

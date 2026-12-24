@@ -4,11 +4,10 @@
 // (calibration/graphRun/tryToPersist/template.ts): it folds a fixture into the scene with a code node, ahead of these same two nodes.
 //
 import { defineTemplate, outcomeOf, runTemplate, type ConverseCost, type ConverseTools, type SlotOutcome } from '../../../llm/graph'
-import type { TriageGrounding } from '../triage/grounding'
 import { readPersist, tryToPersistNode, type PersistReading, type TryToPersistInputs } from './tryToPersistNode'
 
 export const tryToPersistTemplate = defineTemplate<TryToPersistInputs>()({
-    attempt: { node: tryToPersistNode, inputs: { scene: { root: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
+    attempt: { node: tryToPersistNode, inputs: { scene: { root: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
     read: { node: readPersist, inputs: { attempt: { node: 'attempt' } } },
 })
 
@@ -17,16 +16,13 @@ export type PersistExecution = ({ reading: PersistReading } | { problems: string
 
 const COMMAND = 'command'
 
-/**
- * Runs the try-to-persist node on one command. `grounding` is triage's, taken and not read: the executor ignores it today, and a later
- * grounding (Fm3h's or its successor's) reaches it here with no rewiring.
- */
+/** Runs the try-to-persist node on one command's plan: in production, triage's grounding's (the rung). */
 export const executePersist = async (
-    { scene, actorName, command }: TryToPersistInputs & { grounding?: TriageGrounding },
+    { scene, actorName, plan }: TryToPersistInputs,
     { converseTools }: { converseTools?: ConverseTools } = {},
 ): Promise<PersistExecution> => {
     const result = await runTemplate(tryToPersistTemplate, { terminals: ['read', 'attempt'], combinations: [COMMAND] }, {
-        combinations: { [COMMAND]: { scene, actorName, command } },
+        combinations: { [COMMAND]: { scene, actorName, plan } },
         converse: async () => ({ error: 'the try-to-persist template makes no single calls' }),
         ...(converseTools === undefined ? {} : { converseTools }),
     })

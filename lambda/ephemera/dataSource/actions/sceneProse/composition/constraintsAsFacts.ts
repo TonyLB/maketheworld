@@ -14,6 +14,7 @@ import { explicitThings, type ExplicitItemOptions, type ExplicitLine } from './e
 import { fictionOf, type FictionLine } from './fiction'
 import type { Lines } from './lines'
 import type { SceneFamily } from './sceneRenderer'
+import { NO_TEMPLATES } from './templates'
 import { hostedPair, securingShape } from './securingShape'
 import { CONDITIONS, contextTag, DEFAULT_FACTS, securingFact, wordFact, type FactWording } from './securingWording'
 
@@ -63,24 +64,40 @@ export const factsOrchestration = ({ tagged, wording }: FactsSettings): Orchestr
     relation: otherRelationStep,
 })
 
-export const factsFamily = (settings: FactsSettings, options?: ExplicitItemOptions, sections: SceneFamily<ExplicitAssemblers>['sections'] = explicitSections): SceneFamily<ExplicitAssemblers> => ({
-    assemble: explicitAssemblers(options),
-    orchestration: factsOrchestration(settings),
-    sections,
-})
+/** The explicit family: each securing as its fact, in its settings' wording, on its subject's line. Nothing templated yet. */
+export class FactsFamily implements SceneFamily<ExplicitAssemblers> {
+    readonly orchestration: Orchestration<ExplicitAssemblers>
+    readonly templateSlots = NO_TEMPLATES
+    private readonly options?: ExplicitItemOptions
+    private readonly sectionsOf: (assemblers: ExplicitAssemblers) => string[]
+
+    constructor(settings: FactsSettings, options?: ExplicitItemOptions, sections: (assemblers: ExplicitAssemblers) => string[] = explicitSections) {
+        this.orchestration = factsOrchestration(settings)
+        this.options = options
+        this.sectionsOf = sections
+    }
+
+    assemble(viewed: ViewedSceneModel): ExplicitAssemblers {
+        return explicitAssemblers(this.options)(viewed)
+    }
+
+    sections(assemblers: ExplicitAssemblers): string[] {
+        return this.sectionsOf(assemblers)
+    }
+}
 
 /** The explicit render's default: each securing's fact untagged, in the default wording. */
-export const constraintsAsFacts = factsFamily({ tagged: false, wording: DEFAULT_FACTS })
+export const constraintsAsFacts = new FactsFamily({ tagged: false, wording: DEFAULT_FACTS })
 
 /**
  * The things alone (the parse and grounding plan's TP-11, 2026-12-08): each thing's line with no place, contents or carry sentence, and
  * no Fiction, so the scene says what each thing is and what the player holds, and nothing of what is in or on what. A securing still
  * goes on its line as its fact where the view shows one; triage's grounding views omit it.
  */
-export const thingsAlone = factsFamily({ tagged: false, wording: DEFAULT_FACTS }, { hostingConsequences: 'omitted', placement: 'held' }, thingsSections)
+export const thingsAlone = new FactsFamily({ tagged: false, wording: DEFAULT_FACTS }, { hostingConsequences: 'omitted', placement: 'held' }, thingsSections)
 
 /** The default with each securing's fact tagged with its rule's handle. */
-export const taggedFacts = factsFamily({ tagged: true, wording: DEFAULT_FACTS })
+export const taggedFacts = new FactsFamily({ tagged: true, wording: DEFAULT_FACTS })
 
 /** Tagged, and each securing also as its condition. */
-export const conditionedFacts = factsFamily({ tagged: true, wording: CONDITIONS })
+export const conditionedFacts = new FactsFamily({ tagged: true, wording: CONDITIONS })

@@ -11,6 +11,8 @@ import { explicitAssemblers, explicitSections, otherRelationStep, type ExplicitA
 import type { Orchestration } from './details'
 import type { ExplicitItemOptions } from './explicitItem'
 import type { SceneFamily } from './sceneRenderer'
+import { NO_TEMPLATES } from './templates'
+import type { ViewedSceneModel } from '../viewedSceneModel'
 import { hostedPair, securingShape, type SecuringShape } from './securingShape'
 import type { EffectSentence } from './securingWording'
 
@@ -42,8 +44,22 @@ export const effectsOrchestration = ({ effect, marksCarried }: EffectsSettings):
     relation: otherRelationStep,
 })
 
-export const effectsFamily = (settings: EffectsSettings, options?: ExplicitItemOptions): SceneFamily<ExplicitAssemblers> => ({
-    assemble: explicitAssemblers(options),
-    orchestration: effectsOrchestration(settings),
-    sections: explicitSections,
-})
+/** The effects family: each securing as its effect sentence on its mover's or taker's line. Nothing templated yet. */
+export class EffectsFamily implements SceneFamily<ExplicitAssemblers> {
+    readonly orchestration: Orchestration<ExplicitAssemblers>
+    readonly templateSlots = NO_TEMPLATES
+    private readonly options?: ExplicitItemOptions
+
+    constructor(settings: EffectsSettings, options?: ExplicitItemOptions) {
+        this.orchestration = effectsOrchestration(settings)
+        this.options = options
+    }
+
+    assemble(viewed: ViewedSceneModel): ExplicitAssemblers {
+        return explicitAssemblers(this.options)(viewed)
+    }
+
+    sections(assemblers: ExplicitAssemblers): string[] {
+        return explicitSections(assemblers)
+    }
+}

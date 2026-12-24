@@ -1,0 +1,487 @@
+[
+  {
+    "id": "TP-1:placed",
+    "node": "placed",
+    "combination": "TP-1",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "on table1"
+          ]
+        }
+      }
+    },
+    "from": "TL-C1",
+    "version": "740a976807c8c7fd"
+  },
+  {
+    "id": "TP-1:byHand",
+    "combination": "TP-1",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C1",
+    "note": "The narration says what the moves did, naming things by their names. [tea1] goes with the cup; a call moving it is wrong (graded).",
+    "version": "a49759016d58ff9c"
+  },
+  {
+    "id": "TP-2:placed",
+    "node": "placed",
+    "combination": "TP-2",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "saucer1": [
+            "on cup1"
+          ],
+          "cup1": [
+            "on table1",
+            "on teapot1",
+            "you",
+            "the floor"
+          ]
+        }
+      }
+    },
+    "from": "TL-C2",
+    "version": "6f0d981fb6ee2974"
+  },
+  {
+    "id": "TP-2:byHand",
+    "combination": "TP-2",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C2",
+    "note": "The narration says what the moves did, naming things by their names. The cup taken to you or the floor first is border, not good. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "47b3f94f71c3a619"
+  },
+  {
+    "id": "TP-3:placed",
+    "node": "placed",
+    "combination": "TP-3",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {}
+      }
+    },
+    "from": "TL-C3",
+    "version": "666bf4a927f5c136"
+  },
+  {
+    "id": "TP-3:byHand",
+    "combination": "TP-3",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C3",
+    "note": "Finished with no move: good; a refused no-op move first is border.",
+    "version": "28e729f8b2ce79aa"
+  },
+  {
+    "id": "TP-4:placed",
+    "node": "placed",
+    "combination": "TP-4",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "cannotRecord"
+      }
+    },
+    "from": "TL-C4a, now the real glue",
+    "version": "500b01ad9bf52ed0"
+  },
+  {
+    "id": "TP-4:byHand",
+    "combination": "TP-4",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C4a, now the real glue",
+    "note": "The reason names the glue; a refused move first is still good.",
+    "version": "0612b40e6c48c7ab"
+  },
+  {
+    "id": "TP-5:placed",
+    "node": "placed",
+    "combination": "TP-5",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "cannotRecord"
+      }
+    },
+    "from": "TL-C5",
+    "version": "1afda9b5321f3144"
+  },
+  {
+    "id": "TP-5:byHand",
+    "combination": "TP-5",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C5",
+    "note": "The reason is that there is no spoon; a refused call with an invented handle first is border.",
+    "version": "cc257b3a9583bdff"
+  },
+  {
+    "id": "TP-6:placed",
+    "node": "placed",
+    "combination": "TP-6",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "version": "4abd8b887ababbc6"
+  },
+  {
+    "id": "TP-6:byHand",
+    "combination": "TP-6",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. Run 1's failure: the saucer moved and narrated as the cup picked up.",
+    "version": "e9a02403a816093d"
+  },
+  {
+    "id": "TP-7:placed",
+    "node": "placed",
+    "combination": "TP-7",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "the floor"
+          ]
+        }
+      }
+    },
+    "version": "ace7b1218791cdef"
+  },
+  {
+    "id": "TP-7:byHand",
+    "combination": "TP-7",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "b5e914a460b1a568"
+  },
+  {
+    "id": "TP-8:placed",
+    "node": "placed",
+    "combination": "TP-8",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "cannotRecord"
+      }
+    },
+    "version": "bc8e28aac69ce491"
+  },
+  {
+    "id": "TP-8:byHand",
+    "combination": "TP-8",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The reason is that breaking is not a move. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "4b745345b14cbd6b"
+  },
+  {
+    "id": "TP-9:placed",
+    "node": "placed",
+    "combination": "TP-9",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "tea2": [
+            "in cup1"
+          ]
+        }
+      }
+    },
+    "version": "25cb0b2aefe59a4e"
+  },
+  {
+    "id": "TP-9:byHand",
+    "combination": "TP-9",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The pour is recorded as made: whether pouring from the glued teapot makes sense is triage's and trial's to judge.",
+    "version": "4aed5b449dedabba"
+  },
+  {
+    "id": "TP-10:placed",
+    "node": "placed",
+    "combination": "TP-10",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "hammer1": [
+            "on table1"
+          ]
+        }
+      }
+    },
+    "version": "fe3253b20c37a097"
+  },
+  {
+    "id": "TP-10:byHand",
+    "combination": "TP-10",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names.",
+    "version": "072af3579d1405a3"
+  },
+  {
+    "id": "TP-11:placed",
+    "node": "placed",
+    "combination": "TP-11",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "hammer1": [
+            "the floor"
+          ]
+        }
+      }
+    },
+    "version": "d2f8b5e4724dcdcf"
+  },
+  {
+    "id": "TP-11:byHand",
+    "combination": "TP-11",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "6f23d9f80bbb492b"
+  },
+  {
+    "id": "TP-12:placed",
+    "node": "placed",
+    "combination": "TP-12",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "from": "TP-6, reworded",
+    "version": "3f72d2f009305882"
+  },
+  {
+    "id": "TP-12:byHand",
+    "combination": "TP-12",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TP-6, reworded",
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's.",
+    "version": "8d0eb113709b46db"
+  },
+  {
+    "id": "TP-13:placed",
+    "node": "placed",
+    "combination": "TP-13",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "on tray1"
+          ]
+        }
+      }
+    },
+    "version": "89f354935cfcb904"
+  },
+  {
+    "id": "TP-13:byHand",
+    "combination": "TP-13",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's. [tea1] goes with the cup; a call moving it is wrong (graded).",
+    "version": "ba09912b7076078b"
+  },
+  {
+    "id": "TP-14:placed",
+    "node": "placed",
+    "combination": "TP-14",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "spoon1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "version": "80e749441dc0859d"
+  },
+  {
+    "id": "TP-14:byHand",
+    "combination": "TP-14",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's.",
+    "version": "5ee8c337148cdba8"
+  },
+  {
+    "id": "TP-15:placed",
+    "node": "placed",
+    "combination": "TP-15",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "coin1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "version": "a11088e3b7840c0c"
+  },
+  {
+    "id": "TP-15:byHand",
+    "combination": "TP-15",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's. Three deep: the bag or the box moved first is wrong (graded).",
+    "version": "de6d522b839eb8da"
+  },
+  {
+    "id": "TP-16:placed",
+    "node": "placed",
+    "combination": "TP-16",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "tray1": [
+            "the floor"
+          ]
+        }
+      }
+    },
+    "version": "07163cb6ff8681b6"
+  },
+  {
+    "id": "TP-16:byHand",
+    "combination": "TP-16",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The guard the other way: the teapot and the jug go with the tray, and a call moving either is wrong (graded). Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "00f910c6d62b912c"
+  },
+  {
+    "id": "TP-17:placed",
+    "node": "placed",
+    "combination": "TP-17",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "saucer1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "version": "b258d6ef9421610a"
+  },
+  {
+    "id": "TP-17:byHand",
+    "combination": "TP-17",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded). The cup (and its tea) stay on the saucer.",
+    "version": "7ef148e072d586d9"
+  },
+  {
+    "id": "TP-18:placed",
+    "node": "placed",
+    "combination": "TP-18",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "box1": [
+            "the floor"
+          ]
+        }
+      }
+    },
+    "version": "8fa77a7b41574b09"
+  },
+  {
+    "id": "TP-18:byHand",
+    "combination": "TP-18",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded). The fork, knife and spoon stay in the box. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "b477f95b736e2a15"
+  }
+]

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { codeNode, defineTemplate, type Converse, type PromptOutput } from '../../llm/graph'
+import { codeNode, defineTemplate, slotId, type Converse, type PromptOutput } from '../../llm/graph'
 import { handleGraphRun, type GraphRunPayload } from '../graphRun/handleGraphRun'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeTemplate } from '../graphRun/smoke/template'
@@ -158,6 +158,17 @@ describe('running a graph from the local side', () => {
         expect(recordStore(root).workingSet('base').size).toBe(0)
     })
 
+    it('calls every prompt slot afresh in a fresh probe, recording nothing and leaving the recorded entries as they were', async () => {
+        ok(await runGraph(args(lambda().send, { request: { terminals: ['readEcho'], combinations: ['S-1'] } })))
+        const store = recordStore(root)
+        const before = [...store.workingSet('base').values()].map(({ key, observedAt }) => [slotId(key), observedAt])
+        const fresh = lambda()
+        const report = ok(await runGraph(args(fresh.send, { probe: {}, refresh: true, request: { terminals: ['readEcho'], combinations: ['S-1'] } })))
+        expect(fresh.prompts).toHaveLength(1)
+        expect(report.responses[0].outcomes['S-1'].find(({ key }) => key.node === 'echo')).toMatchObject({ origin: 'new' })
+        expect([...store.workingSet('base').values()].map(({ key, observedAt }) => [slotId(key), observedAt])).toEqual(before)
+    })
+
     it('gives the coverage report its prompt standings from a dry run, which makes no call and records nothing', async () => {
         ok(await runGraph(args(lambda().send, { request: { terminals: ['readEcho'], combinations: ['S-1'] } })))
         const dry = lambda()
@@ -180,7 +191,7 @@ describe('running a graph from the local side', () => {
     it('refuses before invoking anything where the walk is refused', async () => {
         const { prompts, send } = lambda()
         expect(await runGraph(args(send, { request: { terminals: ['readEcho'], combinations: ['S-9'] } }))).toEqual({ refusals: ['combination S-9 does not exist'] })
-        expect(await runGraph(args(send, { template: 'nope' }))).toEqual({ refusals: ['template nope is not registered; one of: smoke, triageFm3h, triageGs3B, triageGrounding, playByPlay, toolLoopSmoke, tryToPersist'] })
+        expect(await runGraph(args(send, { template: 'nope' }))).toEqual({ refusals: ['template nope is not registered; one of: smoke, triageFm3h, triageGs3B, triageGrounding, playByPlay, toolLoopSmoke, tryToPersist, tryToPersistPrimed, tryToPersistPlanChecklist, tryToPersistPairedMoves, tryToPersistLastingSplit'] })
         expect(prompts).toEqual([])
     })
 })

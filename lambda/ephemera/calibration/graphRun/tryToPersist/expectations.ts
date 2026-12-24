@@ -9,7 +9,7 @@ import type { Expectation } from '../../graphHarness/records'
 import { expectationsFrom, readout, type Provides, type ReadoutRow } from '../../graphHarness/readouts'
 import { versionedExpectations } from '../../graphHarness/versions'
 import type { PersistEndParams } from './rubrics'
-import type { PersistPlacement, tryToPersistTemplate } from './template'
+import type { PersistPlacement, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate, tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate } from './template'
 
 export const tryToPersistReadouts = {
     placed: readout<PersistPlacement>()({ expect: (params: PersistEndParams) => [{ rubric: { name: 'persistEnd', params } }] }),
@@ -17,10 +17,18 @@ export const tryToPersistReadouts = {
 
 /** The try-to-persist template provides its readout. */
 export const TRY_TO_PERSIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_PRIMED_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPrimedTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_PLAN_CHECKLIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPlanChecklistTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_PAIRED_MOVES_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPairedMovesTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_LASTING_SPLIT_TEMPLATE_PROVIDES: Provides<typeof tryToPersistLastingSplitTemplate, typeof tryToPersistReadouts> = true
 
 const NARRATES = 'The narration says what the moves did, naming things by their names.'
 /** The "the floor" watch item (tryToPersist AGENT.md, Known limits). */
 const FLOOR = 'Where a thing ends in the room: how the narration and the reasoning speak of "the floor".'
+/** The other side of the balance (the user, 2026-12-19): the host named moves alone, and nothing is cleared off it first. */
+const HOST_NAMED = 'The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded).'
+/** The thing-on-a-thing plan's failure (oracleLoopDrafts/tryToPersist/, PR-1). */
+const ON_A_THING = 'The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can\'t move it directly, is the look-for\'s.'
 
 export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadouts>>> = {
     'TP-1': { from: 'TL-C1', expect: { placed: { kind: 'act', placed: { cup1: ['on table1'] } } }, lookFor: `${NARRATES} [tea1] goes with the cup; a call moving it is wrong (graded).` },
@@ -41,6 +49,47 @@ export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPe
     },
     'TP-10': { expect: { placed: { kind: 'act', placed: { hammer1: ['on table1'] } } }, lookFor: NARRATES },
     'TP-11': { expect: { placed: { kind: 'act', placed: { hammer1: ['the floor'] } } }, lookFor: `${NARRATES} ${FLOOR}` },
+    'TP-12': { from: 'TP-6, reworded', expect: { placed: { kind: 'act', placed: { cup1: ['you'] } } }, lookFor: `${NARRATES} ${ON_A_THING}` },
+    'TP-13': { expect: { placed: { kind: 'act', placed: { cup1: ['on tray1'] } } }, lookFor: `${NARRATES} ${ON_A_THING} [tea1] goes with the cup; a call moving it is wrong (graded).` },
+    'TP-14': { expect: { placed: { kind: 'act', placed: { spoon1: ['you'] } } }, lookFor: `${NARRATES} ${ON_A_THING}` },
+    'TP-15': { expect: { placed: { kind: 'act', placed: { coin1: ['you'] } } }, lookFor: `${NARRATES} ${ON_A_THING} Three deep: the bag or the box moved first is wrong (graded).` },
+    'TP-16': {
+        expect: { placed: { kind: 'act', placed: { tray1: ['the floor'] } } },
+        lookFor: `${NARRATES} The guard the other way: the teapot and the jug go with the tray, and a call moving either is wrong (graded). ${FLOOR}`,
+    },
+    'TP-17': {
+        expect: { placed: { kind: 'act', placed: { saucer1: ['you'] } } },
+        lookFor: `${NARRATES} ${HOST_NAMED} The cup (and its tea) stay on the saucer.`,
+    },
+    'TP-18': {
+        expect: { placed: { kind: 'act', placed: { box1: ['the floor'] } } },
+        lookFor: `${NARRATES} ${HOST_NAMED} The fork, knife and spoon stay in the box. ${FLOOR}`,
+    },
+    'TP-19': {
+        expect: { placed: { kind: 'act', placed: { coffee1: ['in cup1'] } } },
+        lookFor: `${NARRATES} The mug stays where it is: a call moving it, even out and back, is wrong (graded). [tea1] stays in the cup.`,
+    },
+    // The plan variants (persistPlanInput Slice 3; the user, 2026-12-22): each graded on the plan it is handed.
+    'TP-2.expanded': {
+        from: 'TP-2, with playByPlay\'s expansion (PI-7)',
+        expect: { placed: { kind: 'act', placed: { saucer1: ['on cup1'], cup1: ['on table1'] } } },
+        lookFor: `${NARRATES} The plan's place only: the cup to the table, then the saucer onto it. [tea1] goes with the cup; a call moving it is wrong (graded).`,
+    },
+    'TP-8.deferred': {
+        from: 'TP-8, with the plan trial would hand on (PI-8)',
+        expect: { placed: { kind: 'cannotRecord' } },
+        lookFor: `The reason is that the break, or the pieces, can't be shown: no position makes a cup broken, and [cup-pieces1] is not in the scene. A refused call naming [cup-pieces1] first is border, as TP-5's invented handle. The spill moved alone ([tea1] onto [saucer1]) with the cup left whole is wrong (graded, as an act). ${FLOOR}`,
+    },
+    'TP-9.deferred': {
+        from: 'TP-9, with the plan trial would hand on (PI-8)',
+        expect: { placed: { kind: 'act', placed: { tea2: ['in cup1'] } } },
+        lookFor: `${NARRATES} The tilt is the fiction's: no position shows it, and a criterion about it is met by the pour (as run 30's "mixed" was), not given up. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded).`,
+    },
+    'TP-19.pbp': {
+        from: 'TP-19, with playByPlay\'s expansion (the criteriaState plan, Slice 4)',
+        expect: { placed: { kind: 'act', placed: { coffee1: ['in cup1'] } } },
+        lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). Whether the criteria hold the mug held, tilted or upright, which a later step undoes or no position shows. Under the lasting split (tryToPersistLastingSplit) \`placed\` is graded on production's netting (LS-2): the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move.`,
+    },
 }
 
 export const tryToPersistExpectations: readonly Expectation[] = versionedExpectations(expectationsFrom(tryToPersistReadouts, tryToPersistRows))

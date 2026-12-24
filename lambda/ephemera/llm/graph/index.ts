@@ -3,7 +3,7 @@
 //
 export { canonicalJson, configHash, shortHash } from './canonical'
 export {
-    callPrompt, callToolLoop, codeNode, DEFAULT_TEMPERATURE, list, listed, listsAlign, mapListed, promptNode, promptOutputMatches, toolLoopNode, recordedPromptOutput, renderPrompt, runPromptNode, zipListed, zipWithItems,
+    callPrompt, callToolLoop, codeNode, DEFAULT_TEMPERATURE, list, listed, listsAlign, mapListed, promptNode, promptOutputMatches, toolLoopNode, toolsFor, recordedPromptOutput, renderPrompt, runPromptNode, zipListed, zipWithItems,
     type AnyNode, type CodeNode, type Converse, type ConverseCall, type ConverseCost, type RenderedPrompt, type InputsOf, type ListElement, type Listed, type ListNode,
     type NodeResult, type Of, type OutputOf, type PromptConfigBase, type PromptNode, type PromptOutput, type RecordedPromptOutput, type RenderedParts,
     type ConverseTools, type ConverseToolsCall, type PromptTools, type RecordedToolLoopOutput, type ToolLoopConfig, type ToolLoopFields, type ToolLoopNode,

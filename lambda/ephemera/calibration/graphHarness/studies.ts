@@ -8,6 +8,7 @@ import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeExpectations, smokeReadouts } from '../graphRun/smoke/expectations'
 import { toolLoopSmokeCorpus } from '../graphRun/toolLoopSmoke/corpus'
 import { tryToPersistCorpus } from '../graphRun/tryToPersist/corpus'
+import { TRY_TO_PERSIST_DRAFTS, tryToPersistDraftConfig } from '../graphRun/tryToPersist/graphDrafts'
 import { tryToPersistExpectations, tryToPersistReadouts } from '../graphRun/tryToPersist/expectations'
 import { tryToPersistRubrics } from '../graphRun/tryToPersist/rubrics'
 import { ORACLE_DRAFTS, oracleDraftConfig, oracleReadouts, oracleRecords } from '../oracleLoop/graphStudy'
@@ -56,6 +57,7 @@ export const studies: Readonly<Record<string, Study>> = {
         expectations: tryToPersistExpectations,
         readouts: tryToPersistReadouts,
         rubrics: tryToPersistRubrics,
-        templates: ['tryToPersist'],
+        templates: ['tryToPersist', 'tryToPersistPrimed', 'tryToPersistPlanChecklist', 'tryToPersistPairedMoves'],
+        drafts: { dir: TRY_TO_PERSIST_DRAFTS, configFor: tryToPersistDraftConfig },
     },
 }

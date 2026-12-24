@@ -1,0 +1,3 @@
+{
+    "instruction": "Check the claim against the scene after. It is met when the scene after shows it; noPosition when no place for a thing can show it (a thing that changes what it is like, a thing the scene doesn't have, or a relation made or ended); refused when a change it needs is among the changes the record refused; missed when a place for a thing could show it and the scene after doesn't.\n\nFirst say in a sentence or two how the scene after stands to the claim. Then end your reply with one fenced JSON block and nothing after it, such as:\n\n```json\n{\"status\": \"met\"}\n```"
+}

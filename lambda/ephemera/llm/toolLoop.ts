@@ -8,7 +8,8 @@
 //
 // The loop owns the tools' state. It starts from the caller's `initial`, each handler is a pure step from the state and its input to its
 // answer and the next state, and the loop threads the state through the calls in the order they were made, so no handler keeps state of
-// its own. A refused call leaves the state as it was. The state after each call is in the trace, and the last is the loop's `endState`.
+// its own (a caller's `rank` may reorder a round's calls; the answers still go back in the order made). A refused call leaves the
+// state as it was. The state after each call is in the trace, and the last is the loop's `endState`.
 //
 
 import type { ContentBlock, Message, TokenUsage, ToolResultBlock, ToolResultContentBlock } from '@aws-sdk/client-bedrock-runtime'
@@ -69,7 +70,8 @@ export type ToolLoopRoundTrace<State = unknown> = AnsweredRoundTrace<State> | { 
  * How the loop stopped. `endTurn`: the model ended its turn. `otherStop`: any other stop reason but a tool call (`max_tokens`,
  * `malformed_tool_use`, ...), named. `roundCap`: the model still asked for tools after the last round allowed (that round's calls were
  * answered, so the trace and the end state include them). `failed`: a round failed, or its reply could not be answered.
- * `refused`: the loop's settings were refused before any call.
+ * `refused`: the loop's settings were refused before any call. `done`: the caller's `done` said, after a round's calls were answered, that
+ * the tools' state needs no more rounds (those answers are in the trace and the end state, and were never sent).
  */
 export type ToolLoopStop =
     | { kind: 'endTurn' }
@@ -77,6 +79,7 @@ export type ToolLoopStop =
     | { kind: 'roundCap'; maxRounds: number }
     | { kind: 'failed'; error: string }
     | { kind: 'refused'; problems: string[] }
+    | { kind: 'done' }
 
 /** A loop's whole cost: its wall time, and Bedrock's latency and tokens summed over the rounds that reported them. */
 export type ToolLoopCost = { ms: number; latencyMs?: number; inputTokens?: number; outputTokens?: number }
@@ -97,6 +100,18 @@ export type RunToolLoopParams<State = undefined> = {
     /** The most rounds (model calls) the loop makes. */
     maxRounds: number;
     round: ToolLoopRound;
+    /**
+     * Asked when the model ends its turn: a reminder to answer it with once, or none. Given one, the loop sends it as the next user turn
+     * and goes on (the round counts against `maxRounds`); a second turn's end stops the loop as any does.
+     */
+    remind?: (state: State) => string | undefined;
+    /**
+     * The order a round's calls run in: they run sorted by rank, lowest first, calls of one rank in the order made; with none, in the order
+     * made. The answers go back in the order made whatever the order run, each with the state its call left.
+     */
+    rank?: (call: ToolCall) => number;
+    /** Asked after a round's calls are answered: where it says the state is done, the loop stops (`done`) with no further call. */
+    done?: (state: State) => boolean;
 } & (undefined extends State ? { /** The tools' state before any call. */ initial?: State } : { /** The tools' state before any call. */ initial: State })
 
 const SCHEMA_TOP_LEVEL_KEYS = ['type', 'properties', 'required']
@@ -180,8 +195,10 @@ const sumCost = (startedAt: number, trace: ToolLoopRoundTrace<unknown>[]): ToolL
 }
 
 /**
- * Runs a tool loop: sends the conversation, answers each tool call the reply holds (in order, one `user` turn of results), and sends
- * again, until the model ends its turn, stops for another reason, a round fails, or `maxRounds` rounds are made.
+ * Runs a tool loop: sends the conversation, answers each tool call the reply holds (in order, or by `rank`; one `user` turn of results
+ * in the order made), and sends again, until the model ends its turn, stops for another reason, a round fails, `done` says the state
+ * needs no more, or `maxRounds` rounds are made. Where `remind` gives a reminder at the first turn's end, the loop answers with it and
+ * goes on.
  */
 export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<State>): Promise<ToolLoopResult<State>> => {
     const startedAt = Date.now()
@@ -190,7 +207,8 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
     if (problems.length > 0) {
         return { text: '', stop: { kind: 'refused', problems }, endState: initial, trace: [], cost: { ms: 0 } }
     }
-    const { tools, maxRounds, round } = params
+    const { tools, maxRounds, round, remind, rank, done } = params
+    let reminded = false
     const specs = tools.map(({ spec }) => spec)
 
     let messages = params.messages
@@ -213,19 +231,24 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
             : unanswerable > 0
                 ? `the reply holds ${unanswerable} tool call(s) without a toolUseId, which cannot be answered`
                 : calls.length === 0 ? 'the reply stopped for a tool call but holds none' : undefined
-        const results: ToolCallResult<State>[] = []
+        const answered = new Map<number, ToolCallResult<State>>()
         if (reply.stopReason === 'tool_use' && unanswerableProblem === undefined) {
-            for (const call of calls) {
+            const indices = calls.map((_call, index) => index)
+            const ranks = rank === undefined ? undefined : calls.map(rank)
+            const runOrder = ranks === undefined ? indices : [...indices].sort((a, b) => (ranks[a] - ranks[b]) || (a - b))
+            for (const index of runOrder) {
+                const call = calls[index]
                 const step = await stepCall(tools, state, call)
                 if ('error' in step) {
-                    results.push({ toolUseId: call.toolUseId, answer: step })
+                    answered.set(index, { toolUseId: call.toolUseId, answer: step })
                 } else {
                     const { state: given, ...answer } = step as ({ text: string } | { json: Record<string, unknown> }) & { state?: State }
                     state = 'state' in step ? given as State : state
-                    results.push({ toolUseId: call.toolUseId, answer, ...(state === undefined ? {} : { state }) })
+                    answered.set(index, { toolUseId: call.toolUseId, answer, ...(state === undefined ? {} : { state }) })
                 }
             }
         }
+        const results = calls.flatMap((_call, index) => { const result = answered.get(index); return result === undefined ? [] : [result] })
         trace = [...trace, {
             ms: Date.now() - roundStart,
             text,
@@ -237,13 +260,22 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
             ...(reply.latencyMs === undefined ? {} : { latencyMs: reply.latencyMs }),
         }]
         if (reply.stopReason === 'end_turn') {
-            return finish({ kind: 'endTurn' })
+            const reminder = reminded || remind === undefined ? undefined : remind(state)
+            if (reminder === undefined) {
+                return finish({ kind: 'endTurn' })
+            }
+            reminded = true
+            messages = [...messages, { role: 'assistant', content: reply.content }, { role: 'user', content: [{ text: reminder }] }]
+            continue
         }
         if (reply.stopReason !== 'tool_use') {
             return finish({ kind: 'otherStop', stopReason: reply.stopReason })
         }
         if (unanswerableProblem !== undefined) {
             return finish({ kind: 'failed', error: unanswerableProblem })
+        }
+        if (done !== undefined && done(state)) {
+            return finish({ kind: 'done' })
         }
         messages = [
             ...messages,
@@ -252,4 +284,103 @@ export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<S
         ]
     }
     return finish({ kind: 'roundCap', maxRounds })
+}
+
+// --- A tool's language: its arguments' names (llm/graph/AGENT.md, "Tuning a tool node: its language or its code") ---
+
+/**
+ * A map from an argument's path in code to the name the model is shown. A top-level argument's path is its name; an argument inside an
+ * array's object items is reached through the array's path, dotted (`changes.thing`: `thing` in each element of `changes`). An argument
+ * not in the map keeps its code name.
+ */
+export type ArgumentNames = Readonly<Record<string, string>>
+
+/** The name the model is shown for the argument at `path` in code: what a tool's own messages and descriptions say. */
+export const shownName = (names: ArgumentNames) => (path: string): string => names[path] ?? path.slice(path.lastIndexOf('.') + 1)
+
+/** An object schema's renamable parts: its properties and `required`. */
+type ObjectSchema = { properties: Record<string, unknown>; required?: string[] }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isObjectSchema = (schema: unknown): schema is ObjectSchema => isRecord(schema) && isRecord(schema.properties)
+
+/** An array property's object items, the one nesting the names reach (JSON Schema's `items`; `prefixItems` is not read). */
+const objectItemsOf = (schema: unknown): ObjectSchema | undefined => (
+    isRecord(schema) && schema.type === 'array' && isObjectSchema(schema.items) ? schema.items : undefined
+)
+
+const pathOf = (prefix: string, key: string): string => (prefix === '' ? key : `${prefix}.${key}`)
+
+/** Every argument path an object schema holds, its array items' included. */
+const argumentPaths = (object: ObjectSchema, prefix: string): string[] => Object.entries(object.properties).flatMap(([key, schema]) => {
+    const path = pathOf(prefix, key)
+    const items = objectItemsOf(schema)
+    return [path, ...(items === undefined ? [] : argumentPaths(items, path))]
+})
+
+/** The object levels of a schema, each with its path prefix, for the check that no level shows one name for two arguments. */
+const objectLevels = (object: ObjectSchema, prefix: string): { prefix: string; object: ObjectSchema }[] => [
+    { prefix, object },
+    ...Object.entries(object.properties).flatMap(([key, schema]) => {
+        const items = objectItemsOf(schema)
+        return items === undefined ? [] : objectLevels(items, pathOf(prefix, key))
+    }),
+]
+
+const renamedObject = <O extends ObjectSchema>(object: O, prefix: string, shown: (path: string) => string): O => ({
+    ...object,
+    properties: Object.fromEntries(Object.entries(object.properties).map(([key, schema]) => {
+        const path = pathOf(prefix, key)
+        const items = objectItemsOf(schema)
+        return [shown(path), items === undefined ? schema : { ...(schema as Record<string, unknown>), items: renamedObject(items, path, shown) }]
+    })),
+    ...(object.required === undefined ? {} : { required: object.required.map((key) => shown(pathOf(prefix, key))) }),
+})
+
+/** A call's input at one object level mapped back to the code names, through array elements; a key no argument shows is passed through. */
+const inputInCode = (input: Record<string, unknown>, object: ObjectSchema, prefix: string, shown: (path: string) => string): Record<string, unknown> => {
+    const codeOf = Object.fromEntries(Object.keys(object.properties).map((key) => [shown(pathOf(prefix, key)), key]))
+    return Object.fromEntries(Object.entries(input).map(([key, value]) => {
+        const code = codeOf[key]
+        if (code === undefined) {
+            return [key, value]
+        }
+        const items = objectItemsOf(object.properties[code])
+        const path = pathOf(prefix, code)
+        return [code, items !== undefined && Array.isArray(value)
+            ? value.map((element) => (isRecord(element) ? inputInCode(element, items, path, shown) : element))
+            : value]
+    }))
+}
+
+/**
+ * A tool whose arguments the model sees under other names: a translation layer between the prompt's interface and the code. Its schema's
+ * properties and `required` take the shown names, at the top level and inside an array's object items; a call's input is mapped back to
+ * the code names before the handler runs, element by element through an array, so the handler is the tool's own, unchanged. An input key
+ * no argument shows is passed through as given. A tool whose own messages or descriptions name an argument builds them with `shownName`
+ * from the same map. Throws where the map names a path the schema lacks, or two arguments at one level would share a shown name.
+ */
+export const renamedTool = <State>(tool: LoopTool<State>, names: ArgumentNames): LoopTool<State> => {
+    const { inputSchema } = tool.spec
+    const paths = argumentPaths(inputSchema, '')
+    const unknown = Object.keys(names).filter((path) => !paths.includes(path))
+    if (unknown.length > 0) {
+        throw new Error(`renamedTool: tool "${tool.spec.name}" has no argument ${unknown.join(', ')}`)
+    }
+    const shown = shownName(names)
+    const repeated = objectLevels(inputSchema, '').flatMap(({ prefix, object }) => {
+        const shownNames = Object.keys(object.properties).map((key) => shown(pathOf(prefix, key)))
+        return shownNames.filter((name, index) => shownNames.indexOf(name) !== index)
+    })
+    if (repeated.length > 0) {
+        throw new Error(`renamedTool: tool "${tool.spec.name}" would show ${[...new Set(repeated)].join(', ')} for two arguments`)
+    }
+    if (Object.keys(names).every((path) => shown(path) === shownName({})(path))) {
+        return tool
+    }
+    return {
+        spec: { ...tool.spec, inputSchema: renamedObject(inputSchema, '', shown) },
+        handle: (state, input) => tool.handle(state, inputInCode(input, inputSchema, '', shown)),
+    }
 }

@@ -1,0 +1,7 @@
+{
+  "id": "20261222T152022Z-draft-27-tool-ends-primed",
+  "arm": "primed",
+  "reason": "The TC control: tool ends with the claims first, 14 of 18, the loop right on 16. The base of the criteria-state sub-plan (the user, 2026-12-22): rolling back to terminal tool calls regained the ground the evaluation tangent lost, and its framing prepares for the criteria-state tools.",
+  "kind": "openQuestion",
+  "keptAt": "2026-12-22T15:27:05.455Z"
+}

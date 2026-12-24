@@ -1,5 +1,5 @@
 import type { ContentBlock, Message } from '@aws-sdk/client-bedrock-runtime'
-import { runToolLoop, toolSpecProblems, type LoopTool, type ToolLoopRound, type ToolLoopRoundCall, type ToolLoopRoundReply } from './toolLoop'
+import { renamedTool, runToolLoop, shownName, toolSpecProblems, type LoopTool, type ToolLoopRound, type ToolLoopRoundCall, type ToolLoopRoundReply } from './toolLoop'
 
 const start: Message[] = [{ role: 'user', content: [{ text: 'Put the cup on the shelf.' }] }]
 
@@ -43,6 +43,25 @@ const scripted = (...replies: (ToolLoopRoundReply | { error: string })[]) => {
 }
 
 describe('runToolLoop', () => {
+    it('answers the first turn\'s end with a reminder, once, and stops at the second', async () => {
+        const { round, calls } = scripted(
+            reply([{ text: 'All done.' }], 'end_turn'),
+            reply([{ text: 'Still done.' }], 'end_turn'),
+        )
+        const result = await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round, remind: () => 'End with a tool.' })
+        expect(result.stop).toEqual({ kind: 'endTurn' })
+        expect(calls[1].messages).toEqual([...start, { role: 'assistant', content: [{ text: 'All done.' }] }, { role: 'user', content: [{ text: 'End with a tool.' }] }])
+        expect(calls).toHaveLength(2)
+    })
+
+    it('sends no reminder where remind gives none, and counts a reminded round against the cap', async () => {
+        const none = scripted(reply([{ text: 'Done.' }], 'end_turn'))
+        expect((await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round: none.round, remind: () => undefined })).stop).toEqual({ kind: 'endTurn' })
+        expect(none.calls).toHaveLength(1)
+        const capped = scripted(reply([{ text: 'Done.' }], 'end_turn'))
+        expect((await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 1, round: capped.round, remind: () => 'End with a tool.' })).stop).toEqual({ kind: 'roundCap', maxRounds: 1 })
+    })
+
     it('ends after one round when the model calls no tool', async () => {
         const { round, calls } = scripted(reply([{ text: 'Nothing to do.' }], 'end_turn', { usage: { inputTokens: 10, outputTokens: 3, totalTokens: 13 }, latencyMs: 200 }))
         const tool = moveTool()
@@ -102,6 +121,52 @@ describe('runToolLoop', () => {
                 { toolResult: { toolUseId: 'b', content: [{ text: '[cup1] is now on [shelf1]' }] } },
             ],
         }])
+    })
+
+    it('runs a round\'s calls by rank, answering them in the order made, each result with the state its call left', async () => {
+        // `check` reads the moves made so far: given first, ranked after `move`, it sees the move made in its round.
+        const check: LoopTool<Moves> = {
+            spec: { name: 'check', description: 'Counts the moves.', inputSchema: { type: 'object', properties: {} } },
+            handle: (moves) => ({ text: `${moves.length} moves`, state: moves }),
+        }
+        const { round, calls } = scripted(
+            reply([toolUse('c', {}, 'check'), toolUse('m', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'),
+            reply([{ text: 'Done.' }], 'end_turn'),
+        )
+        const result = await runToolLoop({
+            messages: start, tools: [moveTool(), check], initial: [], maxRounds: 4, round, rank: ({ name }) => (name === 'check' ? 1 : 0),
+        })
+        expect(calls[1].messages.slice(-1)).toEqual([{
+            role: 'user',
+            content: [
+                { toolResult: { toolUseId: 'c', content: [{ text: '1 moves' }] } },
+                { toolResult: { toolUseId: 'm', content: [{ text: '[cup1] is now on [shelf1]' }] } },
+            ],
+        }])
+        expect(result.trace[0]).toMatchObject({ results: [{ toolUseId: 'c', state: [{ thing: '[cup1]', to: '[shelf1]' }] }, { toolUseId: 'm' }] })
+        const unranked = scripted(
+            reply([toolUse('c', {}, 'check'), toolUse('m', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'),
+            reply([{ text: 'Done.' }], 'end_turn'),
+        )
+        await runToolLoop({ messages: start, tools: [moveTool(), check], initial: [], maxRounds: 4, round: unranked.round })
+        expect(unranked.calls[1].messages.slice(-1)[0].content?.[0]).toEqual({ toolResult: { toolUseId: 'c', content: [{ text: '0 moves' }] } })
+    })
+
+    it('stops once done says the state needs no more, after the round is answered, with no further call', async () => {
+        const { round, calls } = scripted(
+            reply([toolUse('a', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'),
+            reply([toolUse('b', { thing: '[saucer1]', to: '[shelf1]' })], 'tool_use'),
+        )
+        const result = await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round, done: (moves) => moves.length >= 1 })
+        expect(result.stop).toEqual({ kind: 'done' })
+        expect(calls).toHaveLength(1)
+        expect(result.endState).toEqual([{ thing: '[cup1]', to: '[shelf1]' }])
+        expect(result.trace).toHaveLength(1)
+        expect(result.trace[0]).toMatchObject({ results: [{ toolUseId: 'a', answer: { text: '[cup1] is now on [shelf1]' } }] })
+        const never = scripted(reply([toolUse('a', { thing: '[cup1]', to: '[shelf1]' })], 'tool_use'), reply([{ text: 'Done.' }], 'end_turn'))
+        const going = await runToolLoop({ messages: start, tools: [moveTool()], initial: [], maxRounds: 4, round: never.round, done: () => false })
+        expect(going.stop).toEqual({ kind: 'endTurn' })
+        expect(never.calls).toHaveLength(2)
     })
 
     it('sends a JSON answer as a json block', async () => {
@@ -276,5 +341,97 @@ describe('toolSpecProblems', () => {
             'tool "move": the schema has no properties object',
             'tool "move": the schema\'s top level holds keys Nova does not read ($schema)',
         ])
+    })
+})
+
+describe('renamedTool', () => {
+    const put: LoopTool<string[]> = {
+        spec: {
+            name: 'put',
+            description: 'Puts a thing somewhere.',
+            inputSchema: { type: 'object', properties: { thing: { type: 'string' }, to: { type: 'string' }, how: { type: 'string', enum: ['on', 'in'] } }, required: ['thing', 'to'] },
+        },
+        handle: (placed, input) => ({ text: 'ok', state: [...placed, JSON.stringify(input)] }),
+    }
+
+    it('shows the arguments under their new names, and gives the handler its input under the code names', async () => {
+        const renamed = renamedTool(put, { to: 'destination', how: 'onOrIn' })
+        expect(renamed.spec.inputSchema).toEqual({
+            type: 'object',
+            properties: { thing: { type: 'string' }, destination: { type: 'string' }, onOrIn: { type: 'string', enum: ['on', 'in'] } },
+            required: ['thing', 'destination'],
+        })
+        expect(renamed.spec.name).toBe('put')
+        expect(await renamed.handle([], { thing: 'cup1', destination: 'table1', onOrIn: 'on' })).toEqual({ text: 'ok', state: ['{"thing":"cup1","to":"table1","how":"on"}'] })
+        expect(await renamed.handle([], { thing: 'cup1', to: 'table1' })).toEqual({ text: 'ok', state: ['{"thing":"cup1","to":"table1"}'] })
+    })
+
+    it('is the tool itself with no renaming, and refuses a map naming no argument or two arguments under one name', () => {
+        expect(renamedTool(put, {})).toBe(put)
+        expect(renamedTool(put, { to: 'to' })).toBe(put)
+        expect(() => renamedTool(put, { where: 'place' })).toThrow('tool "put" has no argument where')
+        expect(() => renamedTool(put, { to: 'thing' })).toThrow('tool "put" would show thing for two arguments')
+    })
+
+    it('names an argument for a tool\'s own messages', () => {
+        expect(shownName({ how: 'onOrIn' })('how')).toBe('onOrIn')
+        expect(shownName({ how: 'onOrIn' })('to')).toBe('to')
+        expect(shownName({ 'changes.thing': 'item' })('changes.thing')).toBe('item')
+        expect(shownName({})('changes.thing')).toBe('thing')
+    })
+
+    describe('inside an array\'s object items', () => {
+        const change: LoopTool<unknown[]> = {
+            spec: {
+                name: 'change',
+                description: 'Changes places.',
+                inputSchema: {
+                    type: 'object',
+                    properties: {
+                        changes: {
+                            type: 'array',
+                            description: 'The changes.',
+                            items: { type: 'object', properties: { thing: { type: 'string' }, to: { type: 'string' } }, required: ['thing', 'to'] },
+                        },
+                        note: { type: 'string' },
+                    },
+                    required: ['changes', 'note'],
+                },
+            },
+            handle: (seen, input) => ({ text: 'ok', state: [...seen, input] }),
+        }
+
+        it('shows the items\' arguments under their dotted paths\' names, and maps each element back for the handler', async () => {
+            const renamed = renamedTool(change, { changes: 'edits', 'changes.to': 'newPlace' })
+            expect(renamed.spec.inputSchema).toEqual({
+                type: 'object',
+                properties: {
+                    edits: {
+                        type: 'array',
+                        description: 'The changes.',
+                        items: { type: 'object', properties: { thing: { type: 'string' }, newPlace: { type: 'string' } }, required: ['thing', 'newPlace'] },
+                    },
+                    note: { type: 'string' },
+                },
+                required: ['edits', 'note'],
+            })
+            expect(await renamed.handle([], { edits: [{ thing: 'cup1', newPlace: 'table1' }, { thing: 'box1', newPlace: 'you', extra: 1 }, 'stray'], note: 'n' }))
+                .toEqual({ text: 'ok', state: [{ changes: [{ thing: 'cup1', to: 'table1' }, { thing: 'box1', to: 'you', extra: 1 }, 'stray'], note: 'n' }] })
+            expect(await renamed.handle([], { edits: 'not a list', note: 'n' })).toEqual({ text: 'ok', state: [{ changes: 'not a list', note: 'n' }] })
+        })
+
+        it('renames an item argument alone, and is the tool itself where every name is its code name', async () => {
+            const renamed = renamedTool(change, { 'changes.thing': 'item' })
+            expect((renamed.spec.inputSchema.properties.changes as { items: { required: string[] } }).items.required).toEqual(['item', 'to'])
+            expect(await renamed.handle([], { changes: [{ item: 'cup1', to: 'you' }], note: 'n' })).toEqual({ text: 'ok', state: [{ changes: [{ thing: 'cup1', to: 'you' }], note: 'n' }] })
+            expect(renamedTool(change, { 'changes.thing': 'thing', changes: 'changes' })).toBe(change)
+        })
+
+        it('refuses a path the schema lacks, and two arguments at one level under one name', () => {
+            expect(() => renamedTool(change, { 'changes.where': 'place' })).toThrow('tool "change" has no argument changes.where')
+            expect(() => renamedTool(change, { 'note.thing': 'x' })).toThrow('tool "change" has no argument note.thing')
+            expect(() => renamedTool(change, { 'changes.to': 'thing' })).toThrow('tool "change" would show thing for two arguments')
+            expect(renamedTool(change, { 'changes.thing': 'note' }).spec.name).toBe('change')
+        })
     })
 })

@@ -1,18 +1,29 @@
 //
 // The try-to-persist template (dataSource/actions/tryToPersist/AGENT.md; the seed of oracleLoop's stage 3 suite): the try-to-persist node run as a graph on EphemeraCalibrationFunction. A code
-// node folds the fixture's world into the scene and handles the node takes; the try-to-persist node carries out the command with the command
-// tools; its reader says what the command came to; `placed` says where that left things, the study's readout (oracleLoop stage 3). The
-// trace rides on the slot's outcome in the response and is never recorded.
+// node folds the fixture's world into the scene and handles the node takes; the try-to-persist node carries out the case's plan with the
+// command tools; its reader says what the command came to; `placed` says where that left things, the study's readout (oracleLoop stage 3). The
+// trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (the lastingSplit plan, Slice 1)
+// adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
 //
+import { classifiedPlan, type ActionPlan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { netMoves } from '../../../dataSource/actions/tryToPersist/persistLowering'
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
 import {
-    tryToPersistNode, persistSceneOf, readPersist, type PersistReading, type PersistScene,
+    persistSceneOf, type PersistReading, type PersistScene,
 } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate } from '../../../llm/graph'
+import { persistCriteriaNode, readPersistCriteria, tryToPersistPrimedNode } from './persistCriteria'
+import { tryToPersistLastingSplitNode } from './lastingSplit'
+import { tryToPersistPairedMovesNode } from './pairedMoves'
+import { tryToPersistPlanChecklistNode } from './planChecklist'
+import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
-export type TryToPersistRoles = { fixture: string; actorName: string; command: string }
+export type TryToPersistRoles = { fixture: string; actorName: string; plan: ActionPlan }
+
+/** The lasting split's roles: the plan's hand classification beside it (`effects`, corpusPlans.ts), its steps' verdicts by path. */
+export type TryToPersistLastingSplitRoles = TryToPersistRoles & { effects: Readonly<Record<string, StepEffect>> }
 
 /** The fixture's world, only the fields the tools read, folded into the scene and handles the try-to-persist node takes. */
 const scene = codeNode({
@@ -25,8 +36,9 @@ const scene = codeNode({
 
 /**
  * Where a run left things, as the study grades it (`expectations.ts`): how it ended and, for an `act`, each moved thing's place after its
- * last move, named as the tools name places (`on table1`, `in cup1`, `you`, `the floor`). A thing its last move returns to where its first
- * move took it from is left out. The handles are the scene's, so a case's expectations are written as the cases are.
+ * last move, named as the tools name places (`on table1`, `in cup1`, `you`, `the floor`). Every thing a move moved is listed, one moved
+ * and put back too (PR-4, the user, 2026-12-18): a host moved out of the way and returned is a move the case didn't ask for, so it is
+ * graded, not hidden. The handles are the scene's, so a case's expectations are written as the cases are.
  */
 export type PersistPlacement = { kind: PersistReading['kind']; placed?: Record<string, string> }
 
@@ -35,16 +47,9 @@ export const placementOf = (persistScene: PersistScene, reading: PersistReading)
         return { kind: reading.kind }
     }
     const named = (id: string) => bareHandle(placeName(persistScene, id))
-    const firstFrom = new Map<string, string>()
     const last = new Map<string, ProposedMove>()
-    reading.moves.forEach((move) => {
-        if (!firstFrom.has(move.moved)) {
-            firstFrom.set(move.moved, move.from)
-        }
-        last.set(move.moved, move)
-    })
+    reading.moves.forEach((move) => { last.set(move.moved, move) })
     const places = Object.fromEntries([...last.values()]
-        .filter(({ moved, to }) => firstFrom.get(moved) !== to)
         .map(({ moved, to, hostingKind }): [string, string] => {
             const place = named(to)
             const bare = to === persistScene.world.actorId || to === persistScene.world.roomId || hostingKind === undefined
@@ -55,13 +60,88 @@ export const placementOf = (persistScene: PersistScene, reading: PersistReading)
 
 /** The study's readout: the run's placement, from the scene's handles and the reading. */
 const placed = codeNode({
-    version: 1,
+    version: 2,
     run: ({ scene, read }: { scene: PersistScene; read: PersistReading }) => ({ value: placementOf(scene, read) }),
 })
 
 export const tryToPersistTemplate = defineTemplate<TryToPersistRoles>()({
     scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
-    attempt: { node: tryToPersistNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, command: { root: 'command' } } },
-    read: { node: readPersist, inputs: { attempt: { node: 'attempt' } } },
+    // The study version of the node (studyNode.ts): production's, unless a draft asks for study tools.
+    attempt: { node: tryToPersistStudyNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
+    // The study's reader: production's reading of the study node's output.
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The loop primed with the criteria (TC-6): `persistCriteria` and its reader, then the study's loop ending with its tools, shown the claims;
+ * the study's reader; the same readout and expectations as the template above.
+ */
+export const tryToPersistPrimedTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    criteria: { node: persistCriteriaNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
+    readCriteria: { node: readPersistCriteria, inputs: { criteria: { node: 'criteria' }, scene: { node: 'scene' }, actorName: { root: 'actorName' } } },
+    attempt: {
+        node: tryToPersistPrimedNode,
+        inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' }, criteria: { node: 'readCriteria' } },
+    },
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The loop over the plan as its checklist (the criteriaState plan, "Design: the plan as the checklist"): no criteria call; the loop's
+ * checklist is built by code from the plan (planChecklist.ts); the study's reader; the same readout and expectations as the templates above.
+ */
+export const tryToPersistPlanChecklistTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    attempt: { node: tryToPersistPlanChecklistNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The loop of paired moves (the paired-moves proof of concept, drafts 34 to 37): the plan's checklist, each change naming the entries it carries out
+ * (pairedMoves.ts); the study's reader; the same readout and expectations as the templates above.
+ */
+export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    attempt: { node: tryToPersistPairedMovesNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The plan classified (the lastingSplit plan, LS-9 and Slice 1): `classifiedPlan` over the case's hand verdicts, which throws on a step
+ * without sub-steps left unclassified or a verdict for no such step. Slice 3's classifier takes this slot.
+ */
+const classify = codeNode({
+    version: 1,
+    run: ({ plan, effects }: { plan: ActionPlan; effects: Readonly<Record<string, StepEffect>> }) => ({ value: classifiedPlan(plan, effects) as ActionPlan }),
+})
+
+/**
+ * Where a run left things on production's netting (LS-2, the user, 2026-12-23): `placementOf` over `netMoves`, so a thing is listed only
+ * where its net place differs from where it began, and a round trip the plan asks for grades the same done or ignored, as commit would
+ * take it. The lasting split's only: PR-4's `placed` stays for the other templates.
+ */
+export const netPlacementOf = (persistScene: PersistScene, reading: PersistReading): PersistPlacement => (
+    reading.kind === 'act' ? placementOf(persistScene, { ...reading, moves: netMoves(reading.moves) }) : placementOf(persistScene, reading)
+)
+
+const netPlaced = codeNode({
+    version: 1,
+    run: ({ scene, read }: { scene: PersistScene; read: PersistReading }) => ({ value: netPlacementOf(scene, read) }),
+})
+
+/**
+ * The lasting split (the lastingSplit plan, Slice 1): the plan classified by hand (`classify`), the loop on its lasting entries
+ * (lastingSplit.ts), the study's reader, and `placed` on production's netting (`netPlaced`), read by the same expectations.
+ */
+export const tryToPersistLastingSplitTemplate = defineTemplate<TryToPersistLastingSplitRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    classify: { node: classify, inputs: { plan: { root: 'plan' }, effects: { root: 'effects' } } },
+    attempt: { node: tryToPersistLastingSplitNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { node: 'classify' } } },
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: netPlaced, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

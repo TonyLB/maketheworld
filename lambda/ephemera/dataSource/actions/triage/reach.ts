@@ -10,7 +10,7 @@
 import { jsonObject, type StageContract } from '../../../llm/stageContract'
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
 import { planHandles } from '../actionPlan/references'
-import { effectsFamily } from '../sceneProse/composition/constraintsAsEffects'
+import { EffectsFamily } from '../sceneProse/composition/constraintsAsEffects'
 import { renderComposedScene } from '../sceneProse/composition/sceneRenderer'
 import { dragSentence } from '../sceneProse/composition/securingWording'
 import type { SceneRenderer, SceneWording } from '../sceneProse/sceneView'
@@ -123,7 +123,7 @@ export const TRIAGE_REACH_MAX_TOKENS = 320
  * child carried as a loose one): what a securing brings about is said, and what it spares isn't, so a secured child reads as loose, and
  * reach errs toward "maybe something else" there, on the safe side.
  */
-export const consequencesCaused = effectsFamily({ effect: dragSentence, marksCarried: false })
+export const consequencesCaused = new EffectsFamily({ effect: dragSentence, marksCarried: false })
 
 export const consequencesCausedExplicitScene: SceneRenderer = (viewed) => renderComposedScene(consequencesCaused, viewed)
 
@@ -132,7 +132,7 @@ export const consequencesCausedExplicitScene: SceneRenderer = (viewed) => render
  * a thing is still said, and that it goes along when the thing moves isn't: the next arm's render (the user, 2026-11-28), after R3 and R4's
  * lift rows listed everything going along with the table as affected.
  */
-export const consequencesCausedWithoutCarry = effectsFamily({ effect: dragSentence, marksCarried: false }, { hostingConsequences: 'omitted', placement: 'stated' })
+export const consequencesCausedWithoutCarry = new EffectsFamily({ effect: dragSentence, marksCarried: false }, { hostingConsequences: 'omitted', placement: 'stated' })
 
 export const withoutCarryExplicitScene: SceneRenderer = (viewed) => renderComposedScene(consequencesCausedWithoutCarry, viewed)
 

@@ -1,0 +1,132 @@
+{
+  "variants": {
+    "d38": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "topK": 1,
+      "maxTokens": 1024,
+      "maxRounds": 6,
+      "wording": {
+        "instruction": "The scene's record is under `Fiction:`: where each thing is. The plan is under `The plan:`, and each of its steps and consequences has an id after its kind (`s1`, `c1`). A line that starts `happens:` is a step that leaves nothing the record keeps: it has no id and needs no answer. Try to record the plan in the scene's record, one step at a time. For each step and consequence, decide how the record shows it once that step is done, and say so with one of the tools below. Each answer is a claim about the record, and it can be wrong. Finding, for a reason the record gives, that it cannot show a step or consequence is a true answer, and as much a success as recording one. Where a step leaves a thing somewhere new, that is a change, even if a later step moves it again: call `changePositions` with the thing and where the step leaves it, and give in its `marksMet` the ids of the steps and consequences it carries out. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. Where the record already shows a step or consequence, call `assertPositions` with the thing, where it is, and the ids it carries out; it is checked against the record as your changes so far leave it. Where the record cannot show a step or consequence, answer it with `cannotMeet`, giving the record's reason: a change it refused, a thing the scene doesn't have, or a change no tool can record. When every step and consequence is answered, call `narrate` with the narration.",
+        "move": {
+          "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+          "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+          "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+          "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+          "names": {
+            "to": "newPlace",
+            "how": "placement"
+          }
+        },
+        "finish": {
+          "description": "Ends the command once the scene shows what the command changes, with one sentence saying what happens. If the latest `changePositions` left changes unrecorded, it first lists them and asks to be called again.",
+          "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+        },
+        "cannotRecord": {
+          "description": "Ends the command with nothing changed, when the record cannot show what the command does: the command changes something no position can show (such as breaking a cup), the record refuses a change (such as moving a thing fastened to another), or a thing the command needs is not in the scene. Not for a command that is already so: that is `finish` with no changes.",
+          "reason": "Which of these it is, and why."
+        }
+      },
+      "studyTools": "lastingSplit",
+      "studyScene": "executor",
+      "studyWording": {
+        "changePositions": {
+          "description": "Records where a step leaves things: only the things it leaves somewhere new, each once, each carrying out the steps and consequences you name. Records every change it can, in an order that works, and counts one already so as done. A change no tool can record, such as breaking a cup, is not recorded as the nearest change: answer it with `cannotMeet`. Returns each change's result and what it carries out, which were not recorded and why, the scene after, and the steps and consequences still to answer. Does not end the command.",
+          "changes": "Each thing the step leaves somewhere new, once, with where it ends up.",
+          "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+          "newPlace": "Where the thing is once the step is done: the handle of a thing, such as [table1]; the handle of a person, to hold it; or the floor.",
+          "placement": "How it is there: on or in, for a thing; held, for a person; floor, for the floor.",
+          "marksMet": "The ids of the steps and consequences this change carries out, as the plan shows them."
+        },
+        "assertPositions": {
+          "description": "Answers steps and consequences the record already shows, by saying where a thing is, such as [cup1] on [saucer1]. Each is checked against the record as the changes recorded so far leave it, and carries out the steps and consequences you name only if it holds. It writes nothing. Returns which hold and what they carry out, which don't and where the thing is, and the steps and consequences still to answer.",
+          "assertions": "Each position the record already shows, with the steps and consequences it carries out.",
+          "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+          "place": "Where the thing is: the handle of a thing, such as [saucer1]; the handle of a person, if they hold it; or the floor.",
+          "placement": "How it is there: on or in, for a thing; held, for a person; floor, for the floor.",
+          "marksMet": "The ids of the steps and consequences this position carries out, as the plan shows them."
+        },
+        "cannotMeet": {
+          "description": "Ends the command with nothing changed, when the record cannot show a step or consequence: it needs a change no tool can record (such as breaking a cup), the record refuses a change it needs (such as moving a thing fastened to another), or a thing it needs is not in the scene. A change no tool can record is answered here, not given the nearest change.",
+          "entries": "Each step or consequence the record cannot show, with why.",
+          "entry": "Its id, as the plan shows it.",
+          "reason": "Which of these it is, and why."
+        },
+        "narrate": {
+          "description": "Gives the narration once every step and consequence is answered: one sentence saying what happens. Ends the command."
+        }
+      },
+      "studyRenderTemplates": {
+        "hostedChild": "{subject} can't be given a new place while it is {words} {host}.",
+        "hostedHost": "{child} can't be given a new place while {subject} is {words} it.",
+        "pair": "{subject} can't be given a new place while it is {words} {other}.",
+        "untargeted": "{subject} can't be given a new place while it is {words} {target}."
+      },
+      "studyActor": "handle"
+    },
+    "d39": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "topK": 1,
+      "maxTokens": 1024,
+      "maxRounds": 6,
+      "wording": {
+        "instruction": "The scene's record is under `Fiction:`: where each thing is. The plan is under `The plan:`, and each of its steps and consequences has an id after its kind (`s1`, `c1`). A line that starts `in passing` is not a step to answer: answer the consequences under it, if it has any. Try to record the plan in the scene's record, one step at a time. For each step and consequence, decide how the record shows it once that step is done, and say so with one of the tools below. Each answer is a claim about the record, and it can be wrong. Finding, for a reason the record gives, that it cannot show a step or consequence is a true answer, and as much a success as recording one. Where a step leaves a thing somewhere new, that is a change, even if a later step moves it again: call `changePositions` with the thing and where the step leaves it, and give in its `marksMet` the ids of the steps and consequences it carries out. It records the changes it can, says which it cannot and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. Where the record already shows a step or consequence, call `assertPositions` with the thing, where it is, and the ids it carries out; it is checked against the record as your changes so far leave it. Where the record cannot show a step or consequence, answer it with `cannotMeet`, giving the record's reason: a change it refused, a thing the scene doesn't have, or a change no tool can record. When every step and consequence is answered, call `narrate` with the narration.",
+        "move": {
+          "description": "Moves a thing from wherever it is now to a new place: onto or into another thing, to you, to hold it, or to the floor. What is on or in the moved thing goes with it. Returns the scene after the move, or an error saying why the move was not made.",
+          "thing": "The handle of the thing to move, as the scene names it, such as [cup1].",
+          "to": "Where it goes: the handle of a thing, such as [table1]; you, to hold it; or the floor.",
+          "how": "How it sits where it goes: on or in, when it goes to a thing; held, when it goes to you; floor, when it goes to the floor.",
+          "names": {
+            "to": "newPlace",
+            "how": "placement"
+          }
+        },
+        "finish": {
+          "description": "Ends the command once the scene shows what the command changes, with one sentence saying what happens. If the latest `changePositions` left changes unrecorded, it first lists them and asks to be called again.",
+          "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+        },
+        "cannotRecord": {
+          "description": "Ends the command with nothing changed, when the record cannot show what the command does: the command changes something no position can show (such as breaking a cup), the record refuses a change (such as moving a thing fastened to another), or a thing the command needs is not in the scene. Not for a command that is already so: that is `finish` with no changes.",
+          "reason": "Which of these it is, and why."
+        }
+      },
+      "studyTools": "lastingSplit",
+      "studyScene": "executor",
+      "studyWording": {
+        "changePositions": {
+          "description": "Records where a step leaves things: only the things it leaves somewhere new, each once, each carrying out the steps and consequences you name. Records every change it can, in an order that works, and counts one already so as done. A change no tool can record, such as breaking a cup, is not recorded as the nearest change: answer it with `cannotMeet`. Returns each change's result and what it carries out, which were not recorded and why, the scene after, and the steps and consequences still to answer. Does not end the command.",
+          "changes": "Each thing the step leaves somewhere new, once, with where it ends up.",
+          "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+          "newPlace": "Where the thing is once the step is done: the handle of a thing, such as [table1]; the handle of a person, to hold it; or the floor.",
+          "placement": "How it is there: on or in, for a thing; held, for a person; floor, for the floor.",
+          "marksMet": "The ids of the steps and consequences this change carries out, as the plan shows them."
+        },
+        "assertPositions": {
+          "description": "Answers steps and consequences the record already shows, by saying where a thing is, such as [cup1] on [saucer1]. Each is checked against the record as the changes recorded so far leave it, and carries out the steps and consequences you name only if it holds. It writes nothing. Returns which hold and what they carry out, which don't and where the thing is, and the steps and consequences still to answer.",
+          "assertions": "Each position the record already shows, with the steps and consequences it carries out.",
+          "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+          "place": "Where the thing is: the handle of a thing, such as [saucer1]; the handle of a person, if they hold it; or the floor.",
+          "placement": "How it is there: on or in, for a thing; held, for a person; floor, for the floor.",
+          "marksMet": "The ids of the steps and consequences this position carries out, as the plan shows them."
+        },
+        "cannotMeet": {
+          "description": "Ends the command with nothing changed, when the record cannot show a step or consequence: it needs a change no tool can record (such as breaking a cup), the record refuses a change it needs (such as moving a thing fastened to another), or a thing it needs is not in the scene. A change no tool can record is answered here, not given the nearest change.",
+          "entries": "Each step or consequence the record cannot show, with why.",
+          "entry": "Its id, as the plan shows it.",
+          "reason": "Which of these it is, and why."
+        },
+        "narrate": {
+          "description": "Gives the narration once every step and consequence is answered: one sentence saying what happens. Ends the command."
+        }
+      },
+      "studyRenderTemplates": {
+        "hostedChild": "{subject} can't be given a new place while it is {words} {host}.",
+        "hostedHost": "{child} can't be given a new place while {subject} is {words} it.",
+        "pair": "{subject} can't be given a new place while it is {words} {other}.",
+        "untargeted": "{subject} can't be given a new place while it is {words} {target}."
+      },
+      "studyActor": "handle"
+    }
+  }
+}

@@ -4,7 +4,8 @@
 //
 //   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-run <study> <arm> --terminals <node,…> [options]
 //
-// A probe run (--probe) and a dry run (--dry-run) record nothing; --out writes every response. Exits 1 on a refusal or a failed batch. A run
+// A probe run (--probe) and a dry run (--dry-run) record nothing; --out writes every response. --fresh, with --probe, sends no candidates,
+// so every prompt slot is called afresh and its response carries its trace (a reused tool loop has none). Exits 1 on a refusal or a failed batch. A run
 // that records ends with the study's size line ("Size").
 //
 import { readFileSync, writeFileSync } from 'fs'
@@ -41,6 +42,7 @@ export const main = async (args: readonly string[]): Promise<number> => {
         ...(parsed.perCall === undefined ? {} : { perCall: parsed.perCall }),
         ...(parsed.gapMs === undefined ? {} : { gapMs: parsed.gapMs }),
         ...(parsed.probePath === undefined ? {} : { probe: JSON.parse(readFileSync(parsed.probePath, 'utf8')) }),
+        ...(parsed.fresh ? { refresh: true } : {}),
         dryRun: parsed.dryRun,
     }).then((report) => {
         if ('refusals' in report) {
