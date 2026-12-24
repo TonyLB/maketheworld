@@ -48,6 +48,10 @@
 // out in its `marksMet`, with no `id`; `alreadyHolds` and `markMethod` check off entries that need no change (pairedMoves.ts). It runs on its
 // own template only (`tryToPersistPairedMoves`); asked for here it throws.
 //
+// **`lastingSplit`** (the lastingSplit plan, Slice 1): paired moves on a classified plan, with no supersession (LS-8), no `markMethod`,
+// and `alreadyHolds` replaced by `assertPositions`, an assertion code checks in the dry run (LS-3; lastingSplit.ts). It runs on its own
+// template only (`tryToPersistLastingSplit`); asked for here it throws.
+//
 // A study set's spec may equal another's (`requiredHow` and `requiredHowFloorOn`), and the render check covers specs, not handlers: never
 // swap one for the other under a variant that has entries; draft a new variant. Each study option is retired when a draft using it is kept
 // (production takes it) or abandoned.
@@ -74,9 +78,10 @@ import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpe
 
 /**
  * The study tool sets a draft may ask for. `criteriaState` runs on the primed template only (persistCriteria.ts, criteriaStateTools.ts),
- * `planChecklist` on the plan-checklist template only (planChecklist.ts), `pairedMoves` on the paired-moves template only (pairedMoves.ts).
+ * `planChecklist` on the plan-checklist template only (planChecklist.ts), `pairedMoves` on the paired-moves template only (pairedMoves.ts),
+ * `lastingSplit` on the lasting-split template only (lastingSplit.ts).
  */
-export const STUDY_TOOLS = ['requiredHow', 'requiredHowFloorOn', 'changePositions', 'criteriaState', 'planChecklist', 'pairedMoves'] as const
+export const STUDY_TOOLS = ['requiredHow', 'requiredHowFloorOn', 'changePositions', 'criteriaState', 'planChecklist', 'pairedMoves', 'lastingSplit'] as const
 export type StudyTools = typeof STUDY_TOOLS[number]
 
 export const isStudyTools = (value: unknown): value is StudyTools => STUDY_TOOLS.includes(value as StudyTools)
@@ -197,6 +202,9 @@ export type MarkMethodWording = { description: string; steps: string; entry: str
 /** `alreadyHolds`'s words (`pairedMoves`): its description, its list's, and each entry's fields'. */
 export type AlreadyHoldsWording = { description: string; entries: string; entry: string; why: string }
 
+/** `assertPositions`'s words (`lastingSplit`): its description, its list's, and each assertion's fields'. */
+export type AssertPositionsWording = { description: string; assertions: string; thing: string; place: string; placement: string; marksMet: string }
+
 /** `narrate`'s words: its description; its `narration` is `finish`'s, in the draft's `PersistWording`. */
 export type NarrateWording = { description: string }
 
@@ -207,6 +215,7 @@ export type StudyWording = {
     markMet?: MarkMetWording
     markMethod?: MarkMethodWording
     alreadyHolds?: AlreadyHoldsWording
+    assertPositions?: AssertPositionsWording
     cannotMeet?: CannotMeetWording | CannotMeetEntriesWording
     narrate?: NarrateWording
 }
@@ -229,7 +238,7 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false
     }
-    const { changePositions, criteriaMet, markMet, markMethod, alreadyHolds, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
+    const { changePositions, criteriaMet, markMet, markMethod, alreadyHolds, assertPositions, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
     if (Object.keys(rest).length > 0) {
         return false
     }
@@ -243,6 +252,9 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
         return false
     }
     if (alreadyHolds !== undefined && !isWords(alreadyHolds, ['description', 'entries', 'entry', 'why'])) {
+        return false
+    }
+    if (assertPositions !== undefined && !isWords(assertPositions, ['description', 'assertions', 'thing', 'place', 'placement', 'marksMet'])) {
         return false
     }
     if (cannotMeet !== undefined && !isCannotMeetWording(cannotMeet) && !isCannotMeetEntriesWording(cannotMeet)) {
@@ -316,8 +328,8 @@ export type MoveInput = { thing: string; to: string; how?: string }
 /** Under the actor's handle: the handle, and what names no place in the scene (production's message), or nothing. */
 type ActorContext = { handle: string; unknown: (place: string) => string | undefined }
 
-const moveInputOf = (arg: ArgumentName, change: unknown, index: number, actor?: ActorContext): MoveInput | { error: string } => {
-    const at = `Change ${index + 1}`
+const moveInputOf = (arg: ArgumentName, change: unknown, index: number, actor?: ActorContext, label: string = 'Change'): MoveInput | { error: string } => {
+    const at = `${label} ${index + 1}`
     if (typeof change !== 'object' || change === null || Array.isArray(change)) {
         return { error: `${at} must be an object with ${arg('changes.thing')}, ${arg('changes.newPlace')} and ${arg('changes.placement')}.` }
     }
@@ -349,11 +361,11 @@ const moveInputOf = (arg: ArgumentName, change: unknown, index: number, actor?: 
 }
 
 /**
- * The answer line of a change that already holds in the record as the accepted moves leave it ("Already so: [cup1] on [saucer1]."): the
- * thing directly at its destination, of the kind asked for where one is (production's own test for a move to where a thing already is).
- * Undefined where it doesn't hold, or names nothing in the scene, which production's `move` says.
+ * A position that holds in the record as the accepted moves leave it ("[cup1] on [saucer1]"): the thing directly at its destination, of the
+ * kind asked for where one is (production's own test for a move to where a thing already is). Undefined where it doesn't hold, or names
+ * nothing in the scene, which production's `move` says. An already-so change's line, and `assertPositions`' check (lastingSplit.ts).
  */
-const alreadyHolds = async (state: PersistToolsState, { thing, to, how }: MoveInput): Promise<string | undefined> => {
+export const positionHolds = async (state: PersistToolsState, { thing, to, how }: MoveInput): Promise<string | undefined> => {
     const moved = thingOf(state, thing)
     const destination = destinationOf(state, to)
     if (isError(moved) || isError(destination)) {
@@ -367,7 +379,13 @@ const alreadyHolds = async (state: PersistToolsState, { thing, to, how }: MoveIn
     if (kind !== undefined && kind !== place.kind) {
         return undefined
     }
-    return `Already so: ${studyPlaceName(state, moved)} ${how === undefined ? '' : `${how} `}${studyPlaceName(state, destination)}.`
+    return `${studyPlaceName(state, moved)} ${how === undefined ? '' : `${how} `}${studyPlaceName(state, destination)}`
+}
+
+/** The answer line of a change that already holds ("Already so: [cup1] on [saucer1]."). */
+const alreadyHolds = async (state: PersistToolsState, input: MoveInput): Promise<string | undefined> => {
+    const holds = await positionHolds(state, input)
+    return holds === undefined ? undefined : `Already so: ${holds}.`
 }
 
 /** The line before the scene in an accepted move's answer (persistTools.ts). */
@@ -400,9 +418,9 @@ const changesMoveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['han
 
 /**
  * A call's changes checked as a whole, each as production's `move` takes it; or the reason the whole call is refused: not a list, a change
- * missing a field or with a wrong placement, or a thing named twice.
+ * missing a field or with a wrong placement, or a thing named twice. `label` names one in the messages (`Change 1`; an assertion's, lastingSplit.ts).
  */
-export const checkedChanges = (arg: ArgumentName, start: PersistToolsState, changes: unknown): { inputs: MoveInput[] } | { error: string } => {
+export const checkedChanges = (arg: ArgumentName, start: PersistToolsState, changes: unknown, label: string = 'Change'): { inputs: MoveInput[] } | { error: string } => {
     if (!Array.isArray(changes)) {
         return { error: `${arg('changes')} must be a list of changes.` }
     }
@@ -414,7 +432,7 @@ export const checkedChanges = (arg: ArgumentName, start: PersistToolsState, chan
             return isError(found) ? found.error : undefined
         },
     }
-    const inputs = changes.map((change, index) => moveInputOf(arg, change, index, context))
+    const inputs = changes.map((change, index) => moveInputOf(arg, change, index, context, label))
     const malformed = inputs.find((input): input is { error: string } => 'error' in input)
     if (malformed !== undefined) {
         return malformed
@@ -596,6 +614,9 @@ const toolSetFor = (config: TryToPersistStudyConfig, wording: PersistWording): L
     }
     if (config.studyTools === 'pairedMoves') {
         throw new Error('studyNode: pairedMoves runs on the paired-moves template only (tryToPersistPairedMoves), which builds its checklist')
+    }
+    if (config.studyTools === 'lastingSplit') {
+        throw new Error('studyNode: lastingSplit runs on the lasting-split template only (tryToPersistLastingSplit), which classifies its plan')
     }
     if (config.studyTools === 'changePositions') {
         const words = config.studyWording?.changePositions

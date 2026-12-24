@@ -4,10 +4,12 @@
 // out of the elements, so editing them changes no element's version. Each case's input is its plan (`corpusPlans.ts`, persistPlanInput, the
 // user, 2026-12-22), seeded once from triage; its command stays here as the player's words, the source the seeding ran on. A variant is
 // its own combination and plan element, on its base case's fixture (`TP-2.expanded`, the oracle study's `OC-20.proposed` naming).
+// The lasting split's seven cases also carry an `effects` role, their hand classification (`<case>.effects`, corpusPlans.ts), which only
+// the lasting-split template reads: the other templates never consume it, so their entries stand.
 //
 import type { Corpus } from '../../graphHarness/records'
 import { versionedCorpus, type AuthoredCorpus } from '../../graphHarness/versions'
-import { TRY_TO_PERSIST_VARIANTS, tryToPersistPlans } from './corpusPlans'
+import { TRY_TO_PERSIST_VARIANTS, tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
 
 export const TRY_TO_PERSIST_ACTOR = 'Robin'
 
@@ -41,6 +43,9 @@ export const tryToPersistCases: Record<string, TryToPersistCase> = {
     'TP-19': { fixture: 'sideboard', command: 'Pour the coffee from the mug into the cup.' },
 }
 
+/** A combination's `effects` role, where the lasting split classifies its plan by hand. */
+const effectsRole = (id: string): { effects?: string } => (id in tryToPersistEffects ? { effects: `${id}.effects` } : {})
+
 const fixtures = [...new Set(Object.values(tryToPersistCases).map(({ fixture }) => fixture))]
 
 export const tryToPersistCorpus: Corpus = versionedCorpus({
@@ -48,9 +53,10 @@ export const tryToPersistCorpus: Corpus = versionedCorpus({
         ...Object.fromEntries(fixtures.map((name): [string, AuthoredCorpus['elements'][string]] => [name, { id: name, kind: 'fixture', content: name }])),
         actor: { id: 'actor', kind: 'actorName', content: TRY_TO_PERSIST_ACTOR },
         ...Object.fromEntries(Object.entries(tryToPersistPlans).map(([id, plan]): [string, AuthoredCorpus['elements'][string]] => [id, { id, kind: 'plan', content: plan }])),
+        ...Object.fromEntries(Object.entries(tryToPersistEffects).map(([id, effects]): [string, AuthoredCorpus['elements'][string]] => [`${id}.effects`, { id: `${id}.effects`, kind: 'effects', content: effects }])),
     },
     combinations: Object.fromEntries([
-        ...Object.entries(tryToPersistCases).map(([id, { fixture }]) => [id, { id, roles: { fixture, actorName: 'actor', plan: id } }]),
-        ...Object.entries(TRY_TO_PERSIST_VARIANTS).map(([id, base]) => [id, { id, roles: { fixture: tryToPersistCases[base].fixture, actorName: 'actor', plan: id } }]),
+        ...Object.entries(tryToPersistCases).map(([id, { fixture }]) => [id, { id, roles: { fixture, actorName: 'actor', plan: id, ...effectsRole(id) } }]),
+        ...Object.entries(TRY_TO_PERSIST_VARIANTS).map(([id, base]) => [id, { id, roles: { fixture: tryToPersistCases[base].fixture, actorName: 'actor', plan: id, ...effectsRole(id) } }]),
     ]),
 })

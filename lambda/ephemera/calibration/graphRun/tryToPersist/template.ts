@@ -2,9 +2,11 @@
 // The try-to-persist template (dataSource/actions/tryToPersist/AGENT.md; the seed of oracleLoop's stage 3 suite): the try-to-persist node run as a graph on EphemeraCalibrationFunction. A code
 // node folds the fixture's world into the scene and handles the node takes; the try-to-persist node carries out the case's plan with the
 // command tools; its reader says what the command came to; `placed` says where that left things, the study's readout (oracleLoop stage 3). The
-// trace rides on the slot's outcome in the response and is never recorded.
+// trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (the lastingSplit plan, Slice 1)
+// adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
 //
-import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { classifiedPlan, type ActionPlan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { netMoves } from '../../../dataSource/actions/tryToPersist/persistLowering'
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
 import {
     persistSceneOf, type PersistReading, type PersistScene,
@@ -13,11 +15,15 @@ import type { ProposedMove } from '../../../dataSource/positions/manipulation/pr
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate } from '../../../llm/graph'
 import { persistCriteriaNode, readPersistCriteria, tryToPersistPrimedNode } from './persistCriteria'
+import { tryToPersistLastingSplitNode } from './lastingSplit'
 import { tryToPersistPairedMovesNode } from './pairedMoves'
 import { tryToPersistPlanChecklistNode } from './planChecklist'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
 export type TryToPersistRoles = { fixture: string; actorName: string; plan: ActionPlan }
+
+/** The lasting split's roles: the plan's hand classification beside it (`effects`, corpusPlans.ts), its steps' verdicts by path. */
+export type TryToPersistLastingSplitRoles = TryToPersistRoles & { effects: Readonly<Record<string, StepEffect>> }
 
 /** The fixture's world, only the fields the tools read, folded into the scene and handles the try-to-persist node takes. */
 const scene = codeNode({
@@ -103,4 +109,39 @@ export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>
     attempt: { node: tryToPersistPairedMovesNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { root: 'plan' } } },
     read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: placed, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/**
+ * The plan classified (the lastingSplit plan, LS-9 and Slice 1): `classifiedPlan` over the case's hand verdicts, which throws on a step
+ * without sub-steps left unclassified or a verdict for no such step. Slice 3's classifier takes this slot.
+ */
+const classify = codeNode({
+    version: 1,
+    run: ({ plan, effects }: { plan: ActionPlan; effects: Readonly<Record<string, StepEffect>> }) => ({ value: classifiedPlan(plan, effects) as ActionPlan }),
+})
+
+/**
+ * Where a run left things on production's netting (LS-2, the user, 2026-12-23): `placementOf` over `netMoves`, so a thing is listed only
+ * where its net place differs from where it began, and a round trip the plan asks for grades the same done or ignored, as commit would
+ * take it. The lasting split's only: PR-4's `placed` stays for the other templates.
+ */
+export const netPlacementOf = (persistScene: PersistScene, reading: PersistReading): PersistPlacement => (
+    reading.kind === 'act' ? placementOf(persistScene, { ...reading, moves: netMoves(reading.moves) }) : placementOf(persistScene, reading)
+)
+
+const netPlaced = codeNode({
+    version: 1,
+    run: ({ scene, read }: { scene: PersistScene; read: PersistReading }) => ({ value: netPlacementOf(scene, read) }),
+})
+
+/**
+ * The lasting split (the lastingSplit plan, Slice 1): the plan classified by hand (`classify`), the loop on its lasting entries
+ * (lastingSplit.ts), the study's reader, and `placed` on production's netting (`netPlaced`), read by the same expectations.
+ */
+export const tryToPersistLastingSplitTemplate = defineTemplate<TryToPersistLastingSplitRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    classify: { node: classify, inputs: { plan: { root: 'plan' }, effects: { root: 'effects' } } },
+    attempt: { node: tryToPersistLastingSplitNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { node: 'classify' } } },
+    read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: netPlaced, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

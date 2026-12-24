@@ -99,18 +99,18 @@ export const PAIRED_WORDS: ChecklistWords & MethodWords = {
 export const pairedMovesReminder = checklistReminderOf(PAIRED_WORDS)
 export const pairedMovesRank = checklistRankOf(PAIRED_WORDS)
 
-/** Each change's `marksMet`, by its place in the call, each id once; or why the whole call is refused (build note 1). */
-const marksOf = (arg: ArgumentName, state: PairedMovesState, changes: unknown[]): string[][] | { error: string } => {
+/** Each change's `marksMet`, by its place in the call, each id once; or why the whole call is refused (build note 1). `label` as `checkedChanges`'. */
+export const marksOf = (arg: ArgumentName, state: PairedMovesState, changes: unknown[], label: string = 'Change'): string[][] | { error: string } => {
     const marks: string[][] = []
     for (const [index, change] of changes.entries()) {
         const { marksMet } = fieldsOf(change)
         if (!Array.isArray(marksMet) || marksMet.length === 0 || !marksMet.every((id) => typeof id === 'string' && id.trim() !== '')) {
-            return { error: `Change ${index + 1}: ${arg('changes.marksMet')} must name the steps or consequences this change carries out, by their ids.` }
+            return { error: `${label} ${index + 1}: ${arg('changes.marksMet')} must name the steps or consequences this ${label.toLowerCase()} carries out, by their ids.` }
         }
         const ids = [...new Set((marksMet as string[]).map((id) => id.trim()))]
         const unknown = ids.find((id) => !state.checklist.some(({ name }) => name === id))
         if (unknown !== undefined) {
-            return { error: `Change ${index + 1}: ${PAIRED_WORDS.unknown(unknown)}` }
+            return { error: `${label} ${index + 1}: ${PAIRED_WORDS.unknown(unknown)}` }
         }
         marks.push(ids)
     }

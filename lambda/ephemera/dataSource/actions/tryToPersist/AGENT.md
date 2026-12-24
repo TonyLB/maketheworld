@@ -78,6 +78,21 @@ Three, each a pure handler on the loop's state (`runToolLoop`, [`llm/AGENT.md`](
 - **Not committed.** An act with no moves (none left once netted) is an `Info`, "There is no action to take." (`NO_ACTION_INFO`); a `cannotRecord` is an `Info` with its reason as the model wrote it; `unfinished` is an Abstain. The `Info` rides the command's bubble (`ParseCommandInfoResult`, reported by the handler).
 - **Never kernel steps** (the user, 2026-12-18): steps are made and committed only inside positions' concurrent, retryable commit, behind the attempt.
 
+## The loop's language and commit's
+
+The lastingSplit plan's LS-3 (the user's question; the reading mine, approved, 2026-12-23). There are three layers:
+- the loop's tool calls, dry-run in the world (`dryRunInWorld`, `persistWorld.ts`);
+- what lowering hands commit: the reading's moves, netted by `netMoves` into `transferMembership` actions;
+- the kernel's steps (`commitStepSequence`).
+
+**The loop's language is a superset of commit's, by kind:** commit's writes, plus checks. It is not a superset by *sequence*, since lowering nets moves.
+
+**The rule:** every loop operation either lowers to a commit operation or is declared **loop-only**. So a loop-only kind can't be taken for one that persists, and no write kind enters the loop without its lowering. Today every production tool's kind lowers: `move` to a `transferMembership`; `finish` and `cannotRecord` to the reading's end.
+
+**The first loop-only kind is an assertion:** "[X] is `on` [Y]", checked against the dry run's world as the changes before it leave it, writing nothing. It is in study code only so far (`assertPositions`, `calibration/graphRun/tryToPersist/lastingSplit.ts`). An act of assertions alone lowers to no action.
+
+**Booked, not built:** a commit-time assertion, a check step that writes nothing, in `commitStepSequence` against the locked graphs. Every kernel step kind today writes (`kernelStep.ts`), and a precondition rides only inside a write (a move's `from` against live hosts). The check matters only for an act with moves that relies on a thing it doesn't move, under drift between the dry run and commit. Once it exists, the superset narrows for that kind.
+
 ## Known limits
 
 - **Boundary edges are refused, with no repair.** The sandbox derives none, so a mover with a relational edge to something staying behind is refused: `SecuredTo` blocks, `Custom` and `ConnectedTo` defer (worded for the model only by `refusalWording.ts`'s fallback). No edge kind dissolves today. `tie` is the only command that forms such edges, so repairs (severing a deferred `Custom`, the `untie` a `SecuredTo` needs) come with a command language that forms them, on the oracle loop's [tuning list](../../../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.oracleLoop.tuning.planning.md).

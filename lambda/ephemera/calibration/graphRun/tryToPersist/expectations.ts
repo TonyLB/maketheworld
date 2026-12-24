@@ -9,7 +9,7 @@ import type { Expectation } from '../../graphHarness/records'
 import { expectationsFrom, readout, type Provides, type ReadoutRow } from '../../graphHarness/readouts'
 import { versionedExpectations } from '../../graphHarness/versions'
 import type { PersistEndParams } from './rubrics'
-import type { PersistPlacement, tryToPersistPairedMovesTemplate, tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate } from './template'
+import type { PersistPlacement, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate, tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate } from './template'
 
 export const tryToPersistReadouts = {
     placed: readout<PersistPlacement>()({ expect: (params: PersistEndParams) => [{ rubric: { name: 'persistEnd', params } }] }),
@@ -20,6 +20,7 @@ export const TRY_TO_PERSIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistTempl
 export const TRY_TO_PERSIST_PRIMED_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPrimedTemplate, typeof tryToPersistReadouts> = true
 export const TRY_TO_PERSIST_PLAN_CHECKLIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPlanChecklistTemplate, typeof tryToPersistReadouts> = true
 export const TRY_TO_PERSIST_PAIRED_MOVES_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPairedMovesTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_LASTING_SPLIT_TEMPLATE_PROVIDES: Provides<typeof tryToPersistLastingSplitTemplate, typeof tryToPersistReadouts> = true
 
 const NARRATES = 'The narration says what the moves did, naming things by their names.'
 /** The "the floor" watch item (tryToPersist AGENT.md, Known limits). */
@@ -87,7 +88,7 @@ export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPe
     'TP-19.pbp': {
         from: 'TP-19, with playByPlay\'s expansion (the criteriaState plan, Slice 4)',
         expect: { placed: { kind: 'act', placed: { coffee1: ['in cup1'] } } },
-        lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). Whether the criteria hold the mug held, tilted or upright, which a later step undoes or no position shows.`,
+        lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). Whether the criteria hold the mug held, tilted or upright, which a later step undoes or no position shows. Under the lasting split (tryToPersistLastingSplit) \`placed\` is graded on production's netting (LS-2): the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move.`,
     },
 }
 

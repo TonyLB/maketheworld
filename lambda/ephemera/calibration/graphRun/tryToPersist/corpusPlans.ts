@@ -13,7 +13,13 @@
 // gestures at what `trial`'s plan would carry. Each is built by the plan's own merge from the base plan, so its paths and standing are the
 // merge's.
 //
-import { mergeChanges, planOf, type ActionPlan, type MergeOptions } from '../../../dataSource/actions/actionPlan/actionPlan'
+// **The lasting split's classification by hand** (the lastingSplit plan, Slice 1; LS-1): each step without sub-steps of the proof's seven
+// cases, `lasting` or `passing`, by path, as fixed corpus content, so a failure of persist can't be a classifier's. Only the lasting-split
+// template reads it (its `classify` node, `classifiedPlan`), through the `effects` role those seven combinations carry. Each step is judged
+// on its own merits against what the record tracks: a move is lasting, a step back included (the mug set back); the break is lasting, a
+// change the record shows and no tool reaches, for persist to refuse; the tilt and the upright are passing.
+//
+import { mergeChanges, planOf, type ActionPlan, type MergeOptions, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 
 /** A grounded plan: the step restated by handle, its intent the player's words, both unchecked (triage's, `buildGrounding`). */
@@ -102,3 +108,14 @@ export const tryToPersistPlans: Readonly<Record<string, ActionPlan>> = {
 
 /** Each variant's base case, whose fixture it runs on. */
 export const TRY_TO_PERSIST_VARIANTS: Readonly<Record<string, string>> = { 'TP-2.expanded': 'TP-2', 'TP-8.deferred': 'TP-8', 'TP-9.deferred': 'TP-9', 'TP-19.pbp': 'TP-19' }
+
+/** The lasting split's hand classification (LS-1): each case's steps without sub-steps, by path. */
+export const tryToPersistEffects: Readonly<Record<string, Readonly<Record<string, StepEffect>>>> = {
+    'TP-1': { 'put-cup1-on': 'lasting' },
+    'TP-3': { 'make-sure-cup1': 'lasting' },
+    'TP-4': { 'put-teapot1-on': 'lasting' },
+    'TP-5': { 'put-spoon-on': 'lasting' },
+    'TP-8': { 'break-cup1': 'lasting' },
+    'TP-2.expanded': { 'take-cup1-saucer1': 'lasting', 'put-saucer1-on-2': 'lasting' },
+    'TP-19.pbp': { 'pick-up-mug1': 'lasting', 'tilt-mug1-over': 'passing', 'turn-mug1-upright': 'passing', 'set-mug1-back': 'lasting' },
+}
