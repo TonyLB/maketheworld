@@ -54,6 +54,8 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-22 | `taskPlanning/AGENT.md: Follow the root Getting Started pattern for complex tasks` | The criteriaState sub-plan was written without a Getting Started; the user noticed when asking me to follow it. |
 | 2026-12-22 | `AGENT.practice.md: An empty search is not absence` | Said run 30's output had no traces from a compact-JSON grep on a pretty-printed file; built the reading on a fresh probe with different criteria; the user asked how to get the trace, and the traces were in the run's file. |
 | 2026-12-23 | `AGENT.practice.md: A fact read from one case is not a claim about the shape` | Proposed that under LS-1 (b) the classifier's line becomes "changes a position", read off a corpus of mostly moves; the user named the cup's break, lasting with no position change, which that line would drop silently. |
+| 2026-12-23 | `AGENT.practice.md: Find what a restriction, cost or structure was drawn against` | Argued (twice, and again today) that an ActionPlan class needs a codec at every node edge, from codeOrg's Costs (bus, Dynamo, Immer); the user asked whether plan data crosses at all: models get renders and give change blocks, plans pass in memory, and only the corpus roots and recorded outputs are JSON. |
+| 2026-12-24 | `AGENT.architecture.codeOrganization.md: Judge growth by forward demand` | Called the plan's writers "only settings, no hidden family" from today's options bag and wrapper code; the user's restatement showed a fixed set of questions each writer answers (reply form, scope, permissions, author, after-checks, side outputs), with more writers booked. |
 
 ## Is this instrument firing?
 
