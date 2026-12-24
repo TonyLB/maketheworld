@@ -9,7 +9,7 @@ import { renderPrompt, type ConverseTools, type ConverseToolsCall } from '../../
 import { outcomeOf, runTemplate, type RunResult, type SlotOutcome } from '../../../llm/graph/run'
 import { checklistOfEntries, type CriteriaState } from './criteriaStateTools'
 import { tryToPersistPlans } from './corpusPlans'
-import { entryLabelsOf, planChecklistToolsFor, planEntries, tryToPersistPlanChecklistNode, type PlanEntry } from './planChecklist'
+import { planChecklistToolsFor, planEntries, tryToPersistPlanChecklistNode, type PlanEntry } from './planChecklist'
 import { tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistPlanChecklistTemplate } from './template'
 import { tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig } from './studyNode'
@@ -90,7 +90,7 @@ describe('the plan\'s checklist entries (CS-8, CS-10)', () => {
 
     it('label the plan\'s render, intents and improvised things shown without ids', () => {
         const pbp = tryToPersistPlans['TP-19.pbp']
-        expect(persistPlanText(pbp, { entryLabels: entryLabelsOf(planEntries(pbp)) })).toBe([
+        expect(persistPlanText(pbp, 'everyStep')).toBe([
             'Step s1: pour [coffee1] from [mug1] into [cup1]',
             '  - intent: Pour the coffee from the mug into the cup.',
             '  - step s1.1: pick up [mug1]',
@@ -104,8 +104,8 @@ describe('the plan\'s checklist entries (CS-8, CS-10)', () => {
             '    - intent: [mug1] rests on [sideboard1]',
         ].join('\n'))
         const deferred = tryToPersistPlans['TP-8.deferred']
-        expect(persistPlanText(deferred, { entryLabels: entryLabelsOf(planEntries(deferred)) }).split('\n')[0]).toMatch(/^Improvise \[cup-pieces1\]: /)
-        expect(persistPlanText(tryToPersistPlans['TP-1'], { entryLabels: entryLabelsOf(planEntries(tryToPersistPlans['TP-1'])) })).toBe('Step s1: put [cup1] on [table1]\n  - intent: Put the cup on the table.')
+        expect(persistPlanText(deferred, 'everyStep').split('\n')[0]).toMatch(/^Improvise \[cup-pieces1\]: /)
+        expect(persistPlanText(tryToPersistPlans['TP-1'], 'everyStep')).toBe('Step s1: put [cup1] on [table1]\n  - intent: Put the cup on the table.')
     })
 })
 

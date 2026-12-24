@@ -78,9 +78,18 @@ export type StepItem =
  * and its items are in its own scope. `alreadyAnswers`: as on any step. `stale`: it was unchecked when its parent was revised, and the block
  * gave the parent no sub-steps.
  */
-export type SubStep = { kind: 'step'; path: string; standing: Standing; says: string; suppliedBy: 'system'; alreadyAnswers?: readonly string[]; items: readonly StepItem[] } & Stale
+export type SubStep = { kind: 'step'; path: string; standing: Standing; says: string; suppliedBy: 'system'; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] } & Stale
 
 export type StepItemKind = StepItem['kind']
+
+/**
+ * What a step without sub-steps leaves, judged on its own merits against what the record keeps: `lasting`, a change the record keeps
+ * (where a thing is, how things are joined, what a thing is), whether or not a tool records it yet; `passing`, nothing the record keeps
+ * (a tilt, a wave). A step's `effect` is its classification, set on a plan once its merges are done (`classifiedPlan`); a merge carries it
+ * as it is, and nothing in the plan's own pipeline reads it. A step with sub-steps has none: what it leaves is what they leave.
+ */
+export const STEP_EFFECTS = ['lasting', 'passing'] as const
+export type StepEffect = typeof STEP_EFFECTS[number]
 
 /**
  * A thing improvised (the user, 2026-11-25): where a step needs what should be a handle and the scene has no such object, a handle is
@@ -129,10 +138,10 @@ export const itemPaths = (item: StepItem): string[] =>
  * A step's `alreadyAnswers` (calibration AGENT.md, The action plan): the details asked of it that what it holds answers, each
  * added by code from a restatement's request, never by a model. The judge's evidence that a question was asked, not a lock on asking it.
  */
-export type PlannedStep = CandidateStep & { path: string; standing: Standing; alreadyAnswers?: readonly string[]; items: readonly StepItem[] }
+export type PlannedStep = CandidateStep & { path: string; standing: Standing; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] }
 
 /** What a planned step and a sub-step share: enough to find, expand, restate or render either. */
-export type StepNode = { path: string; says: string; standing: Standing; alreadyAnswers?: readonly string[]; items: readonly StepItem[] } & Stale
+export type StepNode = { path: string; says: string; standing: Standing; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] } & Stale
 
 /** A step and its sub-steps at every depth, depth first. */
 const withSubSteps = (step: StepNode): StepNode[] => [step, ...step.items.flatMap((item) => (item.kind === 'step' ? withSubSteps(item) : []))]
@@ -201,6 +210,45 @@ export type ActionPlan = { steps: readonly PlannedStep[]; improvised?: readonly 
 
 /** A plan holding these improvised things, with no key where there are none. */
 const withImprovised = (steps: readonly PlannedStep[], improvised: readonly ImproviseItem[]): ActionPlan => ({ steps, ...(improvised.length === 0 ? {} : { improvised }) })
+
+declare const classified: unique symbol
+
+/**
+ * A plan whose every step without sub-steps has its `effect`. A step's being a leaf is its shape, not its type, so this is the plan
+ * refined by a check rather than by its fields: made only by `classifiedPlan`, or found by `isClassifiedPlan`. The mark is the type's
+ * alone; a plan read across a node's edge is checked again.
+ */
+export type ClassifiedPlan = ActionPlan & { readonly [classified]: true }
+
+/** Every step with no sub-steps, at any depth, depth first. */
+const leafSteps = (plan: ActionPlan): StepNode[] => planSteps(plan).filter((step) => !isExpanded(step))
+
+/** Whether every step with no sub-steps has its `effect`: the plan is classified. */
+export const isClassifiedPlan = (plan: ActionPlan): plan is ClassifiedPlan => leafSteps(plan).every(({ effect }) => effect !== undefined)
+
+/**
+ * The plan with each step without sub-steps given its effect, by path. Throws on a leaf with no verdict, and on a verdict for a path that
+ * is no leaf (a step with sub-steps, an item of another kind, or none): a classification covers the leaves, and only them.
+ */
+export const classifiedPlan = (plan: ActionPlan, verdicts: Readonly<Record<string, StepEffect>>): ClassifiedPlan => {
+    const leaves = leafSteps(plan).map(({ path }) => path)
+    const unclassified = leaves.filter((path) => verdicts[path] === undefined)
+    const strays = Object.keys(verdicts).filter((path) => !leaves.includes(path))
+    if (unclassified.length > 0 || strays.length > 0) {
+        throw new Error(`classifiedPlan: ${[
+            ...(unclassified.length > 0 ? [`no verdict for ${unclassified.join(', ')}`] : []),
+            ...(strays.length > 0 ? [`no step without sub-steps is ${strays.join(', ')}`] : []),
+        ].join('; ')}`)
+    }
+    const classify = <Step extends StepNode>(step: Step): Step => (isExpanded(step)
+        ? { ...step, items: step.items.map((item) => (item.kind === 'step' ? classify(item) : item)) }
+        : { ...step, effect: verdicts[step.path] })
+    const next = withImprovised(plan.steps.map(classify), plan.improvised ?? [])
+    if (!isClassifiedPlan(next)) {
+        throw new Error('classifiedPlan: a leaf was left without its effect')
+    }
+    return next
+}
 
 const STOPWORDS = new Set(['a', 'an', 'the', 'of', 'to', 'into', 'onto', 'off', 'from', 'with', 'and', 'so', 'that', 'is', 'are'])
 
@@ -292,17 +340,10 @@ const uncheckedTag = (standing: Standing): string => (standing === 'unchecked' ?
 
 const STANCE_WORDS: Record<RuleStance, string> = { violation: 'Violation', causes: 'Causes', voids: 'Voids' }
 
-/**
- * An item's path and standing tag after its kind (` <path> (unchecked)`); under `bookkeeping: 'omitted'`, its entry label where
- * `entryLabels` gives its path one (` s1.2`), and otherwise nothing.
- */
-const marks = (path: string, standing: Standing, options: PlanRenderOptions): string => {
-    if (options.bookkeeping !== 'omitted') {
-        return ` ${path}${uncheckedTag(standing)}`
-    }
-    const label = options.entryLabels?.[path]
-    return label === undefined ? '' : ` ${label}`
-}
+/** An item's path and standing tag after its kind (` <path> (unchecked)`); nothing under `bookkeeping: 'omitted'`. */
+const marks = (path: string, standing: Standing, options: PlanRenderOptions): string => (
+    options.bookkeeping === 'omitted' ? '' : ` ${path}${uncheckedTag(standing)}`
+)
 
 /** A rule under its consequence: `Rule (Violation) <path>: [<handle>]` (the user's wording). */
 const ruleLine = ({ path, standing, rule, stance }: RuleItem, indent: string, options: PlanRenderOptions): string =>
@@ -326,23 +367,15 @@ export type PlanRenderOptions = {
      */
     bookkeeping?: 'shown' | 'omitted'
     /**
-     * Under `bookkeeping: 'omitted'`, a label by path shown after an item's kind in place of its path: a reader that refers to items by
-     * short labels minted by code (the criteriaState plan's checklist, CS-10: `Step s1:`, `- consequence s1.2.c1:`). Steps and
-     * consequences take one; a possibility's branches don't.
+     * A reader's own line for a step or a consequence, in place of the default, with no indent (the render adds it) and, below the top
+     * level, its `- `; `undefined` for the default. The seam a reader's view of the plan renders through (persist's, which labels its
+     * entries and shows a step with sub-steps as a heading: `tryToPersist/persistPlanView.ts`); the layout stays the render's.
      */
-    entryLabels?: Readonly<Record<string, string>>
-    /**
-     * `headings`: a step with sub-steps is shown as the heading of its sub-section, its words as their purpose (`To <says>:`, and
-     * `- to <says>:` for a sub-step), with no label (the paired-moves proof of concept, the user, 2026-12-23: only entries take ids, and a step with
-     * sub-steps isn't one). Its items are shown under it as before. `steps`, the default: every step on its own line as a step.
-     */
-    expandedSteps?: 'steps' | 'headings'
+    heads?: (line: PlanLine) => string | undefined
 }
 
-/** Whether a step's line is a heading: it has sub-steps, under `expandedSteps: 'headings'`. */
-const isHeading = (items: readonly StepItem[], options: PlanRenderOptions): boolean => (
-    options.expandedSteps === 'headings' && items.some(({ kind }) => kind === 'step')
-)
+/** A line a reader may write its own head for: a step (a plan's own at depth 0, a sub-step below) or a consequence, at its depth. */
+export type PlanLine = { kind: 'step'; step: StepNode; depth: number } | { kind: 'consequence'; consequence: ConsequenceItem; depth: number }
 
 /** Whether an item is an intent the render leaves out: one restating its step's words, under `restatedIntents: 'omitted'`. */
 const omittedIntent = (item: StepItem, stepSays: string, options: PlanRenderOptions): boolean => (
@@ -357,14 +390,14 @@ const itemLines = (item: StepItem, stepSays: string, options: PlanRenderOptions,
     }
     if (item.kind === 'step') {
         return [
-            isHeading(item.items, options) ? `${indent}- to ${item.says}:` : `${indent}- step${marks(item.path, item.standing, options)}: ${item.says}`,
+            `${indent}${options.heads?.({ kind: 'step', step: item, depth }) ?? `- step${marks(item.path, item.standing, options)}: ${item.says}`}`,
             ...answerLines(item.alreadyAnswers, `${indent}  `, options),
             ...item.items.flatMap((inner) => itemLines(inner, item.says, options, depth + 1)),
         ]
     }
     if (item.kind === 'consequence') {
         return [
-            `${indent}- consequence${item.intended ? ' (intended)' : ''}${marks(item.path, item.standing, options)}: ${item.says}`,
+            `${indent}${options.heads?.({ kind: 'consequence', consequence: item, depth }) ?? `- consequence${item.intended ? ' (intended)' : ''}${marks(item.path, item.standing, options)}: ${item.says}`}`,
             ...(item.rules ?? []).map((rule) => ruleLine(rule, `${indent}  `, options)),
         ]
     }
@@ -387,10 +420,10 @@ const itemLines = (item: StepItem, stepSays: string, options: PlanRenderOptions,
  */
 export const renderPlanForGenerator = ({ steps, improvised = [] }: ActionPlan, options: PlanRenderOptions = {}): string => [
     ...improvised.map(({ handle, gloss, standing }) => `Improvise [${handle}]${options.bookkeeping === 'omitted' ? '' : uncheckedTag(standing)}: ${gloss}`),
-    ...steps.flatMap(({ path, says, standing, alreadyAnswers, items }) => [
-        isHeading(items, options) ? `To ${says}:` : `Step${marks(path, standing, options)}: ${says}`,
-        ...answerLines(alreadyAnswers, '  ', options),
-        ...items.flatMap((item) => itemLines(item, says, options)),
+    ...steps.flatMap((step) => [
+        options.heads?.({ kind: 'step', step, depth: 0 }) ?? `Step${marks(step.path, step.standing, options)}: ${step.says}`,
+        ...answerLines(step.alreadyAnswers, '  ', options),
+        ...step.items.flatMap((item) => itemLines(item, step.says, options)),
     ]),
 ].join('\n')
 

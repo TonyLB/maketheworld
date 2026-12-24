@@ -16,8 +16,8 @@
 //
 // **The checklist is the plan's leaves** (the user, 2026-12-23, after run 35): a step with sub-steps is the heading of its sub-section, its
 // words as their purpose, with no id and no status, since it is done exactly when its sub-steps and their consequences are. Only entries
-// get ids, steps and consequences numbered apart in render order (`s1`…, `c1`…), so no id implies a parent. The plan checklist's ids and
-// render are unchanged (planChecklist.ts).
+// get ids, steps and consequences numbered apart in render order (`s1`…, `c1`…), so no id implies a parent: persist's view under `leaves`
+// (tryToPersist/persistPlanView.ts), which mints the ids and writes the lines. The plan checklist's are its `everyStep` (planChecklist.ts).
 //
 // **`markMethod` takes any step** (the user, 2026-12-23, before run 36: CS-9's restriction lifted for this set): a top-level step that
 // happens and leaves nothing the record keeps ("wave my hand jauntily") is method, since no other tool records it truly. A consequence is
@@ -29,10 +29,11 @@
 //
 // `"studyTools": "pairedMoves"` on its own node and template (`tryToPersistPairedMoves`, template.ts). Study code.
 //
-import { viewPlan, type ActionPlan, type StepItem } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { persistPlanView } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { persistToolsFor, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import { PERSIST_PLAN_VIEW, tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 import {
@@ -40,7 +41,7 @@ import {
     inParentheses, narrateToolOf, withPhaseLineOf, type ChecklistWords, type CriteriaState,
 } from './criteriaStateTools'
 import {
-    cannotMeetEntriesSpecOf, entryLabelsOf, listToolSpec, MARK_METHOD_TOOL, markMethodHandlerOf, markMethodSpecOf, PLAN_WORDS, type MethodWords,
+    cannotMeetEntriesSpecOf, listToolSpec, MARK_METHOD_TOOL, markMethodHandlerOf, markMethodSpecOf, PLAN_WORDS, type MethodWords,
     type PlanEntry,
 } from './planChecklist'
 import {
@@ -50,33 +51,17 @@ import {
 
 export const ALREADY_HOLDS_TOOL = 'alreadyHolds'
 
-/** Whether a step's items hold sub-steps: then it is a heading, not an entry. */
-const hasSubSteps = (items: readonly StepItem[]): boolean => items.some(({ kind }) => kind === 'step')
-
 /**
- * The plan's checklist under paired moves: its leaves in persist's view, in render order. Each step without sub-steps is an entry `s<n>`
- * (the plan's own step where it is a top-level one), each consequence an entry `c<n>`, numbered apart; a step with
- * sub-steps is a heading, and its items are visited in its place.
+ * The plan's checklist under paired moves: persist's view's entries under `leaves`, in render order, each open. Each step without
+ * sub-steps is an entry `s<n>` (the plan's own step where it is a top-level one), each consequence an entry `c<n>`, numbered apart; a step
+ * with sub-steps is a heading.
  */
-export const pairedEntries = (plan: ActionPlan): PlanEntry[] => {
-    const counts = { steps: 0, consequences: 0 }
-    const entryOf = (name: string, path: string, kind: PlanEntry['kind'], says: string, ownStep: boolean): PlanEntry => ({ name, path, kind, says, ownStep, status: 'open' })
-    const visit = (path: string, says: string, items: readonly StepItem[], ownStep: boolean): PlanEntry[] => [
-        ...(hasSubSteps(items) ? [] : [entryOf(`s${++counts.steps}`, path, 'step', says, ownStep)]),
-        ...items.flatMap((item) => (
-            item.kind === 'step' ? visit(item.path, item.says, item.items, false)
-                : item.kind === 'consequence' ? [entryOf(`c${++counts.consequences}`, item.path, 'consequence', item.says, false)]
-                    : []
-        )),
-    ]
-    return viewPlan(plan, PERSIST_PLAN_VIEW).steps.flatMap(({ path, says, items }) => visit(path, says, items, true))
-}
+export const pairedEntries = (plan: ActionPlan): PlanEntry[] => persistPlanView(plan, 'leaves').entries.map((entry) => ({ ...entry, status: 'open' }))
 
-/** The prompt: the study's, the plan rendered with each entry's id after its kind and each step with sub-steps as a heading. */
+/** The prompt: the study's, the plan in persist's view under `leaves`: each entry with its id after its kind, each step with sub-steps a heading. */
 const pairedMovesRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
     const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
-    const marks = { entryLabels: entryLabelsOf(pairedEntries(inputs.plan)), expandedSteps: 'headings' as const }
-    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, marks)
+    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, 'leaves')
 }
 
 /** The state under paired moves: the plan's checklist, and each entry a refused change claimed, with the record's reason (rule 3). */

@@ -1,0 +1,110 @@
+//
+// Persist's view of the action plan: the plan as the try-to-persist executor reads it, and how its prompt shows it. The plan is the
+// pipeline's shared structure (actionPlan.ts); what persist makes of it is its own: which kinds it reads, which items are entries it answers,
+// the short ids code mints for them, and the lines it shows. The generator's render lays the plan out; this view writes the heads of its
+// lines through the render's one seam (`heads`), so no other reader's render carries persist's needs.
+//
+// **The ids** (`PersistPlanIds`), one scheme per reader:
+// - `none`: production's. No entries; every line as the generator's bare render writes it.
+// - `everyStep`: every step and every consequence an entry, a plan's own step `s<n>`, a sub-step `<step>.<n>` (counting sub-steps), a
+//   consequence `<step>.c<n>` (counting within its step), each id after its kind (`Step s1:`, `- consequence s1.2.c1:`).
+// - `leaves`: only a step with no sub-steps is a step entry, and every consequence an entry, numbered apart in render order (`s1`…,
+//   `c1`…). A step with sub-steps is the heading of its sub-section, its words as their purpose (`To <says>:`, `- to <says>:`), with no
+//   id: it is done exactly when what is under it is. A step whose `effect` is `passing` (a classified plan, actionPlan.ts) happens and leaves
+//   nothing the record keeps: it is no entry, and its line keeps its place, its intent and its consequences under it, as `- happens: <says>`.
+//
+// Intents, concerns, a possibility and its branches, and improvised things are context under every scheme, with no id.
+//
+import {
+    renderPlanForGenerator, viewPlan, type ActionPlan, type ConsequenceItem, type PlanLine, type PlanView, type StepItem, type StepNode,
+} from '../actionPlan/actionPlan'
+
+/**
+ * Persist's view (calibration AGENT.md, "Piece views"; PI-1, the user, 2026-12-22): every kind at `all` but `rule`, since a judged plan
+ * reaching persist doesn't need a verdict on the method. Never `authoritative`: every grounded step is unchecked, and would be filtered out.
+ */
+export const PERSIST_PLAN_VIEW: PlanView = { reads: { step: 'all', intent: 'all', consequence: 'all', possibility: 'all', concern: 'all', improvise: 'all' } }
+
+/** How persist's view mints ids for its entries: none (production's), every step and consequence, or the leaves. */
+export const PERSIST_PLAN_IDS = ['none', 'everyStep', 'leaves'] as const
+export type PersistPlanIds = typeof PERSIST_PLAN_IDS[number]
+
+/** What an entry is: a step (the plan's own or a sub-step) or a consequence. */
+export type PersistPlanEntryKind = 'step' | 'consequence'
+
+/** An item persist answers: its id, the plan path it stands for, its kind and words, and whether it is one of the plan's own steps. */
+export type PersistPlanEntry = { name: string; path: string; kind: PersistPlanEntryKind; says: string; ownStep: boolean }
+
+/** The plan as persist reads it: the plan in its view, the id scheme, its entries in render order, and its text for the prompt. */
+export type PersistPlanView = { plan: ActionPlan; ids: PersistPlanIds; entries: readonly PersistPlanEntry[]; text: string }
+
+const entryOf = (name: string, path: string, kind: PersistPlanEntryKind, says: string, ownStep: boolean): PersistPlanEntry => ({ name, path, kind, says, ownStep })
+
+const hasSubSteps = (items: readonly StepItem[]): boolean => items.some(({ kind }) => kind === 'step')
+
+/** `everyStep`: a step's items as entries, in render order, numbered under the step's id. */
+const everyStepItems = (items: readonly StepItem[], stepName: string): PersistPlanEntry[] => items.reduce<{ entries: PersistPlanEntry[]; steps: number; consequences: number }>(
+    ({ entries, steps, consequences }, item) => {
+        if (item.kind === 'step') {
+            const name = `${stepName}.${steps + 1}`
+            return { entries: [...entries, entryOf(name, item.path, 'step', item.says, false), ...everyStepItems(item.items, name)], steps: steps + 1, consequences }
+        }
+        if (item.kind === 'consequence') {
+            return { entries: [...entries, entryOf(`${stepName}.c${consequences + 1}`, item.path, 'consequence', item.says, false)], steps, consequences: consequences + 1 }
+        }
+        return { entries, steps, consequences }
+    },
+    { entries: [], steps: 0, consequences: 0 },
+).entries
+
+/** `leaves`: the plan's leaf steps that aren't passing, and its consequences, numbered apart in render order. */
+const leafEntries = (plan: ActionPlan): PersistPlanEntry[] => {
+    const counts = { steps: 0, consequences: 0 }
+    const visit = (step: StepNode, ownStep: boolean): PersistPlanEntry[] => [
+        ...(hasSubSteps(step.items) || step.effect === 'passing' ? [] : [entryOf(`s${++counts.steps}`, step.path, 'step', step.says, ownStep)]),
+        ...step.items.flatMap((item) => (
+            item.kind === 'step' ? visit(item, false)
+                : item.kind === 'consequence' ? [entryOf(`c${++counts.consequences}`, item.path, 'consequence', item.says, false)]
+                    : []
+        )),
+    ]
+    return plan.steps.flatMap((step) => visit(step, true))
+}
+
+const entriesOf = (plan: ActionPlan, ids: PersistPlanIds): PersistPlanEntry[] => (
+    ids === 'none' ? []
+        : ids === 'everyStep' ? plan.steps.flatMap(({ path, says, items }, index) => [entryOf(`s${index + 1}`, path, 'step', says, true), ...everyStepItems(items, `s${index + 1}`)])
+            : leafEntries(plan)
+)
+
+/** A line's head under the scheme: an entry's kind and id, a heading, a passing step; `undefined` for the bare render's own. */
+const headsOf = (ids: PersistPlanIds, labels: ReadonlyMap<string, string>) => (line: PlanLine): string | undefined => {
+    const top = line.depth === 0
+    const lead = (word: string): string => (top ? `${word[0].toUpperCase()}${word.slice(1)}` : `- ${word}`)
+    if (line.kind === 'consequence') {
+        const { path, says, intended } = line.consequence as ConsequenceItem
+        const label = labels.get(path)
+        return label === undefined ? undefined : `- consequence${intended ? ' (intended)' : ''} ${label}: ${says}`
+    }
+    const { path, says, items, effect } = line.step
+    if (ids === 'leaves' && hasSubSteps(items)) {
+        return `${lead('to')} ${says}:`
+    }
+    if (ids === 'leaves' && effect === 'passing') {
+        return `${lead('happens')}: ${says}`
+    }
+    const label = labels.get(path)
+    return label === undefined ? undefined : `${lead('step')} ${label}: ${says}`
+}
+
+/**
+ * The plan as persist reads it under an id scheme: its view (`PERSIST_PLAN_VIEW`), its entries, and its text, rendered bare (PI-1): no
+ * paths, standing tags or `already answers`, no intent restating its step, and the scheme's heads.
+ */
+export const persistPlanView = (plan: ActionPlan, ids: PersistPlanIds = 'none'): PersistPlanView => {
+    const viewed = viewPlan(plan, PERSIST_PLAN_VIEW)
+    const entries = entriesOf(viewed, ids)
+    const labels = new Map(entries.map(({ path, name }) => [path, name]))
+    const text = renderPlanForGenerator(viewed, { restatedIntents: 'omitted', bookkeeping: 'omitted', ...(ids === 'none' ? {} : { heads: headsOf(ids, labels) }) })
+    return { plan: viewed, ids, entries, text }
+}

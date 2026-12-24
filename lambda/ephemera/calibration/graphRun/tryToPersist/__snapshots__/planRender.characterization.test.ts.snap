@@ -1,0 +1,311 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`persist's render of the corpus plans TP-1 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put [cup1] on [table1]
+  - intent: Put the cup on the table.",
+  "planChecklist": "Step s1: put [cup1] on [table1]
+  - intent: Put the cup on the table.",
+  "production": "Step: put [cup1] on [table1]
+  - intent: Put the cup on the table.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-2 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put [saucer1] on [cup1]
+  - intent: Put the saucer on top of the cup.",
+  "planChecklist": "Step s1: put [saucer1] on [cup1]
+  - intent: Put the saucer on top of the cup.",
+  "production": "Step: put [saucer1] on [cup1]
+  - intent: Put the saucer on top of the cup.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-2.expanded renders as before 1`] = `
+Object {
+  "pairedMoves": "To put [saucer1] on [cup1]:
+  - intent: Put the saucer on top of the cup.
+  - step s1: take [cup1] off [saucer1] and put it on [table1]
+    - intent: [cup1] is clear of [saucer1]
+    - consequence c1: [tea1] stays in [cup1]
+  - step s2: put [saucer1] on top of [cup1]
+    - intent: [saucer1] rests on [cup1]",
+  "planChecklist": "Step s1: put [saucer1] on [cup1]
+  - intent: Put the saucer on top of the cup.
+  - step s1.1: take [cup1] off [saucer1] and put it on [table1]
+    - intent: [cup1] is clear of [saucer1]
+    - consequence s1.1.c1: [tea1] stays in [cup1]
+  - step s1.2: put [saucer1] on top of [cup1]
+    - intent: [saucer1] rests on [cup1]",
+  "production": "Step: put [saucer1] on [cup1]
+  - intent: Put the saucer on top of the cup.
+  - step: take [cup1] off [saucer1] and put it on [table1]
+    - intent: [cup1] is clear of [saucer1]
+    - consequence: [tea1] stays in [cup1]
+  - step: put [saucer1] on top of [cup1]
+    - intent: [saucer1] rests on [cup1]",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-3 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: make sure [cup1] is on [saucer1]
+  - intent: Make sure the cup is on the saucer.",
+  "planChecklist": "Step s1: make sure [cup1] is on [saucer1]
+  - intent: Make sure the cup is on the saucer.",
+  "production": "Step: make sure [cup1] is on [saucer1]
+  - intent: Make sure the cup is on the saucer.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-4 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put [teapot1] on [saucer1]
+  - intent: Put the teapot on the saucer.",
+  "planChecklist": "Step s1: put [teapot1] on [saucer1]
+  - intent: Put the teapot on the saucer.",
+  "production": "Step: put [teapot1] on [saucer1]
+  - intent: Put the teapot on the saucer.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-5 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put the spoon on [saucer1]
+  - intent: Put the spoon on the saucer.",
+  "planChecklist": "Step s1: put the spoon on [saucer1]
+  - intent: Put the spoon on the saucer.",
+  "production": "Step: put the spoon on [saucer1]
+  - intent: Put the spoon on the saucer.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-6 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: pick up [cup1]
+  - intent: Pick up the cup.",
+  "planChecklist": "Step s1: pick up [cup1]
+  - intent: Pick up the cup.",
+  "production": "Step: pick up [cup1]
+  - intent: Pick up the cup.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-7 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put [cup1] on the floor
+  - intent: Put the cup on the floor.",
+  "planChecklist": "Step s1: put [cup1] on the floor
+  - intent: Put the cup on the floor.",
+  "production": "Step: put [cup1] on the floor
+  - intent: Put the cup on the floor.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-8 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: Break [cup1]
+  - intent: Break the cup.",
+  "planChecklist": "Step s1: Break [cup1]
+  - intent: Break the cup.",
+  "production": "Step: Break [cup1]
+  - intent: Break the cup.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-8.deferred renders as before 1`] = `
+Object {
+  "pairedMoves": "Improvise [cup-pieces1]: the pieces of the broken cup
+Step s1: Break [cup1]
+  - intent: Break the cup.
+  - consequence c1: [cup1] breaks into [cup-pieces1]
+  - consequence c2: [tea1] spills onto [saucer1]",
+  "planChecklist": "Improvise [cup-pieces1]: the pieces of the broken cup
+Step s1: Break [cup1]
+  - intent: Break the cup.
+  - consequence s1.c1: [cup1] breaks into [cup-pieces1]
+  - consequence s1.c2: [tea1] spills onto [saucer1]",
+  "production": "Improvise [cup-pieces1]: the pieces of the broken cup
+Step: Break [cup1]
+  - intent: Break the cup.
+  - consequence: [cup1] breaks into [cup-pieces1]
+  - consequence: [tea1] spills onto [saucer1]",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-9 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: pour [tea2] from [teapot1] into [cup1]
+  - intent: Pour the tea from the teapot into the cup.",
+  "planChecklist": "Step s1: pour [tea2] from [teapot1] into [cup1]
+  - intent: Pour the tea from the teapot into the cup.",
+  "production": "Step: pour [tea2] from [teapot1] into [cup1]
+  - intent: Pour the tea from the teapot into the cup.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-9.deferred renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: pour [tea2] from [teapot1] into [cup1]
+  - intent: Pour the tea from the teapot into the cup.
+  - consequence c1: [tea2] is in [cup1]
+  - consequence c2: [teapot1] stays glued to [table1], tilted where it stands",
+  "planChecklist": "Step s1: pour [tea2] from [teapot1] into [cup1]
+  - intent: Pour the tea from the teapot into the cup.
+  - consequence s1.c1: [tea2] is in [cup1]
+  - consequence s1.c2: [teapot1] stays glued to [table1], tilted where it stands",
+  "production": "Step: pour [tea2] from [teapot1] into [cup1]
+  - intent: Pour the tea from the teapot into the cup.
+  - consequence: [tea2] is in [cup1]
+  - consequence: [teapot1] stays glued to [table1], tilted where it stands",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-10 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put [hammer1] on [table1]
+  - intent: Put the hammer on the table.",
+  "planChecklist": "Step s1: put [hammer1] on [table1]
+  - intent: Put the hammer on the table.",
+  "production": "Step: put [hammer1] on [table1]
+  - intent: Put the hammer on the table.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-11 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: Drop [hammer1]
+  - intent: Drop the hammer.",
+  "planChecklist": "Step s1: Drop [hammer1]
+  - intent: Drop the hammer.",
+  "production": "Step: Drop [hammer1]
+  - intent: Drop the hammer.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-12 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: take [cup1]
+  - intent: Take the cup.",
+  "planChecklist": "Step s1: take [cup1]
+  - intent: Take the cup.",
+  "production": "Step: take [cup1]
+  - intent: Take the cup.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-13 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put [cup1] on [tray1]
+  - intent: Put the cup on the tray.",
+  "planChecklist": "Step s1: put [cup1] on [tray1]
+  - intent: Put the cup on the tray.",
+  "production": "Step: put [cup1] on [tray1]
+  - intent: Put the cup on the tray.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-14 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: take [spoon1] out of [box1]
+  - intent: Take the spoon out of the box.",
+  "planChecklist": "Step s1: take [spoon1] out of [box1]
+  - intent: Take the spoon out of the box.",
+  "production": "Step: take [spoon1] out of [box1]
+  - intent: Take the spoon out of the box.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-15 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: take [coin1]
+  - intent: Take the coin.",
+  "planChecklist": "Step s1: take [coin1]
+  - intent: Take the coin.",
+  "production": "Step: take [coin1]
+  - intent: Take the coin.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-16 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put [tray1] on the floor
+  - intent: Put the tray on the floor.",
+  "planChecklist": "Step s1: put [tray1] on the floor
+  - intent: Put the tray on the floor.",
+  "production": "Step: put [tray1] on the floor
+  - intent: Put the tray on the floor.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-17 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: pick up [saucer1]
+  - intent: Pick up the saucer.",
+  "planChecklist": "Step s1: pick up [saucer1]
+  - intent: Pick up the saucer.",
+  "production": "Step: pick up [saucer1]
+  - intent: Pick up the saucer.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-18 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: put [box1] on the floor
+  - intent: Put the box on the floor.",
+  "planChecklist": "Step s1: put [box1] on the floor
+  - intent: Put the box on the floor.",
+  "production": "Step: put [box1] on the floor
+  - intent: Put the box on the floor.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-19 renders as before 1`] = `
+Object {
+  "pairedMoves": "Step s1: pour [coffee1] from [mug1] into [cup1]
+  - intent: Pour the coffee from the mug into the cup.",
+  "planChecklist": "Step s1: pour [coffee1] from [mug1] into [cup1]
+  - intent: Pour the coffee from the mug into the cup.",
+  "production": "Step: pour [coffee1] from [mug1] into [cup1]
+  - intent: Pour the coffee from the mug into the cup.",
+}
+`;
+
+exports[`persist's render of the corpus plans TP-19.pbp renders as before 1`] = `
+Object {
+  "pairedMoves": "To pour [coffee1] from [mug1] into [cup1]:
+  - intent: Pour the coffee from the mug into the cup.
+  - step s1: pick up [mug1]
+    - intent: [mug1] is held
+  - step s2: tilt [mug1] over [cup1]
+    - intent: the coffee pours out
+    - consequence c1: [coffee1] is in [cup1]
+  - step s3: turn [mug1] upright
+    - intent: [mug1] is upright
+  - step s4: set [mug1] back on [sideboard1]
+    - intent: [mug1] rests on [sideboard1]",
+  "planChecklist": "Step s1: pour [coffee1] from [mug1] into [cup1]
+  - intent: Pour the coffee from the mug into the cup.
+  - step s1.1: pick up [mug1]
+    - intent: [mug1] is held
+  - step s1.2: tilt [mug1] over [cup1]
+    - intent: the coffee pours out
+    - consequence s1.2.c1: [coffee1] is in [cup1]
+  - step s1.3: turn [mug1] upright
+    - intent: [mug1] is upright
+  - step s1.4: set [mug1] back on [sideboard1]
+    - intent: [mug1] rests on [sideboard1]",
+  "production": "Step: pour [coffee1] from [mug1] into [cup1]
+  - intent: Pour the coffee from the mug into the cup.
+  - step: pick up [mug1]
+    - intent: [mug1] is held
+  - step: tilt [mug1] over [cup1]
+    - intent: the coffee pours out
+    - consequence: [coffee1] is in [cup1]
+  - step: turn [mug1] upright
+    - intent: [mug1] is upright
+  - step: set [mug1] back on [sideboard1]
+    - intent: [mug1] rests on [sideboard1]",
+}
+`;

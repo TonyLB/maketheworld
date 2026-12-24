@@ -1,9 +1,9 @@
 //
 // The plan as the checklist (taskPlanning's criteriaState plan, "Design: the plan as the checklist", CS-8 to CS-11): the try-to-persist
 // loop settles the action plan's own steps and consequences, not a criteria call's claims. Code builds the checklist from the plan before
-// the loop starts, one entry per step (the player's and every sub-step) and per consequence, each with a short id minted here (`s1`,
-// `s1.2`, `s1.2.c1`), and the plan's render shows each id after its kind. Intents, concerns, a possibility's branches and improvised things
-// are shown as context, with no id.
+// the loop starts, one entry per step (the player's and every sub-step) and per consequence, each with a short id (`s1`, `s1.2`,
+// `s1.2.c1`), and the plan's render shows each id after its kind: persist's view under `everyStep` (tryToPersist/persistPlanView.ts), which
+// mints the ids and writes the lines. Intents, concerns, a possibility's branches and improvised things are shown as context, with no id.
 //
 // The loop marks each entry with `markMet` (resting on the changes it names, or on none where it already holds), `markMethod` (a sub-step
 // whose effect the record doesn't keep, or that a later step undoes) or `cannotMeet` (which ends the command as `cannotRecord`). `narrate`
@@ -12,10 +12,11 @@
 //
 // `"studyTools": "planChecklist"` on its own node and template (`tryToPersistPlanChecklist`, template.ts). Study code.
 //
-import { viewPlan, type ActionPlan, type StepItem } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { persistPlanView, type PersistPlanEntry } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { persistToolsFor, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import { PERSIST_PLAN_VIEW, tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec } from '../../../llm/toolLoop'
 import {
@@ -31,45 +32,16 @@ export const MARK_MET_TOOL = 'markMet'
 export const MARK_METHOD_TOOL = 'markMethod'
 
 /** What a plan entry is: a step (the player's or a sub-step) or a consequence. */
-export type PlanEntryKind = 'step' | 'consequence'
+export type PlanEntryKind = PersistPlanEntry['kind']
 
 /**
- * One entry of the plan's checklist: its short id as its name, the plan path it stands for, its kind and words, whether it is the plan's
- * own step (never method, CS-9), and, once marked method, why.
+ * One entry of the plan's checklist: persist's view's entry (its short id as its name, the plan path it stands for, its kind and words,
+ * whether it is the plan's own step, never method, CS-9), its status, and, once marked method, why.
  */
-export type PlanEntry = ChecklistEntry & { path: string; kind: PlanEntryKind; says: string; ownStep: boolean; why?: string }
+export type PlanEntry = ChecklistEntry & PersistPlanEntry & { why?: string }
 
-/** An entry, open. */
-const entry = (name: string, path: string, kind: PlanEntryKind, says: string, ownStep: boolean): PlanEntry => ({ name, path, kind, says, ownStep, status: 'open' })
-
-/**
- * A step's items as entries, in render order: a sub-step `<step>.<n>` (counting sub-steps), its own items after it; a consequence
- * `<step>.c<n>` (counting consequences within the step). Other kinds are context.
- */
-const itemEntries = (items: readonly StepItem[], stepName: string): PlanEntry[] => items.reduce<{ entries: PlanEntry[]; steps: number; consequences: number }>(
-    ({ entries, steps, consequences }, item) => {
-        if (item.kind === 'step') {
-            const name = `${stepName}.${steps + 1}`
-            return { entries: [...entries, entry(name, item.path, 'step', item.says, false), ...itemEntries(item.items, name)], steps: steps + 1, consequences }
-        }
-        if (item.kind === 'consequence') {
-            return { entries: [...entries, entry(`${stepName}.c${consequences + 1}`, item.path, 'consequence', item.says, false)], steps, consequences: consequences + 1 }
-        }
-        return { entries, steps, consequences }
-    },
-    { entries: [], steps: 0, consequences: 0 },
-).entries
-
-/** The plan's checklist entries (CS-8, CS-10): every step and consequence in persist's view, in render order, each with its short id. */
-export const planEntries = (plan: ActionPlan): PlanEntry[] => (
-    viewPlan(plan, PERSIST_PLAN_VIEW).steps.flatMap(({ path, says, items }, index) => {
-        const name = `s${index + 1}`
-        return [entry(name, path, 'step', says, true), ...itemEntries(items, name)]
-    })
-)
-
-/** Each entry's id by its plan path: the render's labels. */
-export const entryLabelsOf = (entries: readonly PlanEntry[]): Record<string, string> => Object.fromEntries(entries.map(({ path, name }) => [path, name]))
+/** The plan's checklist entries (CS-8, CS-10): persist's view's under `everyStep`, every step and consequence in render order, each open. */
+export const planEntries = (plan: ActionPlan): PlanEntry[] => persistPlanView(plan, 'everyStep').entries.map((entry) => ({ ...entry, status: 'open' }))
 
 /**
  * `markMethod`'s answers: an entry marked, an entry refused (`why`: "is a consequence", "is the plan's own step") with the ways to mark it,
@@ -224,7 +196,7 @@ export const planChecklistToolsFor = (config: TryToPersistStudyConfig): LoopTool
 /** The prompt: the study's, the plan rendered with each entry's id after its kind. */
 const planChecklistRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
     const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
-    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, { entryLabels: entryLabelsOf(planEntries(inputs.plan)) })
+    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, 'everyStep')
 }
 
 /**

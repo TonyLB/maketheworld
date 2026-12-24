@@ -10,7 +10,7 @@ import { outcomeOf, runTemplate, type RunResult, type SlotOutcome } from '../../
 import { checklistOfEntries } from './criteriaStateTools'
 import { tryToPersistPlans } from './corpusPlans'
 import { pairedEntries, pairedMovesToolsFor, tryToPersistPairedMovesNode, type PairedMovesState } from './pairedMoves'
-import { entryLabelsOf, planChecklistToolsFor, tryToPersistPlanChecklistNode } from './planChecklist'
+import { planChecklistToolsFor, tryToPersistPlanChecklistNode } from './planChecklist'
 import { tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistPairedMovesTemplate } from './template'
 import { tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig } from './studyNode'
@@ -84,7 +84,7 @@ describe('the paired-moves checklist: the plan\'s leaves', () => {
 
     it('renders a step with sub-steps as their heading, its words and intent kept, each entry with its id', () => {
         const pbp = tryToPersistPlans['TP-19.pbp']
-        expect(persistPlanText(pbp, { entryLabels: entryLabelsOf(pairedEntries(pbp)), expandedSteps: 'headings' })).toBe([
+        expect(persistPlanText(pbp, 'leaves')).toBe([
             'To pour [coffee1] from [mug1] into [cup1]:',
             '  - intent: Pour the coffee from the mug into the cup.',
             '  - step s1: pick up [mug1]',
@@ -98,8 +98,7 @@ describe('the paired-moves checklist: the plan\'s leaves', () => {
             '    - intent: [mug1] rests on [sideboard1]',
         ].join('\n'))
         const tp1 = tryToPersistPlans['TP-1']
-        expect(persistPlanText(tp1, { entryLabels: entryLabelsOf(pairedEntries(tp1)), expandedSteps: 'headings' })).toBe('Step s1: put [cup1] on [table1]\n  - intent: Put the cup on the table.')
-        expect(persistPlanText(pbp, { expandedSteps: 'steps' })).toBe(persistPlanText(pbp))
+        expect(persistPlanText(tp1, 'leaves')).toBe('Step s1: put [cup1] on [table1]\n  - intent: Put the cup on the table.')
     })
 })
 

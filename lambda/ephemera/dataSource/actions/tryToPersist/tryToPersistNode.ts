@@ -11,9 +11,10 @@ import { codeNode, toolLoopNode, type OutputOf, type ToolLoopConfig, type ToolLo
 import type { ActorLudicCache } from '../../positions/ludicCache/actorCache'
 import type { SceneExit, SceneHandleTable, SceneModel } from '../../positions/ludicCache/sceneModel'
 import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
-import { renderPlanForGenerator, viewPlan, type ActionPlan, type PlanRenderOptions, type PlanView } from '../actionPlan/actionPlan'
+import type { ActionPlan } from '../actionPlan/actionPlan'
 import { persistToolsFor, type PersistEnd, type PersistToolsState } from './persistTools'
 import { DEFAULT_PERSIST_WORDING, type PersistWording } from './persistWording'
+import { persistPlanView, type PersistPlanIds } from './persistPlanView'
 import type { PersistWorld } from './persistWorld'
 import { explicitSceneText, sceneOf } from './sceneAfter'
 
@@ -50,33 +51,21 @@ export type TryToPersistInputs = {
 export const TRY_TO_PERSIST_INSTRUCTION = DEFAULT_PERSIST_WORDING.instruction
 
 /**
- * Persist's view (calibration AGENT.md, "Piece views"; PI-1, the user, 2026-12-22): every kind at `all` but `rule`, since a judged plan
- * reaching persist doesn't need a verdict on the method. Never `authoritative`: every grounded step is unchecked, and would be filtered out.
+ * The plan as persist's prompts show it: persist's view (`persistPlanView`), rendered bare (PI-1). Persist records the action as handed to
+ * it; what may reach it is upstream's call. A study's `ids` label its entries (`everyStep`, `leaves`); production's are `none`.
  */
-export const PERSIST_PLAN_VIEW: PlanView = { reads: { step: 'all', intent: 'all', consequence: 'all', possibility: 'all', concern: 'all', improvise: 'all' } }
-
-/** A study's marks on persist's render (`PlanRenderOptions`): short labels by path, and steps with sub-steps as headings. */
-export type PersistPlanMarks = Pick<PlanRenderOptions, 'entryLabels' | 'expandedSteps'>
-
-/**
- * The plan as persist's prompts show it: its view, rendered bare (PI-1): no paths, standing tags or `already answers`, and no intent
- * restating its step. Persist records the action as handed to it; what may reach it is upstream's call. A study's `marks` show a short
- * label after a step's or consequence's kind (`entryLabels`) and a step with sub-steps as a heading (`expandedSteps`); without them the
- * render is unchanged.
- */
-export const persistPlanText = (plan: ActionPlan, marks: PersistPlanMarks = {}): string =>
-    renderPlanForGenerator(viewPlan(plan, PERSIST_PLAN_VIEW), { restatedIntents: 'omitted', bookkeeping: 'omitted', ...marks })
+export const persistPlanText = (plan: ActionPlan, ids: PersistPlanIds = 'none'): string => persistPlanView(plan, ids).text
 
 /**
  * The prompt: the scene, who "you" is, the plan (PI-2, triage's label), the instruction. Nothing on how to format a call (Nova's tool-use
- * guidance). `marks` as `persistPlanText` takes them.
+ * guidance). `ids` as `persistPlanText` takes them.
  */
 export const tryToPersistPrompt = (
-    sceneText: string, actorName: string, plan: ActionPlan, instruction: string = TRY_TO_PERSIST_INSTRUCTION, marks: PersistPlanMarks = {},
+    sceneText: string, actorName: string, plan: ActionPlan, instruction: string = TRY_TO_PERSIST_INSTRUCTION, ids: PersistPlanIds = 'none',
 ): string => [
     sceneText,
     `In the scene, "you" is ${actorName}, the player's character.`,
-    `The plan:\n${persistPlanText(plan, marks)}`,
+    `The plan:\n${persistPlanText(plan, ids)}`,
     instruction,
 ].join('\n\n')
 
