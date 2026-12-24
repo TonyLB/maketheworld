@@ -140,9 +140,9 @@ describe('the lasting-split node and template', () => {
     it('renders a classified plan with its passing steps as happens lines, starts on its lasting entries, and reminds with its tools', async () => {
         const inputs = { scene: await persistScene('sideboard'), actorName: 'Robin', plan: classified('TP-19.pbp') }
         const { prompt } = await renderPrompt(tryToPersistLastingSplitNode, inputs, config as never)
-        expect(prompt).toContain('  - happens: tilt [mug1] over [cup1]\n')
+        expect(prompt).toContain('  - in passing, tilt [mug1] over [cup1]\n')
         expect(prompt).toContain('    - consequence c1: [coffee1] is in [cup1]\n')
-        expect(prompt).toContain('  - happens: turn [mug1] upright\n')
+        expect(prompt).toContain('  - in passing, turn [mug1] upright\n')
         expect(prompt).toContain('  - step s2: set [mug1] back on [sideboard1]\n')
         const start = tryToPersistLastingSplitNode.tools.initial(inputs, config as never)
         expect(tryToPersistLastingSplitNode.tools.remind!(start)).toBe('Still to answer: s1, c1, s2. Answer each with changePositions, assertPositions or cannotMeet.')

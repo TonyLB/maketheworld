@@ -2,7 +2,7 @@
 // The lasting split (the lastingSplit plan, Slice 1; LS-1 to LS-8): paired moves (pairedMoves.ts) on a plan whose steps are already
 // classified `lasting` or `passing` (actionPlan.ts, `ClassifiedPlan`), so persist sees only the entries that leave something lasting, and
 // every answer it gives but `cannotMeet` is tested by the dry run. Persist's view under `leaves` (tryToPersist/persistPlanView.ts) makes a
-// passing step no entry: its line stays, as `- happens: <says>`, for context.
+// passing step no entry: its line stays, as `- in passing, <says>`, for context.
 //
 // **The tools:**
 // - `changePositions` with `marksMet`, as paired moves have it: edge (a) (every change names an entry) and rule 3 (a refused change's
@@ -252,7 +252,7 @@ export const lastingSplitToolsFor = (config: TryToPersistStudyConfig): LoopTool<
 }
 
 /**
- * The loop of the lasting split: a classified plan shown in persist's view under `leaves` (a passing step as `- happens:`), every entry
+ * The loop of the lasting split: a classified plan shown in persist's view under `leaves` (a passing step as `- in passing,`), every entry
  * open and no claims at the start. Its round runs the scene's calls and assertions in call order, then `cannotMeet`, then `narrate`
  * (`rank`); code stops it once the command has ended (`done`); a turn ended with the command open is reminded once with what remains.
  */

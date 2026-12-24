@@ -68,15 +68,15 @@ describe('persist\'s view of the plan', () => {
             '  - intent: Pour the coffee from the mug into the cup.',
             '  - step s1: pick up [mug1]',
             '    - intent: [mug1] is held',
-            '  - happens: tilt [mug1] over [cup1]',
+            '  - in passing, tilt [mug1] over [cup1]',
             '    - intent: the coffee pours out',
             '    - consequence c1: [coffee1] is in [cup1]',
-            '  - happens: turn [mug1] upright',
+            '  - in passing, turn [mug1] upright',
             '    - intent: [mug1] is upright',
             '  - step s2: set [mug1] back on [sideboard1]',
             '    - intent: [mug1] rests on [sideboard1]',
         ].join('\n'))
         const wave = grounded('wave my hand jauntily', 'Wave my hand jauntily.')
-        expect(persistPlanView(classifiedPlan(wave, { [wave.steps[0].path]: 'passing' }), 'leaves').text).toBe('Happens: wave my hand jauntily\n  - intent: Wave my hand jauntily.')
+        expect(persistPlanView(classifiedPlan(wave, { [wave.steps[0].path]: 'passing' }), 'leaves').text).toBe('In passing, wave my hand jauntily\n  - intent: Wave my hand jauntily.')
     })
 })

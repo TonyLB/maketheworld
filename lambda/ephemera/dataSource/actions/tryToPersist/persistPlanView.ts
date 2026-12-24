@@ -11,7 +11,9 @@
 // - `leaves`: only a step with no sub-steps is a step entry, and every consequence an entry, numbered apart in render order (`s1`…,
 //   `c1`…). A step with sub-steps is the heading of its sub-section, its words as their purpose (`To <says>:`, `- to <says>:`), with no
 //   id: it is done exactly when what is under it is. A step whose `effect` is `passing` (a classified plan, actionPlan.ts) happens and leaves
-//   nothing the record keeps: it is no entry, and its line keeps its place, its intent and its consequences under it, as `- happens: <says>`.
+//   nothing the record keeps: it is no entry, and its line keeps its place, its intent and its consequences under it, as
+//   `- in passing, <says>`: no colon, so the line has no slot an id could take (draft 39, the user, 2026-12-23: run 38 read `- happens:`
+//   as a step whose id was "happens").
 //
 // Intents, concerns, a possibility and its branches, and improvised things are context under every scheme, with no id.
 //
@@ -91,7 +93,7 @@ const headsOf = (ids: PersistPlanIds, labels: ReadonlyMap<string, string>) => (l
         return `${lead('to')} ${says}:`
     }
     if (ids === 'leaves' && effect === 'passing') {
-        return `${lead('happens')}: ${says}`
+        return `${lead('in passing')}, ${says}`
     }
     const label = labels.get(path)
     return label === undefined ? undefined : `${lead('step')} ${label}: ${says}`
