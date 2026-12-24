@@ -53,6 +53,7 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-22 | `AGENT.practice.md: A restatement of someone's design must keep its outcomes` | CS-1 answer proposed refusing a `criteriaMet` on a refused dependency and kept `finish`/`cannotRecord` as a third tier; the criteria-state design already said the criterion stays open and the outcome is code's. |
 | 2026-12-22 | `taskPlanning/AGENT.md: Follow the root Getting Started pattern for complex tasks` | The criteriaState sub-plan was written without a Getting Started; the user noticed when asking me to follow it. |
 | 2026-12-22 | `AGENT.practice.md: An empty search is not absence` | Said run 30's output had no traces from a compact-JSON grep on a pretty-printed file; built the reading on a fresh probe with different criteria; the user asked how to get the trace, and the traces were in the run's file. |
+| 2026-12-23 | `AGENT.practice.md: A fact read from one case is not a claim about the shape` | Proposed that under LS-1 (b) the classifier's line becomes "changes a position", read off a corpus of mostly moves; the user named the cup's break, lasting with no position change, which that line would drop silently. |
 
 ## Is this instrument firing?
 
