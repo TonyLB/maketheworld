@@ -12,11 +12,8 @@ import {
     type ActionPlan,
     bracketChanges,
     type MergeOptions,
-    mergeStepChanges,
     Plan,
-    planSteps,
     renderPlanForGenerator,
-    viewPlan,
     WHOLE_PLAN_VIEW,
 } from '../../dataSource/actions/actionPlan/actionPlan'
 import { oracleCases } from '../oracleLoop/oracleCases'
@@ -72,7 +69,7 @@ export const CONSEQUENCES_MERGE: MergeOptions = { author: 'consequences', handle
  * target step's own text and its intent. The success branch has to name what the intent names. One rule for every change.
  */
 export const replyHandles = ({ plan, target, things }: Pick<ConsequencesInputs, 'plan' | 'target' | 'things'>): SceneHandle[] => {
-    const step = planSteps(plan).find(({ path }) => path === target)
+    const step = plan.allSteps().find(({ path }) => path === target)
     const own = step === undefined ? [] : [step.says, ...step.items.flatMap((item) => (item.kind === 'intent' ? [item.says] : []))]
     return [...new Set([...things, ...own.flatMap(namedHandles)])]
 }
@@ -86,21 +83,21 @@ const prepareConsequences = ({ inputs: { plan, target, things } }: ReadPieceCell
     if (twice.length > 0) {
         throw new Error(`Things listed twice: ${twice.join(', ')}`)
     }
-    if (!planSteps(plan).some(({ path }) => path === target)) {
+    if (!plan.allSteps().some(({ path }) => path === target)) {
         throw new Error(`The target "${target}" names no step of the plan`)
     }
-    return { handles: [...things, ...planSceneHandles(viewPlan(plan, CONSEQUENCES_VIEW.plan))] }
+    return { handles: [...things, ...planSceneHandles(plan.view(CONSEQUENCES_VIEW.plan))] }
 }
 
 export const renderConsequences = withViewedScene(CONSEQUENCES_VIEW.scene, ({ inputs: { plan, target, things } }: ReadPieceCell<ConsequencesInputs>, options: ConsequencesOptions, viewed): string => [
     sceneRendererOf(CONSEQUENCES_WORDING, options.scene)(shownScene(viewed)),
-    `The plan:\n${renderPlanForGenerator(viewPlan(plan, CONSEQUENCES_VIEW.plan))}`,
+    `The plan:\n${renderPlanForGenerator(plan.view(CONSEQUENCES_VIEW.plan))}`,
     `The step to expand: ${target}`,
     thingsLine(things, { scene: options.scene ?? CONSEQUENCES_WORDING.default }),
 ].join('\n\n'), prepareConsequences)
 
 /**
- * The stage's contract: the reply's block, its bare handles bracketed, scoped to the target and merged into the plan (`mergeStepChanges`),
+ * The stage's contract: the reply's block, its bare handles bracketed, scoped to the target and merged into the plan (`mergeAt`),
  * against the listed things and the target step's own handles (`replyHandles`).
  */
 export const consequencesContract: StageContract<ConsequencesInputs, ActionPlan> = {
@@ -110,8 +107,8 @@ export const consequencesContract: StageContract<ConsequencesInputs, ActionPlan>
         if ('malformed' in parsed) {
             return { problems: [parsed.malformed] }
         }
-        const shown = [...new Set([...things, ...planHandles(viewPlan(plan, CONSEQUENCES_VIEW.plan)), ...namedHandles(rendered)])]
-        const merged = mergeStepChanges(plan, target, bracketChanges(parsed.object, shown), replyHandles({ plan, target, things }), CONSEQUENCES_MERGE)
+        const shown = [...new Set([...things, ...planHandles(plan.view(CONSEQUENCES_VIEW.plan)), ...namedHandles(rendered)])]
+        const merged = plan.mergeAt(target, bracketChanges(parsed.object, shown), replyHandles({ plan, target, things }), CONSEQUENCES_MERGE)
         return 'problems' in merged ? merged : { value: merged.plan }
     },
 }

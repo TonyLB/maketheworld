@@ -6,7 +6,7 @@
 // batches were found never committed; its prompt to beat, G60, was the grounding alone all along.
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
-import { type ActionPlanData, type PlanRenderOptions, planSteps } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlanData, type PlanRenderOptions } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { bracketedReferences } from '../../../dataSource/actions/actionPlan/references'
 import { shownScene, type SceneWording } from '../../../dataSource/actions/sceneProse/sceneView'
 import { checkTriageStep, planFromCommand, TRIAGE_SCENE_VIEW, TRIAGE_WORDING, triageRenderOnViewed, type TriageStep, type TriageView } from '../../../dataSource/actions/triage/triage'
@@ -82,7 +82,7 @@ export const acceptedGroundings = (grounded: readonly CorpusGrounding[]): string
  */
 const corpusCell = ({ fixture, command, from, lookFor }: CorpusRow): PieceCell<TriageInputs> => {
     const plan = planFromCommand(command)
-    const [{ path: target }] = planSteps(plan)
+    const [{ path: target }] = plan.allSteps()
     return { inputs: { fixture, plan, target }, lookFor, source: `hand-written, from ${from}` }
 }
 

@@ -16,12 +16,9 @@ import {
     type ActionPlan,
     expansionClosed,
     type MergeOptions,
-    mergeStepChanges,
     Plan,
-    planSteps,
     renderPlanForGenerator,
     type Standing,
-    viewPlan,
 } from '../../dataSource/actions/actionPlan/actionPlan'
 import { mergeStepRecord } from '../../dataSource/actions/actionPlan/stepRecord'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
@@ -94,7 +91,7 @@ const preparePlayByPlay = ({ inputs: { plan, target, missing, alsoShown } }: Rea
     if (twice.length > 0) {
         throw new Error(`Things shown twice: ${twice.join(', ')}`)
     }
-    const step = planSteps(plan).find(({ path }) => path === target)
+    const step = plan.allSteps().find(({ path }) => path === target)
     if (step === undefined) {
         throw new Error(`The target "${target}" names no step of the plan`)
     }
@@ -107,12 +104,12 @@ const preparePlayByPlay = ({ inputs: { plan, target, missing, alsoShown } }: Rea
         throw new Error('No detail asked for')
     }
     // The view's plan, so a hidden proposal neither shows nor widens the scene by the handles it names.
-    return { handles: [...alsoShown, ...planSceneHandles(viewPlan(plan, PLAY_BY_PLAY_VIEW.plan)), ...namedHandles(missing)] }
+    return { handles: [...alsoShown, ...planSceneHandles(plan.view(PLAY_BY_PLAY_VIEW.plan)), ...namedHandles(missing)] }
 }
 
 export const renderPlayByPlay = withViewedScene(PLAY_BY_PLAY_VIEW.scene, ({ inputs: { plan, target, missing } }: ReadPieceCell<PlayByPlayInputs>, options: PlayByPlayOptions, viewed): string => [
     sceneRendererOf(PLAY_BY_PLAY_WORDING, options.scene)(shownScene(viewed)),
-    `The plan:\n${renderPlanForGenerator(viewPlan(plan, PLAY_BY_PLAY_VIEW.plan))}`,
+    `The plan:\n${renderPlanForGenerator(plan.view(PLAY_BY_PLAY_VIEW.plan))}`,
     `The step asked about: ${target}\nThe detail asked for: ${missing}`,
 ].join('\n\n'), preparePlayByPlay)
 
@@ -129,7 +126,7 @@ export const playByPlayContract: StageContract<PlayByPlayInputs, ActionPlan> = {
         if ('malformed' in parsed) {
             return { problems: [parsed.malformed] }
         }
-        const things = [...alsoShown, ...planHandles(viewPlan(plan, PLAY_BY_PLAY_VIEW.plan)), ...namedHandles(rendered)]
+        const things = [...alsoShown, ...planHandles(plan.view(PLAY_BY_PLAY_VIEW.plan)), ...namedHandles(rendered)]
         const merged = mergeStepRecord({ plan, target, record: parsed.object, things, rules: ruleTagHandles(rendered), answered: missing }, PLAY_BY_PLAY_MERGE)
         return 'problems' in merged ? merged : { value: merged.plan }
     },
@@ -148,7 +145,7 @@ const oneStepPlan = (says: string, intentStanding?: Standing): ActionPlan =>
 
 /** A plan with its one step expanded by hand into these sub-steps, as an earlier `playByPlay` reply would have left it. */
 const expandedPlan = (plan: ActionPlan, target: string, steps: readonly { says: string; intent?: string }[]): ActionPlan => {
-    const merged = mergeStepChanges(plan, target, { changes: [{ add: 'steps', steps }] }, [], PLAY_BY_PLAY_MERGE)
+    const merged = plan.mergeAt(target, { changes: [{ add: 'steps', steps }] }, [], PLAY_BY_PLAY_MERGE)
     if ('problems' in merged) {
         throw new Error(merged.problems.join('; '))
     }
@@ -160,7 +157,7 @@ const expandedPlan = (plan: ActionPlan, target: string, steps: readonly { says: 
  * exactly as a reply's would be.
  */
 const proposedOn = (plan: ActionPlan, target: string, says: string, rules: readonly { rule: string; stance: string }[]): ActionPlan => {
-    const merged = mergeStepChanges(plan, target, { changes: [{ add: 'consequence', says, rules }] }, [], { author: 'playByPlay', adds: ['consequence'], rules: rules.map(({ rule }) => rule) })
+    const merged = plan.mergeAt(target, { changes: [{ add: 'consequence', says, rules }] }, [], { author: 'playByPlay', adds: ['consequence'], rules: rules.map(({ rule }) => rule) })
     if ('problems' in merged) {
         throw new Error(merged.problems.join('; '))
     }

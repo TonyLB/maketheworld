@@ -14,10 +14,8 @@ import {
     AUTHORITY,
     expansionClosed,
     type MergeOptions,
-    mergeStepChanges,
     Plan,
     type PlanAuthor,
-    planSteps,
     type PlanView,
     REPLACEABLE,
     rewordingClosed,
@@ -25,7 +23,6 @@ import {
     STEP_ITEM_KINDS,
     type StepItem,
     type StepNode,
-    viewPlan,
 } from '../../dataSource/actions/actionPlan/actionPlan'
 import { isDeepStrictEqual } from 'util'
 import { securingWords } from '../../dataSource/actions/sceneProse/sceneRules'
@@ -120,7 +117,7 @@ const mirrorProblems = ({ reads }: PlanView, merges: MergeOptions): string[] =>
     alterable(merges).flatMap((kind) => (reads[kind] === 'all' ? [] : [`can alter a ${kind} but reads it ${reads[kind] === undefined ? 'not at all' : `at ${readingWords(reads[kind])}`}`]))
 
 const merged = (plan: ActionPlan, target: string, changes: unknown[], options: MergeOptions): ActionPlan => {
-    const result = mergeStepChanges(plan, target, { changes }, [], options)
+    const result = plan.mergeAt(target, { changes }, [], options)
     if ('problems' in result) {
         throw new Error(result.problems.join('; '))
     }
@@ -160,7 +157,7 @@ const holdsSteps = ({ items }: StepNode): boolean => items.some(({ kind }) => ki
 
 /** The variants of a cell's plan that the checks run over: every kind unchecked, every kind confirmed, and the target proposed sub-steps. */
 const variants = (plan: ActionPlan, target: string): [string, ActionPlan][] => {
-    const step = planSteps(plan).find(({ path }) => path === target)
+    const step = plan.allSteps().find(({ path }) => path === target)
     return [
         ['every kind unchecked', withEveryKind(plan, target, 'unchecked')],
         ['every kind confirmed', withEveryKind(plan, target, 'confirmed')],
@@ -208,11 +205,11 @@ const planCell = (inputs: unknown): { plan: ActionPlan; target: string }[] => {
  */
 const hiddenRefusals = (view: PlanView, merges: MergeOptions, cells: readonly unknown[]): string[] =>
     cells.flatMap(planCell).flatMap(({ plan, target }) => variants(plan, target).flatMap(([variant, full]) => {
-        const seen = viewPlan(full, view)
-        const step = planSteps(full).find(({ path }) => path === target)
+        const seen = full.view(view)
+        const step = full.allSteps().find(({ path }) => path === target)
         return step === undefined ? [`${target}: no such step`] : blocksFor(step, merges, { called: true }).flatMap(([label, change]) => {
-            const onFull = 'problems' in mergeStepChanges(full, target, { changes: [change] }, ['hidden1'], merges)
-            const onSeen = 'problems' in mergeStepChanges(seen, target, { changes: [change] }, ['hidden1'], merges)
+            const onFull = 'problems' in full.mergeAt(target, { changes: [change] }, ['hidden1'], merges)
+            const onSeen = 'problems' in seen.mergeAt(target, { changes: [change] }, ['hidden1'], merges)
             return onFull === onSeen ? [] : [`${target}, ${variant}, ${label}: ${onFull ? 'refused on the full plan only' : 'refused on the viewed plan only'}`]
         })
     }))
@@ -222,12 +219,12 @@ const mergingOf = (all: readonly [string, RegisteredPiece][]): [string, PlanView
     piece.merges === undefined ? [] : [[id, piece.view.plan, piece.merges, Object.values<{ inputs: unknown }>(piece.cells).map(({ inputs }) => inputs)]]
 ))
 
-type Merge = typeof mergeStepChanges
+type Merge = (plan: ActionPlan, target: string, block: unknown, handles: readonly string[], options: MergeOptions) => { plan: ActionPlan } | { problems: string[] }
 
 /** Each confirmed item a plan holds, in its authority's keeping and without its own details, which may be added to; the plan's steps and its improvised things too. */
 const confirmedItems = (plan: ActionPlan): { path: string; kind: AuthoredKind; text: string }[] => [
     ...(plan.improvised ?? []).filter(({ standing }) => standing === 'confirmed').map((item) => ({ path: item.handle, kind: 'improvise' as const, text: JSON.stringify(item) })),
-    ...planSteps(plan).flatMap(({ path, says, standing, items }) => [
+    ...plan.allSteps().flatMap(({ path, says, standing, items }) => [
         ...(standing === 'confirmed' ? [{ path, kind: 'step' as const, text: says }] : []),
         ...items.flatMap((item: StepItem) => (item.kind === 'step' ? [] : [
             ...(item.standing === 'confirmed' ? [{ path: item.path, kind: item.kind, text: JSON.stringify({ ...item, ...(item.kind === 'consequence' ? { rules: undefined } : {}) }) }] : []),
@@ -241,9 +238,9 @@ const confirmedItems = (plan: ActionPlan): { path: string; kind: AuthoredKind; t
  * the cell's is unchecked; and a confirmed item, of a kind the author isn't the authority for, that a merged block changed, lowered or took
  * out. The one exception is the revision rule's: the step's authority, revising it, calls its children into question.
  */
-const standingBreaches = (merges: MergeOptions, cells: readonly unknown[], merge: Merge = mergeStepChanges): string[] =>
+const standingBreaches = (merges: MergeOptions, cells: readonly unknown[], merge: Merge = (plan, ...rest) => plan.mergeAt(...rest)): string[] =>
     cells.flatMap(planCell).flatMap(({ plan, target }) => variants(plan, target).flatMap(([variant, full]) => {
-        const step = planSteps(full).find(({ path }) => path === target)
+        const step = full.allSteps().find(({ path }) => path === target)
         const unchecked = variant === 'every kind unchecked' || variant === 'proposed sub-steps'
         return step === undefined ? [] : blocksFor(step, merges, { called: false }).flatMap(([label, change]) => {
             const result = merge(full, target, { changes: [change] }, ['hidden1'], merges)
@@ -531,14 +528,14 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
 
         it('catches a merge that refuses on account of a proposal', () => {
             const lockedByAny: Merge = (plan, target, block, handles, options) => (
-                planSteps(plan).some((step) => step.path === target && step.items.some(({ kind }) => kind === 'possibility')) ? { problems: ['already open'] } : mergeStepChanges(plan, target, block, handles, options)
+                plan.allSteps().some((step) => step.path === target && step.items.some(({ kind }) => kind === 'possibility')) ? { problems: ['already open'] } : plan.mergeAt(target, block, handles, options)
             )
             expect(standingBreaches(proposer(), everyCell.slice(0, 1), lockedByAny)).toContain('pick-up-table1, every kind unchecked, a consequence: refused')
         })
 
         it('catches a merge that lowers what another confirmed', () => {
             const lowers: Merge = (plan, target, block, handles, options) => {
-                const result = mergeStepChanges(plan, target, block, handles, options)
+                const result = plan.mergeAt(target, block, handles, options)
                 return 'problems' in result ? result : { plan: Plan.from({ ...result.plan, steps: result.plan.steps.map((step) => ({ ...step, items: step.items.map((item) => ({ ...item, standing: 'unchecked' as const })) })) }) }
             }
             expect(standingBreaches(proposer(), everyCell.slice(0, 1), lowers)).toContain('pick-up-table1, every kind confirmed, a consequence: pick-up-table1.hidden1-slides altered')
@@ -546,14 +543,14 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
 
         it('catches a merge that drops what another improvised', () => {
             const drops: Merge = (plan, target, block, handles, options) => {
-                const result = mergeStepChanges(plan, target, block, handles, options)
+                const result = plan.mergeAt(target, block, handles, options)
                 return 'problems' in result ? result : { plan: Plan.from({ steps: result.plan.steps }) }
             }
             expect(standingBreaches(proposer(), everyCell.slice(0, 1), drops)).toContain('pick-up-table1, every kind confirmed, a consequence: hidden-tool1 altered')
         })
 
         it('catches a merge that overwrites what another confirmed', () => {
-            const overwrites: Merge = (plan, target, block, handles, options) => mergeStepChanges({ ...plan, improvised: plan.improvised?.map((item) => ({ ...item, standing: 'unchecked' as const })) }, target, block, handles, options)
+            const overwrites: Merge = (plan, target, block, handles, options) => Plan.from({ ...plan, improvised: plan.improvised?.map((item) => ({ ...item, standing: 'unchecked' as const })) }).mergeAt(target, block, handles, options)
             expect(standingBreaches(proposer(), everyCell.slice(0, 1), overwrites)).toContain('pick-up-table1, every kind confirmed, another gloss for the hidden thing: hidden-tool1 altered')
         })
     })

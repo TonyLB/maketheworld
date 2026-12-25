@@ -2,7 +2,7 @@ import { canonicalJson } from '../../llm/graph'
 import { tryToPersistCorpus } from '../graphRun/tryToPersist/corpus'
 import { tryToPersistEffects, tryToPersistPlans } from '../graphRun/tryToPersist/corpusPlans'
 import { elementVersion } from '../graphHarness/versions'
-import { classifiedPlan, mergeChanges, Plan, type ActionPlanData } from '../../dataSource/actions/actionPlan/actionPlan'
+import { classifiedPlan, Plan, type ActionPlanData } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /** A plan read back as a corpus root is: its JSON, parsed. */
 const throughJson = (plan: unknown): ActionPlanData => JSON.parse(JSON.stringify(plan)) as ActionPlanData
@@ -26,7 +26,7 @@ describe('Plan', () => {
         const plain = Plan.fromActions(['Pick up the cup'])
         expect(Object.keys(plain.toJSON())).toEqual(['steps'])
         expect(JSON.stringify(plain)).not.toContain('improvised')
-        const merged = mergeChanges(plain, { changes: [{ add: 'improvise', handle: 'pieces1', gloss: 'the pieces of the cup' }] }, [], { author: 'triage', adds: ['improvise'] })
+        const merged = plain.merge({ changes: [{ add: 'improvise', handle: 'pieces1', gloss: 'the pieces of the cup' }] }, [], { author: 'triage', adds: ['improvise'] })
         if ('problems' in merged) {
             throw new Error(merged.problems.join('; '))
         }

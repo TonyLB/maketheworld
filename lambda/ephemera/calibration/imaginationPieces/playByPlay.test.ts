@@ -3,7 +3,7 @@ import { handlePieceProbe } from '../pieceProbe/handlePieceProbe'
 import type { ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { pieces } from '../pieceProbe/pieces'
 import { parseProblems } from '../../llm/stageContract'
-import { type ActionPlan, type MergeOptions, mergeStepChanges, Plan, planSteps, renderPlanForGenerator } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, type MergeOptions, Plan, renderPlanForGenerator } from '../../dataSource/actions/actionPlan/actionPlan'
 import { textHash } from '../textHash'
 import { taggedExplicitScene } from '../../dataSource/actions/sceneProse/sceneView'
 import { fixtureScene } from './imaginationScene'
@@ -57,7 +57,7 @@ describe('playByPlay', () => {
         })
 
         it('takes a sub-step as the target, and shows the expanded plan nested', async () => {
-            const merged = mergeStepChanges(pourPlan(), 'pour-tea2-teapot1', expansion, [], PLAY_BY_PLAY_MERGE)
+            const merged = (pourPlan()).mergeAt('pour-tea2-teapot1', expansion, [], PLAY_BY_PLAY_MERGE)
             if (!('plan' in merged)) {
                 throw new Error(merged.problems.join('; '))
             }
@@ -80,7 +80,7 @@ describe('playByPlay', () => {
         })
 
         it('throws on a target already expanded: asking for one is the caller\'s error', async () => {
-            const expanded = mergeStepChanges(pourPlan(), 'pour-tea2-teapot1', expansion, [], PLAY_BY_PLAY_MERGE)
+            const expanded = (pourPlan()).mergeAt('pour-tea2-teapot1', expansion, [], PLAY_BY_PLAY_MERGE)
             if (!('plan' in expanded)) {
                 throw new Error(expanded.problems.join('; '))
             }
@@ -88,13 +88,13 @@ describe('playByPlay', () => {
         })
 
         it('takes a target whose sub-steps are another\'s proposal, shown to be overwritten, unless one holds something confirmed', async () => {
-            const proposed = mergeStepChanges(pourPlan(), 'pour-tea2-teapot1', { changes: [{ add: 'steps', steps: [{ says: 'tip it' }, { says: 'wait' }] }] }, [], { author: 'triage', adds: ['steps'] })
+            const proposed = (pourPlan()).mergeAt('pour-tea2-teapot1', { changes: [{ add: 'steps', steps: [{ says: 'tip it' }, { says: 'wait' }] }] }, [], { author: 'triage', adds: ['steps'] })
             if (!('plan' in proposed)) {
                 throw new Error(proposed.problems.join('; '))
             }
             expect(await renderPlayByPlay(cellOf({ plan: proposed.plan }), PLAY_BY_PLAY_OPTIONS)).toContain('  - step tip-it (unchecked): tip it')
             // The confirmed concern is hidden from the piece, so the refusal comes before the call.
-            const held = mergeStepChanges(proposed.plan, 'wait', { changes: [{ add: 'concern', says: 'it may spill' }] }, [], { author: 'consequences' })
+            const held = proposed.plan.mergeAt('wait', { changes: [{ add: 'concern', says: 'it may spill' }] }, [], { author: 'consequences' })
             if (!('plan' in held)) {
                 throw new Error(held.problems.join('; '))
             }
@@ -133,7 +133,7 @@ describe('playByPlay', () => {
                 expect(text).not.toContain('Rule (')
             }
             expect(await renderPlayByPlay(playByPlayCells['OC-6/command'], PLAY_BY_PLAY_OPTIONS)).toContain('- intent pour-tea-cup.intent (unchecked): pour tea into cup')
-            const confirmed = mergeStepChanges(playByPlayPlans['OC-20'], 'pick-up-table1', { changes: [{ add: 'consequence', says: '[table1] rises' }] }, [], { author: 'consequences' })
+            const confirmed = playByPlayPlans['OC-20'].mergeAt('pick-up-table1', { changes: [{ add: 'consequence', says: '[table1] rises' }] }, [], { author: 'consequences' })
             if ('problems' in confirmed) {
                 throw new Error(confirmed.problems.join('; '))
             }
@@ -143,7 +143,7 @@ describe('playByPlay', () => {
 
         it('reads a confirmed rule that explains a consequence, a causes or voids, and not a confirmed violation (step 2\'s amendment)', async () => {
             const mergedOrThrow = (plan: ActionPlan, changes: unknown[], options: MergeOptions): ActionPlan => {
-                const result = mergeStepChanges(plan, 'pick-up-table1', { changes }, [], options)
+                const result = plan.mergeAt('pick-up-table1', { changes }, [], options)
                 if ('problems' in result) {
                     throw new Error(result.problems.join('; '))
                 }
@@ -196,8 +196,8 @@ describe('playByPlay', () => {
         it('reads the record with "steps" as the restatement then the expansion, code supplying the verbs, the list, `to` and the detail answered', () => {
             const plan = planOfReply(fenced(steps))
             const changes = { changes: [{ restate: 'step', ...record, answered: MISSING }, ...expansion.changes] }
-            expect({ plan }).toEqual(mergeStepChanges(pourPlan(), 'pour-tea2-teapot1', changes, [], PLAY_BY_PLAY_MERGE))
-            expect(planSteps(plan).map(({ path }) => path)).toEqual(['pour-tea2-teapot1', 'lift-teapot1-table1', 'tilt-teapot1-over'])
+            expect({ plan }).toEqual((pourPlan()).mergeAt('pour-tea2-teapot1', changes, [], PLAY_BY_PLAY_MERGE))
+            expect(plan.allSteps().map(({ path }) => path)).toEqual(['pour-tea2-teapot1', 'lift-teapot1-table1', 'tilt-teapot1-over'])
             expect(plan.steps[0].alreadyAnswers).toEqual([MISSING])
             expect(checkPlayByPlay(fenced(steps), cell)).toEqual([])
         })
@@ -216,7 +216,7 @@ describe('playByPlay', () => {
             const other = 'how [cup1] is steadied'
             const parsed = playByPlayContract.parse(fenced(steps), { input: { ...cell.inputs, plan: answered, missing: other }, rendered: '' })
             expect(parsed).toMatchObject({ value: { steps: [{ path: 'pour-tea2-teapot1', says: POUR, standing: 'confirmed', alreadyAnswers: [MISSING, other] }] } })
-            expect('value' in parsed && planSteps(parsed.value).map(({ path }) => path)).toEqual(['pour-tea2-teapot1', 'lift-teapot1-table1', 'tilt-teapot1-over'])
+            expect('value' in parsed && parsed.value.allSteps().map(({ path }) => path)).toEqual(['pour-tea2-teapot1', 'lift-teapot1-table1', 'tilt-teapot1-over'])
         })
 
         it('reads a changed intent as a revision, and a record with no intent as keeping the step\'s', () => {
@@ -232,12 +232,12 @@ describe('playByPlay', () => {
 
         it('brackets bare handles in each sub-step\'s says and intent, against the handles shown', () => {
             const plan = planOfReply(fenced({ ...record, steps: [{ says: 'lift teapot1', intent: 'teapot1 is above cup1' }, tilt] }))
-            expect(planSteps(plan)[1]).toMatchObject({ says: 'lift [teapot1]', items: [{ says: '[teapot1] is above [cup1]' }] })
+            expect(plan.allSteps()[1]).toMatchObject({ says: 'lift [teapot1]', items: [{ says: '[teapot1] is above [cup1]' }] })
         })
 
         it('keeps a handle the scene doesn\'t hold as written: a breakdown may improvise an object', () => {
             const plan = planOfReply(fenced({ ...record, steps: [{ says: 'slide [cloth1] under [teapot1]' }, tilt] }))
-            expect(planSteps(plan)[1].says).toBe('slide [cloth1] under [teapot1]')
+            expect(plan.allSteps()[1].says).toBe('slide [cloth1] under [teapot1]')
         })
 
         it.each([
@@ -302,7 +302,7 @@ describe('playByPlay', () => {
 
             it('records the same consequence at both scopes, each in its own', async () => {
                 const plan = await merged({ ...reply, consequences: [pulls] })
-                expect(planSteps(plan).flatMap(({ items }) => items.filter(({ kind }) => kind === 'consequence').map(({ path }) => path)))
+                expect(plan.allSteps().flatMap(({ items }) => items.filter(({ kind }) => kind === 'consequence').map(({ path }) => path)))
                     .toEqual(['pick-up-table1.table1-pulls-away', 'lift-table1-straight.table1-pulls-away'])
             })
 
@@ -354,7 +354,7 @@ describe('playByPlay', () => {
 
         it('OC-1b is OC-1\'s plan expanded once, its target the grip sub-step, which states the detail asked for (the answered cell)', () => {
             const { plan, target, missing } = playByPlayCells['OC-1b'].inputs
-            expect(planSteps(plan).map(({ path, says }) => [path, says])).toEqual([
+            expect(plan.allSteps().map(({ path, says }) => [path, says])).toEqual([
                 ['pick-up-table1', 'pick up [table1]'], ['grip-table1-by', 'grip [table1] by its edges'], ['lift-table1-floor', 'lift [table1] off the floor'],
             ])
             expect([target, missing]).toEqual(['grip-table1-by', 'how [table1] is held'])

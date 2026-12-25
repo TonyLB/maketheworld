@@ -7,7 +7,7 @@ import { runGraph } from '../graphHarness/runGraph'
 import { recordStore } from '../graphHarness/store'
 import { studies } from '../graphHarness/studies'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
-import { planSteps, renderPlanForGenerator, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { renderPlanForGenerator, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 import { PLAY_BY_PLAY_OPTIONS, playByPlayCells, playByPlayContract, playByPlayPlans, renderPlayByPlay } from '../imaginationPieces/playByPlay'
 import { assembleDraft } from '../pieceProbe/assembleDraft'
 import { promptFor } from '../pieceProbe/oraclePiece'
@@ -132,7 +132,7 @@ describe('the play-by-play hop', () => {
         const converse: Converse = async ({ prompt }) => {
             const target = /The step asked about: (\S+)/.exec(prompt)?.[1]
             const cell = cellIds.find((id) => playByPlayCells[id].inputs.target === target)
-            const step = cell === undefined ? undefined : planSteps(playByPlayCells[cell].inputs.plan).find(({ path }) => path === target)
+            const step = cell === undefined ? undefined : playByPlayCells[cell].inputs.plan.allSteps().find(({ path }) => path === target)
             return { reply: step === undefined ? 'no step' : `\`\`\`json\n${JSON.stringify({ says: step.says, intent: step.says })}\n\`\`\`` }
         }
 

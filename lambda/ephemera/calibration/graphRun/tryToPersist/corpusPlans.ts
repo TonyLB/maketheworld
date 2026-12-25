@@ -19,7 +19,7 @@
 // on its own merits against what the record tracks: a move is lasting, a step back included (the mug set back); the break is lasting, a
 // change the record shows and no tool reaches, for persist to refuse; the tilt and the upright are passing.
 //
-import { type ActionPlan, mergeChanges, type MergeOptions, Plan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, type MergeOptions, Plan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 
 /** A grounded plan: the step restated by handle, its intent the player's words, both unchecked (triage's, `buildGrounding`). */
@@ -34,7 +34,7 @@ const TEA_TABLE: readonly SceneHandle[] = ['table1', 'saucer1', 'cup1', 'tea1', 
 
 /** A merge that must take its block: a refusal is an authoring error in the corpus. */
 const merged = (plan: ActionPlan, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): ActionPlan => {
-    const result = mergeChanges(plan, block, handles, options)
+    const result = plan.merge(block, handles, options)
     if ('problems' in result) {
         throw new Error(`a corpus plan's block was refused: ${result.problems.join('; ')}`)
     }

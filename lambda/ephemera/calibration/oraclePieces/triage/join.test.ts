@@ -1,5 +1,5 @@
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
-import { planSteps } from '../../../dataSource/actions/actionPlan/actionPlan'
+
 import { planFromCommand } from '../../../dataSource/actions/triage/triage'
 import { renderTriage, triageContract } from './singleCallReply'
 import type { Involves } from '../../../dataSource/actions/triage/guard'
@@ -10,7 +10,7 @@ import { joinTriage } from '../../../dataSource/actions/triage/join'
 /** A grounding of the command, as a reply's plan and match read (`singleCallReply.ts`): what the join reads of the grounding arm. */
 const groundingOf = async (fixture: string, command: string, reply: object): Promise<Involves> => {
     const plan = planFromCommand(command)
-    const inputs = { fixture, plan, target: planSteps(plan)[0].path }
+    const inputs = { fixture, plan, target: plan.allSteps()[0].path }
     const rendered = await renderTriage({ inputs })
     const parsed = triageContract.parse(`\`\`\`json\n${JSON.stringify({ ...reply, kind: 'Yes' })}\n\`\`\``, { input: inputs, rendered })
     if ('problems' in parsed) {

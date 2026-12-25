@@ -149,7 +149,7 @@ export type StepNode = { path: string; says: string; standing: Standing; already
 const withSubSteps = (step: StepNode): StepNode[] => [step, ...step.items.flatMap((item) => (item.kind === 'step' ? withSubSteps(item) : []))]
 
 /** Every step in the plan at any depth, depth first: the plan's one scope of step paths. */
-export const planSteps = ({ steps }: ActionPlanData): StepNode[] => steps.flatMap(withSubSteps)
+const stepsOf = ({ steps }: ActionPlanData): StepNode[] => steps.flatMap(withSubSteps)
 
 /** A step's own scope: the paths of its items other than sub-steps, a possibility's included. A sub-step's are in its own scope. */
 const scopePaths = (items: readonly StepItem[]): string[] => items.filter(({ kind }) => kind !== 'step').flatMap(itemPaths)
@@ -215,6 +215,14 @@ export type ActionPlanData = { steps: readonly PlannedStep[]; improvised?: reado
 
 /** A plan: its data, read in place, and its plain form. {@link Plan} is the one class; a pipeline's own reading of a plan may be another. */
 export interface ActionPlan extends ActionPlanData {
+    /** Every step at any depth, depth first: the plan's one scope of step paths. */
+    allSteps(): StepNode[]
+    /** The plan as a piece sees it: each kind's items as the view reads them. */
+    view(view: PlanView): ActionPlan
+    /** A change block merged in as its author's, or every problem that refused it. */
+    merge(block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: ActionPlan } | { problems: string[] }
+    /** A change block scoped to one step, each change's `to` supplied, then merged in. */
+    mergeAt(target: string, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: ActionPlan } | { problems: string[] }
     toJSON(): ActionPlanData
 }
 
@@ -231,10 +239,10 @@ declare const classified: unique symbol
 export type ClassifiedPlan = ActionPlan & { readonly [classified]: true }
 
 /** Every step with no sub-steps, at any depth, depth first. */
-const leafSteps = (plan: ActionPlanData): StepNode[] => planSteps(plan).filter((step) => !isExpanded(step))
+const leafSteps = (plan: ActionPlanData): StepNode[] => stepsOf(plan).filter((step) => !isExpanded(step))
 
-/** Whether every step with no sub-steps has its `effect`: the plan is classified. */
-export const isClassifiedPlan = (plan: ActionPlanData): plan is ClassifiedPlan => leafSteps(plan).every(({ effect }) => effect !== undefined)
+/** Whether every step with no sub-steps has its `effect`: the plan is classified. It narrows the plan in the form it was given, class or plain data. */
+export const isClassifiedPlan = <Given extends ActionPlanData>(plan: Given): plan is Given & { readonly [classified]: true } => leafSteps(plan).every(({ effect }) => effect !== undefined)
 
 /**
  * The plan with each step without sub-steps given its effect, by path. Throws on a leaf with no verdict, and on a verdict for a path that
@@ -352,6 +360,26 @@ export class Plan implements ActionPlan {
     /** A plan from any plan: a class, or its plain data read back from JSON (a corpus root). Keeps all of it, as given. */
     static from(plan: ActionPlanData): Plan {
         return new Plan({ steps: plan.steps, ...(plan.improvised === undefined ? {} : { improvised: plan.improvised }) })
+    }
+
+    /** Every step at any depth, depth first: the plan's one scope of step paths. */
+    allSteps(): StepNode[] {
+        return stepsOf(this)
+    }
+
+    /** The plan as a piece sees it (a {@link PlanView}): each kind's items as the view reads them, the rest hidden. */
+    view(view: PlanView): Plan {
+        return viewOf(this, view)
+    }
+
+    /** A change block merged in as its author's (the merge below, `mergeInto`), or every problem that refused it. */
+    merge(block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: Plan } | { problems: string[] } {
+        return mergeInto(this, block, handles, options)
+    }
+
+    /** A change block scoped to one step, the one a generator expands (`mergeIntoStep`), then merged in. */
+    mergeAt(target: string, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: Plan } | { problems: string[] } {
+        return mergeIntoStep(this, target, block, handles, options)
     }
 
     /** The plain form: the steps, and the improvised things where the plan holds them. */
@@ -525,7 +553,7 @@ const viewedItems = (items: readonly StepItem[], view: PlanView): StepItem[] => 
  * The plan as a view reads it, for `renderPlanForGenerator` to render unchanged: pure, so a view reading every kind at `all`
  * gives the plan back as it is, and its render and inputs hash with it. The merge still reads the full plan.
  */
-export const viewPlan = ({ steps, improvised = [] }: ActionPlanData, view: PlanView): Plan => withImprovised(
+const viewOf = ({ steps, improvised = [] }: ActionPlanData, view: PlanView): Plan => withImprovised(
     steps.map((step) => ({ ...step, items: viewedItems(step.items, view) })),
     improvised.filter(({ standing }) => viewReads(view, 'improvise', standing)),
 )
@@ -1423,7 +1451,7 @@ const indexItems = (steps: readonly StepNode[]): Map<string, IndexedItem> => new
  * otherwise be dropped unseen (`consequences`' batch 4, a `"concerns"` key). An improvised thing is the plan's, and the block's other changes
  * may name it, wherever it stands there; those the plan holds are the caller's to pass among the handles.
  */
-export const mergeChanges = (
+const mergeInto = (
     plan: ActionPlanData, block: unknown, handles: readonly SceneHandle[],
     { author, handlesAre = 'in the scene', adds = SUB_ITEM_ADDS, restates = false, rules = [], replaces = false }: MergeOptions,
 ): { plan: Plan } | { problems: string[] } => {
@@ -1432,7 +1460,7 @@ export const mergeChanges = (
     if (!Array.isArray(changes)) {
         return { problems: [isRecord(block) ? 'the JSON block has no "changes" array' : 'the change block is not an object', ...besides] }
     }
-    const steps = new Map(planSteps(plan).map((step) => [step.path, step]))
+    const steps = new Map(stepsOf(plan).map((step) => [step.path, step]))
     const itemPathSet = new Set([...steps.values()].flatMap(({ items }) => scopePaths(items)))
     const held = plan.improvised ?? []
     const context: CheckContext = {
@@ -1496,17 +1524,17 @@ const takesTo = (entry: unknown): entry is Record<string, unknown> => isRecord(e
  * `to`, by the rule that an id a model writes is a reference waiting to break. A `to` the block does write must name the target;
  * otherwise the block is refused, as any problem refuses it. A `replace` or `remove` takes no `to`, and must name an item in the target's own scope;
  * an improvised thing takes none either, being the plan's.
- * Then `mergeChanges`. The scope reads only `to`, so a new `add` kind, or a restatement, passes through it to `checkChange`. The target may be a
+ * Then the whole-plan merge (`merge`). The scope reads only `to`, so a new `add` kind, or a restatement, passes through it to `checkChange`. The target may be a
  * step at any depth.
  */
-export const mergeStepChanges = (plan: ActionPlanData, target: string, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: Plan } | { problems: string[] } => {
-    const step = planSteps(plan).find(({ path }) => path === target)
+const mergeIntoStep = (plan: ActionPlanData, target: string, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: Plan } | { problems: string[] } => {
+    const step = stepsOf(plan).find(({ path }) => path === target)
     if (step === undefined) {
         throw new Error(`The target "${target}" names no step of the plan`)
     }
     const changes = isRecord(block) ? block.changes : undefined
     if (!Array.isArray(changes)) {
-        return mergeChanges(plan, block, handles, options)
+        return mergeInto(plan, block, handles, options)
     }
     const scope = new Set(scopePaths(step.items))
     const problems = changes.flatMap((entry, index) => {
@@ -1516,7 +1544,7 @@ export const mergeStepChanges = (plan: ActionPlanData, target: string, block: un
         const checkKey = isRecord(entry) ? (['replace', 'remove'] as const).find((key) => key in entry) : undefined
         if (isRecord(entry) && checkKey !== undefined) {
             const named = entry[checkKey]
-            return typeof named !== 'string' || scope.has(named.trim()) || !planSteps(plan).some(({ items }) => scopePaths(items).includes(named.trim()))
+            return typeof named !== 'string' || scope.has(named.trim()) || !stepsOf(plan).some(({ items }) => scopePaths(items).includes(named.trim()))
                 ? []
                 : [`change ${index + 1}: ${checkKey} "${named}" is not in the step being expanded, ${target}`]
         }
@@ -1528,7 +1556,7 @@ export const mergeStepChanges = (plan: ActionPlanData, target: string, block: un
     if (problems.length > 0) {
         return { problems }
     }
-    return mergeChanges(plan, { ...(block as Record<string, unknown>), changes: changes.map((entry) => (takesTo(entry) ? { ...entry, to: target } : entry)) }, handles, options)
+    return mergeInto(plan, { ...(block as Record<string, unknown>), changes: changes.map((entry) => (takesTo(entry) ? { ...entry, to: target } : entry)) }, handles, options)
 }
 
 /**
@@ -1559,7 +1587,7 @@ export const bracketChanges = (block: Record<string, unknown>, handles: readonly
     return Array.isArray(changes) ? { ...block, changes: changes.map((entry) => bracketEntry(entry, handles)) } : block
 }
 
-/** A reply in the change language: its trailing JSON block, merged into the plan shown (`mergeChanges`) as its author's. */
+/** A reply in the change language: its trailing JSON block, merged into the plan shown (`merge`) as its author's. */
 export const planChangesContract: StageContract<PlanChangesInput, ActionPlan> = {
     name: 'plan changes',
     parse: (reply, { input: { plan, handles, author } }) => {
@@ -1567,7 +1595,7 @@ export const planChangesContract: StageContract<PlanChangesInput, ActionPlan> = 
         if ('malformed' in parsed) {
             return { problems: [parsed.malformed] }
         }
-        const merged = mergeChanges(plan, parsed.object, handles, { author })
+        const merged = Plan.from(plan).merge(parsed.object, handles, { author })
         return 'problems' in merged ? merged : { value: merged.plan }
     },
 }

@@ -2,7 +2,7 @@ import { consequencesCells } from '../imaginationPieces/consequences'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
 import { nonRuleCellCells } from '../oraclePieces/nonRuleCell'
-import { type ActionPlan, bracketChanges, bracketHandles, classifiedPlan, isClassifiedPlan, itemPaths, mergeChanges, type MergeOptions, mergeStepChanges, mintPaths, orderItems, Plan, planChangesContract, type PlanLine, planSteps, renderPlanForGenerator, slug, viewPlan, WHOLE_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, bracketChanges, bracketHandles, classifiedPlan, isClassifiedPlan, itemPaths, type MergeOptions, mintPaths, orderItems, Plan, planChangesContract, type PlanLine, type PlanView, renderPlanForGenerator, slug, WHOLE_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
 import { planFromNonRuleSteps } from './nonRulePlan'
 import { oracleCases } from './oracleCases'
 
@@ -15,7 +15,7 @@ const allPaths = ({ steps }: ActionPlan): string[] => steps.flatMap(({ path, ite
 const expectWellFormed = (id: string, plan: ActionPlan): void => {
     const paths = allPaths(plan)
     expect([id, new Set(paths).size]).toEqual([id, paths.length])
-    for (const { path, items } of planSteps(plan)) {
+    for (const { path, items } of plan.allSteps()) {
         const scoped = items.filter(({ kind }) => kind !== 'step')
         expect([id, scoped.every((item) => item.path.startsWith(`${path}.`) && !item.path.slice(path.length + 1).includes('.'))]).toEqual([id, true])
         expect([id, items.filter(({ kind }) => kind === 'intent').length <= 1]).toEqual([id, true])
@@ -294,28 +294,28 @@ describe('the action plan', () => {
         const spout = { add: 'concern', to: 'tip-table1', says: '[cup1] is no longer under [teapot1]\'s spout' }
         const asConsequences: MergeOptions = { author: 'consequences' }
         const merged = (plan: ActionPlan, changes: unknown[]): ActionPlan => {
-            const result = mergeChanges(plan, { changes }, handles, asConsequences)
+            const result = plan.merge({ changes }, handles, asConsequences)
             if ('problems' in result) {
                 throw new Error(result.problems.join('; '))
             }
             return result.plan
         }
         const refused = (plan: ActionPlan, block: unknown): string[] => {
-            const result = mergeChanges(plan, block, handles, asConsequences)
+            const result = plan.merge(block, handles, asConsequences)
             return 'problems' in result ? result.problems : []
         }
 
         it('classifies each step without sub-steps by its effect, refuses a verdict missing or astray, and keeps it through a view and a merge', () => {
             const plan = h5()
-            const leaves = planSteps(plan).filter(({ items }) => !items.some(({ kind }) => kind === 'step')).map(({ path }) => path)
+            const leaves = plan.allSteps().filter(({ items }) => !items.some(({ kind }) => kind === 'step')).map(({ path }) => path)
             expect(isClassifiedPlan(plan)).toBe(leaves.length === 0)
             const verdicts = Object.fromEntries(leaves.map((path) => [path, 'lasting' as const]))
             const classified = classifiedPlan(plan, verdicts)
             expect(isClassifiedPlan(classified)).toBe(true)
-            expect(planSteps(classified).filter(({ path }) => leaves.includes(path)).map(({ effect }) => effect)).toEqual(leaves.map(() => 'lasting'))
+            expect(classified.allSteps().filter(({ path }) => leaves.includes(path)).map(({ effect }) => effect)).toEqual(leaves.map(() => 'lasting'))
             expect(() => classifiedPlan(plan, {})).toThrow(/no verdict for/)
             expect(() => classifiedPlan(plan, { ...verdicts, 'tip-table1.intent': 'passing' })).toThrow(/no step without sub-steps is tip-table1.intent/)
-            expect(isClassifiedPlan(viewPlan(classified, WHOLE_PLAN_VIEW))).toBe(true)
+            expect(isClassifiedPlan(classified.view(WHOLE_PLAN_VIEW))).toBe(true)
             expect(isClassifiedPlan(merged(classified, [slide]))).toBe(true)
             // The generator's render doesn't read it.
             expect(renderPlanForGenerator(classified)).toBe(renderPlanForGenerator(plan))
@@ -352,7 +352,7 @@ describe('the action plan', () => {
         })
 
         it('h10: a block that addresses a step not in the plan is refused whole', () => {
-            expect(mergeChanges(h10(), { changes: [slide, { ...spout, to: 'pick-up-cup1' }] }, handles, asConsequences)).toEqual({ problems: ['change 2: to "pick-up-cup1" names no step'] })
+            expect((h10()).merge({ changes: [slide, { ...spout, to: 'pick-up-cup1' }] }, handles, asConsequences)).toEqual({ problems: ['change 2: to "pick-up-cup1" names no step'] })
         })
 
         it('gives a path that slugs as an existing item\'s the next free -n', () => {
@@ -398,9 +398,9 @@ describe('the action plan', () => {
 
         describe('scoped to one step, with `to` supplied', () => {
             const unscoped = ({ to, ...change }: Record<string, unknown>) => change
-            const scoped = (plan: ActionPlan, target: string, block: unknown) => mergeStepChanges(plan, target, block, handles, asConsequences)
+            const scoped = (plan: ActionPlan, target: string, block: unknown) => plan.mergeAt(target, block, handles, asConsequences)
 
-            it('fills each change\'s missing `to` with the target, and merges as mergeChanges does', () => {
+            it('fills each change\'s missing `to` with the target, and merges as `merge` does', () => {
                 expect(scoped(h5(), 'tip-table1', { changes: [unscoped(slide), unscoped(spout)] })).toEqual({ plan: merged(h5(), [slide, spout]) })
             })
 
@@ -423,15 +423,15 @@ describe('the action plan', () => {
             })
 
             it('refuses a key beside "changes", with the other problems', () => {
-                expect(mergeChanges(h5(), { changes: [slide], concerns: [spout] }, handles, asConsequences)).toEqual({ problems: ['the JSON block has "concerns"; everything it adds goes in "changes"'] })
-                expect(mergeChanges(h5(), { concerns: [spout] }, handles, asConsequences)).toEqual({ problems: ['the JSON block has no "changes" array', 'the JSON block has "concerns"; everything it adds goes in "changes"'] })
+                expect((h5()).merge({ changes: [slide], concerns: [spout] }, handles, asConsequences)).toEqual({ problems: ['the JSON block has "concerns"; everything it adds goes in "changes"'] })
+                expect((h5()).merge({ concerns: [spout] }, handles, asConsequences)).toEqual({ problems: ['the JSON block has no "changes" array', 'the JSON block has "concerns"; everything it adds goes in "changes"'] })
             })
 
             it('names its handles in a refusal as the caller says', () => {
-                expect(mergeChanges(h5(), { changes: [{ ...slide, thing: 'mug1' }] }, handles, { author: 'consequences', handlesAre: 'a listed thing' })).toEqual({ problems: ['change 1: thing "mug1" is not a listed thing'] })
+                expect((h5()).merge({ changes: [{ ...slide, thing: 'mug1' }] }, handles, { author: 'consequences', handlesAre: 'a listed thing' })).toEqual({ problems: ['change 1: thing "mug1" is not a listed thing'] })
             })
 
-            it('leaves the other problems to mergeChanges', () => {
+            it('leaves the other problems to `merge`', () => {
                 expect(scoped(h5(), 'tip-table1', { actions: [] })).toEqual({ problems: ['the JSON block has no "changes" array', 'the JSON block has "actions"; everything it adds goes in "changes"'] })
                 expect(scoped(h5(), 'tip-table1', { changes: [{ add: 'remove', says: 'x' }] })).toEqual({ problems: ['change 1: "add" must be one of consequence, concern, possibility'] })
             })
@@ -544,7 +544,7 @@ describe('the action plan', () => {
 
             it('is scoped like any change: code supplies `to`', () => {
                 const { to: _, ...unaddressed } = execution
-                expect(mergeStepChanges(tip(), 'tip-table1', { changes: [unaddressed] }, handles, asConsequences)).toEqual({ plan: merged(tip(), [execution]) })
+                expect((tip()).mergeAt('tip-table1', { changes: [unaddressed] }, handles, asConsequences)).toEqual({ plan: merged(tip(), [execution]) })
             })
         })
 
@@ -560,14 +560,14 @@ describe('the action plan', () => {
             const restating: MergeOptions = { author: 'playByPlay', adds: ['steps', 'consequence'], restates: true }
             const spills = { add: 'consequence', to: 'pour-tea2-teapot1', says: '[tea2] spills over [table1]' }
             const expanded = (plan: ActionPlan, changes: unknown[], options: MergeOptions = takes): ActionPlan => {
-                const result = mergeChanges(plan, { changes }, handles, options)
+                const result = plan.merge({ changes }, handles, options)
                 if ('problems' in result) {
                     throw new Error(result.problems.join('; '))
                 }
                 return result.plan
             }
             const refusedWith = (plan: ActionPlan, changes: unknown[], options: MergeOptions = takes): string[] => {
-                const result = mergeChanges(plan, { changes }, handles, options)
+                const result = plan.merge({ changes }, handles, options)
                 return 'problems' in result ? result.problems : []
             }
 
@@ -599,7 +599,7 @@ describe('the action plan', () => {
             it('expands a sub-step in turn, minting against the step paths at every depth', () => {
                 const once = expanded(pour(), [expand])
                 const twice = expanded(once, [{ add: 'steps', to: 'lift-teapot1-table1', steps: [{ says: 'grasp [teapot1]' }, { says: 'lift [teapot1] off [table1]' }, { says: POUR }] }])
-                expect(planSteps(twice).map(({ path }) => path)).toEqual([
+                expect(twice.allSteps().map(({ path }) => path)).toEqual([
                     'pour-tea2-teapot1', 'lift-teapot1-table1', 'grasp-teapot1', 'lift-teapot1-table1-2', 'pour-tea2-teapot1-2', 'tilt-teapot1-over',
                 ])
                 expect(renderPlanForGenerator(twice).split('\n').slice(2, 7)).toEqual([
@@ -613,7 +613,7 @@ describe('the action plan', () => {
 
             it('adds a consequence aimed at a sub-step in that sub-step\'s own scope, after its intent', () => {
                 const plan = expanded(expanded(pour(), [expand]), [{ add: 'consequence', to: 'lift-teapot1-table1', says: '[teapot1] rises' }], asConsequences)
-                const sub = planSteps(plan).find(({ path }) => path === 'lift-teapot1-table1')
+                const sub = plan.allSteps().find(({ path }) => path === 'lift-teapot1-table1')
                 expect(sub?.items).toEqual([
                     { kind: 'intent', path: 'lift-teapot1-table1.intent', standing: 'confirmed', says: lift.intent },
                     { kind: 'consequence', path: 'lift-teapot1-table1.teapot1-rises', standing: 'confirmed', says: '[teapot1] rises' },
@@ -657,7 +657,7 @@ describe('the action plan', () => {
                     { add: 'steps', to: 'pour-tea-cup', steps: [lift, { says: POUR }] },
                 ])
                 expectWellFormed('revised', plan)
-                expect(planSteps(plan).map(({ path, says }) => [path, says])).toEqual([['pour-tea2-teapot1', POUR], ['lift-teapot1-table1', lift.says], ['pour-tea2-teapot1-2', POUR]])
+                expect(plan.allSteps().map(({ path, says }) => [path, says])).toEqual([['pour-tea2-teapot1', POUR], ['lift-teapot1-table1', lift.says], ['pour-tea2-teapot1-2', POUR]])
                 expect(plan.steps[0]).toMatchObject({ path: 'pour-tea2-teapot1', says: POUR, standing: 'confirmed', alreadyAnswers: ['how the tea is poured'] })
                 expect(plan.steps[0].items[0]).toEqual({ kind: 'intent', path: 'pour-tea2-teapot1.intent', standing: 'confirmed', says: 'pour tea into cup' })
             })
@@ -670,8 +670,8 @@ describe('the action plan', () => {
             it('revises a sub-step in its place, its parent and siblings as they were', () => {
                 const once = expanded(pour(), [expand])
                 const plan = expanded(once, [{ restate: 'step', to: 'tilt-teapot1-over', says: 'tip [teapot1] over [cup1]', answered: 'how [teapot1] is tipped' }])
-                expect(planSteps(plan).map(({ path }) => path)).toEqual(['pour-tea2-teapot1', 'lift-teapot1-table1', 'tip-teapot1-over'])
-                expect(planSteps(plan)[2]).toEqual({
+                expect(plan.allSteps().map(({ path }) => path)).toEqual(['pour-tea2-teapot1', 'lift-teapot1-table1', 'tip-teapot1-over'])
+                expect(plan.allSteps()[2]).toEqual({
                     kind: 'step', path: 'tip-teapot1-over', standing: 'confirmed', says: 'tip [teapot1] over [cup1]', suppliedBy: 'system', alreadyAnswers: ['how [teapot1] is tipped'],
                     items: [{ kind: 'intent', path: 'tip-teapot1-over.intent', standing: 'confirmed', says: tilt.intent }],
                 })
@@ -681,11 +681,11 @@ describe('the action plan', () => {
             })
 
             it('is scoped like any change: code supplies `to` to an expansion and to a restatement', () => {
-                expect(mergeStepChanges(pour(), 'pour-tea2-teapot1', { changes: [{ add: 'steps', steps: [lift, tilt] }] }, handles, takes)).toEqual({ plan: expanded(pour(), [expand]) })
+                expect((pour()).mergeAt('pour-tea2-teapot1', { changes: [{ add: 'steps', steps: [lift, tilt] }] }, handles, takes)).toEqual({ plan: expanded(pour(), [expand]) })
                 const { to: _, ...unaddressed } = restate
-                expect(mergeStepChanges(pour(), 'pour-tea2-teapot1', { changes: [unaddressed] }, handles, takes)).toEqual({ plan: expanded(pour(), [restate]) })
+                expect((pour()).mergeAt('pour-tea2-teapot1', { changes: [unaddressed] }, handles, takes)).toEqual({ plan: expanded(pour(), [restate]) })
                 const once = expanded(pour(), [expand])
-                expect(mergeStepChanges(once, 'tilt-teapot1-over', { changes: [{ ...unaddressed, says: tilt.says }] }, handles, takes)).toEqual({ plan: expanded(once, [{ ...restate, to: 'tilt-teapot1-over', says: tilt.says }]) })
+                expect(once.mergeAt('tilt-teapot1-over', { changes: [{ ...unaddressed, says: tilt.says }] }, handles, takes)).toEqual({ plan: expanded(once, [{ ...restate, to: 'tilt-teapot1-over', says: tilt.says }]) })
             })
 
             it('is refused by default, so a block takes the sub-item kinds unless told otherwise', () => {
@@ -754,14 +754,14 @@ describe('the action plan', () => {
             const cannot = { add: 'consequence', to: 'pick-up-table1', says: '[table1] cannot be lifted', rules: [chain] }
             const by = (author: MergeOptions['author'], extra: Partial<MergeOptions> = {}): MergeOptions => ({ author, adds: ['steps', 'consequence', 'concern'], restates: true, rules: RULES, ...extra })
             const mergedBy = (plan: ActionPlan, changes: unknown[], options: MergeOptions): ActionPlan => {
-                const result = mergeChanges(plan, { changes }, handles, options)
+                const result = plan.merge({ changes }, handles, options)
                 if ('problems' in result) {
                     throw new Error(result.problems.join('; '))
                 }
                 return result.plan
             }
             const refusedBy = (plan: ActionPlan, changes: unknown[], options: MergeOptions): string[] => {
-                const result = mergeChanges(plan, { changes }, handles, options)
+                const result = plan.merge({ changes }, handles, options)
                 return 'problems' in result ? result.problems : []
             }
             const conceded = () => mergedBy(pickUp(), [cannot], by('playByPlay'))
@@ -802,7 +802,7 @@ describe('the action plan', () => {
             it('sets each standing from the author and the authority map: playByPlay\'s sub-steps and intents confirmed, its consequences and rules unchecked (OC-20)', () => {
                 const plan = mergedBy(pickUp(), [oc20], by('playByPlay'))
                 expectWellFormed('OC-20', plan)
-                const lift = planSteps(plan).find(({ path }) => path === 'lift-table1-straight')
+                const lift = plan.allSteps().find(({ path }) => path === 'lift-table1-straight')
                 expect(lift).toEqual({ kind: 'step', path: 'lift-table1-straight', standing: 'confirmed', says: 'lift [table1] straight up', suppliedBy: 'system', items: [
                     { kind: 'intent', path: 'lift-table1-straight.intent', standing: 'confirmed', says: '[table1] rises off the floor' },
                     { kind: 'consequence', path: 'lift-table1-straight.table1-pulls-away', standing: 'unchecked', says: '[table1] pulls away from [wall1]', thing: 'table1', rules: [
@@ -850,7 +850,7 @@ describe('the action plan', () => {
 
             it('mints a rule\'s path from its handle, unslugged, with -2 when the scope already holds it', () => {
                 const plan = mergedBy(conceded(), [{ ...cannot, says: '[table1] stays put' }], by('playByPlay'))
-                expect(planSteps(plan)[0].items.flatMap(itemPaths)).toEqual([
+                expect(plan.allSteps()[0].items.flatMap(itemPaths)).toEqual([
                     'pick-up-table1.intent', 'pick-up-table1.table1-cannot-be', 'pick-up-table1.table-secured-to-wall',
                     'pick-up-table1.table1-stays-put', 'pick-up-table1.table-secured-to-wall-2',
                 ])
@@ -887,7 +887,7 @@ describe('the action plan', () => {
 
                 it('drops it after a revision too: the kept child is the repeat\'s, under its own path (the revision rule)', () => {
                     const plan = mergedBy(conceded(), [{ ...restate, intent: '[table1] is off the floor' }, cannot], by('playByPlay'))
-                    expect(planSteps(plan)[0].items.flatMap(itemPaths)).toEqual(['pick-up-table1.intent', 'pick-up-table1.table1-cannot-be', 'pick-up-table1.table-secured-to-wall'])
+                    expect(plan.allSteps()[0].items.flatMap(itemPaths)).toEqual(['pick-up-table1.intent', 'pick-up-table1.table1-cannot-be', 'pick-up-table1.table-secured-to-wall'])
                 })
 
                 it('keeps a near copy with other words', () => {
@@ -909,7 +909,7 @@ describe('the action plan', () => {
                 it('pools the rules of a consequence one block gives twice, in a sub-step too', () => {
                     const glue = { rule: 'teapot-secured-to-table', stance: 'causes' }
                     const plan = mergedBy(pickUp(), [cannot, { ...cannot, rules: [chain, glue] }, { ...oc20, steps: [oc20.steps[0], { says: 'lift it', consequences: [{ says: 'it rises', rules: [chain] }, { says: 'it rises', rules: [glue] }] }] }], by('playByPlay'))
-                    expect(planSteps(plan).flatMap(({ items }) => items.flatMap((item) => (item.kind === 'consequence' ? [[item.says, (item.rules ?? []).map(({ rule }) => rule)]] : [])))).toEqual([
+                    expect(plan.allSteps().flatMap(({ items }) => items.flatMap((item) => (item.kind === 'consequence' ? [[item.says, (item.rules ?? []).map(({ rule }) => rule)]] : [])))).toEqual([
                         ['[table1] cannot be lifted', ['table-secured-to-wall', 'teapot-secured-to-table']], ['it rises', ['table-secured-to-wall', 'teapot-secured-to-table']],
                     ])
                     expectWellFormed('pooled', plan)
@@ -968,7 +968,7 @@ describe('the action plan', () => {
                 const spread2 = { ...spread, says: 'the hold is good' }
                 const rises = { add: 'consequence', to: PATH, says: '[cup1] rises' }
                 const held = (plan: ActionPlan, change: unknown, author: MergeOptions['author']) => mergedBy(plan, [change], by(author, takesAll))
-                const standings = (plan: ActionPlan) => planSteps(plan).flatMap(({ path, standing, items }) => [[path, standing], ...items.flatMap((item) => (item.kind === 'step' ? [] : [[item.path, item.standing]]))])
+                const standings = (plan: ActionPlan) => plan.allSteps().flatMap(({ path, standing, items }) => [[path, standing], ...items.flatMap((item) => (item.kind === 'step' ? [] : [[item.path, item.standing]]))])
 
                 // Each slot, as it is held and who writes over it: what the slot holds after, or the refusal.
                 it.each<[string, () => ActionPlan, unknown, MergeOptions['author'], unknown]>([
@@ -1046,8 +1046,8 @@ describe('the action plan', () => {
                     ] })
                     expect(renderPlanForGenerator(revised)).not.toContain('stale')
                     const settled = held(revised, { restate: 'step', to: 'grip-table1', says: 'grip [table1]' }, 'playByPlay')
-                    expect(planSteps(settled)[1]).toEqual({ kind: 'step', path: 'grip-table1', standing: 'confirmed', says: 'grip [table1]', suppliedBy: 'system', items: [] })
-                    expect(planSteps(held(revised, { restate: 'step', to: 'grip-table1', says: 'hold [table1]' }, 'triage'))[1]).toMatchObject({ path: 'hold-table1', standing: 'unchecked', stale: true })
+                    expect(settled.allSteps()[1]).toEqual({ kind: 'step', path: 'grip-table1', standing: 'confirmed', says: 'grip [table1]', suppliedBy: 'system', items: [] })
+                    expect((held(revised, { restate: 'step', to: 'grip-table1', says: 'hold [table1]' }, 'triage')).allSteps()[1]).toMatchObject({ path: 'hold-table1', standing: 'unchecked', stale: true })
                 })
 
                 it('refuses a change to a sub-step of a step the same block expands', () => {
@@ -1192,8 +1192,8 @@ describe('the action plan', () => {
                     const two = mergedBy(Plan.of([
                         { step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [] }, { step: { says: 'set down [table1]', suppliedBy: 'system' }, items: [] },
                     ]), [{ ...cannot }], by('playByPlay'))
-                    expect(mergeStepChanges(two, 'pick-up-table1', { changes: [{ remove: 'pick-up-table1.table1-cannot-be' }] }, handles, checker('consequences'))).toMatchObject({ plan: { steps: [{ items: [] }, {}] } })
-                    expect(mergeStepChanges(two, 'set-down-table1', { changes: [{ remove: 'pick-up-table1.table1-cannot-be' }] }, handles, checker('consequences'))).toEqual({
+                    expect(two.mergeAt('pick-up-table1', { changes: [{ remove: 'pick-up-table1.table1-cannot-be' }] }, handles, checker('consequences'))).toMatchObject({ plan: { steps: [{ items: [] }, {}] } })
+                    expect(two.mergeAt('set-down-table1', { changes: [{ remove: 'pick-up-table1.table1-cannot-be' }] }, handles, checker('consequences'))).toEqual({
                         problems: ['change 1: remove "pick-up-table1.table1-cannot-be" is not in the step being expanded, set-down-table1'],
                     })
                 })
@@ -1269,8 +1269,8 @@ describe('the action plan', () => {
                 it('is scoped like any change: no `to` supplied, and the path must be in the target\'s own scope', () => {
                     const expanded = mergedBy(conceded(), [{ ...oc20, steps: [oc20.steps[0], { says: 'lift [table1]', consequences: [{ says: '[table1] rises' }] }] }], by('playByPlay'))
                     const replace = { replace: PATH, with: { says: '[table1] cannot be lifted' } }
-                    expect(mergeStepChanges(expanded, 'pick-up-table1', { changes: [replace] }, handles, checker('consequences'))).toEqual({ plan: mergedBy(expanded, [replace], checker('consequences')) })
-                    expect(mergeStepChanges(expanded, 'lift-table1', { changes: [replace] }, handles, checker('consequences')))
+                    expect(expanded.mergeAt('pick-up-table1', { changes: [replace] }, handles, checker('consequences'))).toEqual({ plan: mergedBy(expanded, [replace], checker('consequences')) })
+                    expect(expanded.mergeAt('lift-table1', { changes: [replace] }, handles, checker('consequences')))
                         .toEqual({ problems: ['change 1: replace "pick-up-table1.table1-cannot-be" is not in the step being expanded, lift-table1'] })
                 })
             })
@@ -1296,7 +1296,7 @@ describe('the action plan', () => {
 
 describe('a view of the plan (calibration AGENT.md, "Piece views")', () => {
     const merged = (plan: ActionPlan, target: string, changes: unknown[], options: MergeOptions): ActionPlan => {
-        const result = mergeStepChanges(plan, target, { changes }, [], options)
+        const result = plan.mergeAt(target, { changes }, [], options)
         if ('problems' in result) {
             throw new Error(result.problems.join('; '))
         }
@@ -1319,10 +1319,10 @@ describe('a view of the plan (calibration AGENT.md, "Piece views")', () => {
         [{ add: 'steps', steps: [{ says: 'lower [table1]', consequences: [{ says: '[table1] touches the floor' }] }, { says: 'let go of [table1]' }] }],
         { author: 'playByPlay', adds: ['steps'] },
     )
-    const lines = (view: Parameters<typeof viewPlan>[1]): string => renderPlanForGenerator(viewPlan(plan, view))
+    const lines = (view: PlanView): string => renderPlanForGenerator(plan.view(view))
 
     it('gives the plan back as it is when it reads every kind at all, so its render and hash are unchanged', () => {
-        expect(viewPlan(plan, WHOLE_PLAN_VIEW)).toEqual(plan)
+        expect(plan.view(WHOLE_PLAN_VIEW)).toEqual(plan)
         expect(lines(WHOLE_PLAN_VIEW)).toBe(renderPlanForGenerator(plan))
     })
 
@@ -1363,7 +1363,7 @@ describe('a view of the plan (calibration AGENT.md, "Piece views")', () => {
             const { path, rule, stance } = ruleOf(offered, says)
             return { replace: path, with: { rule, stance } }
         }), { author: 'ruleCell', replaces: true, rules: ['teapot-secured-to-table', 'table-secured-to-wall'] })
-        const narrowed = viewPlan(checked, { reads: { consequence: 'authoritative', rule: { reading: 'authoritative', stances: ['causes', 'voids'] } } })
+        const narrowed = checked.view({ reads: { consequence: 'authoritative', rule: { reading: 'authoritative', stances: ['causes', 'voids'] } } })
         const rulesOf = (says: string): unknown => {
             const found = narrowed.steps[0].items.find((item) => item.kind === 'consequence' && item.says === says)
             return found?.kind === 'consequence' ? found.rules?.map(({ rule, stance, standing }) => [rule, stance, standing]) : 'no consequence'
@@ -1380,7 +1380,7 @@ describe('a view of the plan (calibration AGENT.md, "Piece views")', () => {
         })
 
         it('reads every stance at its reading when the rule kind names none', () => {
-            const text = renderPlanForGenerator(viewPlan(checked, { reads: { consequence: 'authoritative', rule: 'authoritative' } }))
+            const text = renderPlanForGenerator(checked.view({ reads: { consequence: 'authoritative', rule: 'authoritative' } }))
             expect(text).toContain('Rule (Causes)')
             expect(text).toContain('Rule (Violation)')
             expect(text.match(/Rule \(/g)).toHaveLength(2)
@@ -1389,7 +1389,7 @@ describe('a view of the plan (calibration AGENT.md, "Piece views")', () => {
 
     it('always keeps the top-level steps and their already-answered details; a sub-step not read takes its items with it', () => {
         const answered = merged(plan, 'pick-up-table1', [{ restate: 'step', says: 'pick up [table1]', answered: 'how [table1] is held' }], { author: 'playByPlay', restates: true })
-        const text = renderPlanForGenerator(viewPlan(answered, { reads: {} }))
+        const text = renderPlanForGenerator(answered.view({ reads: {} }))
         expect(text).toBe([
             'Step pick-up-table1: pick up [table1]',
             '  - already answers: how [table1] is held',
@@ -1406,7 +1406,7 @@ describe('improvised things (calibration AGENT.md, "The action plan")', () => {
     const cloth = { add: 'improvise', handle: '[cloth1]', gloss: 'a cloth for wiping' }
     const other = { ...cloth, gloss: 'a cloth for binding' }
     const by = (author: MergeOptions['author'], more: Partial<MergeOptions> = {}): MergeOptions => ({ author, adds: ['improvise', 'steps', 'consequence'], restates: true, rules: [RULE], ...more })
-    const result = (plan: ActionPlan, changes: unknown[], options: MergeOptions, handles: readonly string[] = scene) => mergeStepChanges(plan, PATH, { changes }, handles, options)
+    const result = (plan: ActionPlan, changes: unknown[], options: MergeOptions, handles: readonly string[] = scene) => plan.mergeAt(PATH, { changes }, handles, options)
     const merged = (plan: ActionPlan, changes: unknown[], options: MergeOptions, handles?: readonly string[]): ActionPlan => {
         const found = result(plan, changes, options, handles)
         if ('problems' in found) {
@@ -1497,7 +1497,7 @@ describe('improvised things (calibration AGENT.md, "The action plan")', () => {
 
     it('calls nothing on the steps into question when its gloss changes', () => {
         const named = merged(base, [cloth, { restate: 'step', says: 'wipe [table1] with [cloth1]' }], by('triage'))
-        expect(mergeStepChanges(named, 'wipe-table1-cloth1', { changes: [other] }, scene, by('improvisation'))).toEqual({ plan: { ...named, improvised: [{ ...confirmed, gloss: 'a cloth for binding' }] } })
+        expect(named.mergeAt('wipe-table1-cloth1', { changes: [other] }, scene, by('improvisation'))).toEqual({ plan: { ...named, improvised: [{ ...confirmed, gloss: 'a cloth for binding' }] } })
     })
 
     it('reads first in the render, before the step that names it: a tag when unchecked, as fact when confirmed', () => {
@@ -1509,15 +1509,15 @@ describe('improvised things (calibration AGENT.md, "The action plan")', () => {
 
     it('is read by a view at its reading of the kind, and a plan with none read has none', () => {
         const both = merged(established(), [{ add: 'improvise', handle: 'pail1', gloss: 'a pail' }], by('triage'))
-        expect(viewPlan(both, WHOLE_PLAN_VIEW)).toEqual(both)
-        expect(viewPlan(both, { reads: { intent: 'all', improvise: 'authoritative' } })).toEqual({ steps: base.steps, improvised: [confirmed] })
-        expect(Object.keys(viewPlan(both, { reads: { intent: 'all' } }))).toEqual(['steps'])
-        expect(Object.keys(viewPlan(offered(), { reads: { intent: 'all', improvise: 'authoritative' } }))).toEqual(['steps'])
+        expect(both.view(WHOLE_PLAN_VIEW)).toEqual(both)
+        expect(both.view({ reads: { intent: 'all', improvise: 'authoritative' } })).toEqual({ steps: base.steps, improvised: [confirmed] })
+        expect(Object.keys(both.view({ reads: { intent: 'all' } }))).toEqual(['steps'])
+        expect(Object.keys((offered()).view({ reads: { intent: 'all', improvise: 'authoritative' } }))).toEqual(['steps'])
     })
 
     it('is absent, not empty, from a plan that holds none, so such a plan is as it was', () => {
         expect(Object.keys(base)).toEqual(['steps'])
         expect(Object.keys(merged(base, [{ add: 'consequence', says: 'it is clean' }], by('triage')))).toEqual(['steps'])
-        expect(Object.keys(viewPlan(base, WHOLE_PLAN_VIEW))).toEqual(['steps'])
+        expect(Object.keys(base.view(WHOLE_PLAN_VIEW))).toEqual(['steps'])
     })
 })

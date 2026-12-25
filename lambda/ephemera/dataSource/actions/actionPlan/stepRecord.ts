@@ -5,7 +5,7 @@
 // whose reply holds fields beside the record takes them off first, so a key that is no one's is still refused.
 //
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
-import { type ActionPlan, type ActionPlanData, bracketChanges, improvisedHandles, type MergeOptions, mergeStepChanges, planSteps } from './actionPlan'
+import { type ActionPlan, bracketChanges, improvisedHandles, type MergeOptions } from './actionPlan'
 
 /** The record's keys: the step restated, its sub-steps, and what the step as a whole brings about. */
 const RECORD_KEYS = ['says', 'intent', 'steps', 'consequences'] as const
@@ -54,10 +54,10 @@ const recordProblem = (problem: string, labels: readonly string[]): string =>
     problem.replace(/^change (\d+): /, (prefix, index: string) => labels[Number(index) - 1] ?? prefix)
 
 /** The rule handles a plan's items hold: they name rules, not things. */
-const planRuleHandles = (plan: ActionPlanData): string[] => planSteps(plan).flatMap(({ items }) => items.flatMap((item) => (item.kind === 'consequence' ? (item.rules ?? []).map(({ rule }) => rule) : [])))
+const planRuleHandles = (plan: ActionPlan): string[] => plan.allSteps().flatMap(({ items }) => items.flatMap((item) => (item.kind === 'consequence' ? (item.rules ?? []).map(({ rule }) => rule) : [])))
 
 /**
- * A record read as changes, its bare handles bracketed, scoped to the target and merged into the plan (`mergeStepChanges`), or every problem
+ * A record read as changes, its bare handles bracketed, scoped to the target and merged into the plan (`mergeAt`), or every problem
  * with it in the reply's terms. `things` are the handles it may name bare, less any that names a rule: the `rules` the prompt shows, which
  * are the ones its consequences may name, and those the plan holds; the record's own improvised handles join them. `answered` is the detail a request asked for, where one did.
  */
@@ -77,6 +77,6 @@ export const mergeStepRecord = ({ plan, target, record, things, rules, answered 
     const notThings = new Set([...rules, ...planRuleHandles(plan)])
     const handles = [...new Set(things)].filter((handle) => !notThings.has(handle))
     const own = improvises(options) ? improvisedHandles((record.improvise ?? []) as unknown[]).filter((handle) => !notThings.has(handle)) : []
-    const merged = mergeStepChanges(plan, target, bracketChanges({ changes }, [...handles, ...own]), handles, { ...options, rules })
+    const merged = plan.mergeAt(target, bracketChanges({ changes }, [...handles, ...own]), handles, { ...options, rules })
     return 'problems' in merged ? { problems: merged.problems.map((problem) => recordProblem(problem, labels)) } : merged
 }

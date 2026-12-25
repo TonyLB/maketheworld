@@ -9,7 +9,7 @@
 // prose around them. It is graded by aspect tallies, with no reference list (TP-3).
 //
 import type { StageContract } from '../../../llm/stageContract'
-import { planSteps, viewPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { withViewedScene } from '../../pieceProbe/viewedRender'
@@ -133,7 +133,7 @@ export const TRIAGE_PARSE_VIEW: PieceView = { plan: { reads: { step: 'all' } }, 
 /** `The command:`, the target step's words as the player gave them, after triage's own check of the target: no step id, no standing. */
 export const renderTriageParse = withViewedScene(TRIAGE_PARSE_VIEW.scene, (
     { inputs: { plan, target } }: Pick<PieceCell<TriageInputs>, 'inputs'>, _options: undefined,
-): string => `The command: ${planSteps(viewPlan(plan, TRIAGE_PARSE_VIEW.plan)).find(({ path }) => path === target)?.says ?? ''}`, prepareTriage)
+): string => `The command: ${plan.view(TRIAGE_PARSE_VIEW.plan).allSteps().find(({ path }) => path === target)?.says ?? ''}`, prepareTriage)
 
 /** Triage's cells without an expected answer: the parse is tallied, never graded against a list (TP-3). */
 export const triageParseCells: Record<string, PieceCell<TriageInputs, never>> = Object.fromEntries(

@@ -13,11 +13,9 @@ import {
     type MergeOptions,
     Plan,
     type PlanRenderOptions,
-    planSteps,
     type PlanView,
     renderPlanForGenerator,
     rewordingClosed,
-    viewPlan,
 } from '../actionPlan/actionPlan'
 import { ambiguityProblems, bracketedReferences, namedHandles, planHandles, planTexts } from '../actionPlan/references'
 import { mergeStepRecord } from '../actionPlan/stepRecord'
@@ -79,13 +77,13 @@ export const planFromCommand = (command: string): ActionPlan =>
 /** The player's command as triage's step: its plan, and the path of its one step. */
 export const triageStepOf = (command: string): TriageStep => {
     const plan = planFromCommand(command)
-    const [{ path: target }] = planSteps(plan)
+    const [{ path: target }] = plan.allSteps()
     return { plan, target }
 }
 
 /** Checks the step before a render. Throws on a target that names no step, or one closed to triage, since no redraft could fix the refusal. */
 export const checkTriageStep = ({ plan, target }: TriageStep): void => {
-    const step = planSteps(plan).find(({ path }) => path === target)
+    const step = plan.allSteps().find(({ path }) => path === target)
     if (step === undefined) {
         throw new Error(`The target "${target}" names no step of the plan`)
     }
@@ -103,7 +101,7 @@ export const checkTriageStep = ({ plan, target }: TriageStep): void => {
 export const triageRenderOnViewed = <Arm extends string>(
     wording: SceneWording<Arm>, view: TriageView = TRIAGE_SCENE_VIEW, planRender: PlanRenderOptions = {},
 ) => (viewed: ViewedSceneModel, { plan }: TriageStep, options?: { scene?: Arm }): string => (
-    [sceneRendererOf(wording, options?.scene)(viewed), `The plan:\n${renderPlanForGenerator(viewPlan(plan, view.plan), planRender)}`].join('\n\n')
+    [sceneRendererOf(wording, options?.scene)(viewed), `The plan:\n${renderPlanForGenerator(plan.view(view.plan), planRender)}`].join('\n\n')
 )
 
 /**

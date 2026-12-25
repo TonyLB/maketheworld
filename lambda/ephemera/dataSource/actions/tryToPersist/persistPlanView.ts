@@ -21,12 +21,12 @@ import {
     type ActionPlan,
     type ActionPlanData,
     type ConsequenceItem,
+    Plan,
     type PlanLine,
     type PlanView,
     renderPlanForGenerator,
     type StepItem,
     type StepNode,
-    viewPlan,
 } from '../actionPlan/actionPlan'
 
 /**
@@ -112,7 +112,7 @@ const headsOf = (ids: PersistPlanIds, labels: ReadonlyMap<string, string>) => (l
  * paths, standing tags or `already answers`, no intent restating its step, and the scheme's heads.
  */
 export const persistPlanView = (plan: ActionPlanData, ids: PersistPlanIds = 'none'): PersistPlanView => {
-    const viewed = viewPlan(plan, PERSIST_PLAN_VIEW)
+    const viewed = Plan.from(plan).view(PERSIST_PLAN_VIEW)
     const entries = entriesOf(viewed, ids)
     const labels = new Map(entries.map(({ path, name }) => [path, name]))
     const text = renderPlanForGenerator(viewed, { restatedIntents: 'omitted', bookkeeping: 'omitted', ...(ids === 'none' ? {} : { heads: headsOf(ids, labels) }) })

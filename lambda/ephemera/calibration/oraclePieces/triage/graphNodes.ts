@@ -21,7 +21,7 @@ import {
     codeNode, list, listed, zipListed,
     type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput, promptNode,
 } from '../../../llm/graph'
-import { planSteps } from '../../../dataSource/actions/actionPlan/actionPlan'
+
 import type { NamedEntry, Verdict } from '../../../dataSource/actions/triage/groundingLines'
 import {
     braceContract, groundingFromEntries, judgedSentence, keyOf, renderBrace,
@@ -43,7 +43,7 @@ export type TriageRoles = { scene: TriageScene; command: string }
 /** A row's inputs as the pieces take them, from its two roles: the command as a plan, and its one step's path (`corpusCell`'s). */
 export const triageInputsOf = ({ fixture }: TriageScene, command: string): TriageInputs => {
     const plan = planFromCommand(command)
-    const [{ path: target }] = planSteps(plan)
+    const [{ path: target }] = plan.allSteps()
     return { fixture, plan, target }
 }
 
