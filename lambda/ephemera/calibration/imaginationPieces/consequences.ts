@@ -7,10 +7,10 @@
 // reads the replies against each cell's `lookFor`.
 //
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
+import { parseProblems, replyJsonObject, type StageContract, type StageParse, type StageShown } from '../../llm/stageContract'
+import { contractOf, type Nameable, type PlanBinder, viewedPlanText, type BinderRead } from '../../dataSource/actions/actionPlan/planBinder'
 import {
     type ActionPlan,
-    bracketChanges,
     type MergeOptions,
     Plan,
     renderPlanForGenerator,
@@ -74,6 +74,46 @@ export const replyHandles = ({ plan, target, things }: Pick<ConsequencesInputs, 
     return [...new Set([...things, ...own.flatMap(namedHandles)])]
 }
 
+/**
+ * Consequences as a binder onto the plan (`planBinder.ts`), the second member on the family's pattern. Its departures from the
+ * play-by-play's: its reply is a change block itself, not a step record, so its problems need no labels; and it brackets every handle
+ * the prompt shows (the listed things, the viewed plan's, the render's), while the merge accepts only the listed things and the target
+ * step's own (`replyHandles`). Nothing is checked after the merge, and the merged plan is what it hands on.
+ */
+export class ConsequencesBinder implements PlanBinder<ConsequencesInputs, string, BinderRead, ActionPlan> {
+    readonly name = 'consequences'
+    readonly version = 1
+    readonly view = CONSEQUENCES_VIEW.plan
+    readonly merges = CONSEQUENCES_MERGE
+
+    planText(plan: ActionPlan): string {
+        return viewedPlanText(plan, this.view)
+    }
+
+    read(reply: string): StageParse<BinderRead> {
+        const parsed = replyJsonObject(reply)
+        return 'malformed' in parsed ? { problems: [parsed.malformed] } : { value: { block: parsed.object } }
+    }
+
+    nameable(_read: BinderRead, { input: { plan, target, things }, rendered }: StageShown<ConsequencesInputs>): Nameable {
+        return {
+            bracketed: [...new Set([...things, ...planHandles(plan.view(this.view)), ...namedHandles(rendered)])],
+            handles: replyHandles({ plan, target, things }),
+        }
+    }
+
+    holdsAfter(): string[] {
+        return []
+    }
+
+    handOn(merged: ActionPlan): ActionPlan {
+        return merged
+    }
+}
+
+/** Consequences' one member. */
+export const CONSEQUENCES_BINDER = new ConsequencesBinder()
+
 /** The cell's checks, and the sub-scene's handles: the things to describe, and the handles the view's plan names. */
 const prepareConsequences = ({ inputs: { plan, target, things } }: ReadPieceCell<ConsequencesInputs>): { handles: SceneHandle[] } => {
     if (things.length === 0) {
@@ -91,27 +131,13 @@ const prepareConsequences = ({ inputs: { plan, target, things } }: ReadPieceCell
 
 export const renderConsequences = withViewedScene(CONSEQUENCES_VIEW.scene, ({ inputs: { plan, target, things } }: ReadPieceCell<ConsequencesInputs>, options: ConsequencesOptions, viewed): string => [
     sceneRendererOf(CONSEQUENCES_WORDING, options.scene)(shownScene(viewed)),
-    `The plan:\n${renderPlanForGenerator(plan.view(CONSEQUENCES_VIEW.plan))}`,
+    `The plan:\n${CONSEQUENCES_BINDER.planText(plan)}`,
     `The step to expand: ${target}`,
     thingsLine(things, { scene: options.scene ?? CONSEQUENCES_WORDING.default }),
 ].join('\n\n'), prepareConsequences)
 
-/**
- * The stage's contract: the reply's block, its bare handles bracketed, scoped to the target and merged into the plan (`mergeAt`),
- * against the listed things and the target step's own handles (`replyHandles`).
- */
-export const consequencesContract: StageContract<ConsequencesInputs, ActionPlan> = {
-    name: 'consequences',
-    parse: (reply, { input: { plan, target, things }, rendered }) => {
-        const parsed = replyJsonObject(reply)
-        if ('malformed' in parsed) {
-            return { problems: [parsed.malformed] }
-        }
-        const shown = [...new Set([...things, ...planHandles(plan.view(CONSEQUENCES_VIEW.plan)), ...namedHandles(rendered)])]
-        const merged = plan.mergeAt(target, bracketChanges(parsed.object, shown), replyHandles({ plan, target, things }), CONSEQUENCES_MERGE)
-        return 'problems' in merged ? merged : { value: merged.plan }
-    },
-}
+/** The stage's contract: the member's write, as its reader parses a reply. */
+export const consequencesContract: StageContract<ConsequencesInputs, ActionPlan> = contractOf(CONSEQUENCES_BINDER)
 
 /** The probe's form check: the contract's parse problems. */
 export const checkConsequences = (reply: string, { inputs }: ReadPieceCell<ConsequencesInputs>, rendered = ''): string[] =>
@@ -163,7 +189,7 @@ export const consequences: ReadPiece<ConsequencesInputs, ConsequencesOptions> = 
     kind: 'read',
     name: 'consequences',
     view: CONSEQUENCES_VIEW,
-    merges: CONSEQUENCES_MERGE,
+    merges: CONSEQUENCES_BINDER.merges,
     part: piecePart({
         answers: ['consequences'],
         inputs: ({ fixture, plan, things }, request): ConsequencesInputs => ({ fixture, plan, target: requested('consequences', request).target, things }),

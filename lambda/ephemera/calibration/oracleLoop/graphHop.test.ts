@@ -8,12 +8,12 @@ import { recordStore } from '../graphHarness/store'
 import { studies } from '../graphHarness/studies'
 import { handleGraphRun } from '../graphRun/handleGraphRun'
 import { renderPlanForGenerator, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
-import { PLAY_BY_PLAY_OPTIONS, playByPlayCells, playByPlayContract, playByPlayPlans, renderPlayByPlay } from '../imaginationPieces/playByPlay'
+import { PLAY_BY_PLAY_OPTIONS, PLAY_BY_PLAY_BINDER, playByPlayCells, playByPlayContract, playByPlayPlans, renderPlayByPlay } from '../imaginationPieces/playByPlay'
 import { assembleDraft } from '../pieceProbe/assembleDraft'
 import { promptFor } from '../pieceProbe/oraclePiece'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import { readFileSync } from 'fs'
-import { PLAY_BY_PLAY_CONFIG, playByPlayPrompt, readPlayByPlay, type PlayByPlayConfig } from './graphHop'
+import { PLAY_BY_PLAY_CONFIG, playByPlayPrompt, READ_PLAY_BY_PLAY_CONFIG, readPlayByPlay, type PlayByPlayConfig } from './graphHop'
 import { combinationOfCell, ORACLE_DRAFTS, oracleDraftConfig, PLAY_BY_PLAY_PROMPT_CELLS } from './graphStudy'
 import { playByPlayClaims } from './playByPlayClaims'
 import { planRubrics } from './planRubrics'
@@ -110,7 +110,7 @@ describe('the play-by-play hop', () => {
             const roots = rootsOf(cell)
             const rendered = await renderPrompt(playByPlayPrompt, roots, config)
             const payload: PromptOutput = { reply, delivery: 'user', renderHash: rendered.renderHash, form: undefined, model: 'NovaMicro', temperature: 0.1, render: rendered.render, body: rendered.body }
-            const read = await readPlayByPlay.run({ payload, ...roots }, undefined)
+            const read = await readPlayByPlay.run({ payload, ...roots }, READ_PLAY_BY_PLAY_CONFIG)
             const probe = playByPlayContract.parse(reply, { input: playByPlayCells[cell].inputs, rendered: await renderPlayByPlay(playByPlayCells[cell], PLAY_BY_PLAY_OPTIONS) })
             expect('value' in read).toBe(true)
             expect(JSON.stringify(read)).toBe(JSON.stringify(probe))
@@ -119,7 +119,14 @@ describe('the play-by-play hop', () => {
         it('refuses a reply the contract refuses', async () => {
             const roots = rootsOf('OC-1')
             const payload: PromptOutput = { reply: 'no block here', delivery: 'user', renderHash: '', form: undefined, model: 'NovaMicro', temperature: 0.1, render: '', body: '' }
-            expect(await readPlayByPlay.run({ payload, ...roots }, undefined)).toHaveProperty('problems')
+            expect(await readPlayByPlay.run({ payload, ...roots }, READ_PLAY_BY_PLAY_CONFIG)).toHaveProperty('problems')
+        })
+
+        it('names production\'s member in its built-in configuration, by name and version, and throws on a configuration naming none', () => {
+            expect(readPlayByPlay.config).toEqual({ binder: { name: 'playByPlay', version: PLAY_BY_PLAY_BINDER.version } })
+            const roots = rootsOf('OC-1')
+            const payload: PromptOutput = { reply: 'no block here', delivery: 'user', renderHash: '', form: undefined, model: 'NovaMicro', temperature: 0.1, render: '', body: '' }
+            expect(() => readPlayByPlay.run({ payload, ...roots }, { binder: { name: 'other', version: 1 } })).toThrow('No binder is named "other"')
         })
     })
 
