@@ -1,6 +1,7 @@
 import type { ContentBlock } from '@aws-sdk/client-bedrock-runtime'
 
-import { classifiedPlan, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { classifiedPlan, Plan, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { dropEffectOnRevision } from '../../../dataSource/actions/tryToPersist/effectHook'
 import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { persistSceneOf, type PersistReading } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
@@ -193,6 +194,10 @@ describe('the lasting-split node and template', () => {
         expect(outcome('attempt')).toMatchObject({ status: 'done', output: { stop: 'done', rounds: 1 } })
         expect(outcome('read')).toMatchObject({ status: 'done', output: { kind: 'act', narration: 'Robin pours the coffee into the cup.' } })
         expect(outcome('placed')).toMatchObject({ status: 'done', output: { kind: 'act', placed: { coffee1: 'in cup1' } } })
+        // The template's hook section: the classified plan carries persist's merge hook, and writes the same plain form as before hooks.
+        const classifiedOutput = (outcome('classify') as Extract<SlotOutcome, { output: unknown }>).output as Plan
+        expect(classifiedOutput.hooks).toEqual([dropEffectOnRevision])
+        expect(JSON.stringify(classifiedOutput)).toBe(JSON.stringify(classifiedPlan(tryToPersistPlans['TP-19.pbp'], tryToPersistEffects['TP-19.pbp'])))
         const { 'tilt-mug1-over': _t, ...unclassified } = tryToPersistEffects['TP-19.pbp']
         const refused = await run(unclassified)
         expect(outcomeOf(refused as Extract<RunResult, { outcomes: unknown }>, 'C-1', 'classify')).toMatchObject({ status: 'refused', problems: [expect.stringMatching(/no verdict for tilt-mug1-over/)] })

@@ -5,7 +5,8 @@
 // trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (the lastingSplit plan, Slice 1)
 // adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
 //
-import { type ActionPlanData, classifiedPlan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlanData, classifiedPlan, Plan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { dropEffectOnRevision } from '../../../dataSource/actions/tryToPersist/effectHook'
 import { netMoves } from '../../../dataSource/actions/tryToPersist/persistLowering'
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
 import {
@@ -112,12 +113,19 @@ export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>
 })
 
 /**
+ * The lasting split's merge hooks (actionPlan/mergeHooks.ts): its plan carries persist's `effect`, so a merge keeps it right. None follows
+ * `classify` in this template, so the hook never fires here; it is attached where the classified plan is made, for whatever merges it next.
+ */
+const LASTING_SPLIT_PLAN_HOOKS = [dropEffectOnRevision]
+
+/**
  * The plan classified (the lastingSplit plan, LS-9 and Slice 1): `classifiedPlan` over the case's hand verdicts, which throws on a step
- * without sub-steps left unclassified or a verdict for no such step. Slice 3's classifier takes this slot.
+ * without sub-steps left unclassified or a verdict for no such step, on the plan taken in with the template's hooks. Slice 3's classifier
+ * takes this slot.
  */
 const classify = codeNode({
     version: 1,
-    run: ({ plan, effects }: { plan: ActionPlanData; effects: Readonly<Record<string, StepEffect>> }) => ({ value: classifiedPlan(plan, effects) }),
+    run: ({ plan, effects }: { plan: ActionPlanData; effects: Readonly<Record<string, StepEffect>> }) => ({ value: classifiedPlan(Plan.from(plan, LASTING_SPLIT_PLAN_HOOKS), effects) }),
 })
 
 /**
