@@ -19,12 +19,12 @@
 // on its own merits against what the record tracks: a move is lasting, a step back included (the mug set back); the break is lasting, a
 // change the record shows and no tool reaches, for persist to refuse; the tilt and the upright are passing.
 //
-import { mergeChanges, planOf, type ActionPlan, type MergeOptions, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, mergeChanges, type MergeOptions, Plan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 
 /** A grounded plan: the step restated by handle, its intent the player's words, both unchecked (triage's, `buildGrounding`). */
 const grounded = (says: string, intent: string): ActionPlan =>
-    planOf([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
+    Plan.of([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
 
 /** The handles of `sideboard`'s scene that `TP-19.pbp`'s block names. */
 const SIDEBOARD: readonly SceneHandle[] = ['sideboard1', 'mug1', 'coffee1', 'cup1', 'saucer1', 'tea1']

@@ -1,5 +1,5 @@
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
-import { planOf, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, Plan } from '../../dataSource/actions/actionPlan/actionPlan'
 import { handlePieceProbe } from '../pieceProbe/handlePieceProbe'
 import type { ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { pieces } from '../pieceProbe/pieces'
@@ -8,7 +8,7 @@ import { fixtureScene } from './imaginationScene'
 import { namedHandles } from '../../dataSource/actions/actionPlan/references'
 import { textHash } from '../textHash'
 
-const pickUp: ActionPlan = planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]' }] }])
+const pickUp: ActionPlan = Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]' }] }])
 
 const cellOf = (inputs: Partial<ConsequencesInputs>): ReadPieceCell<ConsequencesInputs> => ({
     inputs: { fixture: 'teaTable', plan: pickUp, target: 'pick-up-table1', things: ['saucer1', 'cup1'], ...inputs },
@@ -41,7 +41,7 @@ describe('consequences', () => {
         })
 
         it('shows the listed things and every thing the plan names in the scene', async () => {
-            const plan = planOf([{ step: { says: 'tip [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: '[teapot1] pours [tea2] into [cup1]' }] }])
+            const plan = Plan.of([{ step: { says: 'tip [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: '[teapot1] pours [tea2] into [cup1]' }] }])
             const text = await renderConsequences(cellOf({ plan, target: 'tip-table1', things: ['saucer1'] }), CONSEQUENCES_OPTIONS)
             const scene = text.slice(0, text.indexOf('End of scene.'))
             expect(['saucer1', 'table1', 'teapot1', 'tea2', 'cup1'].filter((handle) => !scene.includes(`[${handle}]`))).toEqual([])
@@ -65,10 +65,10 @@ describe('consequences', () => {
         })
 
         it('shows a thing improvised in the plan, not the scene, and throws on one that nothing improvised', async () => {
-            const wipe = planOf([{ step: { says: 'wipe [table1] with [cloth1]', suppliedBy: 'system' }, items: [] }])
+            const wipe = Plan.of([{ step: { says: 'wipe [table1] with [cloth1]', suppliedBy: 'system' }, items: [] }])
             const [{ path: target }] = wipe.steps
             await expect(renderConsequences(cellOf({ plan: wipe, target }), CONSEQUENCES_OPTIONS)).rejects.toThrow(/Unknown scene handle\(s\) cloth1/)
-            const improvised: ActionPlan = { ...wipe, improvised: [{ handle: 'cloth1', gloss: 'a cloth for wiping', standing: 'unchecked' }] }
+            const improvised = Plan.from({ ...wipe, improvised: [{ handle: 'cloth1', gloss: 'a cloth for wiping', standing: 'unchecked' }] })
             const [scene, plan] = (await renderConsequences(cellOf({ plan: improvised, target }), CONSEQUENCES_OPTIONS)).split('End of scene.')
             expect(scene).not.toContain('cloth1')
             expect(plan).toContain(`The plan:\nImprovise [cloth1] (unchecked): a cloth for wiping\nStep ${target}: wipe [table1] with [cloth1]`)

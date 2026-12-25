@@ -7,7 +7,7 @@
 import { hostsOf, judgeRules } from '../sceneProse/sceneRules'
 import type { SceneHandle, SceneModel } from '../../positions/ludicCache/sceneModel'
 import { ambiguousReferences, namedHandles } from '../actionPlan/references'
-import type { ActionPlan } from '../actionPlan/actionPlan'
+import type { ActionPlan, ActionPlanData } from '../actionPlan/actionPlan'
 
 /**
  * What a grounding says the act involves: its plan, and what its match found, each as a bracketed reference (`[cup1]`, `[cup1 | cup2]`),
@@ -19,7 +19,7 @@ export type Involves = { plan: ActionPlan; involved?: readonly string[] }
  * The handles the plan's step names, as triage restated it, each once, in order: the things the act involves. What its intent, its sub-steps
  * and its consequences name doesn't count. It reads the plan's own step, with no target, since a reworded step's path is minted afresh.
  */
-export const saysHandles = ({ steps }: ActionPlan): SceneHandle[] => [...new Set(steps.flatMap(({ says }) => namedHandles(says)))]
+export const saysHandles = ({ steps }: ActionPlanData): SceneHandle[] => [...new Set(steps.flatMap(({ says }) => namedHandles(says)))]
 
 /**
  * The things the act involves, as a grounding claims them: the handles its step names, and then those its match found (`involved`),

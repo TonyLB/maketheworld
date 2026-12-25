@@ -1,11 +1,11 @@
-import { planFromActions, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, Plan } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import { applyResult, startState, type HopRecord, type LoopState } from './loopState'
 import type { Mock } from './mocks'
 import { castOf, next, type Cast } from './next'
 
-const plan = planFromActions(['pick up [table1]'])
-const detailed = planFromActions(['pick up [table1]', 'carry [table1] out'])
+const plan = Plan.fromActions(['pick up [table1]'])
+const detailed = Plan.fromActions(['pick up [table1]', 'carry [table1] out'])
 const shared: PieceState = { fixture: 'teaTable', plan, things: [], alsoShown: [] }
 const ask = (kind: PieceRequest['kind']): PieceRequest => ({ kind, target: 'pick-up-table1', missing: 'how' })
 const live = (piece: string): HopRecord => ({ piece, mocked: false, reply: 'text', problems: [] })

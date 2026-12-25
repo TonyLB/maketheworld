@@ -18,7 +18,15 @@
 // Intents, concerns, a possibility and its branches, and improvised things are context under every scheme, with no id.
 //
 import {
-    renderPlanForGenerator, viewPlan, type ActionPlan, type ConsequenceItem, type PlanLine, type PlanView, type StepItem, type StepNode,
+    type ActionPlan,
+    type ActionPlanData,
+    type ConsequenceItem,
+    type PlanLine,
+    type PlanView,
+    renderPlanForGenerator,
+    type StepItem,
+    type StepNode,
+    viewPlan,
 } from '../actionPlan/actionPlan'
 
 /**
@@ -60,7 +68,7 @@ const everyStepItems = (items: readonly StepItem[], stepName: string): PersistPl
 ).entries
 
 /** `leaves`: the plan's leaf steps that aren't passing, and its consequences, numbered apart in render order. */
-const leafEntries = (plan: ActionPlan): PersistPlanEntry[] => {
+const leafEntries = (plan: ActionPlanData): PersistPlanEntry[] => {
     const counts = { steps: 0, consequences: 0 }
     const visit = (step: StepNode, ownStep: boolean): PersistPlanEntry[] => [
         ...(hasSubSteps(step.items) || step.effect === 'passing' ? [] : [entryOf(`s${++counts.steps}`, step.path, 'step', step.says, ownStep)]),
@@ -73,7 +81,7 @@ const leafEntries = (plan: ActionPlan): PersistPlanEntry[] => {
     return plan.steps.flatMap((step) => visit(step, true))
 }
 
-const entriesOf = (plan: ActionPlan, ids: PersistPlanIds): PersistPlanEntry[] => (
+const entriesOf = (plan: ActionPlanData, ids: PersistPlanIds): PersistPlanEntry[] => (
     ids === 'none' ? []
         : ids === 'everyStep' ? plan.steps.flatMap(({ path, says, items }, index) => [entryOf(`s${index + 1}`, path, 'step', says, true), ...everyStepItems(items, `s${index + 1}`)])
             : leafEntries(plan)
@@ -103,7 +111,7 @@ const headsOf = (ids: PersistPlanIds, labels: ReadonlyMap<string, string>) => (l
  * The plan as persist reads it under an id scheme: its view (`PERSIST_PLAN_VIEW`), its entries, and its text, rendered bare (PI-1): no
  * paths, standing tags or `already answers`, no intent restating its step, and the scheme's heads.
  */
-export const persistPlanView = (plan: ActionPlan, ids: PersistPlanIds = 'none'): PersistPlanView => {
+export const persistPlanView = (plan: ActionPlanData, ids: PersistPlanIds = 'none'): PersistPlanView => {
     const viewed = viewPlan(plan, PERSIST_PLAN_VIEW)
     const entries = entriesOf(viewed, ids)
     const labels = new Map(entries.map(({ path, name }) => [path, name]))

@@ -7,7 +7,7 @@
 //
 // Study code until a pipeline using it is kept as a production candidate.
 //
-import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanText, tryToPersistPrompt, type PersistScene, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
@@ -44,7 +44,7 @@ export const DEFAULT_PERSIST_CRITERIA_WORDING: InstructionWording = {
 /** Its configuration: Micro at temperature 0, and a `wording` replacing the built-in one (a draft). */
 export type PersistCriteriaConfig = PromptConfigBase & { wording?: InstructionWording }
 
-export type PersistCriteriaInputs = { scene: PersistScene; actorName: string; plan: ActionPlan }
+export type PersistCriteriaInputs = { scene: PersistScene; actorName: string; plan: ActionPlanData }
 
 /**
  * The prompt: the scene before in the executor render (the actor by handle), labelled so, who "you" is, the plan as the loop is shown it

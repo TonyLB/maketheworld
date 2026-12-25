@@ -15,17 +15,20 @@ import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import {
     PLAY_BY_PLAY_MAX_TOKENS, PLAY_BY_PLAY_OPTIONS, playByPlay, playByPlayContract, renderPlayByPlay, type PlayByPlayInputs, type PlayByPlayOptions,
 } from '../imaginationPieces/playByPlay'
-import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { Plan, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /** A hop's roots: the state it reads, and the request it answers. */
 export type HopRoles = { state: PieceState; request: PieceRequest }
 
-/** The piece's inputs from the state and the request, as the composition probe builds them. */
+/**
+ * The piece's inputs from the state and the request, as the composition probe builds them. The state is a corpus root, read back from JSON,
+ * so its plan is taken in here (`Plan.from`), the template's one port for it.
+ */
 export const playByPlayInputsOf = (state: PieceState, request: PieceRequest): PlayByPlayInputs => {
     if (playByPlay.part === undefined) {
         throw new Error('playByPlay declares no part')
     }
-    return playByPlay.part.inputs(state, request)
+    return playByPlay.part.inputs({ ...state, plan: Plan.from(state.plan) }, request)
 }
 
 /** The prompt node's configuration: its draft's instructions, the model's settings, and the piece's scene wording. */

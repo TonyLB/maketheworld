@@ -13,7 +13,15 @@ import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneMod
 import { ruleTagHandles } from '../../dataSource/actions/sceneProse/composition/securingWording'
 import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
 import {
-    expansionClosed, mergeStepChanges, planOf, planSteps, renderPlanForGenerator, viewPlan, type ActionPlan, type MergeOptions, type Standing,
+    type ActionPlan,
+    expansionClosed,
+    type MergeOptions,
+    mergeStepChanges,
+    Plan,
+    planSteps,
+    renderPlanForGenerator,
+    type Standing,
+    viewPlan,
 } from '../../dataSource/actions/actionPlan/actionPlan'
 import { mergeStepRecord } from '../../dataSource/actions/actionPlan/stepRecord'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
@@ -136,7 +144,7 @@ export const checkPlayByPlay = (reply: string, { inputs }: ReadPieceCell<PlayByP
  * standing: an intent divined from a player's command is unchecked until `playByPlay` restates it (the user, 2026-11-20).
  */
 const oneStepPlan = (says: string, intentStanding?: Standing): ActionPlan =>
-    planOf([{ step: { says, suppliedBy: 'system' }, items: [{ kind: 'intent', says, ...(intentStanding === undefined ? {} : { standing: intentStanding }) }] }])
+    Plan.of([{ step: { says, suppliedBy: 'system' }, items: [{ kind: 'intent', says, ...(intentStanding === undefined ? {} : { standing: intentStanding }) }] }])
 
 /** A plan with its one step expanded by hand into these sub-steps, as an earlier `playByPlay` reply would have left it. */
 const expandedPlan = (plan: ActionPlan, target: string, steps: readonly { says: string; intent?: string }[]): ActionPlan => {

@@ -12,7 +12,7 @@
 //
 // `"studyTools": "planChecklist"` on its own node and template (`tryToPersistPlanChecklist`, template.ts). Study code.
 //
-import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanView, type PersistPlanEntry } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { persistToolsFor, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
@@ -41,7 +41,7 @@ export type PlanEntryKind = PersistPlanEntry['kind']
 export type PlanEntry = ChecklistEntry & PersistPlanEntry & { why?: string }
 
 /** The plan's checklist entries (CS-8, CS-10): persist's view's under `everyStep`, every step and consequence in render order, each open. */
-export const planEntries = (plan: ActionPlan): PlanEntry[] => persistPlanView(plan, 'everyStep').entries.map((entry) => ({ ...entry, status: 'open' }))
+export const planEntries = (plan: ActionPlanData): PlanEntry[] => persistPlanView(plan, 'everyStep').entries.map((entry) => ({ ...entry, status: 'open' }))
 
 /**
  * `markMethod`'s answers: an entry marked, an entry refused (`why`: "is a consequence", "is the plan's own step") with the ways to mark it,

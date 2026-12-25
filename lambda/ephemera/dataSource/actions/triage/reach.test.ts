@@ -1,8 +1,8 @@
-import { planFromActions } from '../actionPlan/actionPlan'
+import { Plan } from '../actionPlan/actionPlan'
 import type { TriageGrounding } from './grounding'
 import { reachKindOn, readReach, type ReachEntry } from './reach'
 
-const grounded = (...says: string[]): TriageGrounding => ({ plan: planFromActions(says) })
+const grounded = (...says: string[]): TriageGrounding => ({ plan: Plan.fromActions(says) })
 
 describe('readReach on the live grounding', () => {
     const putCup = grounded('put [cup1] on [table1]')

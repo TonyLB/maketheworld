@@ -9,8 +9,23 @@
 // is caught too.
 //
 import {
-    AUTHORITY, expansionClosed, mergeStepChanges, planOf, planSteps, REPLACEABLE, rewordingClosed, RULE_STANCES, STEP_ITEM_KINDS, viewPlan,
-    type ActionPlan, type AuthoredKind, type MergeOptions, type PlanAuthor, type PlanView, type StepItem, type StepNode,
+    type ActionPlan,
+    type AuthoredKind,
+    AUTHORITY,
+    expansionClosed,
+    type MergeOptions,
+    mergeStepChanges,
+    Plan,
+    type PlanAuthor,
+    planSteps,
+    type PlanView,
+    REPLACEABLE,
+    rewordingClosed,
+    RULE_STANCES,
+    STEP_ITEM_KINDS,
+    type StepItem,
+    type StepNode,
+    viewPlan,
 } from '../../dataSource/actions/actionPlan/actionPlan'
 import { isDeepStrictEqual } from 'util'
 import { securingWords } from '../../dataSource/actions/sceneProse/sceneRules'
@@ -454,7 +469,7 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
     // A proposer of every kind it can, the authority for none: wider than triage, which proposes no possibility or concern.
     const proposer = (author: PlanAuthor = 'triage'): MergeOptions => ({ author, adds: ['steps', 'consequence', 'possibility', 'concern', 'improvise'], restates: true, rules: [HIDDEN_RULE] })
     // The cells' plans, whose own steps are confirmed, and a player's raw command, built unchecked.
-    const command = { target: 'pick-up-table', plan: planOf([{ step: { says: 'pick up the table', suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: 'pick up the table', standing: 'unchecked' }] }]) }
+    const command = { target: 'pick-up-table', plan: Plan.of([{ step: { says: 'pick up the table', suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: 'pick up the table', standing: 'unchecked' }] }]) }
     const everyCell = [...merging.flatMap(([, , , cells]) => cells), command]
 
     describe('an answered piece that merges is checked as a read piece is', () => {
@@ -524,7 +539,7 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
         it('catches a merge that lowers what another confirmed', () => {
             const lowers: Merge = (plan, target, block, handles, options) => {
                 const result = mergeStepChanges(plan, target, block, handles, options)
-                return 'problems' in result ? result : { plan: { ...result.plan, steps: result.plan.steps.map((step) => ({ ...step, items: step.items.map((item) => ({ ...item, standing: 'unchecked' as const })) })) } }
+                return 'problems' in result ? result : { plan: Plan.from({ ...result.plan, steps: result.plan.steps.map((step) => ({ ...step, items: step.items.map((item) => ({ ...item, standing: 'unchecked' as const })) })) }) }
             }
             expect(standingBreaches(proposer(), everyCell.slice(0, 1), lowers)).toContain('pick-up-table1, every kind confirmed, a consequence: pick-up-table1.hidden1-slides altered')
         })
@@ -532,7 +547,7 @@ describe('piece views over the registry (calibration AGENT.md, "Piece views")', 
         it('catches a merge that drops what another improvised', () => {
             const drops: Merge = (plan, target, block, handles, options) => {
                 const result = mergeStepChanges(plan, target, block, handles, options)
-                return 'problems' in result ? result : { plan: { steps: result.plan.steps } }
+                return 'problems' in result ? result : { plan: Plan.from({ steps: result.plan.steps }) }
             }
             expect(standingBreaches(proposer(), everyCell.slice(0, 1), drops)).toContain('pick-up-table1, every kind confirmed, a consequence: hidden-tool1 altered')
         })

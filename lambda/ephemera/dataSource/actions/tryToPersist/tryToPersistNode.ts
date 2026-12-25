@@ -11,7 +11,7 @@ import { codeNode, toolLoopNode, type OutputOf, type ToolLoopConfig, type ToolLo
 import type { ActorLudicCache } from '../../positions/ludicCache/actorCache'
 import type { SceneExit, SceneHandleTable, SceneModel } from '../../positions/ludicCache/sceneModel'
 import type { ProposedMove } from '../../positions/manipulation/proposedMoves'
-import type { ActionPlan } from '../actionPlan/actionPlan'
+import type { ActionPlanData } from '../actionPlan/actionPlan'
 import { persistToolsFor, type PersistEnd, type PersistToolsState } from './persistTools'
 import { DEFAULT_PERSIST_WORDING, type PersistWording } from './persistWording'
 import { persistPlanView, type PersistPlanIds } from './persistPlanView'
@@ -45,7 +45,7 @@ export type TryToPersistInputs = {
      * The action to record (persistPlanInput, the user, 2026-12-22): in production triage's grounding's plan, the player's step restated by
      * handle with the player's words its intent; later a deferred judgment's expanded plan. Its paths and standing stay as data for code.
      */
-    plan: ActionPlan
+    plan: ActionPlanData
 }
 
 export const TRY_TO_PERSIST_INSTRUCTION = DEFAULT_PERSIST_WORDING.instruction
@@ -54,14 +54,14 @@ export const TRY_TO_PERSIST_INSTRUCTION = DEFAULT_PERSIST_WORDING.instruction
  * The plan as persist's prompts show it: persist's view (`persistPlanView`), rendered bare (PI-1). Persist records the action as handed to
  * it; what may reach it is upstream's call. A study's `ids` label its entries (`everyStep`, `leaves`); production's are `none`.
  */
-export const persistPlanText = (plan: ActionPlan, ids: PersistPlanIds = 'none'): string => persistPlanView(plan, ids).text
+export const persistPlanText = (plan: ActionPlanData, ids: PersistPlanIds = 'none'): string => persistPlanView(plan, ids).text
 
 /**
  * The prompt: the scene, who "you" is, the plan (PI-2, triage's label), the instruction. Nothing on how to format a call (Nova's tool-use
  * guidance). `ids` as `persistPlanText` takes them.
  */
 export const tryToPersistPrompt = (
-    sceneText: string, actorName: string, plan: ActionPlan, instruction: string = TRY_TO_PERSIST_INSTRUCTION, ids: PersistPlanIds = 'none',
+    sceneText: string, actorName: string, plan: ActionPlanData, instruction: string = TRY_TO_PERSIST_INSTRUCTION, ids: PersistPlanIds = 'none',
 ): string => [
     sceneText,
     `In the scene, "you" is ${actorName}, the player's character.`,

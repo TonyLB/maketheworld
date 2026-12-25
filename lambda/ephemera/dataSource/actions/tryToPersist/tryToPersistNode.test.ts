@@ -6,7 +6,7 @@ import { slotId } from '../../../llm/graph/slotsFor'
 import { objectId } from '../../positions/ludicCache/sceneFixtures/worldBuilders'
 import { sceneFixture } from '../../positions/ludicCache/sceneFixtures'
 import type { SceneWorld } from '../../positions/ludicCache/sceneWorld'
-import { planOf, type ActionPlan } from '../actionPlan/actionPlan'
+import { type ActionPlan, Plan } from '../actionPlan/actionPlan'
 import { tryToPersistNode, tryToPersistPrompt, persistPlanText, persistSceneOf, readPersist, readPersistResult, type PersistScene } from './tryToPersistNode'
 import { explicitSceneText } from './sceneAfter'
 
@@ -14,7 +14,7 @@ type Roles = { scene: PersistScene; actorName: string; plan: ActionPlan }
 
 /** A grounded plan as triage gives it: the step restated by handle, its intent the player's words, both unchecked. */
 const grounded = (says: string, intent: string): ActionPlan =>
-    planOf([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
+    Plan.of([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
 
 const CUP_ON_TABLE = grounded('put [cup1] on [table1]', 'Put the cup on the table.')
 
@@ -135,7 +135,7 @@ describe('persist\'s plan render (persistPlanInput, PI-1)', () => {
     })
 
     it('shows sub-steps, consequences and improvised things, and no rule, path or already-answered detail', () => {
-        const plan: ActionPlan = {
+        const plan = Plan.from({
             improvised: [{ handle: 'pieces1', gloss: 'the pieces of the cup', standing: 'unchecked' }],
             steps: [{
                 path: 'put-saucer1-on', says: 'put [saucer1] on [cup1]', suppliedBy: 'player', standing: 'unchecked', alreadyAnswers: ['where the cup goes'],
@@ -154,7 +154,7 @@ describe('persist\'s plan render (persistPlanInput, PI-1)', () => {
                     },
                 ],
             }],
-        }
+        })
         expect(persistPlanText(plan)).toBe([
             'Improvise [pieces1]: the pieces of the cup',
             'Step: put [saucer1] on [cup1]',

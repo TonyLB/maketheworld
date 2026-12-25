@@ -2,7 +2,7 @@ import { consequencesCells } from '../imaginationPieces/consequences'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
 import { nonRuleCellCells } from '../oraclePieces/nonRuleCell'
-import { bracketChanges, bracketHandles, classifiedPlan, isClassifiedPlan, itemPaths, mergeChanges, mergeStepChanges, mintPaths, orderItems, planChangesContract, planOf, planFromActions, planFromCandidateSteps, planSteps, renderPlanForGenerator, slug, viewPlan, WHOLE_PLAN_VIEW, type ActionPlan, type MergeOptions, type PlanLine } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, bracketChanges, bracketHandles, classifiedPlan, isClassifiedPlan, itemPaths, mergeChanges, type MergeOptions, mergeStepChanges, mintPaths, orderItems, Plan, planChangesContract, type PlanLine, planSteps, renderPlanForGenerator, slug, viewPlan, WHOLE_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
 import { planFromNonRuleSteps } from './nonRulePlan'
 import { oracleCases } from './oracleCases'
 
@@ -90,7 +90,7 @@ describe('the action plan', () => {
             const candidates = Object.entries(oracleCases).flatMap(([id, { candidates }]) => candidates.map((candidate) => [`${id}/${candidate.id}`, candidate] as const))
             expect(candidates.length).toBeGreaterThan(0)
             for (const [id, { steps }] of candidates) {
-                const plan = planFromCandidateSteps(steps)
+                const plan = Plan.fromCandidateSteps(steps)
                 expectWellFormed(id, plan)
                 expect([id, plan.steps.map(({ path, items, standing, ...step }) => ({ step, standing, items }))]).toEqual([id, steps.map((step) => ({ step, standing: 'confirmed', items: [] }))])
             }
@@ -106,7 +106,7 @@ describe('the action plan', () => {
 
         it('the imagination\'s actions, each a step supplied by the system', () => {
             const actions = ['pick up [saucer1]', 'pour [tea2] from [teapot1] into [cup1]']
-            const plan = planFromActions(actions)
+            const plan = Plan.fromActions(actions)
             expectWellFormed('actions', plan)
             expect(plan.steps.map(({ says, suppliedBy, items }) => ({ says, suppliedBy, items }))).toEqual(actions.map((says) => ({ says, suppliedBy: 'system', items: [] })))
         })
@@ -177,7 +177,7 @@ describe('the action plan', () => {
     })
 
     describe('restated intents', () => {
-        const restating: ActionPlan = {
+        const restating = Plan.from({
             steps: [{
                 path: 'pour-tea', says: 'pour tea', suppliedBy: 'player', standing: 'unchecked',
                 items: [
@@ -192,7 +192,7 @@ describe('the action plan', () => {
                     },
                 ],
             }],
-        }
+        })
 
         it('are shown by default', () => {
             expect(renderPlanForGenerator(restating).split('\n')).toContain('  - intent pour-tea.intent (unchecked): pour tea')
@@ -209,7 +209,7 @@ describe('the action plan', () => {
     })
 
     describe('bookkeeping (persistPlanInput, PI-1 and PI-7)', () => {
-        const kept: ActionPlan = {
+        const kept = Plan.from({
             improvised: [{ handle: 'pieces1', gloss: 'the pieces of the cup', standing: 'unchecked' }],
             steps: [{
                 path: 'break-cup1', says: 'break [cup1]', suppliedBy: 'player', standing: 'unchecked', alreadyAnswers: ['how hard'],
@@ -230,7 +230,7 @@ describe('the action plan', () => {
                     { kind: 'concern', path: 'break-cup1.mess', standing: 'unchecked', says: 'a mess' },
                 ],
             }],
-        }
+        })
 
         it('is shown by default, as before', () => {
             const lines = renderPlanForGenerator(kept).split('\n')
@@ -454,7 +454,7 @@ describe('the action plan', () => {
 
         describe('possibilities', () => {
             // The expand form's target: the step holding its intent alone, as consequences' OC-30/2 cell does.
-            const tip = () => planOf([{ step: { says: 'tip [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: '[teapot1] pours [tea2] into [cup1]' }] }])
+            const tip = () => Plan.of([{ step: { says: 'tip [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: '[teapot1] pours [tea2] into [cup1]' }] }])
             const pours = { thing: '[teapot1]', says: '[teapot1] pours [tea2] into [cup1]' }
             const slides = { thing: '[saucer1]', says: '[saucer1] and [cup1] slide off and fall to the floor' }
             const spills = { thing: '[tea2]', says: '[tea2] spills' }
@@ -550,7 +550,7 @@ describe('the action plan', () => {
 
         describe('expansions and restatements (the step record)', () => {
             const POUR = 'pour [tea2] from [teapot1] into [cup1]'
-            const pour = () => planOf([{ step: { says: POUR, suppliedBy: 'system' }, items: [{ kind: 'intent', says: POUR }] }])
+            const pour = () => Plan.of([{ step: { says: POUR, suppliedBy: 'system' }, items: [{ kind: 'intent', says: POUR }] }])
             const lift = { says: 'lift [teapot1] off [table1]', intent: '[teapot1] is held above [cup1]' }
             const tilt = { says: 'tilt [teapot1] over [cup1]', intent: '[tea2] pours into [cup1]' }
             const expand = { add: 'steps', to: 'pour-tea2-teapot1', steps: [lift, tilt] }
@@ -621,7 +621,7 @@ describe('the action plan', () => {
             })
 
             it('keeps the other steps as they were, and leaves the plan it is given unchanged', () => {
-                const before = planOf([{ step: { says: 'pick up [saucer1]', suppliedBy: 'system' }, items: [] }, { step: { says: POUR, suppliedBy: 'system' }, items: [] }])
+                const before = Plan.of([{ step: { says: 'pick up [saucer1]', suppliedBy: 'system' }, items: [] }, { step: { says: POUR, suppliedBy: 'system' }, items: [] }])
                 const copy = JSON.parse(JSON.stringify(before))
                 const plan = expanded(before, [expand])
                 expect(plan.steps[0]).toBe(before.steps[0])
@@ -651,7 +651,7 @@ describe('the action plan', () => {
             })
 
             it('revises on a changed says: a path minted afresh before the sub-steps\', the old intent kept under it when none is given', () => {
-                const command = planOf([{ step: { says: 'pour tea into cup', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pour tea into cup' }] }])
+                const command = Plan.of([{ step: { says: 'pour tea into cup', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pour tea into cup' }] }])
                 const plan = expanded(command, [
                     { restate: 'step', to: 'pour-tea-cup', says: POUR, answered: 'how the tea is poured' },
                     { add: 'steps', to: 'pour-tea-cup', steps: [lift, { says: POUR }] },
@@ -724,7 +724,7 @@ describe('the action plan', () => {
 
             it('takes a replacement aimed at an item of a step the block revises: the item stays, so it is replaced, under the new path when the path moves', () => {
                 // Built unchecked, since only the step's authority changes a confirmed one, and it isn't the consequence's.
-                const offered = planOf([{ step: { says: POUR, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: POUR, standing: 'unchecked' }] }])
+                const offered = Plan.of([{ step: { says: POUR, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: POUR, standing: 'unchecked' }] }])
                 const proposed = expanded(offered, [spills], { author: 'playByPlay', adds: ['consequence'] })
                 const replace = { replace: 'pour-tea2-teapot1.tea2-spills-over', with: { says: '[tea2] stays in [teapot1]' } }
                 const checking: MergeOptions = { author: 'consequences', restates: true, replaces: true }
@@ -743,7 +743,7 @@ describe('the action plan', () => {
 
         describe('standing, rules and replace', () => {
             const RULES = ['table-secured-to-wall', 'teapot-secured-to-table']
-            const pickUp = () => planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]' }] }])
+            const pickUp = () => Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]' }] }])
             const chain = { rule: '[table-secured-to-wall]', stance: 'violation' }
             const oc20 = {
                 add: 'steps', to: 'pick-up-table1', steps: [
@@ -767,7 +767,7 @@ describe('the action plan', () => {
             const conceded = () => mergedBy(pickUp(), [cannot], by('playByPlay'))
 
             describe('an intent built unchecked: divined from a command, an offer until its authority restates it (the user, 2026-11-20)', () => {
-                const divined = () => planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]', standing: 'unchecked' }] }])
+                const divined = () => Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]', standing: 'unchecked' }] }])
                 const restate = { restate: 'step', to: 'pick-up-table1', says: 'pick up [table1]', answered: 'how [table1] is held' }
                 const intentOf = (plan: ActionPlan) => plan.steps[0].items.find(({ kind }) => kind === 'intent')
 
@@ -945,7 +945,7 @@ describe('the action plan', () => {
                 })
 
                 it('an intent proposed on a confirmed step that has none: added unchecked, the step and its consequences as they were', () => {
-                    const bare = mergedBy(planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [] }]), [pulls], by('consequences'))
+                    const bare = mergedBy(Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [] }]), [pulls], by('consequences'))
                     const plan = mergedBy(bare, [{ restate: 'step', to: 'pick-up-table1', says: 'pick up [table1]', intent: '[table1] is up', answered: 'x' }], by('triage'))
                     expect(plan.steps[0]).toMatchObject({ standing: 'confirmed', items: [
                         { kind: 'intent', path: 'pick-up-table1.intent', standing: 'unchecked', says: '[table1] is up' },
@@ -959,7 +959,7 @@ describe('the action plan', () => {
                 const PATH = 'pick-up-table1'
                 const takesAll: Partial<MergeOptions> = { adds: ['steps', 'consequence', 'possibility'] }
                 const stepOf = (standing: 'confirmed' | 'unchecked', intent: 'confirmed' | 'unchecked' = standing) =>
-                    planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'player' }, standing, items: [{ kind: 'intent', says: 'the table is up', standing: intent }] }])
+                    Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'player' }, standing, items: [{ kind: 'intent', says: 'the table is up', standing: intent }] }])
                 const words = { restate: 'step', to: PATH, says: 'lift [table1]' }
                 const intent = { restate: 'step', to: PATH, says: 'pick up [table1]', intent: '[table1] is held' }
                 const steps = { add: 'steps', to: PATH, steps: [{ says: 'grip [table1]' }, { says: 'raise [table1]' }] }
@@ -1015,7 +1015,7 @@ describe('the action plan', () => {
                 })
 
                 it('a missing intent is added by anyone, its authority too, and nothing is called into question', () => {
-                    const bare = held(planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [] }]), rises, 'consequences')
+                    const bare = held(Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [] }]), rises, 'consequences')
                     expect(held(bare, intent, 'playByPlay').steps[0].items).toEqual([{ kind: 'intent', path: 'pick-up-table1.intent', standing: 'confirmed', says: '[table1] is held' }, ...bare.steps[0].items])
                 })
 
@@ -1056,7 +1056,7 @@ describe('the action plan', () => {
                 })
 
                 it('a command built unchecked: grounded and expanded by triage, then restated and re-expanded by playByPlay', () => {
-                    const raw = planOf([{ step: { says: 'pick up the table', suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: 'pick up the table', standing: 'unchecked' }] }])
+                    const raw = Plan.of([{ step: { says: 'pick up the table', suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: 'pick up the table', standing: 'unchecked' }] }])
                     const grounded = mergedBy(raw, [
                         { restate: 'step', to: 'pick-up-table', says: 'pick up [table1]', intent: '[table1] is off the floor' },
                         { ...steps, to: 'pick-up-table' },
@@ -1183,13 +1183,13 @@ describe('the action plan', () => {
                 })
 
                 it('removes a stale child of a step the same block revises, by its old path', () => {
-                    const offered = planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: 'pick up [table1]', standing: 'unchecked' }] }])
+                    const offered = Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: 'pick up [table1]', standing: 'unchecked' }] }])
                     const plan = mergedBy(mergedBy(offered, [cannot], by('playByPlay')), [{ restate: 'step', to: 'pick-up-table1', says: 'lift [table1]', answered: 'how' }, { remove: 'pick-up-table1.table1-cannot-be' }], checker('consequences'))
                     expect(plan.steps[0].items.flatMap(itemPaths)).toEqual(['lift-table1.intent'])
                 })
 
                 it('takes no `to` when scoped to a step, and refuses an item outside it', () => {
-                    const two = mergedBy(planOf([
+                    const two = mergedBy(Plan.of([
                         { step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [] }, { step: { says: 'set down [table1]', suppliedBy: 'system' }, items: [] },
                     ]), [{ ...cannot }], by('playByPlay'))
                     expect(mergeStepChanges(two, 'pick-up-table1', { changes: [{ remove: 'pick-up-table1.table1-cannot-be' }] }, handles, checker('consequences'))).toMatchObject({ plan: { steps: [{ items: [] }, {}] } })
@@ -1304,7 +1304,7 @@ describe('a view of the plan (calibration AGENT.md, "Piece views")', () => {
     }
     // One step: its confirmed intent, a confirmed consequence, possibility and concern from `consequences`; an unchecked consequence with
     // its unchecked rule from `playByPlay`; and a second step expanded by `playByPlay`, a sub-step holding an unchecked consequence.
-    const base = planOf([
+    const base = Plan.of([
         { step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]' }] },
         { step: { says: 'set down [table1]', suppliedBy: 'system' }, items: [] },
     ])
@@ -1402,7 +1402,7 @@ describe('improvised things (calibration AGENT.md, "The action plan")', () => {
     const PATH = 'wipe-table1'
     const RULE = 'teapot-secured-to-table'
     const scene = ['table1', 'cup1']
-    const base = planOf([{ step: { says: 'wipe [table1]', suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: 'wipe [table1]', standing: 'unchecked' }] }])
+    const base = Plan.of([{ step: { says: 'wipe [table1]', suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: 'wipe [table1]', standing: 'unchecked' }] }])
     const cloth = { add: 'improvise', handle: '[cloth1]', gloss: 'a cloth for wiping' }
     const other = { ...cloth, gloss: 'a cloth for binding' }
     const by = (author: MergeOptions['author'], more: Partial<MergeOptions> = {}): MergeOptions => ({ author, adds: ['improvise', 'steps', 'consequence'], restates: true, rules: [RULE], ...more })

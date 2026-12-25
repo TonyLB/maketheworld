@@ -8,8 +8,16 @@
 import type { StageShown } from '../../../llm/stageContract'
 import type { SceneHandle, SceneModel } from '../../positions/ludicCache/sceneModel'
 import {
-    expansionClosed, planOf, planSteps, renderPlanForGenerator, rewordingClosed, viewPlan,
-    type ActionPlan, type MergeOptions, type PlanRenderOptions, type PlanView,
+    type ActionPlan,
+    expansionClosed,
+    type MergeOptions,
+    Plan,
+    type PlanRenderOptions,
+    planSteps,
+    type PlanView,
+    renderPlanForGenerator,
+    rewordingClosed,
+    viewPlan,
 } from '../actionPlan/actionPlan'
 import { ambiguityProblems, bracketedReferences, namedHandles, planHandles, planTexts } from '../actionPlan/references'
 import { mergeStepRecord } from '../actionPlan/stepRecord'
@@ -66,7 +74,7 @@ export const TRIAGE_SCENE_VIEW: TriageView = {
 
 /** The player's command as a plan's one step, unchecked, its intent its own text. */
 export const planFromCommand = (command: string): ActionPlan =>
-    planOf([{ step: { says: command, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: command, standing: 'unchecked' }] }])
+    Plan.of([{ step: { says: command, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: command, standing: 'unchecked' }] }])
 
 /** The player's command as triage's step: its plan, and the path of its one step. */
 export const triageStepOf = (command: string): TriageStep => {

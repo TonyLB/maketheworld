@@ -1,10 +1,10 @@
-import { planOf, planSteps, type ActionPlan, type MergeOptions, type StepItem, type StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, type MergeOptions, Plan, planSteps, type StepItem, type StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
 import { mergeStepRecord, recordProblems } from '../../dataSource/actions/actionPlan/stepRecord'
 
 const SAYS = 'pour the tea'
 const TARGET = 'pour-tea'
 /** A player's raw command, its intent its own text, both unchecked. */
-const commandPlan = (): ActionPlan => planOf([{ step: { says: SAYS, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: SAYS, standing: 'unchecked' }] }])
+const commandPlan = (): ActionPlan => Plan.of([{ step: { says: SAYS, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: SAYS, standing: 'unchecked' }] }])
 const things = ['tea2', 'teapot1', 'cup1']
 const RULE = 'teapot-secured-to-table'
 /** A proposer, the authority for none of what it writes, and the method's authority. */

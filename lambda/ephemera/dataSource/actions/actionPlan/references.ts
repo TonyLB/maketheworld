@@ -4,7 +4,7 @@
 // `imaginationScene.ts`, for triage's grounding and guard.
 //
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
-import { itemTexts, type ActionPlan } from './actionPlan'
+import { type ActionPlanData, itemTexts } from './actionPlan'
 
 /**
  * The references a text makes in brackets, in order, each as the handles it may be: one, or for an ambiguous reference, `[tea1 | tea2]`, each
@@ -33,7 +33,7 @@ export const ambiguityProblems = (text: string): string[] => ambiguousReferences
 })
 
 /** A plan's texts, its sub-steps' included, in order. */
-export const planTexts = ({ steps }: ActionPlan): string[] => steps.flatMap(({ says, items }) => [says, ...items.flatMap(itemTexts)])
+export const planTexts = ({ steps }: ActionPlanData): string[] => steps.flatMap(({ says, items }) => [says, ...items.flatMap(itemTexts)])
 
 /** The handles a plan's text names, its sub-steps' included, each once, in order. */
-export const planHandles = (plan: ActionPlan): SceneHandle[] => [...new Set(planTexts(plan).flatMap(namedHandles))]
+export const planHandles = (plan: ActionPlanData): SceneHandle[] => [...new Set(planTexts(plan).flatMap(namedHandles))]

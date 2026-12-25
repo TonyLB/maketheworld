@@ -1,4 +1,4 @@
-import { planOf, planSteps, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, Plan, planSteps } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import type { PieceCell } from '../../pieceProbe/oraclePiece'
 import { acceptedGroundings, addedWords, groundingOf, matchedOf, triageCells, type TriageInputs } from './triage'
@@ -81,7 +81,7 @@ describe('triage', () => {
         })
 
         it('throws on a confirmed step, which is not triage\'s to reword', async () => {
-            const confirmed = planOf([{ step: { says: 'pour tea', suppliedBy: 'player' }, items: [] }])
+            const confirmed = Plan.of([{ step: { says: 'pour tea', suppliedBy: 'player' }, items: [] }])
             await expect(renderTriage(cellOf(confirmed, 'pour-tea'))).rejects.toThrow('closed to triage')
         })
     })

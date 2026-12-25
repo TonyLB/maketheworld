@@ -5,7 +5,7 @@
 // trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (the lastingSplit plan, Slice 1)
 // adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
 //
-import { classifiedPlan, type ActionPlan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlanData, classifiedPlan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { netMoves } from '../../../dataSource/actions/tryToPersist/persistLowering'
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
 import {
@@ -20,7 +20,7 @@ import { tryToPersistPairedMovesNode } from './pairedMoves'
 import { tryToPersistPlanChecklistNode } from './planChecklist'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 
-export type TryToPersistRoles = { fixture: string; actorName: string; plan: ActionPlan }
+export type TryToPersistRoles = { fixture: string; actorName: string; plan: ActionPlanData }
 
 /** The lasting split's roles: the plan's hand classification beside it (`effects`, corpusPlans.ts), its steps' verdicts by path. */
 export type TryToPersistLastingSplitRoles = TryToPersistRoles & { effects: Readonly<Record<string, StepEffect>> }
@@ -117,7 +117,7 @@ export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>
  */
 const classify = codeNode({
     version: 1,
-    run: ({ plan, effects }: { plan: ActionPlan; effects: Readonly<Record<string, StepEffect>> }) => ({ value: classifiedPlan(plan, effects) as ActionPlan }),
+    run: ({ plan, effects }: { plan: ActionPlanData; effects: Readonly<Record<string, StepEffect>> }) => ({ value: classifiedPlan(plan, effects) }),
 })
 
 /**

@@ -5,7 +5,7 @@
 // whose reply holds fields beside the record takes them off first, so a key that is no one's is still refused.
 //
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
-import { bracketChanges, improvisedHandles, mergeStepChanges, planSteps, type ActionPlan, type MergeOptions } from './actionPlan'
+import { type ActionPlan, type ActionPlanData, bracketChanges, improvisedHandles, type MergeOptions, mergeStepChanges, planSteps } from './actionPlan'
 
 /** The record's keys: the step restated, its sub-steps, and what the step as a whole brings about. */
 const RECORD_KEYS = ['says', 'intent', 'steps', 'consequences'] as const
@@ -54,7 +54,7 @@ const recordProblem = (problem: string, labels: readonly string[]): string =>
     problem.replace(/^change (\d+): /, (prefix, index: string) => labels[Number(index) - 1] ?? prefix)
 
 /** The rule handles a plan's items hold: they name rules, not things. */
-const planRuleHandles = (plan: ActionPlan): string[] => planSteps(plan).flatMap(({ items }) => items.flatMap((item) => (item.kind === 'consequence' ? (item.rules ?? []).map(({ rule }) => rule) : [])))
+const planRuleHandles = (plan: ActionPlanData): string[] => planSteps(plan).flatMap(({ items }) => items.flatMap((item) => (item.kind === 'consequence' ? (item.rules ?? []).map(({ rule }) => rule) : [])))
 
 /**
  * A record read as changes, its bare handles bracketed, scoped to the target and merged into the plan (`mergeStepChanges`), or every problem

@@ -8,7 +8,7 @@
 // sub-step.
 //
 import type { RubricResult, Rubric } from '../graphHarness/rubrics'
-import type { ActionPlan, BranchConsequence, ConsequenceItem, StepItem, StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlan, ActionPlanData, BranchConsequence, ConsequenceItem, StepItem, StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
 
 /** A step by position: the plan's step, then a sub-step's index at each depth. */
 export type StepAt = readonly number[]
@@ -19,7 +19,7 @@ const isPlan = (value: unknown): value is ActionPlan =>
 const subStepsOf = (step: Pick<StepNode, 'items'>): StepNode[] => step.items.flatMap((item) => (item.kind === 'step' ? [item] : []))
 
 /** The step at a position, or undefined where the plan has none there. */
-export const stepAt = (plan: ActionPlan, [first, ...rest]: StepAt): StepNode | undefined =>
+export const stepAt = (plan: ActionPlanData, [first, ...rest]: StepAt): StepNode | undefined =>
     rest.reduce<StepNode | undefined>((step, index) => (step === undefined ? undefined : subStepsOf(step)[index]), plan.steps[first])
 
 const handlesIn = (text: string): Set<string> => new Set([...text.matchAll(/\[([^\]]+)\]/g)].map(([, handle]) => handle))

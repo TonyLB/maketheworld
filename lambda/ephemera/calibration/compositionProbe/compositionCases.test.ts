@@ -1,4 +1,4 @@
-import { planOf, planSteps, mergeStepChanges, type ActionPlan, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, type MergeOptions, mergeStepChanges, Plan, planSteps } from '../../dataSource/actions/actionPlan/actionPlan'
 import { CONSEQUENCES_MERGE } from '../imaginationPieces/consequences'
 import { PLAY_BY_PLAY_MERGE } from '../imaginationPieces/playByPlay'
 import type { PieceState } from '../pieceProbe/piecePart'
@@ -7,7 +7,7 @@ import { matchMock } from './mocks'
 
 const MISSING = 'how it is held'
 const judge = mockedJudge({ missing: MISSING, consequencesMissing: 'what happens' })
-const plan = planOf([{ step: { says: 'pick up the table', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up the table' }] }])
+const plan = Plan.of([{ step: { says: 'pick up the table', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up the table' }] }])
 
 const merged = (into: ActionPlan, changes: unknown[], options: MergeOptions): ActionPlan => {
     const result = mergeStepChanges(into, into.steps[0].path, { changes }, [], options)

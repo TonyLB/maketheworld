@@ -1,5 +1,5 @@
 import { replyJsonObject } from '../../llm/stageContract'
-import { planOf, planSteps, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type MergeOptions, Plan, planSteps } from '../../dataSource/actions/actionPlan/actionPlan'
 import { mergeStepRecord } from '../../dataSource/actions/actionPlan/stepRecord'
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
 import { gradeFannedRow, type AnyFannedPiece } from './fannedPiece'
@@ -331,7 +331,7 @@ describe('handlePieceProbe', () => {
                     return parsed
                 }
                 const { kind, ...record } = parsed.object
-                const plan = planOf([{ step: { says: `eat ${word}`, suppliedBy: 'player' }, standing: 'unchecked', items: [] }])
+                const plan = Plan.of([{ step: { says: `eat ${word}`, suppliedBy: 'player' }, standing: 'unchecked', items: [] }])
                 const merged = mergeStepRecord({ plan, target: planSteps(plan)[0].path, record, things: [word], rules: [] }, MERGE)
                 return 'problems' in merged ? { malformed: merged.problems.join('; ') } : { answer: String(kind), plan: merged.plan }
             },

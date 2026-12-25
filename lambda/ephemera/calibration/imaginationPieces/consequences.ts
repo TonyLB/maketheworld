@@ -9,7 +9,15 @@
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
 import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
 import {
-    bracketChanges, mergeStepChanges, planOf, planSteps, renderPlanForGenerator, viewPlan, WHOLE_PLAN_VIEW, type ActionPlan, type MergeOptions,
+    type ActionPlan,
+    bracketChanges,
+    type MergeOptions,
+    mergeStepChanges,
+    Plan,
+    planSteps,
+    renderPlanForGenerator,
+    viewPlan,
+    WHOLE_PLAN_VIEW,
 } from '../../dataSource/actions/actionPlan/actionPlan'
 import { oracleCases } from '../oracleLoop/oracleCases'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
@@ -118,9 +126,9 @@ export const checkConsequences = (reply: string, { inputs }: ReadPieceCell<Conse
  * intended consequence the trial's builder adds; OC-1's intent is its own text (the single-step rule).
  */
 export const consequencesPlans = {
-    'OC-30/2': planOf([{ step: { says: 'tip [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: '[teapot1] pours [tea2] into [cup1]' }] }]),
-    'OC-1': planOf([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]' }] }]),
-    cup: planOf([{ step: { says: 'pick up [cup1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [cup1]' }] }]),
+    'OC-30/2': Plan.of([{ step: { says: 'tip [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: '[teapot1] pours [tea2] into [cup1]' }] }]),
+    'OC-1': Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [table1]' }] }]),
+    cup: Plan.of([{ step: { says: 'pick up [cup1]', suppliedBy: 'system' }, items: [{ kind: 'intent', says: 'pick up [cup1]' }] }]),
 } satisfies Record<string, ActionPlan>
 
 export const consequencesCells: Record<string, ReadPieceCell<ConsequencesInputs>> = {

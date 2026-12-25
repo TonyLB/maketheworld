@@ -3,7 +3,7 @@ import { handlePieceProbe } from '../pieceProbe/handlePieceProbe'
 import type { ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { pieces } from '../pieceProbe/pieces'
 import { parseProblems } from '../../llm/stageContract'
-import { mergeStepChanges, planOf, planSteps, renderPlanForGenerator, type ActionPlan, type MergeOptions } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, type MergeOptions, mergeStepChanges, Plan, planSteps, renderPlanForGenerator } from '../../dataSource/actions/actionPlan/actionPlan'
 import { textHash } from '../textHash'
 import { taggedExplicitScene } from '../../dataSource/actions/sceneProse/sceneView'
 import { fixtureScene } from './imaginationScene'
@@ -14,7 +14,7 @@ import {
 } from './playByPlay'
 
 const POUR = 'pour [tea2] from [teapot1] into [cup1]'
-const pourPlan = (): ActionPlan => planOf([{ step: { says: POUR, suppliedBy: 'system' }, items: [{ kind: 'intent', says: POUR }] }])
+const pourPlan = (): ActionPlan => Plan.of([{ step: { says: POUR, suppliedBy: 'system' }, items: [{ kind: 'intent', says: POUR }] }])
 
 const cellOf = (inputs: Partial<PlayByPlayInputs>): ReadPieceCell<PlayByPlayInputs> => ({
     inputs: { fixture: 'teaTable', plan: pourPlan(), target: 'pour-tea2-teapot1', missing: 'how [teapot1] is held and moved', alsoShown: ['table1'], ...inputs },
@@ -74,8 +74,8 @@ describe('playByPlay', () => {
         })
 
         it('throws on a step naming a thing improvised, which its view doesn\'t show, since nothing in its prompt would say what it is', async () => {
-            const wipe = planOf([{ step: { says: 'wipe [table1] with [cloth1]', suppliedBy: 'system' }, items: [] }])
-            const improvised: ActionPlan = { ...wipe, improvised: [{ handle: 'cloth1', gloss: 'a cloth for wiping', standing: 'confirmed' }] }
+            const wipe = Plan.of([{ step: { says: 'wipe [table1] with [cloth1]', suppliedBy: 'system' }, items: [] }])
+            const improvised = Plan.from({ ...wipe, improvised: [{ handle: 'cloth1', gloss: 'a cloth for wiping', standing: 'confirmed' }] })
             await expect(renderPlayByPlay(cellOf({ plan: improvised, target: wipe.steps[0].path }), PLAY_BY_PLAY_OPTIONS)).rejects.toThrow(/Unknown scene handle\(s\) cloth1/)
         })
 

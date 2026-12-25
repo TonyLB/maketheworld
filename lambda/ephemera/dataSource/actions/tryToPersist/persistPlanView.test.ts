@@ -1,8 +1,8 @@
-import { classifiedPlan, mergeChanges, planOf, type ActionPlan, type MergeOptions } from '../actionPlan/actionPlan'
+import { type ActionPlan, classifiedPlan, mergeChanges, type MergeOptions, Plan } from '../actionPlan/actionPlan'
 import { persistPlanView } from './persistPlanView'
 
 const grounded = (says: string, intent: string): ActionPlan =>
-    planOf([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
+    Plan.of([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
 
 const merged = (plan: ActionPlan, block: unknown, handles: readonly string[], options: MergeOptions): ActionPlan => {
     const result = mergeChanges(plan, block, handles, options)

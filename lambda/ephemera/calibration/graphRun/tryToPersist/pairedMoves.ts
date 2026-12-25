@@ -29,7 +29,7 @@
 //
 // `"studyTools": "pairedMoves"` on its own node and template (`tryToPersistPairedMoves`, template.ts). Study code.
 //
-import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanView } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { persistToolsFor, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
@@ -56,7 +56,7 @@ export const ALREADY_HOLDS_TOOL = 'alreadyHolds'
  * sub-steps is an entry `s<n>` (the plan's own step where it is a top-level one), each consequence an entry `c<n>`, numbered apart; a step
  * with sub-steps is a heading.
  */
-export const pairedEntries = (plan: ActionPlan): PlanEntry[] => persistPlanView(plan, 'leaves').entries.map((entry) => ({ ...entry, status: 'open' }))
+export const pairedEntries = (plan: ActionPlanData): PlanEntry[] => persistPlanView(plan, 'leaves').entries.map((entry) => ({ ...entry, status: 'open' }))
 
 /** The prompt: the study's, the plan in persist's view under `leaves`: each entry with its id after its kind, each step with sub-steps a heading. */
 const pairedMovesRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
