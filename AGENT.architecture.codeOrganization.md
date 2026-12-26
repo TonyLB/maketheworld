@@ -20,6 +20,9 @@ In `mtw-wml`, adding `Gloss` to every manipulable component was easy to reason a
 ## Use a class for two roles
 
 1. **Members of a family.** Declare the family as an interface or abstract class, with one class per member. The interface is the family's reasoning surface. A new member gets it as a checklist. A new question makes the compiler list every member that still needs an answer.
+
+   **A family is made a class *in order to* get a capable black box** (2026-12-26). Choosing a class answers "is this a family?" (above and below); drawing its surface answers "what does the rest of the system need from a member?" Put the public surface where the system's needs differ from the member's own definition: what callers ask of it, and the shapes the system takes it in by. The family's declared questions are the members' checklist, which an abstract base can hold as `protected abstract` members while running them itself. Code that runs one member's own answers is that member's behaviour, so it goes on the member, not beside it; a fold sits outside only where a container composes many members (below). The model is [`planBinder.ts`](lambda/ephemera/dataSource/actions/actionPlan/planBinder.ts): a binder's consumers ask it to `write` an answer onto a plan, or for the `contract` a prompt node parses with, and its six questions are protected.
+
 2. **Containers that compose members.** A component composes its fields. The container's methods delegate to the members and fold their answers. The whole is then correct if each member is correct and the fold is correct, and each can be checked alone. This is what keeps reasoning from scaling with the number of members.
 
 **Do not use a class only to put bespoke logic in one file.** That gives locality ("where is the code?") but no leverage on "what changes when this grows?"

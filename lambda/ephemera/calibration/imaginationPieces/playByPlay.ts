@@ -21,7 +21,7 @@ import {
     type Standing,
 } from '../../dataSource/actions/actionPlan/actionPlan'
 import { readStepRecord, stepRecordNameable, type StepRecordRead } from '../../dataSource/actions/actionPlan/stepRecord'
-import { contractOf, type Nameable, type PlanBinder, viewedPlanText } from '../../dataSource/actions/actionPlan/planBinder'
+import { AbstractReplyBinder, type Nameable } from '../../dataSource/actions/actionPlan/planBinder'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { piecePart, requested } from '../pieceProbe/piecePart'
 import { caseActions, caseSource, imaginationOptionsParser, listedTwice, planSceneHandles, type ImaginationOptions } from './imaginationScene'
@@ -93,31 +93,27 @@ export const PLAY_BY_PLAY_VIEW: PieceView = {
  * must be one the prompt shows (`ruleTagHandles`), and a rule handle is never a thing. Nothing is checked after the merge, and the
  * merged plan is what it hands on.
  */
-export class PlayByPlayBinder implements PlanBinder<PlayByPlayInputs, string, StepRecordRead, ActionPlan> {
-    readonly name = 'playByPlay'
-    readonly version = 1
-    readonly view = PLAY_BY_PLAY_VIEW.plan
-    readonly merges = PLAY_BY_PLAY_MERGE
+export class PlayByPlayBinder extends AbstractReplyBinder<PlayByPlayInputs, StepRecordRead, ActionPlan> {
+    override readonly name = 'playByPlay'
+    override readonly version = 1
+    override readonly view = PLAY_BY_PLAY_VIEW.plan
+    override readonly merges = PLAY_BY_PLAY_MERGE
 
-    planText(plan: ActionPlan): string {
-        return viewedPlanText(plan, this.view)
-    }
-
-    read(reply: string, { input: { missing } }: StageShown<PlayByPlayInputs>): StageParse<StepRecordRead> {
+    protected override read(reply: string, { input: { missing } }: StageShown<PlayByPlayInputs>): StageParse<StepRecordRead> {
         const parsed = replyJsonObject(reply)
         return 'malformed' in parsed ? { problems: [parsed.malformed] } : readStepRecord(parsed.object, this.merges, missing)
     }
 
-    nameable({ record }: StepRecordRead, { input: { plan, alsoShown }, rendered }: StageShown<PlayByPlayInputs>): Nameable {
+    protected override nameable({ record }: StepRecordRead, { input: { plan, alsoShown }, rendered }: StageShown<PlayByPlayInputs>): Nameable {
         const things = [...alsoShown, ...planHandles(plan.view(this.view)), ...namedHandles(rendered)]
         return stepRecordNameable({ plan, record, things, rules: ruleTagHandles(rendered) }, this.merges)
     }
 
-    holdsAfter(): string[] {
+    protected override holdsAfter(): string[] {
         return []
     }
 
-    handOn(merged: ActionPlan): ActionPlan {
+    protected override handOn(merged: ActionPlan): ActionPlan {
         return merged
     }
 }
@@ -157,7 +153,7 @@ export const renderPlayByPlay = withViewedScene(PLAY_BY_PLAY_VIEW.scene, ({ inpu
 ].join('\n\n'), preparePlayByPlay)
 
 /** The stage's contract: the member's write, as its reader parses a reply. */
-export const playByPlayContract: StageContract<PlayByPlayInputs, ActionPlan> = contractOf(PLAY_BY_PLAY_BINDER)
+export const playByPlayContract: StageContract<PlayByPlayInputs, ActionPlan> = PLAY_BY_PLAY_BINDER.contract
 
 /** The probe's form check: the contract's parse problems. */
 export const checkPlayByPlay = (reply: string, { inputs }: ReadPieceCell<PlayByPlayInputs>, rendered = ''): string[] =>

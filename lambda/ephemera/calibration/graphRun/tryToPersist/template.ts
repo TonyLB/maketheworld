@@ -6,7 +6,7 @@
 // adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
 //
 import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
-import { type BinderIdentity, identityOf, memberNamed, writeOnto } from '../../../dataSource/actions/actionPlan/planBinder'
+import { type BinderIdentity, identityOf, memberNamed } from '../../../dataSource/actions/actionPlan/planBinder'
 import { ClassifiablePlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
 import { CLASSIFY_BINDER, CLASSIFY_BINDERS, type ClassifyVerdicts } from './classifyBinder'
 import { dropEffectOnRevision } from '../../../dataSource/actions/tryToPersist/effectHook'
@@ -134,7 +134,7 @@ const classify = codeNode({
     version: 2,
     config: { binder: identityOf(CLASSIFY_BINDER) } as ClassifyConfig,
     run: ({ plan, effects }: { plan: ActionPlanData; effects: ClassifyVerdicts }, { binder }: ClassifyConfig) =>
-        writeOnto(memberNamed(CLASSIFY_BINDERS, binder), effects, { input: { plan: ClassifiablePlan.from(plan, LASTING_SPLIT_PLAN_HOOKS) }, rendered: '' }),
+        memberNamed(CLASSIFY_BINDERS, binder).write(effects, { input: { plan: ClassifiablePlan.from(plan, LASTING_SPLIT_PLAN_HOOKS) }, rendered: '' }),
 })
 
 /**

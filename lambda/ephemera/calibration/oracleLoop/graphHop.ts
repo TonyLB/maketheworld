@@ -16,7 +16,7 @@ import {
     PLAY_BY_PLAY_MAX_TOKENS, PLAY_BY_PLAY_OPTIONS, PLAY_BY_PLAY_BINDER, PLAY_BY_PLAY_BINDERS, playByPlay, renderPlayByPlay, type PlayByPlayInputs, type PlayByPlayOptions,
 } from '../imaginationPieces/playByPlay'
 import { Plan, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
-import { contractOf, identityOf, memberNamed, type BinderIdentity } from '../../dataSource/actions/actionPlan/planBinder'
+import { identityOf, memberNamed, type BinderIdentity } from '../../dataSource/actions/actionPlan/planBinder'
 
 /** A hop's roots: the state it reads, and the request it answers. */
 export type HopRoles = { state: PieceState; request: PieceRequest }
@@ -65,7 +65,7 @@ export const readPlayByPlay = codeNode({
     version: 1,
     config: READ_PLAY_BY_PLAY_CONFIG,
     run: ({ payload, state, request }: { payload: PromptOutput } & HopRoles, { binder }: ReadPlayByPlayConfig): NodeResult<ActionPlan> =>
-        contractOf(memberNamed(PLAY_BY_PLAY_BINDERS, binder)).parse(payload.reply, { input: playByPlayInputsOf(state, request), rendered: payload.body ?? payload.render }),
+        memberNamed(PLAY_BY_PLAY_BINDERS, binder).contract.parse(payload.reply, { input: playByPlayInputsOf(state, request), rendered: payload.body ?? payload.render }),
 })
 
 const roots = { state: { root: 'state' }, request: { root: 'request' } } as const

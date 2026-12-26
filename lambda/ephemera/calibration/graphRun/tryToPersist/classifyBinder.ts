@@ -9,7 +9,7 @@
 //
 import type { StageParse } from '../../../llm/stageContract'
 import { type ActionPlan, type StepEffect, WHOLE_PLAN_VIEW } from '../../../dataSource/actions/actionPlan/actionPlan'
-import { type BinderRead, type Nameable, type PlanBinder, viewedPlanText } from '../../../dataSource/actions/actionPlan/planBinder'
+import { AbstractPlanBinder, type BinderRead, type Nameable } from '../../../dataSource/actions/actionPlan/planBinder'
 import {
     type ClassifiableActionPlan, classifyBlock, type ClassifyingMergeOptions, unclassifiedProblems,
 } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
@@ -20,30 +20,26 @@ export type ClassifyInput = { plan: ClassifiableActionPlan }
 /** A path's verdict each, as the `effects` role holds them. */
 export type ClassifyVerdicts = Readonly<Record<string, StepEffect>>
 
-export class ClassifyBinder implements PlanBinder<ClassifyInput, ClassifyVerdicts, BinderRead, ActionPlan, ClassifyingMergeOptions> {
-    readonly name = 'classify'
-    readonly version = 1
+export class ClassifyBinder extends AbstractPlanBinder<ClassifyInput, ClassifyVerdicts, BinderRead, ActionPlan, ClassifyingMergeOptions> {
+    override readonly name = 'classify'
+    override readonly version = 1
     /** It is code, and reads the whole plan; nothing is rendered for it. */
-    readonly view = WHOLE_PLAN_VIEW
-    readonly merges: ClassifyingMergeOptions = { classifies: true }
+    override readonly view = WHOLE_PLAN_VIEW
+    override readonly merges: ClassifyingMergeOptions = { classifies: true }
 
-    planText(plan: ActionPlan): string {
-        return viewedPlanText(plan, this.view)
-    }
-
-    read(verdicts: ClassifyVerdicts): StageParse<BinderRead> {
+    protected override read(verdicts: ClassifyVerdicts): StageParse<BinderRead> {
         return { value: { block: classifyBlock(verdicts) } }
     }
 
-    nameable(): Nameable {
+    protected override nameable(): Nameable {
         return { bracketed: [], handles: [] }
     }
 
-    holdsAfter(merged: ActionPlan): string[] {
+    protected override holdsAfter(merged: ActionPlan): string[] {
         return unclassifiedProblems(merged)
     }
 
-    handOn(merged: ActionPlan): ActionPlan {
+    protected override handOn(merged: ActionPlan): ActionPlan {
         return merged
     }
 }

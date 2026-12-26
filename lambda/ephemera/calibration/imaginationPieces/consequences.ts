@@ -8,7 +8,7 @@
 //
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
 import { parseProblems, replyJsonObject, type StageContract, type StageParse, type StageShown } from '../../llm/stageContract'
-import { contractOf, type Nameable, type PlanBinder, viewedPlanText, type BinderRead } from '../../dataSource/actions/actionPlan/planBinder'
+import { AbstractReplyBinder, type BinderRead, type Nameable } from '../../dataSource/actions/actionPlan/planBinder'
 import {
     type ActionPlan,
     type MergeOptions,
@@ -80,33 +80,29 @@ export const replyHandles = ({ plan, target, things }: Pick<ConsequencesInputs, 
  * the prompt shows (the listed things, the viewed plan's, the render's), while the merge accepts only the listed things and the target
  * step's own (`replyHandles`). Nothing is checked after the merge, and the merged plan is what it hands on.
  */
-export class ConsequencesBinder implements PlanBinder<ConsequencesInputs, string, BinderRead, ActionPlan> {
-    readonly name = 'consequences'
-    readonly version = 1
-    readonly view = CONSEQUENCES_VIEW.plan
-    readonly merges = CONSEQUENCES_MERGE
+export class ConsequencesBinder extends AbstractReplyBinder<ConsequencesInputs, BinderRead, ActionPlan> {
+    override readonly name = 'consequences'
+    override readonly version = 1
+    override readonly view = CONSEQUENCES_VIEW.plan
+    override readonly merges = CONSEQUENCES_MERGE
 
-    planText(plan: ActionPlan): string {
-        return viewedPlanText(plan, this.view)
-    }
-
-    read(reply: string): StageParse<BinderRead> {
+    protected override read(reply: string): StageParse<BinderRead> {
         const parsed = replyJsonObject(reply)
         return 'malformed' in parsed ? { problems: [parsed.malformed] } : { value: { block: parsed.object } }
     }
 
-    nameable(_read: BinderRead, { input: { plan, target, things }, rendered }: StageShown<ConsequencesInputs>): Nameable {
+    protected override nameable(_read: BinderRead, { input: { plan, target, things }, rendered }: StageShown<ConsequencesInputs>): Nameable {
         return {
             bracketed: [...new Set([...things, ...planHandles(plan.view(this.view)), ...namedHandles(rendered)])],
             handles: replyHandles({ plan, target, things }),
         }
     }
 
-    holdsAfter(): string[] {
+    protected override holdsAfter(): string[] {
         return []
     }
 
-    handOn(merged: ActionPlan): ActionPlan {
+    protected override handOn(merged: ActionPlan): ActionPlan {
         return merged
     }
 }
@@ -137,7 +133,7 @@ export const renderConsequences = withViewedScene(CONSEQUENCES_VIEW.scene, ({ in
 ].join('\n\n'), prepareConsequences)
 
 /** The stage's contract: the member's write, as its reader parses a reply. */
-export const consequencesContract: StageContract<ConsequencesInputs, ActionPlan> = contractOf(CONSEQUENCES_BINDER)
+export const consequencesContract: StageContract<ConsequencesInputs, ActionPlan> = CONSEQUENCES_BINDER.contract
 
 /** The probe's form check: the contract's parse problems. */
 export const checkConsequences = (reply: string, { inputs }: ReadPieceCell<ConsequencesInputs>, rendered = ''): string[] =>
