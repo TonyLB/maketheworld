@@ -4,7 +4,7 @@
 // the short ids code mints for them, and the lines it shows. The generator's render lays the plan out; this view writes the heads of its
 // lines through the render's one seam (`heads`), so no other reader's render carries persist's needs.
 //
-// **The ids** (`PersistPlanIds`), one scheme per reader:
+// **The ids** (`PersistPlanIds`), one scheme per reader, each a row of `PERSIST_PLAN_SCHEMES` (its entries and its heads):
 // - `none`: production's. No entries; every line as the generator's bare render writes it.
 // - `everyStep`: every step and every consequence an entry, a plan's own step `s<n>`, a sub-step `<step>.<n>` (counting sub-steps), a
 //   consequence `<step>.c<n>` (counting within its step), each id after its kind (`Step s1:`, `- consequence s1.2.c1:`).
@@ -81,30 +81,51 @@ const leafEntries = (plan: ActionPlanData): PersistPlanEntry[] => {
     return plan.steps.flatMap((step) => visit(step, true))
 }
 
-const entriesOf = (plan: ActionPlanData, ids: PersistPlanIds): PersistPlanEntry[] => (
-    ids === 'none' ? []
-        : ids === 'everyStep' ? plan.steps.flatMap(({ path, says, items }, index) => [entryOf(`s${index + 1}`, path, 'step', says, true), ...everyStepItems(items, `s${index + 1}`)])
-            : leafEntries(plan)
-)
+/** The plan's own steps and every sub-step and consequence under them, each id under its step's (`everyStep`). */
+const everyStepEntries = (plan: ActionPlanData): PersistPlanEntry[] => plan.steps.flatMap(({ path, says, items }, index) => [
+    entryOf(`s${index + 1}`, path, 'step', says, true), ...everyStepItems(items, `s${index + 1}`),
+])
 
-/** A line's head under the scheme: an entry's kind and id, a heading, a passing step; `undefined` for the bare render's own. */
-const headsOf = (ids: PersistPlanIds, labels: ReadonlyMap<string, string>) => (line: PlanLine): string | undefined => {
-    const top = line.depth === 0
-    const lead = (word: string): string => (top ? `${word[0].toUpperCase()}${word.slice(1)}` : `- ${word}`)
+/** A line's lead word: capitalized for one of the plan's own steps, a list item under it. */
+const leadOf = (line: PlanLine) => (word: string): string => (line.depth === 0 ? `${word[0].toUpperCase()}${word.slice(1)}` : `- ${word}`)
+
+/** An entry's line: its kind and id; `undefined` for a line that is no entry, which keeps the bare render's own head. */
+const labelledHead = (labels: ReadonlyMap<string, string>, line: PlanLine): string | undefined => {
     if (line.kind === 'consequence') {
         const { path, says, intended } = line.consequence as ConsequenceItem
         const label = labels.get(path)
         return label === undefined ? undefined : `- consequence${intended ? ' (intended)' : ''} ${label}: ${says}`
     }
-    const { path, says, items, effect } = line.step
-    if (ids === 'leaves' && hasSubSteps(items)) {
-        return `${lead('to')} ${says}:`
-    }
-    if (ids === 'leaves' && effect === 'passing') {
-        return `${lead('in passing')}, ${says}`
-    }
+    const { path, says } = line.step
     const label = labels.get(path)
-    return label === undefined ? undefined : `${lead('step')} ${label}: ${says}`
+    return label === undefined ? undefined : `${leadOf(line)('step')} ${label}: ${says}`
+}
+
+/** Under `leaves`: a step with sub-steps the heading of its sub-section, a passing step its line with no slot for an id, else the entry's. */
+const leafHead = (labels: ReadonlyMap<string, string>, line: PlanLine): string | undefined => {
+    if (line.kind === 'step' && hasSubSteps(line.step.items)) {
+        return `${leadOf(line)('to')} ${line.step.says}:`
+    }
+    if (line.kind === 'step' && line.step.effect === 'passing') {
+        return `${leadOf(line)('in passing')}, ${line.step.says}`
+    }
+    return labelledHead(labels, line)
+}
+
+/**
+ * An id scheme: the entries persist answers under it, in render order, and the heads it writes through the render's seam, given each
+ * entry's id by path; a scheme without heads renders bare.
+ */
+export type PersistPlanScheme = {
+    entries: (plan: ActionPlanData) => PersistPlanEntry[]
+    heads?: (labels: ReadonlyMap<string, string>, line: PlanLine) => string | undefined
+}
+
+/** The id schemes, one row each: production's (`none`), the plan checklist's (`everyStep`), and paired moves' and the lasting split's (`leaves`). */
+export const PERSIST_PLAN_SCHEMES: Readonly<Record<PersistPlanIds, PersistPlanScheme>> = {
+    none: { entries: () => [] },
+    everyStep: { entries: everyStepEntries, heads: labelledHead },
+    leaves: { entries: leafEntries, heads: leafHead },
 }
 
 /**
@@ -113,8 +134,11 @@ const headsOf = (ids: PersistPlanIds, labels: ReadonlyMap<string, string>) => (l
  */
 export const persistPlanView = (plan: ActionPlanData, ids: PersistPlanIds = 'none'): PersistPlanView => {
     const viewed = Plan.from(plan).view(PERSIST_PLAN_VIEW)
-    const entries = entriesOf(viewed, ids)
+    const { entries: entriesOf, heads } = PERSIST_PLAN_SCHEMES[ids]
+    const entries = entriesOf(viewed)
     const labels = new Map(entries.map(({ path, name }) => [path, name]))
-    const text = renderPlanForGenerator(viewed, { restatedIntents: 'omitted', bookkeeping: 'omitted', ...(ids === 'none' ? {} : { heads: headsOf(ids, labels) }) })
+    const text = renderPlanForGenerator(viewed, {
+        restatedIntents: 'omitted', bookkeeping: 'omitted', ...(heads === undefined ? {} : { heads: (line: PlanLine) => heads(labels, line) }),
+    })
     return { plan: viewed, ids, entries, text }
 }
