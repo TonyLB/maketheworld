@@ -51,7 +51,7 @@ export const playByPlayPrompt = promptNode({
     instructions: ({ instructions }: PlayByPlayConfig) => instructions,
 })
 
-/** The reader's configuration: which of the play-by-play's members reads the reply (the actionPlanClasses plan's AC-1). */
+/** The reader's configuration: which of the play-by-play's members reads the reply (calibration AGENT.md, "Plan binders, one family"). */
 export type ReadPlayByPlayConfig = { binder: BinderIdentity }
 
 /** The built-in configuration names production's member, the one the piece probe ran, by name and version. */

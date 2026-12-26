@@ -65,7 +65,7 @@ export const groundingNode = promptNode({
 
 export type BuildGroundingConfig = { binder: BinderIdentity }
 
-/** The built-in configuration names production's member (AC-1's named default), by name and version. */
+/** The built-in configuration names production's member (its named default: calibration AGENT.md, "Plan binders, one family"), by name and version. */
 export const BUILD_GROUNDING_CONFIG: BuildGroundingConfig = { binder: identityOf(TRIAGE_GROUNDING_BINDER) }
 
 /** The grounding's reply, read by the member the configuration names, on what it was shown, the full scene's handles known. */

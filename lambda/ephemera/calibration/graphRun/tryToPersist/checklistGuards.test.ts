@@ -1,5 +1,5 @@
 //
-// The checklist loops' guards (the actionPlanClasses plan, AC-7): scripted call sequences through each checklist node's own tools, from
+// The checklist loops' guards (graphHarness AGENT.md, Versions): scripted call sequences through each checklist node's own tools, from
 // its own starting state, snapshotting every answer, a projection of the state after it, and the reminder there. A loop's recorded
 // entries keep no calls, so a change to code these nodes share (persist's plan class, the checklist platform, the scheme table) that alters
 // any node's answers shows here, and nowhere in a render hash: a failing snapshot means bump that node's `tools.version` by hand, or put

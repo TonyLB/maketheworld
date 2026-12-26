@@ -121,14 +121,14 @@ export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>
  */
 const LASTING_SPLIT_PLAN_HOOKS = [dropDurabilityOnRevision]
 
-/** The classification's configuration: which of its binders reads the verdicts (the actionPlanClasses plan's AC-1). */
+/** The classification's configuration: which of its binders reads the verdicts (calibration AGENT.md, "Plan binders, one family"). */
 type ClassifyConfig = { binder: BinderIdentity }
 
 /**
- * The plan classified (the lastingSplit plan, LS-9 and Slice 1; the actionPlanClasses plan's Slice 3b): the plan taken in as persist's own
+ * The plan classified (the lastingSplit plan, LS-9 and Slice 1): the plan taken in as persist's own
  * class (`PersistPlan.from`) with the template's hooks, where the template takes its plan in, and the case's hand verdicts written
  * onto it by the binder the configuration names (`ClassifyBinder`). A verdict for no step without sub-steps, or a leaf left without one,
- * refuses the node (v2; v1 threw). v3 (the actionPlanClasses plan, Slice 4c): the field it writes is `durability`, once `effect`. The
+ * refuses the node (v2; v1 threw). v3 (2026-12-26): the field it writes is `durability`, once `effect`. The
  * lasting split's Slice 3 puts its classifier here, as another binder.
  */
 const classify = codeNode({

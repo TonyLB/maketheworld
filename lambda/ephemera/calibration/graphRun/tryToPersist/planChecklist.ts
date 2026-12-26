@@ -10,8 +10,8 @@
 // is accepted once every entry is marked. Code checks a `markMet`'s changes, never its claim, and can check neither label: both are the
 // loop's assertion (CS-9). The checklist's handlers are the criteria-state platform's (criteriaStateTools.ts) under `PLAN_WORDS`.
 //
-// The loop's state holds the plan as persist's plan class, each entry's mark inline on its step or consequence as `persisted` (the
-// actionPlanClasses plan, AC-5 and AC-9), and the scheme its ids are minted under; the checklist is read from it (`planEntriesOf`).
+// The loop's state holds the plan as persist's plan class, each entry's mark inline on its step or consequence as `persisted` (tryToPersist/AGENT.md,
+// "The attempt's marks"), and the scheme its ids are minted under; the checklist is read from it (`planEntriesOf`).
 //
 // `"studyTools": "planChecklist"` on its own node and template (`tryToPersistPlanChecklist`, template.ts). Study code.
 //
@@ -209,8 +209,8 @@ export const planChecklistToolsFor = (config: TryToPersistStudyConfig): LoopTool
  * The loop over the plan's checklist: the study node as its draft configures it (the actor's handle under `studyActor`), its plan shown
  * with entry ids, starting with every entry open. Its round runs the scene's calls first, then the marks (`rank`); code stops it once the
  * command has ended (`done`); a turn ended with the command open is reminded once with what the checklist still needs. The prompt is the
- * study's, the plan rendered with each entry's id after its kind (`everyStep`). Its tools' version is its own, written out (the
- * actionPlanClasses plan, AC-7).
+ * study's, the plan rendered with each entry's id after its kind (`everyStep`). Its tools' version is its own, written out
+ * (graphHarness AGENT.md, Versions: "A tool loop's code is versioned by hand, per node").
  */
 export const tryToPersistPlanChecklistNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,

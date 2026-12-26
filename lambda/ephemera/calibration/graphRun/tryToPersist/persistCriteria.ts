@@ -172,7 +172,7 @@ export const PRIMED_REMINDER = 'End with `finish` or `cannotRecord`.'
  * first (`rank`), and code stops it once the command has ended (`done`). Under every other configuration its starting state, tools,
  * reminder and round are as they were, and `rank` and `done` change nothing (no call has their names; no state has a checklist).
  *
- * Its tools' version is 3, written out (the actionPlanClasses plan, AC-7; it was the study node's plus two, one for a guarded criteria
+ * Its tools' version is 3, written out (graphHarness AGENT.md, Versions; it was the study node's plus two, one for a guarded criteria
  * loop's, since deleted), and stays so, for the recorded entries and the keep: the criteriaState set changes nothing a recorded
  * configuration renders or answers.
  */

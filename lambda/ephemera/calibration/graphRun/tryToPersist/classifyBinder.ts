@@ -1,9 +1,9 @@
 //
-// The lasting split's classification as a plan binder (dataSource/actions/actionPlan/planBinder.ts; the lastingSplit plan, LS-9, and the
-// actionPlanClasses plan's Slice 3b): it binds the `classify` node to persist's plan class (`PersistPlan`). Its answer is the case's
+// The lasting split's classification as a plan binder (dataSource/actions/actionPlan/planBinder.ts; the lastingSplit
+// plan, LS-9): it binds the `classify` node to persist's plan class (`PersistPlan`). Its answer is the case's
 // hand verdicts, a path's `durability` each (the `effects` role), not a model's reply, so it gives no stage contract: the lasting split's
 // Slice 3 puts a classifier that reads a reply in its place, as another member. It names nothing, and writes only `durability`, through the
-// classifiable plan's merge (`{ classifies: true }`, no author for the common language). A verdict for no step, or for a step with
+// persist plan's merge (`{ classifies: true }`, no author for the common language). A verdict for no step, or for a step with
 // sub-steps, is the merge's refusal; every step without sub-steps must have a verdict after (`unclassifiedProblems`), its own rule, since
 // a classifier reading a reply may leave some for later.
 //

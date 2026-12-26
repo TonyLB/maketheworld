@@ -273,8 +273,8 @@ export const pairedMovesToolsFor = (config: TryToPersistStudyConfig): LoopTool<P
  * The loop of paired moves: the plan shown with its entries' ids and its steps with sub-steps as headings, starting with every entry open
  * and no claims. Its
  * round runs the scene's calls first, then `alreadyHolds` and `markMethod` (`rank`); code stops it once the command has ended (`done`); a
- * turn ended with the command open is reminded once with what the checklist still needs. Its tools' version is its own, written out (the
- * actionPlanClasses plan, AC-7).
+ * turn ended with the command open is reminded once with what the checklist still needs. Its tools' version is its own, written out
+ * (graphHarness AGENT.md, Versions: "A tool loop's code is versioned by hand, per node").
  */
 export const tryToPersistPairedMovesNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,

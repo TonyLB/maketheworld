@@ -97,7 +97,7 @@ export const STEP_DURABILITIES = ['lasting', 'passing'] as const
 export type StepDurability = typeof STEP_DURABILITIES[number]
 
 /**
- * How persist's attempt has accounted for a step or a consequence in the record (the actionPlanClasses plan, AC-5 and AC-9): `open` until
+ * How persist's attempt has accounted for a step or a consequence in the record (calibration AGENT.md, The action plan, "A plan class's local data"): `open` until
  * answered; `met`, resting on the changes named in `dependsUpon` (none where it already held), with `why` where the answer gave one;
  * `method`, a sub-step that needs no change of its own, with `why`; `cannotMeet`, which ends the command. `claim`: the reason a change
  * that named it was refused, which keeps it from being answered on the model's word. No `persisted` is `open` with no claim.

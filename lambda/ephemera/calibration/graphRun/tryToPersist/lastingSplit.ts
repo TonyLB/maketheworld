@@ -249,7 +249,8 @@ export const lastingSplitToolsFor = (config: TryToPersistStudyConfig): LoopTool<
  * The loop of the lasting split: a classified plan shown in persist's view under `leaves` (a passing step as `- in passing,`), every entry
  * open and no claims at the start. Its round runs the scene's calls and assertions in call order, then `cannotMeet`, then `narrate`
  * (`rank`); code stops it once the command has ended (`done`); a turn ended with the command open is reminded once with what remains.
- * Its tools' version is its own, written out (the actionPlanClasses plan, AC-7).
+ * Its tools' version is its own, written out
+ * (graphHarness AGENT.md, Versions: "A tool loop's code is versioned by hand, per node").
  */
 export const tryToPersistLastingSplitNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,

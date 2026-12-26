@@ -20,12 +20,12 @@
 // answers are worded by a `ChecklistWords` record, so the same handlers settle the criteria call's named claims (`CRITERIA_WORDS`, the
 // primed template, persistCriteria.ts) and the action plan's steps and consequences (`PLAN_WORDS`, planChecklist.ts). Study code.
 //
-// **The checklist is an interface** (`EntryChecklist`; the actionPlanClasses plan, AC-9 (4)): the platform reads and writes entries by
+// **The checklist is an interface** (`EntryChecklist`): the platform reads and writes entries by
 // name and mark (`Persisted`, actionPlan.ts), never a list's shape. Two implementations: criteria state's, over its plain list of
 // criteria (its state and answers as Slice 2 built them); and the plan's, over persist's plan class (`PersistPlan`), whose steps and
-// consequences carry their marks inline as `persisted`, an entry's name turned into its plan path here, at the tools' edge (AC-9 (3)).
+// consequences carry their marks inline as `persisted`, an entry's name turned into its plan path here, at the tools' edge.
 //
-// **The nodes this reaches** (the actionPlanClasses plan, AC-7): the primed loop (`tryToPersistPrimedNode`), the plan checklist, paired
+// **The nodes this reaches** (graphHarness AGENT.md, Versions): the primed loop (`tryToPersistPrimedNode`), the plan checklist, paired
 // moves and the lasting split. A change here that alters an answer bumps each of their `tools.version` by hand; `checklistGuards.test.ts`
 // fails on any that does.
 //

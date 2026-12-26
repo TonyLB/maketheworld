@@ -663,7 +663,7 @@ export const checklistRender = (ids: PersistPlanIds) => (inputs: TryToPersistInp
 
 /**
  * Production's node with its tools and scene chosen by `studyTools` and `studyScene`: production's where there are none. Its tools'
- * version is its own, written out (the actionPlanClasses plan, AC-7), not inherited from production's: a bump of one never stales the other.
+ * version is its own, written out (graphHarness AGENT.md, Versions), not inherited from production's: a bump of one never stales the other.
  */
 export const tryToPersistStudyNode = toolLoopNode({
     config: tryToPersistNode.config as TryToPersistStudyConfig,

@@ -231,7 +231,7 @@ const entriesOf = (entries: Listed<NamedEntry>): (NamedEntry | undefined)[] => e
 /** The grounding builders' configuration: the record merge's member, by name and version. */
 export type BuildGroundingFromEntriesConfig = { binder: BinderIdentity }
 
-/** The built-in configuration names production's member (AC-1's named default). */
+/** The built-in configuration names production's member (its named default: calibration AGENT.md, "Plan binders, one family"). */
 export const BUILD_GROUNDING_FROM_ENTRIES_CONFIG: BuildGroundingFromEntriesConfig = { binder: identityOf(TRIAGE_RECORD_BINDER) }
 
 /**

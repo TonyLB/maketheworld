@@ -7,7 +7,7 @@
 // class where a pipeline needs to classify it (`PersistPlan.from`), keeping its merge hooks, so a template's hooks, attached where it
 // takes its plan in, ride on through.
 //
-// **The attempt's marks** (the actionPlanClasses plan, AC-5 and AC-9): the class also holds how persist's attempt has accounted for each
+// **The attempt's marks** (calibration AGENT.md, The action plan, "A plan class's local data"): the class also holds how persist's attempt has accounted for each
 // step and consequence, its `persisted` (actionPlan.ts, `Persisted`), inline as `durability` is. The checklist loops write it through the
 // class's own methods, by path (`withPersisted`), never through the merge, which is the binders' way of writing; the loop turns the
 // model's ids into paths at its edge (criteriaStateTools.ts, `EntryChecklist`). `durability` crosses a piece's boundary; `persisted` is
