@@ -1,6 +1,6 @@
 //
 // The lasting split (the lastingSplit plan, Slice 1; LS-1 to LS-8): paired moves (pairedMoves.ts) on a plan whose steps are already
-// classified `lasting` or `passing` (actionPlan.ts, `ClassifiedPlan`), so persist sees only the entries that leave something lasting, and
+// classified `lasting` or `passing` (tryToPersist/persistPlan.ts, `ClassifiedPlan`), so persist sees only the entries that leave something lasting, and
 // every answer it gives but `cannotMeet` is tested by the dry run. Persist's view under `leaves` (tryToPersist/persistPlanView.ts) makes a
 // passing step no entry: its line stays, as `- in passing, <says>`, for context.
 //
@@ -18,33 +18,29 @@
 //
 // `"studyTools": "lastingSplit"` on its own node and template (`tryToPersistLastingSplit`, template.ts). Study code.
 //
-import { isClassifiedPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { isClassifiedPlan } from '../../../dataSource/actions/tryToPersist/persistPlan'
 import { currentPlaceOf, destinationOf, isError, persistToolsFor, thingOf, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import { tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import type { TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
+import type { Persisted } from '../../../dataSource/actions/actionPlan/actionPlan'
 import {
-    CANNOT_MEET_TOOL, cannotMeetHandlerOf, checklistOf, checklistOfEntries, checklistRankOf, checklistReminderOf, criteriaStateDone, inParentheses,
-    narrateToolOf, withPhaseLineOf, type ChecklistWords, type CriteriaState,
+    CANNOT_MEET_TOOL, cannotMeetHandlerOf, checklistRankOf, checklistReminderOf, criteriaStateDone, inParentheses, isOpen, narrateToolOf,
+    planChecklistStart, planEntriesOf, unclaimed, withPhaseLineOf, type ChecklistWords, type PlanChecklistState, type PlanEntryChecklist,
 } from './criteriaStateTools'
-import { marksOf, PAIRED_WORDS, pairedEntries, type PairedMovesState } from './pairedMoves'
-import { cannotMeetEntriesSpecOf, type PlanEntry } from './planChecklist'
+import { marksOf, PAIRED_WORDS } from './pairedMoves'
+import { cannotMeetEntriesSpecOf } from './planChecklist'
 import {
-    actorOf, applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, ENDED, isCannotMeetEntriesWording, positionHolds, REQUIRED_HOW_VALUES,
-    SCENE_NOW, studyPlaceName, studySceneAnswers, studySceneText, tryToPersistStudyNode, type AssertPositionsWording, type MoveInput,
+    applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, checklistRender, ENDED, isCannotMeetEntriesWording, onlyStudyTools, positionHolds,
+    REQUIRED_HOW_VALUES, SCENE_NOW, studyPlaceName, studySceneAnswers, tryToPersistStudyNode, type AssertPositionsWording, type MoveInput,
     type TryToPersistStudyConfig,
 } from './studyNode'
 
 export const ASSERT_POSITIONS_TOOL = 'assertPositions'
 
-/** The state under the lasting split: the plan's checklist, and each entry a refused change claimed, with the record's reason (rule 3). */
-export type LastingSplitState = CriteriaState<PlanEntry> & { claims: Record<string, string> }
-
-const lastingOf = (state: PersistToolsState): LastingSplitState => {
-    const checklist = checklistOf(state) as CriteriaState<PlanEntry>
-    return { ...checklist, claims: (state as Partial<LastingSplitState>).claims ?? {} }
-}
+/** The state under the lasting split: the plan's checklist, each entry's mark inline on the plan, a refused change's claim among them (rule 3). */
+export type LastingSplitState = PlanChecklistState
 
 /** The ways to answer an entry, in the reminder, a refused `narrate` and the refusals. */
 const ANSWER_TOOLS = `${CHANGE_POSITIONS_TOOL}, ${ASSERT_POSITIONS_TOOL} or ${CANNOT_MEET_TOOL}`
@@ -63,16 +59,15 @@ export const lastingSplitReminder = checklistReminderOf(LASTING_WORDS)
 export const lastingSplitRank = checklistRankOf(LASTING_WORDS)
 
 /** The entries an answer carries out: each open one met, its claim cleared, and the line saying which (no `dependsUpon`: LS-8). */
-const carriedOut = (state: LastingSplitState, ids: string[]): { state: LastingSplitState; line: string } => {
-    const open = ids.filter((id) => state.checklist.some(({ name, status }) => name === id && status === 'open'))
+const carriedOut = (checklist: PlanEntryChecklist, ids: string[]): { checklist: PlanEntryChecklist; line: string } => {
+    const open = ids.filter((id) => isOpen(checklist, id))
     const settled = ids.filter((id) => !open.includes(id))
-    const checklist = state.checklist.map((entry) => (open.includes(entry.name) ? { ...entry, status: 'met' as const } : entry))
-    const claims = Object.fromEntries(Object.entries(state.claims).filter(([name]) => !open.includes(name)))
+    const marked = open.reduce((sofar, id) => sofar.withMark(id, { ...unclaimed(sofar.markOf(id) as Persisted), status: 'met' }), checklist)
     const line = [
         ...(open.length === 0 ? [] : [`Carries out: ${open.join(', ')}.`]),
         ...settled.map(LASTING_WORDS.alreadySettled),
     ].join(' ')
-    return { state: { ...state, checklist, claims }, line }
+    return { checklist: marked, line }
 }
 
 /**
@@ -84,30 +79,31 @@ export const lastingChangePositionsHandler = (arg: ArgumentName): LoopTool<Persi
     if (given.end !== undefined) {
         return { error: ENDED }
     }
-    const start = lastingOf(given)
+    const { state: start, ...entries } = planEntriesOf(given)
     const checked = checkedChanges(arg, start, changes)
-    const marks = 'error' in checked ? checked : marksOf(arg, start as PairedMovesState, changes as unknown[])
+    const marks = 'error' in checked ? checked : marksOf(arg, entries, changes as unknown[])
     if ('error' in checked || 'error' in marks) {
         return { text: `Not recorded: ${'error' in checked ? checked.error : (marks as { error: string }).error}\nNothing was changed.`, state: start }
     }
     const { current, outcomes, sceneText } = await applyChanges(arg, start, checked.inputs.map((input, index) => ({ index, input })))
-    let state = { ...start, ...current } as LastingSplitState
+    const state = { ...start, ...current } as LastingSplitState
+    let checklist: PlanEntryChecklist = entries
     const changeLines: string[] = []
     const notRecorded: { index: number; line: string }[] = []
     outcomes.forEach((outcome) => {
         const ids = (marks as string[][])[outcome.index]
         if (outcome.kind === 'refused') {
-            const open = ids.filter((id) => state.checklist.some(({ name, status }) => name === id && status === 'open'))
-            state = { ...state, claims: { ...state.claims, ...Object.fromEntries(open.map((id) => [id, outcome.error])) } }
+            const open = ids.filter((id) => isOpen(checklist, id))
+            checklist = open.reduce((sofar, id) => sofar.withMark(id, { ...(sofar.markOf(id) as Persisted), claim: outcome.error }), checklist)
             notRecorded.push({ index: outcome.index, line: `Not recorded: ${outcome.error}${open.length === 0 ? '' : ` ${LASTING_WORDS.openEntries}: ${open.join(', ')}.`}` })
             return
         }
-        const step = carriedOut(state, ids)
-        state = step.state
+        const step = carriedOut(checklist, ids)
+        checklist = step.checklist
         changeLines.push(step.line === '' ? outcome.line : `${outcome.line} ${step.line}`)
     })
     const lines = [...changeLines, ...notRecorded.sort((a, b) => a.index - b.index).map(({ line }) => line)]
-    return { text: (lines.length === 0 ? ['No changes.'] : lines).join('\n') + `${SCENE_NOW}${sceneText}`, state }
+    return { text: (lines.length === 0 ? ['No changes.'] : lines).join('\n') + `${SCENE_NOW}${sceneText}`, state: checklist.into(state) }
 }
 
 /** The argument paths of `assertPositions`, as `checkedChanges` and `marksOf` name a change's. */
@@ -156,34 +152,36 @@ export const assertPositionsHandler = (arg: ArgumentName): LoopTool<PersistTools
     if (given.end !== undefined) {
         return { error: ENDED }
     }
-    const start = lastingOf(given)
+    const { state: start, ...entries } = planEntriesOf(given)
     const named: ArgumentName = (code) => arg(ASSERTION_PATHS[code] ?? code)
     const changes = asChanges(assertions)
     const checked = checkedChanges(named, start, changes, 'Assertion')
-    const marks = 'error' in checked ? checked : marksOf(named, start as PairedMovesState, changes as unknown[], 'Assertion')
+    const marks = 'error' in checked ? checked : marksOf(named, entries, changes as unknown[], 'Assertion')
     if ('error' in checked || 'error' in marks) {
         return { text: `Not answered: ${'error' in checked ? checked.error : (marks as { error: string }).error}\nNothing was answered.`, state: start }
     }
-    let state = start
+    const state = start
+    let checklist: PlanEntryChecklist = entries
     const lines: string[] = []
     for (const [index, input] of checked.inputs.entries()) {
         const ids = (marks as string[][])[index]
-        const claimed = ids.filter((id) => state.claims[id] !== undefined && state.checklist.some(({ name, status }) => name === id && status === 'open'))
+        const claimOf = (id: string): string | undefined => checklist.markOf(id)?.claim
+        const claimed = ids.filter((id) => claimOf(id) !== undefined && isOpen(checklist, id))
         const free = ids.filter((id) => !claimed.includes(id))
         const holds = await positionHolds(state, input as MoveInput)
-        const claimLines = claimed.map((id) => `Not answered: ${id} was claimed by a change that was not recorded (${inParentheses(state.claims[id])}); record a change that carries it out, or answer it with ${CANNOT_MEET_TOOL}.`)
+        const claimLines = claimed.map((id) => `Not answered: ${id} was claimed by a change that was not recorded (${inParentheses(claimOf(id) as string)}); record a change that carries it out, or answer it with ${CANNOT_MEET_TOOL}.`)
         if (holds === undefined) {
-            const open = free.filter((id) => state.checklist.some(({ name, status }) => name === id && status === 'open'))
+            const open = free.filter((id) => isOpen(checklist, id))
             const destination = destinationOf(state, input.to)
             const why = isError(destination) ? destination.error : await whereNow(state, input.thing)
             lines.push(`Does not hold: ${why}${open.length === 0 ? '' : ` ${LASTING_WORDS.openEntries}: ${open.join(', ')}.`}`, ...claimLines)
             continue
         }
-        const step = carriedOut(state, free)
-        state = step.state
+        const step = carriedOut(checklist, free)
+        checklist = step.checklist
         lines.push(step.line === '' ? `Holds: ${holds}.` : `Holds: ${holds}. ${step.line}`, ...claimLines)
     }
-    return { text: lines.join('\n'), state }
+    return { text: lines.join('\n'), state: checklist.into(state) }
 }
 
 /** `assertPositions`' spec under its words: the assertions, each a thing, a place, a placement and the entries it carries out, required whole. */
@@ -212,16 +210,12 @@ export const assertPositionsSpecOf = (words: AssertPositionsWording): ToolSpec =
     },
 })
 
-const onlyLastingSplit = (config: TryToPersistStudyConfig): void => {
-    if (config.studyTools !== 'lastingSplit') {
-        throw new Error(`lastingSplit: the lasting-split template runs "studyTools": "lastingSplit" only, not ${JSON.stringify(config.studyTools)}`)
-    }
-}
+const onlyLastingSplit = onlyStudyTools('lastingSplit', 'lasting-split')
 
 /** The plan as the node takes it: classified, checked again since it crossed an edge (`ClassifiedPlan`). */
 const classifiedInputs = (inputs: TryToPersistInputs): TryToPersistInputs => {
     if (!isClassifiedPlan(inputs.plan)) {
-        throw new Error('lastingSplit: the plan is not classified: every step without sub-steps needs its effect (the template\'s classify node)')
+        throw new Error('lastingSplit: the plan is not classified: every step without sub-steps needs its durability (the template\'s classify node)')
     }
     return inputs
 }
@@ -255,20 +249,19 @@ export const lastingSplitToolsFor = (config: TryToPersistStudyConfig): LoopTool<
  * The loop of the lasting split: a classified plan shown in persist's view under `leaves` (a passing step as `- in passing,`), every entry
  * open and no claims at the start. Its round runs the scene's calls and assertions in call order, then `cannotMeet`, then `narrate`
  * (`rank`); code stops it once the command has ended (`done`); a turn ended with the command open is reminded once with what remains.
+ * Its tools' version is its own, written out
+ * (graphHarness AGENT.md, Versions: "A tool loop's code is versioned by hand, per node").
  */
 export const tryToPersistLastingSplitNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
-    render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
-        const { scene, actorName, plan } = classifiedInputs(inputs)
-        const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(scene.scene)
-        return tryToPersistPrompt(sceneText, actorName, plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, 'leaves')
-    },
+    render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => checklistRender('leaves')(classifiedInputs(inputs), config),
     tools: {
         ...tryToPersistStudyNode.tools,
+        version: 1,
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             onlyLastingSplit(config)
             const { plan } = classifiedInputs(inputs)
-            return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...checklistOfEntries(pairedEntries(plan)), claims: {} } as PersistToolsState
+            return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...planChecklistStart(plan, 'leaves') } as PersistToolsState
         },
         tools: lastingSplitToolsFor,
         remind: lastingSplitReminder,

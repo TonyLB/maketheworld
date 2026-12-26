@@ -6,7 +6,7 @@
 // batches were found never committed; its prompt to beat, G60, was the grounding alone all along.
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
-import { planSteps, type ActionPlan, type PlanRenderOptions } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlanData, type PlanRenderOptions } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { bracketedReferences } from '../../../dataSource/actions/actionPlan/references'
 import { shownScene, type SceneWording } from '../../../dataSource/actions/sceneProse/sceneView'
 import { checkTriageStep, planFromCommand, TRIAGE_SCENE_VIEW, TRIAGE_WORDING, triageRenderOnViewed, type TriageStep, type TriageView } from '../../../dataSource/actions/triage/triage'
@@ -54,16 +54,16 @@ const groundingText = (texts: readonly string[], improvised: readonly SceneHandl
     return found.length === 0 ? 'none' : found.join(', ')
 }
 
-export const groundingOf = (plan: ActionPlan): string => groundingText(plan.steps.map(({ says }) => says), (plan.improvised ?? []).map(({ handle }) => handle))
+export const groundingOf = (plan: ActionPlanData): string => groundingText(plan.steps.map(({ says }) => says), (plan.improvised ?? []).map(({ handle }) => handle))
 
 /** What the match found, in the grounding's form, so the two can be read side by side; or `absent`, where the reply gave no match. */
-export const matchedOf = ({ plan, involved }: { plan: ActionPlan; involved?: readonly string[] }): string => (involved === undefined ? 'absent' : groundingText(involved, (plan.improvised ?? []).map(({ handle }) => handle)))
+export const matchedOf = ({ plan, involved }: { plan: ActionPlanData; involved?: readonly string[] }): string => (involved === undefined ? 'absent' : groundingText(involved, (plan.improvised ?? []).map(({ handle }) => handle)))
 
 /**
  * The words the plan's step adds to the player's, each once, in order: none of its handles, none of the command's words, and no joining word;
  * or `none`. What they are is thoughts of how the step is done, or of what stands in its way, that went into the step.
  */
-export const addedWords = (plan: ActionPlan, command: string): string => {
+export const addedWords = (plan: ActionPlanData, command: string): string => {
     const given = new Set(wordsOf(command))
     const added = plan.steps.flatMap(({ says }) => wordsOf(says.replace(/\[[^\]]*\]/g, ' '))).filter((word) => !given.has(word) && !JOINING_WORDS.has(word))
     return added.length === 0 ? 'none' : [...new Set(added)].join(' ')
@@ -82,7 +82,7 @@ export const acceptedGroundings = (grounded: readonly CorpusGrounding[]): string
  */
 const corpusCell = ({ fixture, command, from, lookFor }: CorpusRow): PieceCell<TriageInputs> => {
     const plan = planFromCommand(command)
-    const [{ path: target }] = planSteps(plan)
+    const [{ path: target }] = plan.allSteps()
     return { inputs: { fixture, plan, target }, lookFor, source: `hand-written, from ${from}` }
 }
 

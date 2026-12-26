@@ -1,6 +1,6 @@
 import type { SceneEntry, SceneHandle, SceneModel, SceneRelation, SceneRelationTarget } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
-import { planSteps, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { planFromCommand } from '../../../dataSource/actions/triage/triage'
 import { renderTriage, triageContract, type TriageAnswer } from './singleCallReply'
 import { triageCorpus, type CorpusGrounding, type CorpusRow } from './corpus'
@@ -12,7 +12,7 @@ import { involvedHandles, namesAmbiguous, namesImprovised, namesSecured, saysHan
 /** A reply to the command, as the single call read it (`singleCallReply.ts`): a plan and what its match found, for the conditions to read. */
 const answerTo = async (fixture: string, command: string | ActionPlan, reply: object): Promise<TriageAnswer> => {
     const plan = typeof command === 'string' ? planFromCommand(command) : command
-    const inputs = { fixture, plan, target: planSteps(plan)[0].path }
+    const inputs = { fixture, plan, target: plan.allSteps()[0].path }
     const rendered = await renderTriage({ inputs })
     const parsed = triageContract.parse(`\`\`\`json\n${JSON.stringify(reply)}\n\`\`\``, { input: inputs, rendered })
     if ('problems' in parsed) {

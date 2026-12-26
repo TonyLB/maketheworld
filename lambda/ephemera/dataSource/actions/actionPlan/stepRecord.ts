@@ -4,8 +4,10 @@
 // language, supplying the verbs, the list, `to` and the detail answered, and merges it. Shared by the pieces that reply with it: a piece
 // whose reply holds fields beside the record takes them off first, so a key that is no one's is still refused.
 //
+import type { StageParse } from '../../../llm/stageContract'
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
-import { bracketChanges, improvisedHandles, mergeStepChanges, planSteps, type ActionPlan, type MergeOptions } from './actionPlan'
+import { type ActionPlan, bracketChanges, improvisedHandles, type MergeOptions } from './actionPlan'
+import { labelledProblem, type Nameable, type BinderRead } from './planBinder'
 
 /** The record's keys: the step restated, its sub-steps, and what the step as a whole brings about. */
 const RECORD_KEYS = ['says', 'intent', 'steps', 'consequences'] as const
@@ -45,21 +47,43 @@ const recordChanges = ({ says, intent, steps, consequences, improvise }: Record<
     }
 }
 
-/**
- * A merge problem as the reply's: the restatement's and the expansion's prefixes go, since they are the record's own; a consequence
- * change's is the record's consequence, and an improvised thing's the record's. Its own "add" is code's, so a problem naming it is the merge's
- * wording for a key the reply wrote.
- */
-const recordProblem = (problem: string, labels: readonly string[]): string =>
-    problem.replace(/^change (\d+): /, (prefix, index: string) => labels[Number(index) - 1] ?? prefix)
-
 /** The rule handles a plan's items hold: they name rules, not things. */
-const planRuleHandles = (plan: ActionPlan): string[] => planSteps(plan).flatMap(({ items }) => items.flatMap((item) => (item.kind === 'consequence' ? (item.rules ?? []).map(({ rule }) => rule) : [])))
+const planRuleHandles = (plan: ActionPlan): string[] => plan.allSteps().flatMap(({ items }) => items.flatMap((item) => (item.kind === 'consequence' ? (item.rules ?? []).map(({ rule }) => rule) : [])))
+
+/** A record read by a binder that replies with it: its change block and labels (`BinderRead`), and the record itself. */
+export type StepRecordRead = BinderRead & { block: { changes: unknown[] }; labels: readonly string[]; record: Record<string, unknown> }
 
 /**
- * A record read as changes, its bare handles bracketed, scoped to the target and merged into the plan (`mergeStepChanges`), or every problem
- * with it in the reply's terms. `things` are the handles it may name bare, less any that names a rule: the `rules` the prompt shows, which
- * are the ones its consequences may name, and those the plan holds; the record's own improvised handles join them. `answered` is the detail a request asked for, where one did.
+ * A record as its change block, each change labelled in the reply's terms, or the problems with its own form. `answered` is the detail a
+ * request asked for, where one did.
+ */
+export const readStepRecord = (record: Record<string, unknown>, options: Pick<MergeOptions, 'adds'>, answered?: string): StageParse<StepRecordRead> => {
+    const problems = recordProblems(record, options)
+    if (problems.length > 0) {
+        return { problems }
+    }
+    const { changes, labels } = recordChanges(record, answered)
+    return { value: { block: { changes }, labels, record } }
+}
+
+/**
+ * What a record may name: `things`, the handles it may name bare, less any that names a rule (the `rules` the prompt shows, which are the
+ * ones its consequences may name, and those the plan holds); the record's own improvised handles are bracketed too, where the merge takes
+ * them.
+ */
+export const stepRecordNameable = (
+    { plan, record, things, rules }: { plan: ActionPlan; record: Record<string, unknown>; things: readonly SceneHandle[]; rules: readonly string[] },
+    options: Pick<MergeOptions, 'adds'>,
+): Nameable => {
+    const notThings = new Set([...rules, ...planRuleHandles(plan)])
+    const handles = [...new Set(things)].filter((handle) => !notThings.has(handle))
+    const own = improvises(options) ? improvisedHandles((record.improvise ?? []) as unknown[]).filter((handle) => !notThings.has(handle)) : []
+    return { bracketed: [...handles, ...own], handles, rules }
+}
+
+/**
+ * A record read as changes, its bare handles bracketed, scoped to the target and merged into the plan (`mergeAt`), or every problem
+ * with it in the reply's terms (`readStepRecord`, `stepRecordNameable`). `answered` is the detail a request asked for, where one did.
  */
 export const mergeStepRecord = ({ plan, target, record, things, rules, answered }: {
     plan: ActionPlan
@@ -69,14 +93,11 @@ export const mergeStepRecord = ({ plan, target, record, things, rules, answered 
     rules: readonly string[]
     answered?: string
 }, options: MergeOptions): { plan: ActionPlan } | { problems: string[] } => {
-    const problems = recordProblems(record, options)
-    if (problems.length > 0) {
-        return { problems }
+    const read = readStepRecord(record, options, answered)
+    if ('problems' in read) {
+        return read
     }
-    const { changes, labels } = recordChanges(record, answered)
-    const notThings = new Set([...rules, ...planRuleHandles(plan)])
-    const handles = [...new Set(things)].filter((handle) => !notThings.has(handle))
-    const own = improvises(options) ? improvisedHandles((record.improvise ?? []) as unknown[]).filter((handle) => !notThings.has(handle)) : []
-    const merged = mergeStepChanges(plan, target, bracketChanges({ changes }, [...handles, ...own]), handles, { ...options, rules })
-    return 'problems' in merged ? { problems: merged.problems.map((problem) => recordProblem(problem, labels)) } : merged
+    const { bracketed, handles } = stepRecordNameable({ plan, record, things, rules }, options)
+    const merged = plan.mergeAt(target, bracketChanges(read.value.block, bracketed), handles, { ...options, rules })
+    return 'problems' in merged ? { problems: merged.problems.map((problem) => labelledProblem(problem, read.value.labels)) } : merged
 }

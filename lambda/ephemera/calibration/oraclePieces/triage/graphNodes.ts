@@ -21,7 +21,7 @@ import {
     codeNode, list, listed, zipListed,
     type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput, promptNode,
 } from '../../../llm/graph'
-import { planSteps } from '../../../dataSource/actions/actionPlan/actionPlan'
+
 import type { NamedEntry, Verdict } from '../../../dataSource/actions/triage/groundingLines'
 import {
     braceContract, groundingFromEntries, judgedSentence, keyOf, renderBrace,
@@ -34,7 +34,8 @@ import {
     type SuitsInputs, type SuitsOthers, type SuitsPhrase, type SuitsShow, type SuitsTexts,
 } from './suitability'
 import { type TriageInputs } from './triage'
-import { planFromCommand, TRIAGE_MAX_TOKENS } from '../../../dataSource/actions/triage/triage'
+import { planFromCommand, TRIAGE_MAX_TOKENS, TRIAGE_RECORD_BINDER, TRIAGE_RECORD_BINDERS } from '../../../dataSource/actions/triage/triage'
+import { identityOf, memberNamed, type BinderIdentity } from '../../../dataSource/actions/actionPlan/planBinder'
 
 /** Triage's corpus roles: a scene element (its fixture's name) and a command element (the player's words). */
 export type TriageScene = { fixture: string }
@@ -43,7 +44,7 @@ export type TriageRoles = { scene: TriageScene; command: string }
 /** A row's inputs as the pieces take them, from its two roles: the command as a plan, and its one step's path (`corpusCell`'s). */
 export const triageInputsOf = ({ fixture }: TriageScene, command: string): TriageInputs => {
     const plan = planFromCommand(command)
-    const [{ path: target }] = planSteps(plan)
+    const [{ path: target }] = plan.allSteps()
     return { fixture, plan, target }
 }
 
@@ -227,26 +228,34 @@ const shownBodies = (shown: Listed<PromptOutput<unknown>>): string[] | { problem
 
 const entriesOf = (entries: Listed<NamedEntry>): (NamedEntry | undefined)[] => entries.map((element) => ('absent' in element ? undefined : element.value))
 
+/** The grounding builders' configuration: the record merge's member, by name and version. */
+export type BuildGroundingFromEntriesConfig = { binder: BinderIdentity }
+
+/** The built-in configuration names production's member (its named default: calibration AGENT.md, "Plan binders, one family"). */
+export const BUILD_GROUNDING_FROM_ENTRIES_CONFIG: BuildGroundingFromEntriesConfig = { binder: identityOf(TRIAGE_RECORD_BINDER) }
+
 /**
  * Fm3h's grounding: the folded entries built into the row's step (`groundingFromEntries`), the handles taken from the things-alone scene
  * and the suitability calls' renders, as the suitability fan-in built it.
  */
 export const buildGroundingFolded = codeNode({
     version: 1,
-    run: async ({ parse: parsed, entries, shown, scene, command }: GroundingPorts) => {
+    config: BUILD_GROUNDING_FROM_ENTRIES_CONFIG,
+    run: async ({ parse: parsed, entries, shown, scene, command }: GroundingPorts, { binder }: BuildGroundingFromEntriesConfig) => {
         const bodies = shownBodies(shown)
         if (!Array.isArray(bodies)) {
             return bodies
         }
         const inputs = triageInputsOf(scene, command)
-        return groundingFromEntries({ parse: parsed, inputs }, entriesOf(entries), [await rowScene({ inputs }, undefined), ...bodies])
+        return groundingFromEntries({ parse: parsed, inputs }, entriesOf(entries), [await rowScene({ inputs }, undefined), ...bodies], memberNamed(TRIAGE_RECORD_BINDERS, binder))
     },
 })
 
 /** Gs3B's grounding: each brace's entry built into the row's step, the handles taken from the calls' renders, as its fan-in built it. */
 export const buildGroundingOnMatch = codeNode({
     version: 1,
-    run: async ({ parse: parsed, entries, shown, scene, command }: GroundingPorts) => {
+    config: BUILD_GROUNDING_FROM_ENTRIES_CONFIG,
+    run: async ({ parse: parsed, entries, shown, scene, command }: GroundingPorts, { binder }: BuildGroundingFromEntriesConfig) => {
         const bodies = shownBodies(shown)
         if (!Array.isArray(bodies)) {
             return bodies
@@ -255,6 +264,6 @@ export const buildGroundingOnMatch = codeNode({
         if (first === undefined) {
             return { problems: ['no brace was judged'] }
         }
-        return groundingFromEntries({ parse: parsed, inputs: triageInputsOf(scene, command) }, entriesOf(entries), [first, ...rest])
+        return groundingFromEntries({ parse: parsed, inputs: triageInputsOf(scene, command) }, entriesOf(entries), [first, ...rest], memberNamed(TRIAGE_RECORD_BINDERS, binder))
     },
 })

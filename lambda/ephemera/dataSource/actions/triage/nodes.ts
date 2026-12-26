@@ -12,8 +12,9 @@
 //
 import { codeNode, promptNode, type NodeResult, type PromptConfigBase, type PromptOutput } from '../../../llm/graph'
 import type { SceneModel } from '../../positions/ludicCache/sceneModel'
+import { identityOf, memberNamed, type BinderIdentity } from '../actionPlan/planBinder'
 import { renderBranch, TRIAGE_BRANCH_MAX_TOKENS, triageBranchContract, type TriageBranchOptions, type TriageBranchVerdict } from './branch'
-import { renderGrounding, sceneHandlesOf, triageGroundingContractOn, type TriageGrounding } from './grounding'
+import { renderGrounding, sceneHandlesOf, TRIAGE_GROUNDING_BINDER, TRIAGE_GROUNDING_BINDERS, type TriageGrounding } from './grounding'
 import { TRIAGE_G41_BRANCH_INSTRUCTIONS, TRIAGE_G41_GROUNDING_INSTRUCTIONS, TRIAGE_G41_REACH_INSTRUCTIONS } from './instructions'
 import { joinTriage, type Joined } from './join'
 import { readReach, renderReach, TRIAGE_REACH_MAX_TOKENS, triageReachContract, type ReachRead, type TriageReachOptions } from './reach'
@@ -62,11 +63,20 @@ export const groundingNode = promptNode({
     instructions,
 })
 
-/** The grounding's reply, read by its contract on what it was shown, the full scene's handles known. */
+export type BuildGroundingConfig = { binder: BinderIdentity }
+
+/** The built-in configuration names production's member (its named default: calibration AGENT.md, "Plan binders, one family"), by name and version. */
+export const BUILD_GROUNDING_CONFIG: BuildGroundingConfig = { binder: identityOf(TRIAGE_GROUNDING_BINDER) }
+
+/** The grounding's reply, read by the member the configuration names, on what it was shown, the full scene's handles known. */
 export const buildGroundingNode = codeNode({
     version: 1,
-    run: ({ payload, scene, command }: { payload: PromptOutput } & TriagePorts): NodeResult<TriageGrounding> =>
-        triageGroundingContractOn(sceneHandlesOf(scene)).parse(payload.reply, { input: triageStepOf(command), rendered: shownOf(payload) }),
+    config: BUILD_GROUNDING_CONFIG,
+    run: ({ payload, scene, command }: { payload: PromptOutput } & TriagePorts, { binder }: BuildGroundingConfig): NodeResult<TriageGrounding> =>
+        memberNamed(TRIAGE_GROUNDING_BINDERS, binder).contract.parse(payload.reply, {
+            input: { ...triageStepOf(command), sceneHandles: sceneHandlesOf(scene) },
+            rendered: shownOf(payload),
+        }),
 })
 
 // --- reach ---

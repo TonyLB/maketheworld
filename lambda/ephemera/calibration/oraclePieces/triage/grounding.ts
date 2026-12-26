@@ -6,10 +6,10 @@
 //
 import type { SceneHandle } from '../../../dataSource/positions/ludicCache/sceneModel'
 import {
-    sceneHandlesOf, TRIAGE_GROUNDING_SCENE_VIEW, TRIAGE_GROUNDING_WORDING, triageGroundingContractOn,
+    sceneHandlesOf, TRIAGE_GROUNDING_SCENE_VIEW, TRIAGE_GROUNDING_WORDING, TRIAGE_GROUNDING_BINDER,
 } from '../../../dataSource/actions/triage/grounding'
 import { NO_IN_FULL, readGroundingLines } from '../../../dataSource/actions/triage/groundingLines'
-import { TRIAGE_MAX_TOKENS, TRIAGE_MERGE } from '../../../dataSource/actions/triage/triage'
+import { TRIAGE_MAX_TOKENS } from '../../../dataSource/actions/triage/triage'
 import { registerPiece, type OraclePiece, type PieceCell, type PieceView } from '../../pieceProbe/oraclePiece'
 import type { PieceGrade } from '../../pieceProbe/pieceAnswer'
 import { fixtureScene } from '../../pieceProbe/viewedRender'
@@ -25,7 +25,7 @@ export const fixtureHandles = async (fixture: string): Promise<SceneHandle[]> =>
  * the improvised things' glosses, joined, or `none` (tallied, for the gloss question); and, for a reply read by its lines, how many things its sentence held without a brace, and how many braces its `Implicit:` line held, where any were. Async, for the fixture's full scene.
  */
 export const gradeTriageGrounding = async (reply: string, { inputs }: PieceCell<TriageInputs, GroundingsAccepted>, rendered: string): Promise<PieceGrade> => {
-    const parsed = triageGroundingContractOn(await fixtureHandles(inputs.fixture)).parse(reply, { input: inputs, rendered })
+    const parsed = TRIAGE_GROUNDING_BINDER.contract.parse(reply, { input: { ...inputs, sceneHandles: await fixtureHandles(inputs.fixture) }, rendered })
     if ('problems' in parsed) {
         return { malformed: parsed.problems.join('; ') }
     }
@@ -74,7 +74,7 @@ export const builtFromLines = async (reply: string, cell: string): Promise<strin
     if (known === undefined || ('problems' in lines && lines.problems.includes(NO_IN_FULL))) {
         return undefined
     }
-    const parsed = triageGroundingContractOn(await fixtureHandles(known.inputs.fixture)).parse(reply, { input: known.inputs, rendered: await renderTriageGrounding(known) })
+    const parsed = TRIAGE_GROUNDING_BINDER.contract.parse(reply, { input: { ...known.inputs, sceneHandles: await fixtureHandles(known.inputs.fixture) }, rendered: await renderTriageGrounding(known) })
     if ('problems' in parsed) {
         return `refused: ${parsed.problems.join('; ')}`
     }
@@ -86,7 +86,7 @@ export const builtFromLines = async (reply: string, cell: string): Promise<strin
 export const triageGrounding: OraclePiece<TriageInputs, undefined, GroundingsAccepted> = {
     name: 'triageGrounding',
     view: TRIAGE_GROUNDING_VIEW,
-    merges: TRIAGE_MERGE,
+    merges: TRIAGE_GROUNDING_BINDER.merges,
     // The answer is the grounding, whose set is open: the grade reads it, never `answers`.
     answers: [],
     maxTokens: TRIAGE_MAX_TOKENS,

@@ -42,7 +42,7 @@ import { buildGroundingStep } from '../../../dataSource/actions/triage/grounding
 import { readTwoFieldItems } from './twoFieldLines'
 import { TAUGHT_PARTS, triageParseContract, type ParsedBrace, type TriageParse } from './parse'
 import { addedWords, commandOf, groundingOf, matchedOf, prepareTriage, type TriageInputs } from './triage'
-import { mergeWithMatch, TRIAGE_MAX_TOKENS, TRIAGE_MERGE } from '../../../dataSource/actions/triage/triage'
+import { TRIAGE_MAX_TOKENS, TRIAGE_MERGE, TRIAGE_RECORD_BINDER, type TriageRecordBinder } from '../../../dataSource/actions/triage/triage'
 
 /** The piece whose replies this one takes. */
 export const PARSE_PIECE = 'triageParse'
@@ -299,10 +299,12 @@ export const braceContract: StageContract<BraceInputs, NamedEntry> = {
  * its own entry (never one shared by matching words, TP-9), then merged as `triageGrounding`'s lines are. The handles a minted one must not
  * be are the fixture's, those the renders name, and the plan's improvised things' (GR-1, GR-5); the merge checks each matched thing against
  * the first render's things, so that render shows the whole scene. Shared by this piece's fan-in and the suitability fold (focusedGrounding
- * Slice 2), which gives it the folded entries.
+ * Slice 2), which gives it the folded entries. A graph node passes the member its configuration names (`binder`); the piece probe's
+ * callers take production's.
  */
 export const groundingFromEntries = async (
     { parse, inputs }: Pick<BraceInputs, 'parse' | 'inputs'>, entries: readonly (NamedEntry | undefined)[], rendered: readonly [string, ...string[]],
+    binder: TriageRecordBinder = TRIAGE_RECORD_BINDER,
 ): Promise<{ value: TriageGrounding & { unbraced: number } } | { problems: string[] }> => {
     const slots = parse.braces.map(({ words, start, end }, brace) => {
         const entry = entries[brace]
@@ -317,8 +319,8 @@ export const groundingFromEntries = async (
         ...await fixtureHandles(inputs.fixture), ...rendered.flatMap((text) => namedHandles(text)), ...(inputs.plan.improvised ?? []).map(({ handle }) => handle),
     ])]
     const { says, matched, improvised } = buildGroundingStep(lines, taken)
-    const merged = mergeWithMatch({ says }, { inScene: matched, ...(improvised.length === 0 ? {} : { improvised }) }, { input: inputs, rendered: rendered[0] })
-    return 'problems' in merged ? merged : { value: { ...merged, unbraced: 0 } }
+    const merged = binder.write({ record: { says }, match: { inScene: matched, ...(improvised.length === 0 ? {} : { improvised }) } }, { input: inputs, rendered: rendered[0] })
+    return 'problems' in merged ? merged : { value: { ...merged.value, unbraced: 0 } }
 }
 
 /**

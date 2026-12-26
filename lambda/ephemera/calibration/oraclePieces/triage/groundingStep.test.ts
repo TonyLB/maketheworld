@@ -2,7 +2,7 @@ import { renderTriageGrounding, triageGroundingCells } from './grounding'
 import { readGroundingLines, type GroundingLines } from '../../../dataSource/actions/triage/groundingLines'
 import { buildGroundingStep } from '../../../dataSource/actions/triage/groundingStep'
 import { savedReply } from './savedBatches'
-import { mergeWithMatch } from '../../../dataSource/actions/triage/triage'
+import { TRIAGE_RECORD_BINDER } from '../../../dataSource/actions/triage/triage'
 
 const G11 = 'triage-G11-rep-results.json'
 const G11_FULL = 'triage-G11-2-results.json'
@@ -98,7 +98,7 @@ describe('the grounding\'s step, built from its lines', () => {
             expect(step).toEqual({ says: 'pick up [saucer9]', matched: ['[saucer9]'], improvised: [] })
             const cell = triageGroundingCells['T-24']
             const shown = { input: cell.inputs, rendered: await renderTriageGrounding(cell) }
-            const merged = mergeWithMatch({ says: step.says }, { inScene: step.matched, improvised: step.improvised }, shown)
+            const merged = TRIAGE_RECORD_BINDER.write({ record: { says: step.says }, match: { inScene: step.matched, improvised: step.improvised } }, shown)
             expect('problems' in merged ? merged.problems.join('; ') : 'merged').toContain('[saucer9]')
         })
 
@@ -106,8 +106,8 @@ describe('the grounding\'s step, built from its lines', () => {
             const step = buildGroundingStep(g11Lines(G11_FULL, 'T-22'), ['candle1', 'hammer1'])
             const cell = triageGroundingCells['T-22']
             const shown = { input: cell.inputs, rendered: await renderTriageGrounding(cell) }
-            const merged = mergeWithMatch({ says: step.says }, { inScene: step.matched, improvised: step.improvised }, shown)
-            expect('problems' in merged ? merged.problems : merged.plan).toMatchObject({ steps: [{ says: 'trim [candle1] of [candle1] with [hammer1 | something-sharp1]' }], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp', standing: expect.any(String) }] })
+            const merged = TRIAGE_RECORD_BINDER.write({ record: { says: step.says }, match: { inScene: step.matched, improvised: step.improvised } }, shown)
+            expect('problems' in merged ? merged.problems : merged.value.plan).toMatchObject({ steps: [{ says: 'trim [candle1] of [candle1] with [hammer1 | something-sharp1]' }], improvised: [{ handle: 'something-sharp1', gloss: 'something sharp', standing: expect.any(String) }] })
         })
     })
     describe('from the "Considered:" block, the verdicts counted (GR-6; L3)', () => {

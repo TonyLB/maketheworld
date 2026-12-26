@@ -11,11 +11,17 @@
 //
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
 import { ruleTagHandles } from '../../dataSource/actions/sceneProse/composition/securingWording'
-import { parseProblems, replyJsonObject, type StageContract } from '../../llm/stageContract'
+import { parseProblems, replyJsonObject, type StageContract, type StageParse, type StageShown } from '../../llm/stageContract'
 import {
-    expansionClosed, mergeStepChanges, planOf, planSteps, renderPlanForGenerator, viewPlan, type ActionPlan, type MergeOptions, type Standing,
+    type ActionPlan,
+    expansionClosed,
+    type MergeOptions,
+    Plan,
+    renderPlanForGenerator,
+    type Standing,
 } from '../../dataSource/actions/actionPlan/actionPlan'
-import { mergeStepRecord } from '../../dataSource/actions/actionPlan/stepRecord'
+import { readStepRecord, stepRecordNameable, type StepRecordRead } from '../../dataSource/actions/actionPlan/stepRecord'
+import { AbstractReplyBinder, type Nameable } from '../../dataSource/actions/actionPlan/planBinder'
 import { registerPiece, type PieceView, type ReadPiece, type ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { piecePart, requested } from '../pieceProbe/piecePart'
 import { caseActions, caseSource, imaginationOptionsParser, listedTwice, planSceneHandles, type ImaginationOptions } from './imaginationScene'
@@ -80,13 +86,51 @@ export const PLAY_BY_PLAY_VIEW: PieceView = {
     wording: PLAY_BY_PLAY_WORDING,
 }
 
+/**
+ * The play-by-play as a binder onto the plan (`planBinder.ts`): its reply is the step record (`readStepRecord`), with `missing` as the
+ * detail it answers, merged into the plan, taking only the restatement, an expansion and consequences (`PLAY_BY_PLAY_MERGE`). Every
+ * reply restates the step. A handle the scene doesn't hold is kept as written: a breakdown may improvise an object. A consequence's rule
+ * must be one the prompt shows (`ruleTagHandles`), and a rule handle is never a thing. Nothing is checked after the merge, and the
+ * merged plan is what it hands on.
+ */
+export class PlayByPlayBinder extends AbstractReplyBinder<PlayByPlayInputs, StepRecordRead, ActionPlan> {
+    override readonly name = 'playByPlay'
+    override readonly version = 1
+    override readonly view = PLAY_BY_PLAY_VIEW.plan
+    override readonly merges = PLAY_BY_PLAY_MERGE
+
+    protected override read(reply: string, { input: { missing } }: StageShown<PlayByPlayInputs>): StageParse<StepRecordRead> {
+        const parsed = replyJsonObject(reply)
+        return 'malformed' in parsed ? { problems: [parsed.malformed] } : readStepRecord(parsed.object, this.merges, missing)
+    }
+
+    protected override nameable({ record }: StepRecordRead, { input: { plan, alsoShown }, rendered }: StageShown<PlayByPlayInputs>): Nameable {
+        const things = [...alsoShown, ...planHandles(plan.view(this.view)), ...namedHandles(rendered)]
+        return stepRecordNameable({ plan, record, things, rules: ruleTagHandles(rendered) }, this.merges)
+    }
+
+    protected override holdsAfter(): string[] {
+        return []
+    }
+
+    protected override handOn(merged: ActionPlan): ActionPlan {
+        return merged
+    }
+}
+
+/** The play-by-play's one member. */
+export const PLAY_BY_PLAY_BINDER = new PlayByPlayBinder()
+
+/** The members a configuration may name for the play-by-play's reader. */
+export const PLAY_BY_PLAY_BINDERS: readonly PlayByPlayBinder[] = [PLAY_BY_PLAY_BINDER]
+
 /** The cell's checks, and the sub-scene's handles: what it also shows, the handles the view's plan names, and those `missing` names. */
 const preparePlayByPlay = ({ inputs: { plan, target, missing, alsoShown } }: ReadPieceCell<PlayByPlayInputs>): { handles: SceneHandle[] } => {
     const twice = listedTwice(alsoShown)
     if (twice.length > 0) {
         throw new Error(`Things shown twice: ${twice.join(', ')}`)
     }
-    const step = planSteps(plan).find(({ path }) => path === target)
+    const step = plan.allSteps().find(({ path }) => path === target)
     if (step === undefined) {
         throw new Error(`The target "${target}" names no step of the plan`)
     }
@@ -99,33 +143,17 @@ const preparePlayByPlay = ({ inputs: { plan, target, missing, alsoShown } }: Rea
         throw new Error('No detail asked for')
     }
     // The view's plan, so a hidden proposal neither shows nor widens the scene by the handles it names.
-    return { handles: [...alsoShown, ...planSceneHandles(viewPlan(plan, PLAY_BY_PLAY_VIEW.plan)), ...namedHandles(missing)] }
+    return { handles: [...alsoShown, ...planSceneHandles(plan.view(PLAY_BY_PLAY_VIEW.plan)), ...namedHandles(missing)] }
 }
 
 export const renderPlayByPlay = withViewedScene(PLAY_BY_PLAY_VIEW.scene, ({ inputs: { plan, target, missing } }: ReadPieceCell<PlayByPlayInputs>, options: PlayByPlayOptions, viewed): string => [
     sceneRendererOf(PLAY_BY_PLAY_WORDING, options.scene)(shownScene(viewed)),
-    `The plan:\n${renderPlanForGenerator(viewPlan(plan, PLAY_BY_PLAY_VIEW.plan))}`,
+    `The plan:\n${PLAY_BY_PLAY_BINDER.planText(plan)}`,
     `The step asked about: ${target}\nThe detail asked for: ${missing}`,
 ].join('\n\n'), preparePlayByPlay)
 
-/**
- * The stage's contract: the reply's one object, the step record (`mergeStepRecord`), with `missing` as the detail it answers, merged into
- * the plan, taking only the restatement, an expansion and consequences (`PLAY_BY_PLAY_MERGE`). Every reply restates the step. A handle the
- * scene doesn't hold is kept as written: a breakdown may improvise an object. A consequence's rule must be one the prompt shows
- * (`ruleTagHandles`), and a rule handle is never a thing.
- */
-export const playByPlayContract: StageContract<PlayByPlayInputs, ActionPlan> = {
-    name: 'playByPlay',
-    parse: (reply, { input: { plan, target, alsoShown, missing }, rendered }) => {
-        const parsed = replyJsonObject(reply)
-        if ('malformed' in parsed) {
-            return { problems: [parsed.malformed] }
-        }
-        const things = [...alsoShown, ...planHandles(viewPlan(plan, PLAY_BY_PLAY_VIEW.plan)), ...namedHandles(rendered)]
-        const merged = mergeStepRecord({ plan, target, record: parsed.object, things, rules: ruleTagHandles(rendered), answered: missing }, PLAY_BY_PLAY_MERGE)
-        return 'problems' in merged ? merged : { value: merged.plan }
-    },
-}
+/** The stage's contract: the member's write, as its reader parses a reply. */
+export const playByPlayContract: StageContract<PlayByPlayInputs, ActionPlan> = PLAY_BY_PLAY_BINDER.contract
 
 /** The probe's form check: the contract's parse problems. */
 export const checkPlayByPlay = (reply: string, { inputs }: ReadPieceCell<PlayByPlayInputs>, rendered = ''): string[] =>
@@ -136,11 +164,11 @@ export const checkPlayByPlay = (reply: string, { inputs }: ReadPieceCell<PlayByP
  * standing: an intent divined from a player's command is unchecked until `playByPlay` restates it (the user, 2026-11-20).
  */
 const oneStepPlan = (says: string, intentStanding?: Standing): ActionPlan =>
-    planOf([{ step: { says, suppliedBy: 'system' }, items: [{ kind: 'intent', says, ...(intentStanding === undefined ? {} : { standing: intentStanding }) }] }])
+    Plan.of([{ step: { says, suppliedBy: 'system' }, items: [{ kind: 'intent', says, ...(intentStanding === undefined ? {} : { standing: intentStanding }) }] }])
 
 /** A plan with its one step expanded by hand into these sub-steps, as an earlier `playByPlay` reply would have left it. */
 const expandedPlan = (plan: ActionPlan, target: string, steps: readonly { says: string; intent?: string }[]): ActionPlan => {
-    const merged = mergeStepChanges(plan, target, { changes: [{ add: 'steps', steps }] }, [], PLAY_BY_PLAY_MERGE)
+    const merged = plan.mergeAt(target, { changes: [{ add: 'steps', steps }] }, [], PLAY_BY_PLAY_MERGE)
     if ('problems' in merged) {
         throw new Error(merged.problems.join('; '))
     }
@@ -152,7 +180,7 @@ const expandedPlan = (plan: ActionPlan, target: string, steps: readonly { says: 
  * exactly as a reply's would be.
  */
 const proposedOn = (plan: ActionPlan, target: string, says: string, rules: readonly { rule: string; stance: string }[]): ActionPlan => {
-    const merged = mergeStepChanges(plan, target, { changes: [{ add: 'consequence', says, rules }] }, [], { author: 'playByPlay', adds: ['consequence'], rules: rules.map(({ rule }) => rule) })
+    const merged = plan.mergeAt(target, { changes: [{ add: 'consequence', says, rules }] }, [], { author: 'playByPlay', adds: ['consequence'], rules: rules.map(({ rule }) => rule) })
     if ('problems' in merged) {
         throw new Error(merged.problems.join('; '))
     }
@@ -238,7 +266,7 @@ export const playByPlay: ReadPiece<PlayByPlayInputs, PlayByPlayOptions> = {
     kind: 'read',
     name: 'playByPlay',
     view: PLAY_BY_PLAY_VIEW,
-    merges: PLAY_BY_PLAY_MERGE,
+    merges: PLAY_BY_PLAY_BINDER.merges,
     part: piecePart({
         answers: ['action'],
         inputs: ({ fixture, plan, alsoShown }, request): PlayByPlayInputs => {

@@ -7,7 +7,7 @@
 //
 // Study code until a pipeline using it is kept as a production candidate.
 //
-import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanText, tryToPersistPrompt, type PersistScene, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
@@ -44,7 +44,7 @@ export const DEFAULT_PERSIST_CRITERIA_WORDING: InstructionWording = {
 /** Its configuration: Micro at temperature 0, and a `wording` replacing the built-in one (a draft). */
 export type PersistCriteriaConfig = PromptConfigBase & { wording?: InstructionWording }
 
-export type PersistCriteriaInputs = { scene: PersistScene; actorName: string; plan: ActionPlan }
+export type PersistCriteriaInputs = { scene: PersistScene; actorName: string; plan: ActionPlanData }
 
 /**
  * The prompt: the scene before in the executor render (the actor by handle), labelled so, who "you" is, the plan as the loop is shown it
@@ -172,15 +172,16 @@ export const PRIMED_REMINDER = 'End with `finish` or `cannotRecord`.'
  * first (`rank`), and code stops it once the command has ended (`done`). Under every other configuration its starting state, tools,
  * reminder and round are as they were, and `rank` and `done` change nothing (no call has their names; no state has a checklist).
  *
- * Its tools' version is the study node's plus two (one was a guarded criteria loop's, since deleted), and stays so, for the recorded
- * entries and the keep: the criteriaState set changes nothing a recorded configuration renders or answers.
+ * Its tools' version is 3, written out (graphHarness AGENT.md, Versions; it was the study node's plus two, one for a guarded criteria
+ * loop's, since deleted), and stays so, for the recorded entries and the keep: the criteriaState set changes nothing a recorded
+ * configuration renders or answers.
  */
 export const tryToPersistPrimedNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
     render: criteriaLoopRender,
     tools: {
         ...tryToPersistStudyNode.tools,
-        version: tryToPersistStudyNode.tools.version + 2,
+        version: 3,
         initial: (inputs: TryToPersistCriteriaInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             const start = tryToPersistStudyNode.tools.initial(inputs, config)
             if (config.studyTools !== 'criteriaState') {

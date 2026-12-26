@@ -4,7 +4,7 @@ import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersis
 import { sceneAfter, sceneOf } from '../../../dataSource/actions/tryToPersist/sceneAfter'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import {
-    checklistStart, criteriaStateDone, criteriaStateRank, criteriaStateReminder, criteriaStateToolsFor, type CriteriaState,
+    checklistStart, criteriaStateDone, criteriaStateRank, criteriaStateReminder, criteriaStateToolsFor, type CriteriaListState,
 } from './criteriaStateTools'
 import { studySceneText, tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig } from './studyNode'
 
@@ -24,7 +24,7 @@ const CRITERIA = [
     { name: 'saucer-on-cup', claim: '[saucer1] is on [cup1].' },
 ]
 
-const startOf = async (name: string, criteria = CRITERIA): Promise<CriteriaState> => {
+const startOf = async (name: string, criteria = CRITERIA): Promise<CriteriaListState> => {
     const { roomId, actorId, graphs, names, exits } = sceneFixture(name)
     const world = { roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) }
     return { world, handles: (await sceneOf(world)).handles, moves: [], ...checklistStart(criteria) }
@@ -36,11 +36,11 @@ const textOf = (step: ToolStep<PersistToolsState>): string => {
     }
     return step.text
 }
-const stateOf = (step: ToolStep<PersistToolsState>): CriteriaState => {
+const stateOf = (step: ToolStep<PersistToolsState>): CriteriaListState => {
     if ('error' in step) {
         throw new Error(`refused: ${step.error}`)
     }
-    return step.state as CriteriaState
+    return step.state as CriteriaListState
 }
 const errorOf = (step: ToolStep<PersistToolsState>): string => {
     if (!('error' in step)) {
@@ -51,7 +51,7 @@ const errorOf = (step: ToolStep<PersistToolsState>): string => {
 /** An answer's lines before the scene (changePositions), or all but its phase line (criteriaMet). */
 const linesOf = (step: ToolStep<PersistToolsState>): string[] => textOf(step).split('\n\nThe scene now:\n\n')[0].split('\n\n')[0].split('\n')
 const phaseOf = (step: ToolStep<PersistToolsState>): string => textOf(step).split('\n\n').slice(-1)[0]
-const statusOf = (state: CriteriaState) => Object.fromEntries(state.checklist.map(({ name, status }) => [name, status]))
+const statusOf = (state: CriteriaListState) => Object.fromEntries(state.checklist.map(({ name, status }) => [name, status]))
 
 describe('the criteria-state tools', () => {
     it('are changePositions with an id, criteriaMet, cannotMeet and narrate, within the schema subset Nova reads', () => {

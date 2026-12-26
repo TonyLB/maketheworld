@@ -1,0 +1,2800 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`the checklist loops' guards criteriaState cannotMeet 1`] = `
+Array [
+  Object {
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "criteriaMet",
+    "error": "Entry 1: dependsUpon must be a list of the changes' names; an empty list where the scene already shows it.",
+  },
+  Object {
+    "answer": "Recorded: nothing will change.",
+    "call": "cannotMeet",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [],
+      "end": Object {
+        "cannotRecord": "saucer-on-cup: The saucer stays.",
+      },
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "cannotMeet",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "changePositions",
+    "error": "The command has already ended; no more tools can be called.",
+  },
+]
+`;
+
+exports[`the checklist loops' guards criteriaState has its tools, in order and ranked 1`] = `
+Array [
+  Array [
+    "changePositions",
+    0,
+  ],
+  Array [
+    "criteriaMet",
+    1,
+  ],
+  Array [
+    "cannotMeet",
+    2,
+  ],
+  Array [
+    "narrate",
+    3,
+  ],
+]
+`;
+
+exports[`the checklist loops' guards criteriaState ids shared, reused and refused 1`] = `
+Array [
+  Object {
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded (move-it): two changes are named move-it; give each its own name.
+Not recorded (move-it): two changes are named move-it; give each its own name.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "changePositions",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {
+        "move-it": "two changes are named move-it; give each its own name.",
+      },
+    },
+  },
+  Object {
+    "answer": "Not recorded: Change 1: placement must be on, in, held or floor.
+Nothing was changed.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "changePositions",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {
+        "cup-up": "Change 1: placement must be on, in, held or floor.",
+        "move-it": "two changes are named move-it; give each its own name.",
+      },
+    },
+  },
+  Object {
+    "answer": "Moved (cup-to-table): [cup1] from [saucer1] onto [table1].
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "changePositions",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {
+        "cup-up": "Change 1: placement must be on, in, held or floor.",
+        "move-it": "two changes are named move-it; give each its own name.",
+      },
+    },
+  },
+  Object {
+    "answer": "Not recorded (cup-to-table): cup-to-table already names a recorded change; give this one a new name.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "changePositions",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {
+        "cup-up": "Change 1: placement must be on, in, held or floor.",
+        "move-it": "two changes are named move-it; give each its own name.",
+      },
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards criteriaState met on recorded changes, refusals by criterion 1`] = `
+Array [
+  Object {
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved (cup-to-table): [cup1] from [saucer1] onto [table1].
+Not recorded (teapot-down): [teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "changePositions",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {
+        "teapot-down": "[teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind.",
+      },
+    },
+  },
+  Object {
+    "answer": "Met: cup-on-table.
+Still open: saucer-on-cup: teapot-down was not recorded ([teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind); no change is named saucer-to-cup.
+No criterion is named cup-on-tabel.
+Already met: cup-on-table.
+
+Still open: saucer-on-cup.",
+    "call": "criteriaMet",
+    "reminder": "Still open: saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "dependsUpon": Array [
+            "cup-to-table",
+          ],
+          "status": "met",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {
+        "teapot-down": "[teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind.",
+      },
+    },
+  },
+  Object {
+    "call": "narrate",
+    "error": "Not ended. Still open: saucer-on-cup. Settle each with criteriaMet or cannotMeet first.",
+  },
+  Object {
+    "answer": "Met: saucer-on-cup.
+
+Every criterion is met, so the record is complete. Call narrate with one sentence saying what happens.",
+    "call": "criteriaMet",
+    "reminder": "Every criterion is met. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "dependsUpon": Array [
+            "cup-to-table",
+          ],
+          "status": "met",
+        },
+        "saucer-on-cup": Object {
+          "dependsUpon": Array [],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {
+        "teapot-down": "[teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind.",
+      },
+    },
+  },
+  Object {
+    "answer": "Recorded.",
+    "call": "narrate",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "end": Object {
+        "narration": "Robin tidies up.",
+      },
+      "marks": Object {
+        "cup-on-table": Object {
+          "dependsUpon": Array [
+            "cup-to-table",
+          ],
+          "status": "met",
+        },
+        "saucer-on-cup": Object {
+          "dependsUpon": Array [],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {
+        "teapot-down": "[teapot1] cannot be moved: it, or something on or in it, is fastened to something that would stay behind.",
+      },
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards criteriaState supersession reopening a criterion 1`] = `
+Array [
+  Object {
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved (cup-to-table): [cup1] from [saucer1] onto [table1].
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "changePositions",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Met: cup-on-table.
+
+Still open: saucer-on-cup.",
+    "call": "criteriaMet",
+    "reminder": "Still open: saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "dependsUpon": Array [
+            "cup-to-table",
+          ],
+          "status": "met",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved (cup-down): [cup1] from [table1] to the floor.
+Reopened: cup-on-table, which rested on cup-to-table; [cup1] has moved since.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there are [table1] Table (a small round tea table) and [cup1] Cup.
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "changePositions",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "supersededBy": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+        Object {
+          "id": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+        Object {
+          "from": "OBJECT#Table",
+          "moved": "OBJECT#Cup",
+          "to": "ROOM#Parlour",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Still open: cup-on-table: cup-to-table was superseded by cup-down.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "criteriaMet",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "supersededBy": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+        Object {
+          "id": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+        Object {
+          "from": "OBJECT#Table",
+          "moved": "OBJECT#Cup",
+          "to": "ROOM#Parlour",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved: [cup1] from the floor onto [table1].
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: cup-on-table, saucer-on-cup.",
+    "call": "changePositions",
+    "reminder": "Still open: cup-on-table, saucer-on-cup. Settle each with criteriaMet or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "supersededBy": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+        Object {
+          "id": "cup-down",
+          "supersededBy": "a later change",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "cup-on-table": Object {
+          "status": "open",
+        },
+        "saucer-on-cup": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+        Object {
+          "from": "OBJECT#Table",
+          "moved": "OBJECT#Cup",
+          "to": "ROOM#Parlour",
+        },
+        Object {
+          "from": "ROOM#Parlour",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards lastingSplit a round trip with no supersession 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1, c1, s2. Answer each with changePositions, assertPositions or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved: [mug1] from [sideboard1] to [robin1]. Carries out: s1.
+
+The scene now:
+
+Scene: The Dining Room
+
+Fiction:
+In the Dining Room there is [sideboard1] Sideboard (a long walnut sideboard).
+On [sideboard1] there are [candle1] Candle, [saucer1] Saucer, [tray1] Tray, [box1] Box and [lamp1] Lamp.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+On [tray1] there are [teapot1] Teapot and [jug1] Jug.
+In [box1] there are [fork1] Fork, [knife1] Knife and [spoon1] Spoon.
+You, [robin1] Robin, are holding [mug1] Mug.
+In [mug1] there is [coffee1] Coffee.
+
+End of scene.
+
+Still to answer: c1, s2.",
+    "call": "changePositions",
+    "reminder": "Still to answer: c1, s2. Answer each with changePositions, assertPositions or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "met",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved: [coffee1] from [mug1] into [cup1]. Carries out: c1.
+
+The scene now:
+
+Scene: The Dining Room
+
+Fiction:
+In the Dining Room there is [sideboard1] Sideboard (a long walnut sideboard).
+On [sideboard1] there are [candle1] Candle, [saucer1] Saucer, [tray1] Tray, [box1] Box and [lamp1] Lamp.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there are [tea1] Tea and [coffee1] Coffee.
+On [tray1] there are [teapot1] Teapot and [jug1] Jug.
+In [box1] there are [fork1] Fork, [knife1] Knife and [spoon1] Spoon.
+You, [robin1] Robin, are holding [mug1] Mug.
+
+End of scene.
+
+Still to answer: s2.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s2. Answer each with changePositions, assertPositions or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "met",
+        },
+        "s1": Object {
+          "status": "met",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+        Object {
+          "from": "OBJECT#Mug",
+          "hostingKind": "In",
+          "moved": "OBJECT#Coffee",
+          "to": "OBJECT#Cup",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved: [mug1] from [robin1] onto [sideboard1]. Carries out: s2.
+
+The scene now:
+
+Scene: The Dining Room
+
+Fiction:
+In the Dining Room there is [sideboard1] Sideboard (a long walnut sideboard).
+On [sideboard1] there are [candle1] Candle, [saucer1] Saucer, [tray1] Tray, [box1] Box, [lamp1] Lamp and [mug1] Mug.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there are [tea1] Tea and [coffee1] Coffee.
+On [tray1] there are [teapot1] Teapot and [jug1] Jug.
+In [box1] there are [fork1] Fork, [knife1] Knife and [spoon1] Spoon.
+You, [robin1] Robin, are holding nothing.
+
+End of scene.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "changePositions",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "met",
+        },
+        "s1": Object {
+          "status": "met",
+        },
+        "s2": Object {
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+        Object {
+          "from": "OBJECT#Mug",
+          "hostingKind": "In",
+          "moved": "OBJECT#Coffee",
+          "to": "OBJECT#Cup",
+        },
+        Object {
+          "from": "CHARACTER#Actor",
+          "hostingKind": "On",
+          "moved": "OBJECT#Mug",
+          "to": "OBJECT#Sideboard",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Recorded.",
+    "call": "narrate",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "end": Object {
+        "narration": "Robin pours the coffee.",
+      },
+      "marks": Object {
+        "c1": Object {
+          "status": "met",
+        },
+        "s1": Object {
+          "status": "met",
+        },
+        "s2": Object {
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+        Object {
+          "from": "OBJECT#Mug",
+          "hostingKind": "In",
+          "moved": "OBJECT#Coffee",
+          "to": "OBJECT#Cup",
+        },
+        Object {
+          "from": "CHARACTER#Actor",
+          "hostingKind": "On",
+          "moved": "OBJECT#Mug",
+          "to": "OBJECT#Sideboard",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards lastingSplit an assertion after a change, and one refused by a claim 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded: There is no [spoon1] in the scene. Still to answer: s1.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still to answer: s1.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s1": "There is no [spoon1] in the scene.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Holds: [cup1] on [saucer1].
+Not answered: s1 was claimed by a change that was not recorded (There is no [spoon1] in the scene); record a change that carries it out, or answer it with cannotMeet.
+
+Still to answer: s1.",
+    "call": "assertPositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s1": "There is no [spoon1] in the scene.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Recorded: nothing will change.",
+    "call": "cannotMeet",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s1": "There is no [spoon1] in the scene.",
+      },
+      "end": Object {
+        "cannotRecord": "s1: There is no spoon.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "cannotMeet",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards lastingSplit assertions that hold and that don't 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Does not hold: [cup1] is on [saucer1]. Still to answer: s1.
+Does not hold: There is no [spoon1] in the scene. Still to answer: s1.
+
+Still to answer: s1.",
+    "call": "assertPositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: Assertion 1: There is no [shelf1] in the scene.
+Nothing was answered.
+
+Still to answer: s1.",
+    "call": "assertPositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: Assertion 1: marksMet must name the steps or consequences this assertion carries out, by their ids.
+Nothing was answered.
+
+Still to answer: s1.",
+    "call": "assertPositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Holds: [cup1] on [saucer1]. Carries out: s1.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "assertPositions",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "met",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Holds: [cup1] on [saucer1]. Already answered: s1.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "assertPositions",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "met",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards lastingSplit carried out by its change, then narrate 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded: Change 1: marksMet must name the steps or consequences this change carries out, by their ids.
+Nothing was changed.
+
+Still to answer: s1.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "narrate",
+    "error": "Not ended. Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet first.",
+  },
+  Object {
+    "answer": "Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "changePositions",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Recorded.",
+    "call": "narrate",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "end": Object {
+        "narration": "Robin puts the cup on the table.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards lastingSplit has its tools, in order and ranked 1`] = `
+Array [
+  Array [
+    "changePositions",
+    0,
+  ],
+  Array [
+    "assertPositions",
+    0,
+  ],
+  Array [
+    "cannotMeet",
+    2,
+  ],
+  Array [
+    "narrate",
+    3,
+  ],
+]
+`;
+
+exports[`the checklist loops' guards pairedMoves a claim cleared by a later change 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded: [saucer1] cannot go onto or into [cup1], because [cup1] is [saucer1] itself or is on or in it. Still to answer: s1.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still to answer: s1.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s1": "[saucer1] cannot go onto or into [cup1], because [cup1] is [saucer1] itself or is on or in it.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.
+Moved: [saucer1] from [table1] onto [cup1]. Already answered: s1.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+On [cup1] there is [saucer1] Saucer.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "changePositions",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "change 1",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+        Object {
+          "id": "change 2",
+          "writes": Array [
+            "placeOf:OBJECT#Saucer",
+          ],
+        },
+      ],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [
+            "change 1",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+        Object {
+          "from": "OBJECT#Table",
+          "hostingKind": "On",
+          "moved": "OBJECT#Saucer",
+          "to": "OBJECT#Cup",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards pairedMoves a claim refusing alreadyHolds, then cannotMeet 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded: There is no [spoon1] in the scene. Still to answer: s1.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still to answer: s1.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s1": "There is no [spoon1] in the scene.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: s1 was claimed by a change that was not recorded (There is no [spoon1] in the scene); record a change that carries it out, or answer it with cannotMeet.
+
+Still to answer: s1.",
+    "call": "alreadyHolds",
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s1": "There is no [spoon1] in the scene.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Recorded: nothing will change.",
+    "call": "cannotMeet",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s1": "There is no [spoon1] in the scene.",
+      },
+      "end": Object {
+        "cannotRecord": "s1: There is no spoon.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "cannotMeet",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards pairedMoves alreadyHolds, and an already-so change 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "alreadyHolds",
+    "error": "Entry 1: entry and why must each be given as a string. Nothing was answered.",
+  },
+  Object {
+    "answer": "Answered on your word: s1.
+No entry is s9.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "alreadyHolds",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "met",
+          "why": "[cup1] is already on [saucer1].",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Already answered: s1.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "alreadyHolds",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "met",
+          "why": "[cup1] is already on [saucer1].",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Already so: [cup1] on [saucer1]. Already answered: s1.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "changePositions",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "met",
+          "why": "[cup1] is already on [saucer1].",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards pairedMoves checked off by its change, refusals of marksMet 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded: Change 1: marksMet must name the steps or consequences this change carries out, by their ids.
+Nothing was changed.
+
+Still to answer: s1.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded: Change 1: marksMet must name the steps or consequences this change carries out, by their ids.
+Nothing was changed.
+
+Still to answer: s1.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded: Change 2: No entry is s9.
+Nothing was changed.
+
+Still to answer: s1.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "narrate",
+    "error": "Not ended. Still to answer: s1. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet first.",
+  },
+  Object {
+    "answer": "Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "call": "changePositions",
+    "reminder": "Every step and consequence is answered. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "change 1",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [
+            "change 1",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Recorded.",
+    "call": "narrate",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "change 1",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "claims": Object {},
+      "end": Object {
+        "narration": "Robin puts the cup on the table.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [
+            "change 1",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards pairedMoves has its tools, in order and ranked 1`] = `
+Array [
+  Array [
+    "changePositions",
+    0,
+  ],
+  Array [
+    "alreadyHolds",
+    1,
+  ],
+  Array [
+    "markMethod",
+    1,
+  ],
+  Array [
+    "cannotMeet",
+    2,
+  ],
+  Array [
+    "narrate",
+    3,
+  ],
+]
+`;
+
+exports[`the checklist loops' guards pairedMoves supersession, and method for any step 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved: [mug1] from [sideboard1] to [robin1]. Carries out: s1.
+
+The scene now:
+
+Scene: The Dining Room
+
+Fiction:
+In the Dining Room there is [sideboard1] Sideboard (a long walnut sideboard).
+On [sideboard1] there are [candle1] Candle, [saucer1] Saucer, [tray1] Tray, [box1] Box and [lamp1] Lamp.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+On [tray1] there are [teapot1] Teapot and [jug1] Jug.
+In [box1] there are [fork1] Fork, [knife1] Knife and [spoon1] Spoon.
+You, [robin1] Robin, are holding [mug1] Mug.
+In [mug1] there is [coffee1] Coffee.
+
+End of scene.
+
+Still to answer: s2, c1, s3, s4.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s2, c1, s3, s4. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "change 1",
+          "writes": Array [
+            "placeOf:OBJECT#Mug",
+          ],
+        },
+      ],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "dependsUpon": Array [
+            "change 1",
+          ],
+          "status": "met",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved: [mug1] from [robin1] onto [sideboard1]. Carries out: s4.
+Reopened: s1; [mug1] has moved since.
+
+The scene now:
+
+Scene: The Dining Room
+
+Fiction:
+In the Dining Room there is [sideboard1] Sideboard (a long walnut sideboard).
+On [sideboard1] there are [candle1] Candle, [saucer1] Saucer, [tray1] Tray, [box1] Box, [lamp1] Lamp and [mug1] Mug.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+On [tray1] there are [teapot1] Teapot and [jug1] Jug.
+In [box1] there are [fork1] Fork, [knife1] Knife and [spoon1] Spoon.
+In [mug1] there is [coffee1] Coffee.
+You, [robin1] Robin, are holding nothing.
+
+End of scene.
+
+Still to answer: s1, s2, c1, s3.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1, s2, c1, s3. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "change 1",
+          "supersededBy": "change 2",
+          "writes": Array [
+            "placeOf:OBJECT#Mug",
+          ],
+        },
+        Object {
+          "id": "change 2",
+          "writes": Array [
+            "placeOf:OBJECT#Mug",
+          ],
+        },
+      ],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "dependsUpon": Array [
+            "change 2",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+        Object {
+          "from": "CHARACTER#Actor",
+          "hostingKind": "On",
+          "moved": "OBJECT#Mug",
+          "to": "OBJECT#Sideboard",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Answered on your word: s1.
+Not answered: c1 is a consequence; answer it with changePositions, alreadyHolds or cannotMeet.
+
+Still to answer: s2, c1, s3.",
+    "call": "markMethod",
+    "reminder": "Still to answer: s2, c1, s3. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "change 1",
+          "supersededBy": "change 2",
+          "writes": Array [
+            "placeOf:OBJECT#Mug",
+          ],
+        },
+        Object {
+          "id": "change 2",
+          "writes": Array [
+            "placeOf:OBJECT#Mug",
+          ],
+        },
+      ],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "method",
+          "why": "[mug1] is set back by s4.",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "dependsUpon": Array [
+            "change 2",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+        Object {
+          "from": "CHARACTER#Actor",
+          "hostingKind": "On",
+          "moved": "OBJECT#Mug",
+          "to": "OBJECT#Sideboard",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "markMethod",
+    "error": "steps must be a list of the steps you answer, each with entry and why.",
+  },
+  Object {
+    "call": "markMethod",
+    "error": "Entry 1: entry and why must each be given as a string. Nothing was answered.",
+  },
+  Object {
+    "call": "narrate",
+    "error": "Not ended. Still to answer: s2, c1, s3. Answer each with changePositions, alreadyHolds, markMethod or cannotMeet first.",
+  },
+]
+`;
+
+exports[`the checklist loops' guards planChecklist a met entry reopened by a later change 1`] = `
+Array [
+  Object {
+    "reminder": "Still open: s1. Mark each with markMet, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved (cup-to-table): [cup1] from [saucer1] onto [table1].
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: s1.",
+    "call": "changePositions",
+    "reminder": "Still open: s1. Mark each with markMet, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Met: s1.
+
+Every step and consequence is marked, so the record is complete. Call narrate with one sentence saying what happens.",
+    "call": "markMet",
+    "reminder": "Every step and consequence is marked. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [
+            "cup-to-table",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved (cup-down): [cup1] from [table1] to the floor.
+Reopened: s1, which rested on cup-to-table; [cup1] has moved since.
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there are [table1] Table (a small round tea table) and [cup1] Cup.
+On [table1] there are [saucer1] Saucer and [teapot1] Teapot.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: s1.",
+    "call": "changePositions",
+    "reminder": "Still open: s1. Mark each with markMet, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "supersededBy": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+        Object {
+          "id": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+        Object {
+          "from": "OBJECT#Table",
+          "moved": "OBJECT#Cup",
+          "to": "ROOM#Parlour",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Still open: s1: cup-to-table was superseded by cup-down.
+
+Still open: s1.",
+    "call": "markMet",
+    "reminder": "Still open: s1. Mark each with markMet, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "supersededBy": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+        Object {
+          "id": "cup-down",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+        Object {
+          "from": "OBJECT#Table",
+          "moved": "OBJECT#Cup",
+          "to": "ROOM#Parlour",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "markMet",
+    "error": "met must be a list of steps and consequences, each with entry and dependsUpon.",
+  },
+]
+`;
+
+exports[`the checklist loops' guards planChecklist cannotMeet over entries 1`] = `
+Array [
+  Object {
+    "reminder": "Still open: s1, s1.c1, s1.c2. Mark each with markMet, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+        "s1.c1": Object {
+          "status": "open",
+        },
+        "s1.c2": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "cannotMeet",
+    "error": "No entry is s7. Nothing was ended.",
+  },
+  Object {
+    "answer": "Recorded: nothing will change.",
+    "call": "cannotMeet",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [],
+      "end": Object {
+        "cannotRecord": "s1: No position breaks a cup.; s1.c1: The pieces are not in the scene.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "cannotMeet",
+        },
+        "s1.c1": Object {
+          "status": "cannotMeet",
+        },
+        "s1.c2": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "narrate",
+    "error": "The command has already ended; no more tools can be called.",
+  },
+]
+`;
+
+exports[`the checklist loops' guards planChecklist has its tools, in order and ranked 1`] = `
+Array [
+  Array [
+    "changePositions",
+    0,
+  ],
+  Array [
+    "markMet",
+    1,
+  ],
+  Array [
+    "markMethod",
+    1,
+  ],
+  Array [
+    "cannotMeet",
+    2,
+  ],
+  Array [
+    "narrate",
+    3,
+  ],
+]
+`;
+
+exports[`the checklist loops' guards planChecklist met on its change, then narrate 1`] = `
+Array [
+  Object {
+    "reminder": "Still open: s1. Mark each with markMet, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "narrate",
+    "error": "Not ended. Still open: s1. Mark each with markMet, markMethod or cannotMeet first.",
+  },
+  Object {
+    "answer": "Moved (cup-to-table): [cup1] from [saucer1] onto [table1].
+
+The scene now:
+
+Scene: The Parlour
+
+Fiction:
+In the Parlour there is [table1] Table (a small round tea table).
+On [table1] there are [saucer1] Saucer, [teapot1] Teapot and [cup1] Cup.
+[teapot1] is glued to [table1].
+In [teapot1] there is [tea2] Tea.
+In [cup1] there is [tea1] Tea.
+You, [robin1] Robin, are holding nothing.
+
+The record's rules:
+- [teapot1] can't be given a new place while it is glued to [table1].
+
+End of scene.
+
+Still open: s1.",
+    "call": "changePositions",
+    "reminder": "Still open: s1. Mark each with markMet, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "No entry is s9.
+Still open: s1: no change is named nothing-so-named.
+
+Still open: s1.",
+    "call": "markMet",
+    "reminder": "Still open: s1. Mark each with markMet, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Met: s1.
+
+Every step and consequence is marked, so the record is complete. Call narrate with one sentence saying what happens.",
+    "call": "markMet",
+    "reminder": "Every step and consequence is marked. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [
+            "cup-to-table",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Already marked: s1.
+
+Every step and consequence is marked, so the record is complete. Call narrate with one sentence saying what happens.",
+    "call": "markMet",
+    "reminder": "Every step and consequence is marked. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [
+            "cup-to-table",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Recorded.",
+    "call": "narrate",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [
+        Object {
+          "id": "cup-to-table",
+          "writes": Array [
+            "placeOf:OBJECT#Cup",
+          ],
+        },
+      ],
+      "end": Object {
+        "narration": "Robin puts the cup on the table.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [
+            "cup-to-table",
+          ],
+          "status": "met",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Saucer",
+          "hostingKind": "On",
+          "moved": "OBJECT#Cup",
+          "to": "OBJECT#Table",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "changePositions",
+    "error": "The command has already ended; no more tools can be called.",
+  },
+]
+`;
+
+exports[`the checklist loops' guards planChecklist method marks and their refusals 1`] = `
+Array [
+  Object {
+    "reminder": "Still open: s1, s1.1, s1.2, s1.2.c1, s1.3, s1.4. Mark each with markMet, markMethod or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+        "s1.1": Object {
+          "status": "open",
+        },
+        "s1.2": Object {
+          "status": "open",
+        },
+        "s1.2.c1": Object {
+          "status": "open",
+        },
+        "s1.3": Object {
+          "status": "open",
+        },
+        "s1.4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Method: s1.1.
+Not marked: s1 is the plan's own step; mark it with markMet or cannotMeet.
+Not marked: s1.2.c1 is a consequence; mark it with markMet or cannotMeet.
+No entry is s9.
+
+Still open: s1, s1.2, s1.2.c1, s1.3, s1.4.",
+    "call": "markMethod",
+    "reminder": "Still open: s1, s1.2, s1.2.c1, s1.3, s1.4. Mark each with markMet, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+        "s1.1": Object {
+          "status": "method",
+          "why": "The mug is set back by s1.4.",
+        },
+        "s1.2": Object {
+          "status": "open",
+        },
+        "s1.2.c1": Object {
+          "status": "open",
+        },
+        "s1.3": Object {
+          "status": "open",
+        },
+        "s1.4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Already marked: s1.1.
+
+Still open: s1, s1.2, s1.2.c1, s1.3, s1.4.",
+    "call": "markMethod",
+    "reminder": "Still open: s1, s1.2, s1.2.c1, s1.3, s1.4. Mark each with markMet, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+        "s1.1": Object {
+          "status": "method",
+          "why": "The mug is set back by s1.4.",
+        },
+        "s1.2": Object {
+          "status": "open",
+        },
+        "s1.2.c1": Object {
+          "status": "open",
+        },
+        "s1.3": Object {
+          "status": "open",
+        },
+        "s1.4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "markMethod",
+    "error": "Entry 1: entry and why must each be given as a string. Nothing was marked.",
+  },
+  Object {
+    "answer": "Method: s1.2.
+Method: s1.3.
+Method: s1.4.
+
+Still open: s1, s1.2.c1.",
+    "call": "markMethod",
+    "reminder": "Still open: s1, s1.2.c1. Mark each with markMet, markMethod or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+        "s1.1": Object {
+          "status": "method",
+          "why": "The mug is set back by s1.4.",
+        },
+        "s1.2": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+        "s1.2.c1": Object {
+          "status": "open",
+        },
+        "s1.3": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+        "s1.4": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "call": "narrate",
+    "error": "Not ended. Still open: s1, s1.2.c1. Mark each with markMet, markMethod or cannotMeet first.",
+  },
+  Object {
+    "answer": "Met: s1.
+Met: s1.2.c1.
+
+Every step and consequence is marked, so the record is complete. Call narrate with one sentence saying what happens.",
+    "call": "markMet",
+    "reminder": "Every step and consequence is marked. Call narrate with one sentence saying what happens.",
+    "state": Object {
+      "actions": Array [],
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [],
+          "status": "met",
+        },
+        "s1.1": Object {
+          "status": "method",
+          "why": "The mug is set back by s1.4.",
+        },
+        "s1.2": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+        "s1.2.c1": Object {
+          "dependsUpon": Array [],
+          "status": "met",
+        },
+        "s1.3": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+        "s1.4": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Recorded.",
+    "call": "narrate",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [],
+      "end": Object {
+        "narration": "Robin pours the coffee.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "dependsUpon": Array [],
+          "status": "met",
+        },
+        "s1.1": Object {
+          "status": "method",
+          "why": "The mug is set back by s1.4.",
+        },
+        "s1.2": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+        "s1.2.c1": Object {
+          "dependsUpon": Array [],
+          "status": "met",
+        },
+        "s1.3": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+        "s1.4": Object {
+          "status": "method",
+          "why": "No lasting place.",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;

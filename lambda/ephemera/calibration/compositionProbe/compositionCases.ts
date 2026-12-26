@@ -4,7 +4,7 @@
 // `things` is listed by hand, as `consequences`' cells list theirs.
 //
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
-import type { ActionPlan, PlannedStep } from '../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData, PlannedStep } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceState } from '../pieceProbe/piecePart'
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
 import type { Mock } from './mocks'
@@ -15,7 +15,7 @@ export const JUDGE = 'judge'
 export type CompositionCase = { start: PieceState; mocks: readonly Mock[]; source: string }
 
 /** The plan's first step, by its place: its path changes when a restatement changes its words. */
-const firstStep = ({ plan }: { plan: ActionPlan }): PlannedStep => plan.steps[0]
+const firstStep = ({ plan }: { plan: ActionPlanData }): PlannedStep => plan.steps[0]
 
 const answers = (step: PlannedStep, missing: string): boolean => (step.alreadyAnswers ?? []).includes(missing)
 

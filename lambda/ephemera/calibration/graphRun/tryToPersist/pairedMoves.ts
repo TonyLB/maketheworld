@@ -29,24 +29,25 @@
 //
 // `"studyTools": "pairedMoves"` on its own node and template (`tryToPersistPairedMoves`, template.ts). Study code.
 //
-import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData, Persisted } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanView } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { persistToolsFor, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import { tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import type { TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 import {
-    CANNOT_MEET_TOOL, cannotMeetHandlerOf, checklistOf, checklistOfEntries, checklistRankOf, checklistReminderOf, criteriaStateDone, fieldsOf,
-    inParentheses, narrateToolOf, withPhaseLineOf, type ChecklistWords, type CriteriaState,
+    CANNOT_MEET_TOOL, cannotMeetHandlerOf, checklistRankOf, checklistReminderOf, criteriaStateDone, entryMarks, fieldsOf, inParentheses, isOpen,
+    narrateToolOf, planChecklistStart, planEntriesOf, reopenedMark, unclaimed, withPhaseLineOf, type ChecklistWords, type EntryChecklist,
+    type PlanChecklistState, type PlanEntryChecklist,
 } from './criteriaStateTools'
 import {
     cannotMeetEntriesSpecOf, listToolSpec, MARK_METHOD_TOOL, markMethodHandlerOf, markMethodSpecOf, PLAN_WORDS, type MethodWords,
     type PlanEntry,
 } from './planChecklist'
 import {
-    actorOf, applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, ENDED, isCannotMeetEntriesWording, SCENE_NOW, studyPlaceName, studySceneAnswers,
-    studySceneText, tryToPersistStudyNode, type AlreadyHoldsWording, type TryToPersistStudyConfig,
+    applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, checklistRender, ENDED, isCannotMeetEntriesWording, onlyStudyTools, SCENE_NOW,
+    studyPlaceName, studySceneAnswers, tryToPersistStudyNode, type AlreadyHoldsWording, type TryToPersistStudyConfig,
 } from './studyNode'
 
 export const ALREADY_HOLDS_TOOL = 'alreadyHolds'
@@ -56,21 +57,18 @@ export const ALREADY_HOLDS_TOOL = 'alreadyHolds'
  * sub-steps is an entry `s<n>` (the plan's own step where it is a top-level one), each consequence an entry `c<n>`, numbered apart; a step
  * with sub-steps is a heading.
  */
-export const pairedEntries = (plan: ActionPlan): PlanEntry[] => persistPlanView(plan, 'leaves').entries.map((entry) => ({ ...entry, status: 'open' }))
+export const pairedEntries = (plan: ActionPlanData): PlanEntry[] => persistPlanView(plan, 'leaves').entries.map((entry) => ({ ...entry, status: 'open' }))
 
-/** The prompt: the study's, the plan in persist's view under `leaves`: each entry with its id after its kind, each step with sub-steps a heading. */
-const pairedMovesRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
-    const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
-    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, 'leaves')
-}
+/**
+ * The state under paired moves: the plan's checklist, each entry's mark inline on the plan, a refused change's claim on an entry among
+ * them (rule 3), with the record's reason.
+ */
+export type PairedMovesState = PlanChecklistState
 
-/** The state under paired moves: the plan's checklist, and each entry a refused change claimed, with the record's reason (rule 3). */
-export type PairedMovesState = CriteriaState<PlanEntry> & { claims: Record<string, string> }
-
-const pairedOf = (state: PersistToolsState): PairedMovesState => {
-    const checklist = checklistOf(state) as CriteriaState<PlanEntry>
-    return { ...checklist, claims: (state as Partial<PairedMovesState>).claims ?? {} }
-}
+/** Each entry a refused change claimed, by id, with the record's reason: the claims as the loop's state holds them on the plan. */
+export const claimsOf = (checklist: EntryChecklist): Record<string, string> => Object.fromEntries(
+    entryMarks(checklist).flatMap(({ name, mark }) => (mark.claim === undefined ? [] : [[name, mark.claim]])),
+)
 
 /** The ways to answer an entry, in the reminder, a refused `narrate` and the refusals. */
 const ANSWER_TOOLS = `${CHANGE_POSITIONS_TOOL}, ${ALREADY_HOLDS_TOOL}, ${MARK_METHOD_TOOL} or ${CANNOT_MEET_TOOL}`
@@ -100,7 +98,7 @@ export const pairedMovesReminder = checklistReminderOf(PAIRED_WORDS)
 export const pairedMovesRank = checklistRankOf(PAIRED_WORDS)
 
 /** Each change's `marksMet`, by its place in the call, each id once; or why the whole call is refused (build note 1). `label` as `checkedChanges`'. */
-export const marksOf = (arg: ArgumentName, state: PairedMovesState, changes: unknown[], label: string = 'Change'): string[][] | { error: string } => {
+export const marksOf = (arg: ArgumentName, checklist: EntryChecklist, changes: unknown[], label: string = 'Change'): string[][] | { error: string } => {
     const marks: string[][] = []
     for (const [index, change] of changes.entries()) {
         const { marksMet } = fieldsOf(change)
@@ -108,7 +106,7 @@ export const marksOf = (arg: ArgumentName, state: PairedMovesState, changes: unk
             return { error: `${label} ${index + 1}: ${arg('changes.marksMet')} must name the steps or consequences this ${label.toLowerCase()} carries out, by their ids.` }
         }
         const ids = [...new Set((marksMet as string[]).map((id) => id.trim()))]
-        const unknown = ids.find((id) => !state.checklist.some(({ name }) => name === id))
+        const unknown = ids.find((id) => checklist.markOf(id) === undefined)
         if (unknown !== undefined) {
             return { error: `${label} ${index + 1}: ${PAIRED_WORDS.unknown(unknown)}` }
         }
@@ -117,33 +115,39 @@ export const marksOf = (arg: ArgumentName, state: PairedMovesState, changes: unk
     return marks
 }
 
+/** The ids among these whose entries are open. */
+const openOf = (checklist: EntryChecklist, ids: readonly string[]): string[] => ids.filter((id) => isOpen(checklist, id))
+
 /** The entries a change recorded checks off: each open one met, resting on its change (none for an already-so change), its claim cleared. */
-const checkedOff = (state: PairedMovesState, ids: string[], key: string | undefined): { state: PairedMovesState; line: string } => {
-    const open = ids.filter((id) => state.checklist.some(({ name, status }) => name === id && status === 'open'))
+const checkedOff = (checklist: PlanEntryChecklist, ids: string[], key: string | undefined): { checklist: PlanEntryChecklist; line: string } => {
+    const open = openOf(checklist, ids)
     const settled = ids.filter((id) => !open.includes(id))
-    const checklist = state.checklist.map((entry) => (open.includes(entry.name) ? { ...entry, status: 'met' as const, dependsUpon: key === undefined ? [] : [key] } : entry))
-    const claims = Object.fromEntries(Object.entries(state.claims).filter(([name]) => !open.includes(name)))
+    const marked = open.reduce(
+        (sofar, id) => sofar.withMark(id, { ...unclaimed(sofar.markOf(id) as Persisted), status: 'met', dependsUpon: key === undefined ? [] : [key] }),
+        checklist,
+    )
     const line = [
         ...(open.length === 0 ? [] : [`Carries out: ${open.join(', ')}.`]),
         ...settled.map(PAIRED_WORDS.alreadySettled),
     ].join(' ')
-    return { state: { ...state, checklist, claims }, line }
+    return { checklist: marked, line }
 }
 
 /** A change recorded that writes keys: the earlier changes writing them superseded, the entries resting on those reopened (build note 4). */
-const superseding = (state: PairedMovesState, key: string, writes: string[], thing: string): { state: PairedMovesState; lines: string[] } => {
+const superseding = (
+    state: PairedMovesState, checklist: PlanEntryChecklist, key: string, writes: string[], thing: string,
+): { state: PairedMovesState; checklist: PlanEntryChecklist; lines: string[] } => {
     const superseded = state.actions.filter((action) => action.supersededBy === undefined && action.writes.some((written) => writes.includes(written))).map(({ id }) => id)
     const lines: string[] = []
-    const checklist = state.checklist.map((entry) => {
-        if (entry.status !== 'met' || !(entry.dependsUpon ?? []).some((dependency) => superseded.includes(dependency))) {
-            return entry
+    const reopened = entryMarks(checklist).reduce((sofar, { name, mark }) => {
+        if (mark.status !== 'met' || !(mark.dependsUpon ?? []).some((dependency) => superseded.includes(dependency))) {
+            return sofar
         }
-        lines.push(`Reopened: ${entry.name}; ${thing} has moved since.`)
-        const { dependsUpon: _was, ...open } = entry
-        return { ...open, status: 'open' as const }
-    })
+        lines.push(`Reopened: ${name}; ${thing} has moved since.`)
+        return sofar.withMark(name, reopenedMark(mark))
+    }, checklist)
     const actions = state.actions.map((action) => (superseded.includes(action.id) ? { ...action, supersededBy: key } : action))
-    return { state: { ...state, checklist, actions: [...actions, { id: key, writes }] }, lines }
+    return { state: { ...state, actions: [...actions, { id: key, writes }] }, checklist: reopened, lines }
 }
 
 /**
@@ -155,38 +159,40 @@ export const pairedChangePositionsHandler = (arg: ArgumentName): LoopTool<Persis
     if (given.end !== undefined) {
         return { error: ENDED }
     }
-    const start = pairedOf(given)
+    const { state: start, ...entries } = planEntriesOf(given)
     const checked = checkedChanges(arg, start, changes)
-    const marks = 'error' in checked ? checked : marksOf(arg, start, changes as unknown[])
+    const marks = 'error' in checked ? checked : marksOf(arg, entries, changes as unknown[])
     if ('error' in checked || 'error' in marks) {
         return { text: `Not recorded: ${'error' in checked ? checked.error : (marks as { error: string }).error}\nNothing was changed.`, state: start }
     }
     const { current, outcomes, sceneText } = await applyChanges(arg, start, checked.inputs.map((input, index) => ({ index, input })))
     let state = { ...start, ...current } as PairedMovesState
+    let checklist: PlanEntryChecklist = entries
     const changeLines: string[] = []
     const notRecorded: { index: number; line: string }[] = []
     const reopened: string[] = []
     outcomes.forEach((outcome) => {
         const ids = (marks as string[][])[outcome.index]
         if (outcome.kind === 'refused') {
-            const open = ids.filter((id) => state.checklist.some(({ name, status }) => name === id && status === 'open'))
-            state = { ...state, claims: { ...state.claims, ...Object.fromEntries(open.map((id) => [id, outcome.error])) } }
+            const open = openOf(checklist, ids)
+            checklist = open.reduce((sofar, id) => sofar.withMark(id, { ...(sofar.markOf(id) as Persisted), claim: outcome.error }), checklist)
             notRecorded.push({ index: outcome.index, line: `Not recorded: ${outcome.error}${open.length === 0 ? '' : ` ${PAIRED_WORDS.openEntries}: ${open.join(', ')}.`}` })
             return
         }
         let key: string | undefined
         if (outcome.kind === 'moved') {
             key = `change ${state.actions.length + 1}`
-            const step = superseding(state, key, [`placeOf:${outcome.move.moved}`], studyPlaceName(state, outcome.move.moved))
+            const step = superseding(state, checklist, key, [`placeOf:${outcome.move.moved}`], studyPlaceName(state, outcome.move.moved))
             state = step.state
+            checklist = step.checklist
             reopened.push(...step.lines)
         }
-        const step = checkedOff(state, ids, key)
-        state = step.state
+        const step = checkedOff(checklist, ids, key)
+        checklist = step.checklist
         changeLines.push(step.line === '' ? outcome.line : `${outcome.line} ${step.line}`)
     })
     const lines = [...changeLines, ...notRecorded.sort((a, b) => a.index - b.index).map(({ line }) => line), ...reopened]
-    return { text: (lines.length === 0 ? ['No changes.'] : lines).join('\n') + `${SCENE_NOW}${sceneText}`, state }
+    return { text: (lines.length === 0 ? ['No changes.'] : lines).join('\n') + `${SCENE_NOW}${sceneText}`, state: checklist.into(state) }
 }
 
 /**
@@ -199,7 +205,7 @@ export const alreadyHoldsHandler: LoopTool<PersistToolsState>['handle'] = (given
     if (given.end !== undefined) {
         return { error: ENDED }
     }
-    const start = pairedOf(given)
+    const { state: start, ...checklistAtStart } = planEntriesOf(given)
     if (!Array.isArray(entries) || entries.length === 0) {
         return { error: 'entries must be a list of the steps and consequences you answer, each with entry and why.' }
     }
@@ -211,23 +217,23 @@ export const alreadyHoldsHandler: LoopTool<PersistToolsState>['handle'] = (given
         }
         holds.push({ name: name.trim(), why: why.trim() })
     }
-    let checklist = start.checklist
+    let checklist: PlanEntryChecklist = checklistAtStart
     const lines = holds.map(({ name, why }) => {
-        const found = checklist.find((candidate) => candidate.name === name)
+        const found = checklist.markOf(name)
         if (found === undefined) {
             return PAIRED_WORDS.unknown(name)
         }
         if (found.status !== 'open') {
             return PAIRED_WORDS.alreadySettled(name)
         }
-        const claim = start.claims[name]
+        const claim = checklistAtStart.markOf(name)?.claim
         if (claim !== undefined) {
             return `Not answered: ${name} was claimed by a change that was not recorded (${inParentheses(claim)}); record a change that carries it out, or answer it with ${CANNOT_MEET_TOOL}.`
         }
-        checklist = checklist.map((candidate) => (candidate.name === name ? { ...candidate, status: 'met' as const, why } : candidate))
+        checklist = checklist.withMark(name, { ...found, status: 'met', why })
         return `Answered on your word: ${name}.`
     })
-    return { text: lines.join('\n'), state: { ...start, checklist } }
+    return { text: lines.join('\n'), state: checklist.into(start) }
 }
 
 export const alreadyHoldsSpecOf = (words: AlreadyHoldsWording): ToolSpec => listToolSpec(ALREADY_HOLDS_TOOL, words.description, 'entries', words.entries, {
@@ -235,11 +241,7 @@ export const alreadyHoldsSpecOf = (words: AlreadyHoldsWording): ToolSpec => list
     why: { type: 'string', description: words.why },
 })
 
-const onlyPairedMoves = (config: TryToPersistStudyConfig): void => {
-    if (config.studyTools !== 'pairedMoves') {
-        throw new Error(`pairedMoves: the paired-moves template runs "studyTools": "pairedMoves" only, not ${JSON.stringify(config.studyTools)}`)
-    }
-}
+const onlyPairedMoves = onlyStudyTools('pairedMoves', 'paired-moves')
 
 /**
  * The paired-moves tools under a draft's words: `changePositions` with `marksMet` and no `id`, answering in the study scene, then
@@ -271,17 +273,18 @@ export const pairedMovesToolsFor = (config: TryToPersistStudyConfig): LoopTool<P
  * The loop of paired moves: the plan shown with its entries' ids and its steps with sub-steps as headings, starting with every entry open
  * and no claims. Its
  * round runs the scene's calls first, then `alreadyHolds` and `markMethod` (`rank`); code stops it once the command has ended (`done`); a
- * turn ended with the command open is reminded once with what the checklist still needs. A new node, so its tools' version is the study
- * node's.
+ * turn ended with the command open is reminded once with what the checklist still needs. Its tools' version is its own, written out
+ * (graphHarness AGENT.md, Versions: "A tool loop's code is versioned by hand, per node").
  */
 export const tryToPersistPairedMovesNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
-    render: pairedMovesRender,
+    render: checklistRender('leaves'),
     tools: {
         ...tryToPersistStudyNode.tools,
+        version: 1,
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             onlyPairedMoves(config)
-            return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...checklistOfEntries(pairedEntries(inputs.plan)), claims: {} } as PersistToolsState
+            return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...planChecklistStart(inputs.plan, 'leaves') } as PersistToolsState
         },
         tools: pairedMovesToolsFor,
         remind: pairedMovesReminder,

@@ -2,7 +2,7 @@
 // The trial's non-rule steps as an action plan. Calibration's, since its input type is the non-rule cell's (`NonRuleStep`); the plan model
 // itself is production code (dataSource/actions/actionPlan/).
 //
-import { planOf, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, Plan } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { CandidateStep } from '../../dataSource/actions/actionPlan/candidateStep'
 import type { NonRuleStep } from '../oraclePieces/nonRuleCell'
 
@@ -22,7 +22,7 @@ export const planFromNonRuleSteps = (steps: readonly NonRuleStep[]): ActionPlan 
         }
         return [...acc, { step: { says, suppliedBy: 'system' }, role, ...(role === 'intended' ? { intent: says } : {}), lines: consequences }]
     }, [])
-    return planOf(built.map(({ step, role, intent, lines }) => ({
+    return Plan.of(built.map(({ step, role, intent, lines }) => ({
         step,
         items: [
             ...(intent === undefined ? [] : [{ kind: 'intent' as const, says: intent }]),

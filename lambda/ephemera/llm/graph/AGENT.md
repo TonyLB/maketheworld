@@ -14,7 +14,7 @@ It borrows from charcoal-client's [state-seeking machines](../../../../charcoal-
 - [`template.ts`](template.ts): `defineTemplate`, the typed wiring.
 - [`slotsFor.ts`](slotsFor.ts): the structural walk, slot keys and shapes.
 - [`run.ts`](run.ts): `runTemplate`, the executor (candidates, the dry run, the calibration setting); `bedrockConverse` and `bedrockConverseTools`, the default model call and tool-loop round.
-- [`canonical.ts`](canonical.ts): canonical JSON, by which shape records and `of` are compared, and the short hash shape ids and render hashes use.
+- [`canonical.ts`](canonical.ts): canonical JSON, by which shape records, `of` and recorded outputs are compared and renders, configurations and corpus elements are hashed, and the short hash shape ids and render hashes use. **It walks each value's own form, or refuses it:** arrays and plain objects (a prototype of `Object.prototype` or `null`) as themselves, a value with a `toJSON` as what that returns, and any other object (a `Map`, a `Set`, a class without a `toJSON`) throws, naming its constructor. Read by its own keys such a value is `{}`, so two different values would share a hash silently: **a class that goes into a pipeline has a `toJSON`**, and its record and its hash then agree, since `JSON.stringify` calls the same method.
 - [`index.ts`](index.ts): the public surface; import from here.
 
 ## Node types

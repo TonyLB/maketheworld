@@ -1,10 +1,10 @@
-import { planOf, planSteps, type ActionPlan, type MergeOptions, type StepItem, type StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, type MergeOptions, Plan, type StepItem, type StepNode } from '../../dataSource/actions/actionPlan/actionPlan'
 import { mergeStepRecord, recordProblems } from '../../dataSource/actions/actionPlan/stepRecord'
 
 const SAYS = 'pour the tea'
 const TARGET = 'pour-tea'
 /** A player's raw command, its intent its own text, both unchecked. */
-const commandPlan = (): ActionPlan => planOf([{ step: { says: SAYS, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: SAYS, standing: 'unchecked' }] }])
+const commandPlan = (): ActionPlan => Plan.of([{ step: { says: SAYS, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: SAYS, standing: 'unchecked' }] }])
 const things = ['tea2', 'teapot1', 'cup1']
 const RULE = 'teapot-secured-to-table'
 /** A proposer, the authority for none of what it writes, and the method's authority. */
@@ -18,7 +18,7 @@ const stepOf = (result: ReturnType<typeof merge>): StepNode => {
     if ('problems' in result) {
         throw new Error(result.problems.join('; '))
     }
-    return planSteps(result.plan)[0]
+    return result.plan.allSteps()[0]
 }
 const itemOf = <Kind extends StepItem['kind']>({ items }: StepNode, kind: Kind): Extract<StepItem, { kind: Kind }> | undefined =>
     items.find((item): item is Extract<StepItem, { kind: Kind }> => item.kind === kind)
@@ -108,7 +108,7 @@ describe('the step record', () => {
                 consequences: [{ says: 'tray1 is wet', thing: 'tray1' }],
             })
             expect(plan.improvised).toEqual([{ handle: 'tray1', gloss: 'a tray to pour over', standing: 'unchecked' }])
-            const [step] = planSteps(plan)
+            const [step] = plan.allSteps()
             expect(step.says).toBe('pour [tea2] over [tray1]')
             expect(step.items).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'step', says: 'hold [tray1]' }), expect.objectContaining({ kind: 'consequence', says: '[tray1] is wet', thing: 'tray1' })]))
         })

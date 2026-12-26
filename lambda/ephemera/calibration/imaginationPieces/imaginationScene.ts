@@ -3,7 +3,7 @@
 // explicit arms, and the handles a plan names. Both pieces are reducers on the action plan, replying in its change language.
 //
 import type { SceneHandle } from '../../dataSource/positions/ludicCache/sceneModel'
-import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData } from '../../dataSource/actions/actionPlan/actionPlan'
 import { planHandles } from '../../dataSource/actions/actionPlan/references'
 import { oracleCases } from '../oracleLoop/oracleCases'
 import { JUDGE_OR_EXPLICIT, type JudgeOrExplicit } from '../pieceProbe/sceneRenders'
@@ -38,7 +38,7 @@ export { fixtureScene } from '../pieceProbe/viewedRender'
  * The handles a viewed plan's text names that are the scene's to show: all but those the view shows as improvised, which the plan describes
  * itself. One improvised and hidden by the view stays, so the scene's render throws on it: a prompt that named it would say nothing of what it is.
  */
-export const planSceneHandles = (viewed: ActionPlan): SceneHandle[] => {
+export const planSceneHandles = (viewed: ActionPlanData): SceneHandle[] => {
     const improvised = new Set((viewed.improvised ?? []).map(({ handle }) => handle))
     return planHandles(viewed).filter((handle) => !improvised.has(handle))
 }

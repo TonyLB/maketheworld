@@ -2,7 +2,7 @@
 // A CompositionProbe response for reading (`read-chains`): each chain hop by hop, its plans as a generator reads them. It builds nothing
 // again: a hop's plan is the one the run left, not a replay of its reply.
 //
-import { renderPlanForGenerator, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlanData, renderPlanForGenerator } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import type { Hop } from './loopState'
 import type { StopReason } from './next'
@@ -26,12 +26,12 @@ const stopText = (stop: StopReason): string => {
 
 const gaveText = (gave: NonNullable<Hop['gave']>): string => ('request' in gave ? `request, ${requestText(gave.request)}` : `verdict, ${gave.verdict}`)
 
-const planText = (plan: ActionPlan): string => renderPlanForGenerator(plan)
+const planText = (plan: ActionPlanData): string => renderPlanForGenerator(plan)
 
-const samePlan = (one: ActionPlan, other: ActionPlan): boolean => JSON.stringify(one) === JSON.stringify(other)
+const samePlan = (one: ActionPlanData, other: ActionPlanData): boolean => JSON.stringify(one) === JSON.stringify(other)
 
 /** A hop's lines. The plan before it says whether it changed the plan: a JSON response keeps no identity. */
-const hopText = (hop: Hop, index: number, before: ActionPlan, { prompts = false }: ChainsTextOptions): string => {
+const hopText = (hop: Hop, index: number, before: ActionPlanData, { prompts = false }: ChainsTextOptions): string => {
     const { piece, mocked, entry, request, inputs, unread, rendered, reply, problems = [], error, gave, plan } = hop
     return [
         `### ${index + 1}. ${piece}${mocked ? ` (mocked${entry === undefined ? '' : `: ${entry}`})` : ''}`,

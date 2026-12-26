@@ -13,19 +13,23 @@ import { codeNode, defineTemplate, promptNode, type NodeResult, type PromptOutpu
 import type { DraftConfig } from '../oraclePieces/triage/graphNodes'
 import type { PieceRequest, PieceState } from '../pieceProbe/piecePart'
 import {
-    PLAY_BY_PLAY_MAX_TOKENS, PLAY_BY_PLAY_OPTIONS, playByPlay, playByPlayContract, renderPlayByPlay, type PlayByPlayInputs, type PlayByPlayOptions,
+    PLAY_BY_PLAY_MAX_TOKENS, PLAY_BY_PLAY_OPTIONS, PLAY_BY_PLAY_BINDER, PLAY_BY_PLAY_BINDERS, playByPlay, renderPlayByPlay, type PlayByPlayInputs, type PlayByPlayOptions,
 } from '../imaginationPieces/playByPlay'
-import type { ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { Plan, type ActionPlan } from '../../dataSource/actions/actionPlan/actionPlan'
+import { identityOf, memberNamed, type BinderIdentity } from '../../dataSource/actions/actionPlan/planBinder'
 
 /** A hop's roots: the state it reads, and the request it answers. */
 export type HopRoles = { state: PieceState; request: PieceRequest }
 
-/** The piece's inputs from the state and the request, as the composition probe builds them. */
+/**
+ * The piece's inputs from the state and the request, as the composition probe builds them. The state is a corpus root, read back from JSON,
+ * so its plan is taken in here (`Plan.from`), the template's one port for it.
+ */
 export const playByPlayInputsOf = (state: PieceState, request: PieceRequest): PlayByPlayInputs => {
     if (playByPlay.part === undefined) {
         throw new Error('playByPlay declares no part')
     }
-    return playByPlay.part.inputs(state, request)
+    return playByPlay.part.inputs({ ...state, plan: Plan.from(state.plan) }, request)
 }
 
 /** The prompt node's configuration: its draft's instructions, the model's settings, and the piece's scene wording. */
@@ -47,14 +51,21 @@ export const playByPlayPrompt = promptNode({
     instructions: ({ instructions }: PlayByPlayConfig) => instructions,
 })
 
+/** The reader's configuration: which of the play-by-play's members reads the reply (calibration AGENT.md, "Plan binders, one family"). */
+export type ReadPlayByPlayConfig = { binder: BinderIdentity }
+
+/** The built-in configuration names production's member, the one the piece probe ran, by name and version. */
+export const READ_PLAY_BY_PLAY_CONFIG: ReadPlayByPlayConfig = { binder: identityOf(PLAY_BY_PLAY_BINDER) }
+
 /**
- * The reply, read by the piece's contract on the render it was shown (without the instructions, as the probe's check read it): the
- * step record merged into the state's plan, which is the new state's plan.
+ * The reply, read by the member the configuration names, on the render it was shown (without the instructions, as the probe's check
+ * read it): the step record merged into the state's plan, which is the new state's plan.
  */
 export const readPlayByPlay = codeNode({
     version: 1,
-    run: ({ payload, state, request }: { payload: PromptOutput } & HopRoles): NodeResult<ActionPlan> =>
-        playByPlayContract.parse(payload.reply, { input: playByPlayInputsOf(state, request), rendered: payload.body ?? payload.render }),
+    config: READ_PLAY_BY_PLAY_CONFIG,
+    run: ({ payload, state, request }: { payload: PromptOutput } & HopRoles, { binder }: ReadPlayByPlayConfig): NodeResult<ActionPlan> =>
+        memberNamed(PLAY_BY_PLAY_BINDERS, binder).contract.parse(payload.reply, { input: playByPlayInputsOf(state, request), rendered: payload.body ?? payload.render }),
 })
 
 const roots = { state: { root: 'state' }, request: { root: 'request' } } as const

@@ -1,7 +1,7 @@
 import type { ProbeInvoke } from '../sceneReasoning/runSceneReasoningProbe'
 import { consequences, registeredConsequences } from '../imaginationPieces/consequences'
 import { registeredPlayByPlay } from '../imaginationPieces/playByPlay'
-import { planSteps, renderPlanForGenerator } from '../../dataSource/actions/actionPlan/actionPlan'
+import { renderPlanForGenerator } from '../../dataSource/actions/actionPlan/actionPlan'
 import type { ReadPieceCell } from '../pieceProbe/oraclePiece'
 import { pieces as registry } from '../pieceProbe/pieces'
 import { textHash } from '../textHash'
@@ -83,7 +83,7 @@ describe('runLoop', () => {
         expect(hops[0].gave).toEqual({ request: hops[1].request })
         expect(hops[2].gave).toEqual({ request: hops[3].request })
         // The plan playByPlay left is what consequences renders.
-        expect(planSteps(hops[1].plan)).toHaveLength(3)
+        expect(hops[1].plan.allSteps()).toHaveLength(3)
         expect(hops[3].rendered).toContain(renderPlanForGenerator(hops[1].plan))
         expect(hops[3].inputs).toEqual({ hash: textHash(hops[3].rendered ?? '') })
         expect(hops[3].plan.steps[0].items.filter(({ kind, standing }) => kind === 'consequence' && standing === 'confirmed')).toHaveLength(1)

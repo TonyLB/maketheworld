@@ -1,4 +1,4 @@
-import { planOf, planSteps, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, Plan } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { fixtureScene } from '../../imaginationPieces/imaginationScene'
 import type { PieceCell } from '../../pieceProbe/oraclePiece'
 import { acceptedGroundings, addedWords, groundingOf, matchedOf, triageCells, type TriageInputs } from './triage'
@@ -14,7 +14,7 @@ const fenced = (value: unknown): string => `The tea has to come from somewhere.\
 
 const commandCell = (fixture: string, command: string): PieceCell<TriageInputs> => {
     const plan = planFromCommand(command)
-    return { inputs: { fixture, plan, target: planSteps(plan)[0].path }, source: 'hand-written' }
+    return { inputs: { fixture, plan, target: plan.allSteps()[0].path }, source: 'hand-written' }
 }
 
 // The commands these tests reply to, apart from the cells.
@@ -81,7 +81,7 @@ describe('triage', () => {
         })
 
         it('throws on a confirmed step, which is not triage\'s to reword', async () => {
-            const confirmed = planOf([{ step: { says: 'pour tea', suppliedBy: 'player' }, items: [] }])
+            const confirmed = Plan.of([{ step: { says: 'pour tea', suppliedBy: 'player' }, items: [] }])
             await expect(renderTriage(cellOf(confirmed, 'pour-tea'))).rejects.toThrow('closed to triage')
         })
     })
@@ -89,20 +89,20 @@ describe('triage', () => {
     describe('the contract', () => {
         it('restates the step unchecked, and improvises nothing when the reply gives none', async () => {
             const plan = await value('pour', { says: 'pour [tea2] from [teapot1]' })
-            expect(planSteps(plan)).toEqual([expect.objectContaining({ says: 'pour [tea2] from [teapot1]', standing: 'unchecked' })])
+            expect(plan.allSteps()).toEqual([expect.objectContaining({ says: 'pour [tea2] from [teapot1]', standing: 'unchecked' })])
             expect(plan.improvised).toBeUndefined()
         })
 
         it('merges what was improvised, a proposal as all it writes is', async () => {
             const plan = await value('wipe/cloth', { improvise: [cloth], says: 'wipe [table1] with [cloth1]' })
             expect(plan.improvised).toEqual([{ handle: 'cloth1', gloss: 'a cloth suitable for cleaning', standing: 'unchecked' }])
-            expect(planSteps(plan).map(({ says }) => says)).toEqual(['wipe [table1] with [cloth1]'])
+            expect(plan.allSteps().map(({ says }) => says)).toEqual(['wipe [table1] with [cloth1]'])
         })
 
         it('takes a handle with or without its brackets, and brackets a bare one in the step, improvised or the scene\'s', async () => {
             const plan = await value('wipe/cloth', { improvise: [{ ...cloth, handle: 'cloth1' }], says: 'wipe table1 with cloth1' })
             expect(plan.improvised?.map(({ handle }) => handle)).toEqual(['cloth1'])
-            expect(planSteps(plan)[0].says).toBe('wipe [table1] with [cloth1]')
+            expect(plan.allSteps()[0].says).toBe('wipe [table1] with [cloth1]')
         })
 
         it('takes an empty list as none, and a thing that no text names', async () => {
@@ -121,12 +121,12 @@ describe('triage', () => {
         })
 
         it('takes a mixed reference, a side improvised (the user, 2026-12-08, reopening E7)', async () => {
-            expect(planSteps(await value('take/twoCups', { improvise: [{ handle: 'cup3', gloss: 'a third cup' }], says: 'pick up [cup1 | cup3]' }))[0].says).toBe('pick up [cup1 | cup3]')
+            expect((await value('take/twoCups', { improvise: [{ handle: 'cup3', gloss: 'a third cup' }], says: 'pick up [cup1 | cup3]' })).allSteps()[0].says).toBe('pick up [cup1 | cup3]')
         })
 
         it('takes an ambiguous reference to things in the scene, as written, its bare handles beside it bracketed', async () => {
-            expect(planSteps(await value('take/twoCups', { says: 'pick up [cup1 | cup2]' }))[0].says).toBe('pick up [cup1 | cup2]')
-            expect(planSteps(await value('take/twoCups', { says: 'put [cup1|cup2] on table1' }))[0].says).toBe('put [cup1|cup2] on [table1]')
+            expect((await value('take/twoCups', { says: 'pick up [cup1 | cup2]' })).allSteps()[0].says).toBe('pick up [cup1 | cup2]')
+            expect((await value('take/twoCups', { says: 'put [cup1|cup2] on table1' })).allSteps()[0].says).toBe('put [cup1|cup2] on [table1]')
         })
 
         it.each<[string, object, string[]]>([
@@ -198,7 +198,7 @@ describe('triage', () => {
 
         it('names a thing the plan already holds improvised, which its prompt shows, or gives it another gloss', async () => {
             const held = await value('wipe/cloth', { improvise: [cloth], says: 'wipe [table1] with [cloth1]' })
-            const [{ path: target }] = planSteps(held)
+            const [{ path: target }] = held.allSteps()
             const rendered = await renderTriage(cellOf(held, target))
             expect(rendered).toContain('The plan:\nImprovise [cloth1] (unchecked): a cloth suitable for cleaning\nStep ')
             const again = (record: object) => triageContract.parse(fenced({ ...record, kind: 'Yes' }), { input: { fixture: 'teaTable', plan: held, target }, rendered })

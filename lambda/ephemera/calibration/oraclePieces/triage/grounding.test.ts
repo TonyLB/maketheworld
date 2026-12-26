@@ -2,11 +2,11 @@ import { triageCells } from './triage'
 import { renderTriage } from './singleCallReply'
 import { triageCorpus } from './corpus'
 import { builtFromLines, fixtureHandles, gradeTriageGrounding, renderTriageGrounding, triageGrounding, triageGroundingCells } from './grounding'
-import { triageGroundingContractOn } from '../../../dataSource/actions/triage/grounding'
+import { TRIAGE_GROUNDING_BINDER } from '../../../dataSource/actions/triage/grounding'
 import { savedReply } from './savedBatches'
 
-/** The contract for a reply in the block's shape, which mints nothing, so needs no scene. */
-const blockContract = triageGroundingContractOn([])
+/** The contract: a reply in the block's shape mints nothing, so its shown input needs no scene handles. */
+const groundingContract = TRIAGE_GROUNDING_BINDER.contract
 
 const G13B = 'triage-G13b-1-results.json'
 const G14A = 'triage-G14a-rep-results.json'
@@ -20,47 +20,47 @@ describe('triage\'s grounding alone', () => {
     })
     afterEach(() => jest.restoreAllMocks())
 
-    const shownOf = async (id: string) => ({ input: triageGroundingCells[id].inputs, rendered: await renderTriageGrounding(triageGroundingCells[id]) })
+    const shownOf = async (id: string, sceneHandles: readonly string[] = []) => ({ input: { ...triageGroundingCells[id].inputs, sceneHandles }, rendered: await renderTriageGrounding(triageGroundingCells[id]) })
 
     describe('its contract', () => {
         it('reads what the act matched and the step record, merged as triage merges them, with no verdict', async () => {
-            const parsed = blockContract.parse(fenced({ matched: ['[cup1 | cup2]'], says: 'pick up [cup1 | cup2]' }), await shownOf('T-24'))
+            const parsed = groundingContract.parse(fenced({ matched: ['[cup1 | cup2]'], says: 'pick up [cup1 | cup2]' }), await shownOf('T-24'))
             expect(parsed).toMatchObject({ value: { involved: ['[cup1 | cup2]'], plan: { steps: [{ says: 'pick up [cup1 | cup2]' }] } } })
         })
 
         it('refuses a verdict leaking back, a "kind" or a "reason", as any key the record doesn\'t take', async () => {
             const shown = await shownOf('T-2')
-            expect(blockContract.parse(fenced({ says: 'pick up [table1]', kind: 'Yes' }), shown)).toEqual({ problems: [expect.stringContaining('"kind"')] })
-            expect(blockContract.parse(fenced({ says: 'pick up [table1]', reason: 'it is light' }), shown)).toEqual({ problems: [expect.stringContaining('"reason"')] })
+            expect(groundingContract.parse(fenced({ says: 'pick up [table1]', kind: 'Yes' }), shown)).toEqual({ problems: [expect.stringContaining('"kind"')] })
+            expect(groundingContract.parse(fenced({ says: 'pick up [table1]', reason: 'it is light' }), shown)).toEqual({ problems: [expect.stringContaining('"reason"')] })
         })
 
         it('refuses a handle the scene doesn\'t have and nothing improvised', async () => {
-            expect(blockContract.parse(fenced({ says: 'wipe [table1] with [cloth1]' }), await shownOf('T-14'))).toEqual({ problems: ['[cloth1] is not in the scene, and not improvised'] })
+            expect(groundingContract.parse(fenced({ says: 'wipe [table1] with [cloth1]' }), await shownOf('T-14'))).toEqual({ problems: ['[cloth1] is not in the scene, and not improvised'] })
         })
     })
 
     describe('its one shape, flat', () => {
         it('reads the lists beside "says", "matched" read as triage reads a match\'s "inScene"', async () => {
-            const read = blockContract.parse(fenced({ matched: ['[table1]'], improvised: [{ handle: '[cloth1]', gloss: 'a cloth' }], assumes: ['it is dry'], says: 'wipe [table1] with [cloth1]' }), await shownOf('T-14'))
+            const read = groundingContract.parse(fenced({ matched: ['[table1]'], improvised: [{ handle: '[cloth1]', gloss: 'a cloth' }], assumes: ['it is dry'], says: 'wipe [table1] with [cloth1]' }), await shownOf('T-14'))
             expect(read).toMatchObject({ value: { involved: ['[table1]', '[cloth1]'], assumes: ['it is dry'], plan: { improvised: [{ handle: 'cloth1' }] } } })
         })
 
         it('reads a block with no lists as the record alone, nothing involved', async () => {
-            expect(blockContract.parse(fenced({ says: 'pick up [table1]' }), await shownOf('T-2'))).toMatchObject({ value: { plan: { steps: [{ says: 'pick up [table1]' }] } } })
-            expect(blockContract.parse(fenced({ says: 'pick up [table1]' }), await shownOf('T-2'))).not.toHaveProperty('value.involved')
+            expect(groundingContract.parse(fenced({ says: 'pick up [table1]' }), await shownOf('T-2'))).toMatchObject({ value: { plan: { steps: [{ says: 'pick up [table1]' }] } } })
+            expect(groundingContract.parse(fenced({ says: 'pick up [table1]' }), await shownOf('T-2'))).not.toHaveProperty('value.involved')
         })
 
         it('refuses a second shape or name for one thing: a nested "match", an "inScene", or the record\'s own "improvise"', async () => {
             const shown = await shownOf('T-14')
-            expect(blockContract.parse(fenced({ match: { inScene: ['[table1]'] }, says: 'wipe [table1]' }), shown)).toEqual({ problems: ['the block is flat: no "match"; "matched", "improvised" and "assumes" go beside "says"'] })
-            expect(blockContract.parse(fenced({ inScene: ['[table1]'], says: 'wipe [table1]' }), shown)).toEqual({ problems: ['the things the act matches in the scene go in "matched"'] })
-            expect(blockContract.parse(fenced({ matched: ['[table1]'], improvise: [{ handle: '[cloth1]', gloss: 'a cloth' }], says: 'wipe [table1] with [cloth1]' }), shown)).toEqual({ problems: ['improvised things go in "improvised"'] })
+            expect(groundingContract.parse(fenced({ match: { inScene: ['[table1]'] }, says: 'wipe [table1]' }), shown)).toEqual({ problems: ['the block is flat: no "match"; "matched", "improvised" and "assumes" go beside "says"'] })
+            expect(groundingContract.parse(fenced({ inScene: ['[table1]'], says: 'wipe [table1]' }), shown)).toEqual({ problems: ['the things the act matches in the scene go in "matched"'] })
+            expect(groundingContract.parse(fenced({ matched: ['[table1]'], improvise: [{ handle: '[cloth1]', gloss: 'a cloth' }], says: 'wipe [table1] with [cloth1]' }), shown)).toEqual({ problems: ['improvised things go in "improvised"'] })
         })
     })
 
     describe('its contract, on a reply\'s lines', () => {
         const parseOn = async (id: string, reply: string, sceneHandles?: readonly string[]) =>
-            triageGroundingContractOn(sceneHandles ?? await fixtureHandles(triageGroundingCells[id].inputs.fixture)).parse(reply, await shownOf(id))
+            groundingContract.parse(reply, await shownOf(id, sceneHandles ?? await fixtureHandles(triageGroundingCells[id].inputs.fixture)))
         const gradeOf = async (id: string, reply: string) => {
             const grade = await gradeTriageGrounding(reply, triageGroundingCells[id], (await shownOf(id)).rendered)
             return 'answer' in grade ? grade.answer : grade.malformed

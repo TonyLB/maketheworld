@@ -15,10 +15,13 @@
 // An unchecked item never refuses a change, and only its authority alters a confirmed one: a slot holding one value (a step's words, its
 // intent, its sub-steps, its `execution` possibility) is overwritten while it is unchecked, and claims (consequences, rules) accumulate.
 // Beside the steps, a plan holds the things improvised for what its steps need and the scene lacks, each under a handle of its own.
+// The plan is a class, `Plan`, made by its named constructors and by the merge; its plain data, `ActionPlanData`, is what it is at the run's
+// edges (`Plan.from` takes it back in; `toJSON` writes it).
 //
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
 import { replyJsonObject, type StageContract } from '../../../llm/stageContract'
 import type { CandidateStep } from './candidateStep'
+import { runHooks, type StepRebuildHook } from './mergeHooks'
 
 /** The kinds of openness a possibility can have: `execution`, whether the actor manages what the condition says. */
 export const OPENNESS_KINDS = ['execution'] as const
@@ -62,7 +65,7 @@ export type BranchConsequence = { kind: 'consequence'; path: string; says: strin
 export type Branch = { kind: 'maybe'; path: string; items: readonly BranchConsequence[] }
 
 /** A consequence: what happens, with the rules it bears on nested under it. */
-export type ConsequenceItem = { kind: 'consequence'; path: string; standing: Standing; says: string; thing?: SceneHandle; intended?: true; rules?: readonly RuleItem[] } & Stale
+export type ConsequenceItem = { kind: 'consequence'; path: string; standing: Standing; says: string; thing?: SceneHandle; intended?: true; rules?: readonly RuleItem[]; persisted?: Persisted } & Stale
 
 export type StepItem =
     | { kind: 'intent'; path: string; standing: Standing; says: string }
@@ -78,18 +81,32 @@ export type StepItem =
  * and its items are in its own scope. `alreadyAnswers`: as on any step. `stale`: it was unchecked when its parent was revised, and the block
  * gave the parent no sub-steps.
  */
-export type SubStep = { kind: 'step'; path: string; standing: Standing; says: string; suppliedBy: 'system'; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] } & Stale
+export type SubStep = { kind: 'step'; path: string; standing: Standing; says: string; suppliedBy: 'system'; alreadyAnswers?: readonly string[]; durability?: StepDurability; persisted?: Persisted; items: readonly StepItem[] } & Stale
 
 export type StepItemKind = StepItem['kind']
 
 /**
  * What a step without sub-steps leaves, judged on its own merits against what the record keeps: `lasting`, a change the record keeps
  * (where a thing is, how things are joined, what a thing is), whether or not a tool records it yet; `passing`, nothing the record keeps
- * (a tilt, a wave). A step's `effect` is its classification, set on a plan once its merges are done (`classifiedPlan`); a merge carries it
- * as it is, and nothing in the plan's own pipeline reads it. A step with sub-steps has none: what it leaves is what they leave.
+ * (a tilt, a wave). A step's `durability` is its classification, written only by persist's own plan class (`PersistPlan`,
+ * tryToPersist/persistPlan.ts), whose merge takes `classify` entries; the common merge carries it as it is, unless the plan carries persist's merge hook (`dropDurabilityOnRevision`, tryToPersist/durabilityHook.ts), which drops it where a merge
+ * rewords the step or gives it sub-steps; nothing in the plan's own pipeline reads it. A step with sub-steps has none: what it leaves is
+ * what they leave.
  */
-export const STEP_EFFECTS = ['lasting', 'passing'] as const
-export type StepEffect = typeof STEP_EFFECTS[number]
+export const STEP_DURABILITIES = ['lasting', 'passing'] as const
+export type StepDurability = typeof STEP_DURABILITIES[number]
+
+/**
+ * How persist's attempt has accounted for a step or a consequence in the record (calibration AGENT.md, The action plan, "A plan class's local data"): `open` until
+ * answered; `met`, resting on the changes named in `dependsUpon` (none where it already held), with `why` where the answer gave one;
+ * `method`, a sub-step that needs no change of its own, with `why`; `cannotMeet`, which ends the command. `claim`: the reason a change
+ * that named it was refused, which keeps it from being answered on the model's word. No `persisted` is `open` with no claim.
+ * Written only by persist's own plan class (`PersistPlan`, tryToPersist/persistPlan.ts), by path, from its checklist loops' tools; it is
+ * **local** to the attempt: the class's `withoutLocal()` drops it, and nothing but the attempt's own tools reads it.
+ */
+export const PERSISTED_STATUSES = ['open', 'met', 'method', 'cannotMeet'] as const
+export type PersistedStatus = typeof PERSISTED_STATUSES[number]
+export type Persisted = { status: PersistedStatus; dependsUpon?: readonly string[]; why?: string; claim?: string }
 
 /**
  * A thing improvised (the user, 2026-11-25): where a step needs what should be a handle and the scene has no such object, a handle is
@@ -138,16 +155,16 @@ export const itemPaths = (item: StepItem): string[] =>
  * A step's `alreadyAnswers` (calibration AGENT.md, The action plan): the details asked of it that what it holds answers, each
  * added by code from a restatement's request, never by a model. The judge's evidence that a question was asked, not a lock on asking it.
  */
-export type PlannedStep = CandidateStep & { path: string; standing: Standing; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] }
+export type PlannedStep = CandidateStep & { path: string; standing: Standing; alreadyAnswers?: readonly string[]; durability?: StepDurability; persisted?: Persisted; items: readonly StepItem[] }
 
 /** What a planned step and a sub-step share: enough to find, expand, restate or render either. */
-export type StepNode = { path: string; says: string; standing: Standing; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] } & Stale
+export type StepNode = { path: string; says: string; standing: Standing; alreadyAnswers?: readonly string[]; durability?: StepDurability; persisted?: Persisted; items: readonly StepItem[] } & Stale
 
 /** A step and its sub-steps at every depth, depth first. */
 const withSubSteps = (step: StepNode): StepNode[] => [step, ...step.items.flatMap((item) => (item.kind === 'step' ? withSubSteps(item) : []))]
 
 /** Every step in the plan at any depth, depth first: the plan's one scope of step paths. */
-export const planSteps = ({ steps }: ActionPlan): StepNode[] => steps.flatMap(withSubSteps)
+const stepsOf = ({ steps }: ActionPlanData): StepNode[] => steps.flatMap(withSubSteps)
 
 /** A step's own scope: the paths of its items other than sub-steps, a possibility's included. A sub-step's are in its own scope. */
 const scopePaths = (items: readonly StepItem[]): string[] => items.filter(({ kind }) => kind !== 'step').flatMap(itemPaths)
@@ -187,68 +204,52 @@ export const rewordingClosed = (step: StepNode, author: PlanAuthor): string | un
 /** What a change block gives one step: its items, and from a restatement its text, path, standing and answers. */
 type StepUpdate = Partial<Pick<StepNode, 'path' | 'says' | 'standing' | 'alreadyAnswers' | 'stale'>> & Pick<StepNode, 'items'>
 
-/** A step given an update; a `stale` given as undefined takes the mark off. */
-const updated = <Step extends StepNode>(step: Step, update: StepUpdate): Step => {
+/** A step given an update; a `stale` given as undefined takes the mark off. Then the plan's merge hooks, on the step before and after. */
+const updated = <Step extends StepNode>(step: Step, update: StepUpdate, hooks: readonly StepRebuildHook[]): Step => {
     const next = { ...step, ...update }
     if ('stale' in next && next.stale === undefined) {
         delete next.stale
     }
-    return next
+    return runHooks(hooks, step, next)
 }
 
 /** A step, with the one step at `path` (itself or a sub-step at any depth) given what `change` returns; every other part kept as it is. */
-const mapStep = <Step extends StepNode>(step: Step, path: string, change: (step: StepNode) => StepUpdate): Step => {
+const mapStep = <Step extends StepNode>(step: Step, path: string, change: (step: StepNode) => StepUpdate, hooks: readonly StepRebuildHook[]): Step => {
     if (step.path === path) {
-        return updated(step, change(step))
+        return updated(step, change(step), hooks)
     }
-    const items = step.items.map((item) => (item.kind === 'step' ? mapStep(item, path, change) : item))
-    return items.every((item, index) => item === step.items[index]) ? step : { ...step, items }
+    const items = step.items.map((item) => (item.kind === 'step' ? mapStep(item, path, change, hooks) : item))
+    return items.every((item, index) => item === step.items[index]) ? step : runHooks(hooks, step, { ...step, items })
 }
 
-/** A plan: its steps, and the things improvised for them, absent where there are none. */
-export type ActionPlan = { steps: readonly PlannedStep[]; improvised?: readonly ImproviseItem[] }
-
-/** A plan holding these improvised things, with no key where there are none. */
-const withImprovised = (steps: readonly PlannedStep[], improvised: readonly ImproviseItem[]): ActionPlan => ({ steps, ...(improvised.length === 0 ? {} : { improvised }) })
-
-declare const classified: unique symbol
-
 /**
- * A plan whose every step without sub-steps has its `effect`. A step's being a leaf is its shape, not its type, so this is the plan
- * refined by a check rather than by its fields: made only by `classifiedPlan`, or found by `isClassifiedPlan`. The mark is the type's
- * alone; a plan read across a node's edge is checked again.
+ * A plan as plain data: its steps, and the things improvised for them, absent where there are none. What a plan is at the run's edges
+ * (a corpus root, a recorded output), and what `Plan.toJSON` writes; inside a run a plan is a {@link Plan}.
  */
-export type ClassifiedPlan = ActionPlan & { readonly [classified]: true }
+export type ActionPlanData = { steps: readonly PlannedStep[]; improvised?: readonly ImproviseItem[] }
 
-/** Every step with no sub-steps, at any depth, depth first. */
-const leafSteps = (plan: ActionPlan): StepNode[] => planSteps(plan).filter((step) => !isExpanded(step))
-
-/** Whether every step with no sub-steps has its `effect`: the plan is classified. */
-export const isClassifiedPlan = (plan: ActionPlan): plan is ClassifiedPlan => leafSteps(plan).every(({ effect }) => effect !== undefined)
-
-/**
- * The plan with each step without sub-steps given its effect, by path. Throws on a leaf with no verdict, and on a verdict for a path that
- * is no leaf (a step with sub-steps, an item of another kind, or none): a classification covers the leaves, and only them.
- */
-export const classifiedPlan = (plan: ActionPlan, verdicts: Readonly<Record<string, StepEffect>>): ClassifiedPlan => {
-    const leaves = leafSteps(plan).map(({ path }) => path)
-    const unclassified = leaves.filter((path) => verdicts[path] === undefined)
-    const strays = Object.keys(verdicts).filter((path) => !leaves.includes(path))
-    if (unclassified.length > 0 || strays.length > 0) {
-        throw new Error(`classifiedPlan: ${[
-            ...(unclassified.length > 0 ? [`no verdict for ${unclassified.join(', ')}`] : []),
-            ...(strays.length > 0 ? [`no step without sub-steps is ${strays.join(', ')}`] : []),
-        ].join('; ')}`)
-    }
-    const classify = <Step extends StepNode>(step: Step): Step => (isExpanded(step)
-        ? { ...step, items: step.items.map((item) => (item.kind === 'step' ? classify(item) : item)) }
-        : { ...step, effect: verdicts[step.path] })
-    const next = withImprovised(plan.steps.map(classify), plan.improvised ?? [])
-    if (!isClassifiedPlan(next)) {
-        throw new Error('classifiedPlan: a leaf was left without its effect')
-    }
-    return next
+/** A plan: its data, read in place, and its plain form. {@link Plan} is the one class; a pipeline's own reading of a plan may be another. */
+export interface ActionPlan extends ActionPlanData {
+    /** Every step at any depth, depth first: the plan's one scope of step paths. */
+    allSteps(): StepNode[]
+    /** The plan as a piece sees it: each kind's items as the view reads them. */
+    view(view: PlanView): ActionPlan
+    /** A change block merged in as its author's, or every problem that refused it. */
+    merge(block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: ActionPlan } | { problems: string[] }
+    /** A change block scoped to one step, each change's `to` supplied, then merged in. */
+    mergeAt(target: string, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: ActionPlan } | { problems: string[] }
+    toJSON(): ActionPlanData
 }
+
+/** A plan made from `source`, holding these steps and improvised things, with no key where there are none; it keeps the source's hooks. */
+const withImprovised = (steps: readonly PlannedStep[], improvised: readonly ImproviseItem[], source: ActionPlanData): Plan =>
+    Plan.from({ steps, ...(improvised.length === 0 ? {} : { improvised }) }, hooksOf(source))
+
+/** Each plan's merge hooks (`mergeHooks.ts`): behaviour, not data, so beside the plan rather than in it, and never in its `toJSON`. */
+const PLAN_HOOKS = new WeakMap<ActionPlanData, readonly StepRebuildHook[]>()
+
+/** A plan's merge hooks: a `Plan`'s own, and none for plain data. */
+const hooksOf = (plan: ActionPlanData): readonly StepRebuildHook[] => PLAN_HOOKS.get(plan) ?? []
 
 const STOPWORDS = new Set(['a', 'an', 'the', 'of', 'to', 'into', 'onto', 'off', 'from', 'with', 'and', 'so', 'that', 'is', 'are'])
 
@@ -303,21 +304,94 @@ const mintItems = (stepPath: string, items: readonly UnmintedItem[]): StepItem[]
 }
 
 /**
- * Steps with their items: each step's path minted, then each item's under it, ordered by kind (for a builder outside this file). A plan's
- * own steps and items are its source's, the authority for them, so every one is confirmed, unless a step (or an intent) is given its
- * standing: a player's raw command is an offer, as an intent divined from it is.
+ * The action plan as a class. Made only by its named constructors and by the merge, so a plan in hand was built by the plan's rules; its
+ * data is read in place (`steps`, `improvised`), and its plain form, for the run's edges, is `toJSON`, which a canonical hash reads too.
+ * `from` takes a plan in any form, a class or its plain data read back from JSON, and keeps all of it, fields its reader doesn't know
+ * included (a pipeline's own, as persist's `durability`).
  */
-export const planOf = (steps: readonly { step: CandidateStep; items: readonly UnmintedItem[]; standing?: Standing }[]): ActionPlan => {
-    const paths = mintPaths(steps.map(({ step: { says } }) => ({ says, fallback: 'step' })))
-    return { steps: steps.map(({ step, items, standing = 'confirmed' }, index) => ({ ...step, path: paths[index], standing, items: mintItems(paths[index], items) })) }
+export class Plan implements ActionPlan {
+    readonly steps: readonly PlannedStep[]
+    declare readonly improvised?: readonly ImproviseItem[]
+
+    /** Protected, so a pipeline's own plan class (persist's `PersistPlan`) may extend it; made only by the named constructors. */
+    protected constructor({ steps, improvised }: ActionPlanData) {
+        this.steps = steps
+        if (improvised !== undefined) {
+            (this as { improvised?: readonly ImproviseItem[] }).improvised = improvised
+        }
+    }
+
+    /**
+     * Steps with their items: each step's path minted, then each item's under it, ordered by kind. A plan's own steps and items are its
+     * source's, the authority for them, so every one is confirmed, unless a step (or an intent) is given its standing: a player's raw
+     * command is an offer, as an intent divined from it is.
+     */
+    static of(steps: readonly { step: CandidateStep; items: readonly UnmintedItem[]; standing?: Standing }[]): Plan {
+        const paths = mintPaths(steps.map(({ step: { says } }) => ({ says, fallback: 'step' })))
+        return new Plan({ steps: steps.map(({ step, items, standing = 'confirmed' }, index) => ({ ...step, path: paths[index], standing, items: mintItems(paths[index], items) })) })
+    }
+
+    /** The corpus's steps, each kept as it is, with its path and no sub-items. */
+    static fromCandidateSteps(steps: readonly CandidateStep[]): Plan {
+        return Plan.of(steps.map((step) => ({ step, items: [] })))
+    }
+
+    /** The imagination's actions; the strings don't say who supplied them (mine: the system). */
+    static fromActions(actions: readonly string[]): Plan {
+        return Plan.fromCandidateSteps(actions.map((says) => ({ says, suppliedBy: 'system' })))
+    }
+
+    /**
+     * A plan from any plan: a class, or its plain data read back from JSON (a corpus root). Keeps all of it, as given, and its merge hooks
+     * (`mergeHooks.ts`): those given, else a `Plan`'s own; plain data has none. A template attaches its hooks here, where it takes its plan in.
+     */
+    static from(plan: ActionPlanData, hooks: readonly StepRebuildHook[] = hooksOf(plan)): Plan {
+        return Plan.carrying(new Plan(Plan.dataOf(plan)), hooks)
+    }
+
+    /** A plan's data alone, with no `improvised` key where it holds none: what a subclass's `from` builds from. */
+    protected static dataOf(plan: ActionPlanData): ActionPlanData {
+        return { steps: plan.steps, ...(plan.improvised === undefined ? {} : { improvised: plan.improvised }) }
+    }
+
+    /** A plan just made, given these merge hooks: how a subclass's `from` attaches them. */
+    protected static carrying<Made extends Plan>(made: Made, hooks: readonly StepRebuildHook[]): Made {
+        if (hooks.length > 0) {
+            PLAN_HOOKS.set(made, hooks)
+        }
+        return made
+    }
+
+    /** The merge hooks the plan carries: what each merge runs where it rebuilds a step. */
+    get hooks(): readonly StepRebuildHook[] {
+        return hooksOf(this)
+    }
+
+    /** Every step at any depth, depth first: the plan's one scope of step paths. */
+    allSteps(): StepNode[] {
+        return stepsOf(this)
+    }
+
+    /** The plan as a piece sees it (a {@link PlanView}): each kind's items as the view reads them, the rest hidden. */
+    view(view: PlanView): Plan {
+        return viewOf(this, view)
+    }
+
+    /** A change block merged in as its author's (the merge below, `mergeInto`), or every problem that refused it. */
+    merge(block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: Plan } | { problems: string[] } {
+        return mergeInto(this, block, handles, options)
+    }
+
+    /** A change block scoped to one step, the one a generator expands (`mergeIntoStep`), then merged in. */
+    mergeAt(target: string, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: Plan } | { problems: string[] } {
+        return mergeIntoStep(this, target, block, handles, options)
+    }
+
+    /** The plain form: the steps, and the improvised things where the plan holds them. */
+    toJSON(): ActionPlanData {
+        return { steps: this.steps, ...(this.improvised === undefined ? {} : { improvised: this.improvised }) }
+    }
 }
-
-/** The corpus's steps, each kept as it is, with its path and no sub-items. */
-export const planFromCandidateSteps = (steps: readonly CandidateStep[]): ActionPlan => planOf(steps.map((step) => ({ step, items: [] })))
-
-/** The imagination's actions; the strings don't say who supplied them (mine: the system). */
-export const planFromActions = (actions: readonly string[]): ActionPlan =>
-    planFromCandidateSteps(actions.map((says) => ({ says, suppliedBy: 'system' })))
 
 /**
  * A text with each bare handle bracketed: `teapot1` becomes `[teapot1]`, as every prompt writes it (CQ-P5, in
@@ -418,7 +492,7 @@ const itemLines = (item: StepItem, stepSays: string, options: PlanRenderOptions,
  * A plan for a generator to read: a line per improvised thing, before the steps that name it (mine, for tuning: no prompt shows one yet);
  * then a line per step, its items indented under it, each with its kind and path, sub-steps nested.
  */
-export const renderPlanForGenerator = ({ steps, improvised = [] }: ActionPlan, options: PlanRenderOptions = {}): string => [
+export const renderPlanForGenerator = ({ steps, improvised = [] }: ActionPlanData, options: PlanRenderOptions = {}): string => [
     ...improvised.map(({ handle, gloss, standing }) => `Improvise [${handle}]${options.bookkeeping === 'omitted' ? '' : uncheckedTag(standing)}: ${gloss}`),
     ...steps.flatMap((step) => [
         options.heads?.({ kind: 'step', step, depth: 0 }) ?? `Step${marks(step.path, step.standing, options)}: ${step.says}`,
@@ -484,9 +558,10 @@ const viewedItems = (items: readonly StepItem[], view: PlanView): StepItem[] => 
  * The plan as a view reads it, for `renderPlanForGenerator` to render unchanged: pure, so a view reading every kind at `all`
  * gives the plan back as it is, and its render and inputs hash with it. The merge still reads the full plan.
  */
-export const viewPlan = ({ steps, improvised = [] }: ActionPlan, view: PlanView): ActionPlan => withImprovised(
-    steps.map((step) => ({ ...step, items: viewedItems(step.items, view) })),
-    improvised.filter(({ standing }) => viewReads(view, 'improvise', standing)),
+const viewOf = (plan: ActionPlanData, view: PlanView): Plan => withImprovised(
+    plan.steps.map((step) => ({ ...step, items: viewedItems(step.items, view) })),
+    (plan.improvised ?? []).filter(({ standing }) => viewReads(view, 'improvise', standing)),
+    plan,
 )
 
 /** A rule a consequence bears on, as written: the rule's handle, and whether the consequence breaks or keeps it. */
@@ -568,7 +643,7 @@ const isPossibility = (change: Applied): change is Extract<PlanAddition, { add: 
 const isConsequence = (change: Applied): change is Extract<PlanAddition, { add: 'consequence' }> => isItemAddition(change) && change.add === 'consequence'
 
 /** What a change block is merged against: the plan, the scene's handles, which the plan doesn't hold (mine), and who wrote it. */
-export type PlanChangesInput = { plan: ActionPlan; handles: readonly SceneHandle[]; author: PlanAuthor }
+export type PlanChangesInput = { plan: ActionPlanData; handles: readonly SceneHandle[]; author: PlanAuthor }
 
 const CHANGE_KEYS = ['add', 'to', 'thing', 'says']
 const IMPROVISE_KEYS = ['add', 'handle', 'gloss']
@@ -1214,12 +1289,12 @@ const rebased = (path: string, from: string, to: string): string => (path.starts
  * A revision by anyone but the step's authority (`proposed`) is a proposal, which calls only proposals into question, so what is confirmed
  * stays as it is (the user, 2026-11-24); a sub-step's path is its own, so it doesn't move.
  */
-const questioned = (item: Exclude<StepItem, { kind: 'intent' }>, from: string, to: string, proposed: boolean): StepItem => {
+const questioned = (item: Exclude<StepItem, { kind: 'intent' }>, from: string, to: string, proposed: boolean, hooks: readonly StepRebuildHook[]): StepItem => {
     const at = (path: string) => rebased(path, from, to)
     const mark = <Item extends { path: string; standing: Standing }>(one: Item): Item =>
         ({ ...one, path: at(one.path), ...(proposed && one.standing === 'confirmed' ? {} : { standing: 'unchecked', stale: true }) })
     if (item.kind === 'step') {
-        return { ...item, stale: true }
+        return runHooks(hooks, item, { ...item, stale: true })
     }
     if (item.kind === 'consequence') {
         return { ...mark(item), ...(item.rules === undefined ? {} : { rules: item.rules.map(mark) }) }
@@ -1248,11 +1323,11 @@ const restatedIntent = (step: StepNode, { intent }: PlanRestate, path: string, a
  * question (`questioned`) when the restatement revises, all under the step's path. Only a child's authority removes one, on checking it; the
  * reviser can't drop a child by leaving it out (the revision rule).
  */
-const restatedItems = (step: StepNode, restate: PlanRestate, path: string, author: PlanAuthor): StepItem[] => {
+const restatedItems = (step: StepNode, restate: PlanRestate, path: string, author: PlanAuthor, hooks: readonly StepRebuildHook[]): StepItem[] => {
     const others = step.items.filter((item): item is Exclude<StepItem, { kind: 'intent' }> => item.kind !== 'intent')
     return [
         ...restatedIntent(step, restate, path, author),
-        ...(revises(step, restate) ? others.map((item) => questioned(item, step.path, path, AUTHORITY.step !== author)) : others),
+        ...(revises(step, restate) ? others.map((item) => questioned(item, step.path, path, AUTHORITY.step !== author, hooks)) : others),
     ]
 }
 
@@ -1301,14 +1376,14 @@ const heldSubSteps = ({ items }: StepNode, entries: readonly SubStepEntry[]): (S
  * keeps its path and every claim made on it, and its details merge as any restated step's; its authority confirms it. Each standing by
  * `author`: from `playByPlay`, the sub-step and its intent confirmed, the rest unchecked.
  */
-const subStepItem = ({ says, intent, consequences = [] }: SubStepEntry, path: string, held: SubStep | undefined, author: PlanAuthor): SubStep => {
+const subStepItem = ({ says, intent, consequences = [] }: SubStepEntry, path: string, held: SubStep | undefined, author: PlanAuthor, hooks: readonly StepRebuildHook[]): SubStep => {
     const step: SubStep = held ?? { kind: 'step', path, standing: standingOf('step', author), says, suppliedBy: 'system', items: [] }
     const changes = [
         { restate: 'step' as const, to: step.path, says: step.says, ...(intent === undefined ? {} : { intent }) },
         ...consequences.map((entry) => ({ add: 'consequence' as const, to: step.path, ...entry })),
     ].map((change, index) => ({ index, change }))
     const { kept, refreshed } = withRepeatsAsDetails(new Map([[step.path, step]]), changes, author)
-    return updated(step, applyChanges(step, kept, new Map(), undefined, author, refreshed.get(step.path)))
+    return updated(step, applyChanges(step, kept, new Map(), undefined, author, refreshed.get(step.path), hooks), hooks)
 }
 
 /**
@@ -1320,12 +1395,12 @@ const subStepItem = ({ says, intent, consequences = [] }: SubStepEntry, path: st
  */
 const applyChanges = (
     step: StepNode, changes: readonly { index: number; change: Applied }[], subStepPaths: ReadonlyMap<number, readonly string[]>, revisedPath: string | undefined, author: PlanAuthor,
-    refreshed: ReadonlySet<string> = new Set(),
+    refreshed: ReadonlySet<string> = new Set(), hooks: readonly StepRebuildHook[],
 ): StepUpdate => {
     const restate = changes.map(({ change }) => change).find(isRestate)
     const path = revisedPath ?? step.path
     const moved = (item: string): string => rebased(item, step.path, path)
-    const restated = restate === undefined ? step.items : restatedItems(step, restate, path, author)
+    const restated = restate === undefined ? step.items : restatedItems(step, restate, path, author, hooks)
     const fresh = new Set([...refreshed].map(moved))
     const own = fresh.size === 0 ? restated : restated.map((item) => refreshedItem(item, fresh))
     // A check or a detail names an item by the path it had when the block was written; a revision in the same block may have moved it.
@@ -1353,7 +1428,7 @@ const applyChanges = (
     const items = withDetailsIn(withReplacements(withoutReplaced(own, removed), placed.replacements, author), placed.details, author)
     const expansion = changes.flatMap(({ index, change }) => (isExpansion(change) ? [{ index, change }] : []))[0]
     const heldAs = expansion === undefined ? [] : heldSubSteps(step, expansion.change.steps)
-    const subSteps = expansion === undefined ? [] : expansion.change.steps.map((entry, at) => subStepItem(entry, subStepPaths.get(expansion.index)?.[at] ?? '', heldAs[at], author))
+    const subSteps = expansion === undefined ? [] : expansion.change.steps.map((entry, at) => subStepItem(entry, subStepPaths.get(expansion.index)?.[at] ?? '', heldAs[at], author, hooks))
     // Its words, changed or given as written, are its authority's once its authority restates it; a proposal's only when it changes them.
     const ruled = restate !== undefined && (AUTHORITY.step === author || rewords(step, restate))
     return {
@@ -1382,16 +1457,16 @@ const indexItems = (steps: readonly StepNode[]): Map<string, IndexedItem> => new
  * otherwise be dropped unseen (`consequences`' batch 4, a `"concerns"` key). An improvised thing is the plan's, and the block's other changes
  * may name it, wherever it stands there; those the plan holds are the caller's to pass among the handles.
  */
-export const mergeChanges = (
-    plan: ActionPlan, block: unknown, handles: readonly SceneHandle[],
+const mergeInto = (
+    plan: ActionPlanData, block: unknown, handles: readonly SceneHandle[],
     { author, handlesAre = 'in the scene', adds = SUB_ITEM_ADDS, restates = false, rules = [], replaces = false }: MergeOptions,
-): { plan: ActionPlan } | { problems: string[] } => {
+): { plan: Plan } | { problems: string[] } => {
     const changes = isRecord(block) ? block.changes : undefined
     const besides = isRecord(block) ? Object.keys(block).filter((key) => key !== 'changes').map((key) => `the JSON block has "${key}"; everything it adds goes in "changes"`) : []
     if (!Array.isArray(changes)) {
         return { problems: [isRecord(block) ? 'the JSON block has no "changes" array' : 'the change block is not an object', ...besides] }
     }
-    const steps = new Map(planSteps(plan).map((step) => [step.path, step]))
+    const steps = new Map(stepsOf(plan).map((step) => [step.path, step]))
     const itemPathSet = new Set([...steps.values()].flatMap(({ items }) => scopePaths(items)))
     const held = plan.improvised ?? []
     const context: CheckContext = {
@@ -1440,10 +1515,11 @@ export const mergeChanges = (
         return { pairs: [...acc.pairs, [index, paths]], next }
     }, { pairs: [], next: renamed.length }).pairs)
     const targets = [...new Set(accepted.map(({ change }) => change.to))]
+    const hooks = hooksOf(plan)
     return {
         plan: withImprovised(targets.reduce<readonly PlannedStep[]>((built, target) => (
-            built.map((step) => mapStep(step, target, (found) => applyChanges(found, kept.filter(({ change }) => change.to === target), subStepPaths, revisedPaths.get(target), author, refreshed.get(target))))
-        ), plan.steps), improvised),
+            built.map((step) => mapStep(step, target, (found) => applyChanges(found, kept.filter(({ change }) => change.to === target), subStepPaths, revisedPaths.get(target), author, refreshed.get(target), hooks), hooks))
+        ), plan.steps), improvised, plan),
     }
 }
 
@@ -1455,17 +1531,17 @@ const takesTo = (entry: unknown): entry is Record<string, unknown> => isRecord(e
  * `to`, by the rule that an id a model writes is a reference waiting to break. A `to` the block does write must name the target;
  * otherwise the block is refused, as any problem refuses it. A `replace` or `remove` takes no `to`, and must name an item in the target's own scope;
  * an improvised thing takes none either, being the plan's.
- * Then `mergeChanges`. The scope reads only `to`, so a new `add` kind, or a restatement, passes through it to `checkChange`. The target may be a
+ * Then the whole-plan merge (`merge`). The scope reads only `to`, so a new `add` kind, or a restatement, passes through it to `checkChange`. The target may be a
  * step at any depth.
  */
-export const mergeStepChanges = (plan: ActionPlan, target: string, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: ActionPlan } | { problems: string[] } => {
-    const step = planSteps(plan).find(({ path }) => path === target)
+const mergeIntoStep = (plan: ActionPlanData, target: string, block: unknown, handles: readonly SceneHandle[], options: MergeOptions): { plan: Plan } | { problems: string[] } => {
+    const step = stepsOf(plan).find(({ path }) => path === target)
     if (step === undefined) {
         throw new Error(`The target "${target}" names no step of the plan`)
     }
     const changes = isRecord(block) ? block.changes : undefined
     if (!Array.isArray(changes)) {
-        return mergeChanges(plan, block, handles, options)
+        return mergeInto(plan, block, handles, options)
     }
     const scope = new Set(scopePaths(step.items))
     const problems = changes.flatMap((entry, index) => {
@@ -1475,7 +1551,7 @@ export const mergeStepChanges = (plan: ActionPlan, target: string, block: unknow
         const checkKey = isRecord(entry) ? (['replace', 'remove'] as const).find((key) => key in entry) : undefined
         if (isRecord(entry) && checkKey !== undefined) {
             const named = entry[checkKey]
-            return typeof named !== 'string' || scope.has(named.trim()) || !planSteps(plan).some(({ items }) => scopePaths(items).includes(named.trim()))
+            return typeof named !== 'string' || scope.has(named.trim()) || !stepsOf(plan).some(({ items }) => scopePaths(items).includes(named.trim()))
                 ? []
                 : [`change ${index + 1}: ${checkKey} "${named}" is not in the step being expanded, ${target}`]
         }
@@ -1487,7 +1563,7 @@ export const mergeStepChanges = (plan: ActionPlan, target: string, block: unknow
     if (problems.length > 0) {
         return { problems }
     }
-    return mergeChanges(plan, { ...(block as Record<string, unknown>), changes: changes.map((entry) => (takesTo(entry) ? { ...entry, to: target } : entry)) }, handles, options)
+    return mergeInto(plan, { ...(block as Record<string, unknown>), changes: changes.map((entry) => (takesTo(entry) ? { ...entry, to: target } : entry)) }, handles, options)
 }
 
 /**
@@ -1518,7 +1594,7 @@ export const bracketChanges = (block: Record<string, unknown>, handles: readonly
     return Array.isArray(changes) ? { ...block, changes: changes.map((entry) => bracketEntry(entry, handles)) } : block
 }
 
-/** A reply in the change language: its trailing JSON block, merged into the plan shown (`mergeChanges`) as its author's. */
+/** A reply in the change language: its trailing JSON block, merged into the plan shown (`merge`) as its author's. */
 export const planChangesContract: StageContract<PlanChangesInput, ActionPlan> = {
     name: 'plan changes',
     parse: (reply, { input: { plan, handles, author } }) => {
@@ -1526,7 +1602,7 @@ export const planChangesContract: StageContract<PlanChangesInput, ActionPlan> = 
         if ('malformed' in parsed) {
             return { problems: [parsed.malformed] }
         }
-        const merged = mergeChanges(plan, parsed.object, handles, { author })
+        const merged = Plan.from(plan).merge(parsed.object, handles, { author })
         return 'problems' in merged ? merged : { value: merged.plan }
     },
 }
