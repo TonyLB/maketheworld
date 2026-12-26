@@ -1,6 +1,8 @@
 import { runTemplate, type Converse } from '../../../llm/graph'
 import { buildSceneFixture, sceneFixture } from '../../positions/ludicCache/sceneFixtures'
 import { TRIAGE_G41_BRANCH_INSTRUCTIONS, TRIAGE_G41_GROUNDING_INSTRUCTIONS, TRIAGE_G41_REACH_INSTRUCTIONS } from './instructions'
+import { buildGroundingNode } from './nodes'
+import { TRIAGE_GROUNDING_BINDER } from './grounding'
 import { triageTemplate } from './template'
 
 /** G41's replies to "put the cup on the table" in teaTable (the g41 keep's, row T-4). */
@@ -45,5 +47,13 @@ describe('triageTemplate', () => {
         expect(outcomes.buildGrounding).toMatchObject({ status: 'refused' })
         expect(outcomes.readReach).toMatchObject({ status: 'refused', problems: ['no grounding: reach is read on the grounding'] })
         expect(outcomes.join).toMatchObject({ status: 'done', output: { missing: ['grounding', 'reach'] } })
+    })
+
+    it('names the grounding\'s member in buildGrounding\'s built-in configuration, by name and version, and throws on a configuration naming none', async () => {
+        expect(buildGroundingNode.config).toEqual({ binder: { name: 'triageGrounding', version: TRIAGE_GROUNDING_BINDER.version } })
+        const fixture = sceneFixture('teaTable')
+        const scene = (await buildSceneFixture(fixture)).scene({ exits: fixture.exits }).scene
+        const payload = { reply: REPLIES.grounding, delivery: 'user', renderHash: '', form: undefined, model: 'NovaMicro', temperature: 0.1, render: '', body: '' } as const
+        expect(() => buildGroundingNode.run({ payload, scene, command: 'put the cup on the table' }, { binder: { name: 'other', version: 1 } })).toThrow('No binder is named "other"')
     })
 })

@@ -5,7 +5,7 @@
 // record's merge with its match. Production code since 2026-12-18; the triage study's corpus, cells and
 // grades stay calibration's (`calibration/oraclePieces/triage/triage.ts`).
 //
-import type { StageShown } from '../../../llm/stageContract'
+import type { StageParse, StageShown } from '../../../llm/stageContract'
 import type { SceneHandle, SceneModel } from '../../positions/ludicCache/sceneModel'
 import {
     type ActionPlan,
@@ -18,7 +18,8 @@ import {
     rewordingClosed,
 } from '../actionPlan/actionPlan'
 import { ambiguityProblems, bracketedReferences, namedHandles, planHandles, planTexts } from '../actionPlan/references'
-import { mergeStepRecord } from '../actionPlan/stepRecord'
+import { AbstractPlanBinder, type Nameable } from '../actionPlan/planBinder'
+import { readStepRecord, stepRecordNameable, type StepRecordRead } from '../actionPlan/stepRecord'
 import { ruleTagHandles } from '../sceneProse/composition/securingWording'
 import { sceneRendererOf, shownScene, taggedExplicitScene, viewScene, type SceneView, type SceneWording } from '../sceneProse/sceneView'
 import type { ViewedSceneModel } from '../sceneProse/viewedSceneModel'
@@ -190,57 +191,92 @@ const inSceneProblems = (inScene: readonly string[], things: readonly SceneHandl
     ]
 })
 
+/** A triage binder's answer read: the step record's block, and, where a match was given, what it found in the scene, improvised and assumes. */
+export type TriageRecordRead = StepRecordRead & { match?: { inScene: string[]; own: string[]; assumes: string[] } }
+
+/** A step record and the match beside it, as code holds them: a grounding's lines built into a record, a fan-in's, the single call's. */
+export type TriageRecordAnswer = { record: Record<string, unknown>; match?: unknown }
+
+/** What triage's merge hands on: the plan, and, where a match was given, what the act involves and what it assumes. */
+export type TriageMerged = { plan: ActionPlan; involved?: string[]; assumes?: string[] }
+
 /**
- * The step record merged into the plan. A handle its texts name must be in the scene or improvised, and an ambiguous reference must be well
- * formed (`ambiguityProblems`). An improvised thing that no text names is no problem: it costs nothing until something reads it.
+ * Triage's binders' base (`planBinder.ts`): what they share once a reply is read as a step record with its match. Each merges as triage
+ * (`TRIAGE_MERGE`), its record's bare handles the scene's things the prompt shows and its rules the prompt's rule tags. After the merge,
+ * a handle its texts name must be in the scene or improvised, and an ambiguous reference well formed (`ambiguityProblems`); an
+ * improvised thing no text names is no problem, since it costs nothing until something reads it. Then, where a match was given, its
+ * `inScene` is checked against the scene and the merged plan's improvised things. A match's `improvised` merges as the record's
+ * `improvise`, refused where both are given.
  */
-const mergeRecord = (record: Record<string, unknown>, { input: { plan, target }, rendered }: StageShown<TriageStep>): { plan: ActionPlan } | { problems: string[] } => {
-    const rules = ruleTagHandles(rendered)
-    const things = shownThings(rendered)
-    const merged = mergeStepRecord({ plan, target, record, things, rules }, TRIAGE_MERGE)
-    if ('problems' in merged) {
-        return merged
+export abstract class AbstractTriageBinder<Input extends TriageStep, Answer, Read extends TriageRecordRead, Output> extends AbstractPlanBinder<Input, Answer, Read, Output> {
+    override readonly merges = TRIAGE_MERGE
+
+    /** A record and its match read: the match's own form, then the record's, the match's `improvised` its `improvise`. */
+    protected readRecordAnswer({ record, match }: TriageRecordAnswer): StageParse<TriageRecordRead> {
+        if (match === undefined) {
+            return readStepRecord(record, this.merges)
+        }
+        const read = readMatch(match)
+        if ('problems' in read) {
+            return read
+        }
+        if (read.improvised !== undefined && record.improvise !== undefined) {
+            return { problems: ['"improvise" is given both in "match" and beside it'] }
+        }
+        const recordRead = readStepRecord(read.improvised === undefined ? record : { ...record, improvise: read.improvised }, this.merges)
+        if ('problems' in recordRead) {
+            return recordRead
+        }
+        const own = Array.isArray(read.improvised) ? read.improvised.map((entry) => bareHandle((entry as { handle?: unknown } | null)?.handle)).filter((handle): handle is string => handle !== undefined) : []
+        return { value: { ...recordRead.value, match: { inScene: read.inScene, own, assumes: read.assumes } } }
     }
-    const improvised = (merged.plan.improvised ?? []).map(({ handle }) => handle)
-    const known = [...things, ...improvised]
-    const problems = [
-        ...planHandles(merged.plan).filter((handle) => !known.includes(handle)).map((handle) => `[${handle}] is not in the scene, and not improvised`),
-        ...planTexts(merged.plan).flatMap(ambiguityProblems),
-    ]
-    return problems.length > 0 ? { problems } : merged
+
+    protected override nameable({ record }: Read, { input: { plan }, rendered }: StageShown<Input>): Nameable {
+        return stepRecordNameable({ plan, record, things: shownThings(rendered), rules: ruleTagHandles(rendered) }, this.merges)
+    }
+
+    protected override holdsAfter(merged: ActionPlan, { match }: Read, { rendered }: StageShown<Input>): string[] {
+        const things = shownThings(rendered)
+        const improvised = (merged.improvised ?? []).map(({ handle }) => handle)
+        const known = [...things, ...improvised]
+        const problems = [
+            ...planHandles(merged).filter((handle) => !known.includes(handle)).map((handle) => `[${handle}] is not in the scene, and not improvised`),
+            ...planTexts(merged).flatMap(ambiguityProblems),
+        ]
+        return problems.length > 0 || match === undefined ? problems : inSceneProblems(match.inScene, things, improvised)
+    }
+
+    /** The merged plan, and with a match, what the act involves (its `inScene` and its own improvised things, bracketed) and what it assumes. */
+    protected mergedWith(merged: ActionPlan, { match }: Read): TriageMerged {
+        return match === undefined
+            ? { plan: merged }
+            : { plan: merged, involved: [...new Set([...match.inScene, ...match.own.map((handle) => `[${handle}]`)])], ...(match.assumes.length === 0 ? {} : { assumes: match.assumes }) }
+    }
 }
 
 /**
- * The match and the record together: the match's `improvised` merged as the record's `improvise` (refused where both are given), and then its
- * `inScene` checked against the scene and the merged plan's improvised things. With no match, the record alone, and nothing involved.
+ * Triage's merge of a record and its match that code already holds (`TriageRecordAnswer`): the grounding on parse's fan-in, and the
+ * retired single call's reading, kept for tests. With no match, the record alone, and nothing involved.
  */
-export const mergeWithMatch = (record: Record<string, unknown>, match: unknown, shown: StageShown<TriageStep>): { plan: ActionPlan; involved?: string[]; assumes?: string[] } | { problems: string[] } => {
-    if (match === undefined) {
-        return mergeRecord(record, shown)
+export class TriageRecordBinder extends AbstractTriageBinder<TriageStep, TriageRecordAnswer, TriageRecordRead, TriageMerged> {
+    override readonly name = 'triageRecord'
+    override readonly version = 1
+    override readonly view = TRIAGE_SCENE_VIEW.plan
+
+    protected override read(answer: TriageRecordAnswer): StageParse<TriageRecordRead> {
+        return this.readRecordAnswer(answer)
     }
-    const read = readMatch(match)
-    if ('problems' in read) {
-        return read
-    }
-    if (read.improvised !== undefined && record.improvise !== undefined) {
-        return { problems: ['"improvise" is given both in "match" and beside it'] }
-    }
-    const merged = mergeRecord(read.improvised === undefined ? record : { ...record, improvise: read.improvised }, shown)
-    if ('problems' in merged) {
-        return merged
-    }
-    const improvised = (merged.plan.improvised ?? []).map(({ handle }) => handle)
-    const problems = inSceneProblems(read.inScene, shownThings(shown.rendered), improvised)
-    if (problems.length > 0) {
-        return { problems }
-    }
-    const own = Array.isArray(read.improvised) ? read.improvised.map((entry) => bareHandle((entry as { handle?: unknown } | null)?.handle)).filter((handle): handle is string => handle !== undefined) : []
-    return {
-        plan: merged.plan,
-        involved: [...new Set([...read.inScene, ...own.map((handle) => `[${handle}]`)])],
-        ...(read.assumes.length === 0 ? {} : { assumes: read.assumes }),
+
+    protected override handOn(merged: ActionPlan, read: TriageRecordRead): TriageMerged {
+        return this.mergedWith(merged, read)
     }
 }
+
+/** Triage's merge of a record and match code holds: its one member. */
+export const TRIAGE_RECORD_BINDER = new TriageRecordBinder()
+
+/** The record merge's members, by name, as a node's configuration names them. */
+export const TRIAGE_RECORD_BINDERS = [TRIAGE_RECORD_BINDER] as const
 
 /** The grounding calls' cap: the retired single call's, as `playByPlay`'s, whose record its reply was with a verdict beside it. */
 export const TRIAGE_MAX_TOKENS = 1024

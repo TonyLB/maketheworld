@@ -17,12 +17,13 @@
 import type { StageContract, StageParse, StageShown } from '../../../llm/stageContract'
 import { replyJsonObject } from '../../../llm/stageContract'
 import type { SceneHandle, SceneModel } from '../../positions/ludicCache/sceneModel'
-import type { ActionPlan } from '../actionPlan/actionPlan'
+import type { ActionPlan, PlanRenderOptions } from '../actionPlan/actionPlan'
+import type { ReplyPlanBinder } from '../actionPlan/planBinder'
 import { namedHandles } from '../actionPlan/references'
 import { explicitScene, type SceneWording } from '../sceneProse/sceneView'
 import { NO_IN_FULL, readGroundingLines } from './groundingLines'
 import { buildGroundingStep } from './groundingStep'
-import { mergeWithMatch, TRIAGE_SCENE_VIEW, triageRenderOn, type TriageStep, type TriageView } from './triage'
+import { AbstractTriageBinder, TRIAGE_SCENE_VIEW, triageRenderOn, type TriageRecordAnswer, type TriageRecordRead, type TriageStep, type TriageView } from './triage'
 
 /**
  * The grounding's reading: the plan its reply merged into, what its match found, where it gave one, and what it assumes, where anything. No
@@ -44,51 +45,8 @@ const shapeProblems = (object: Record<string, unknown>): string[] => [
     ...('improvise' in object ? ['improvised things go in "improvised"'] : []),
 ]
 
-/**
- * A reply in the block's shape: what the act involves (`matched`, `improvised`, `assumes`) beside the step record, read and merged as
- * triage's match and record are (`mergeWithMatch`). A `kind` or a `reason` is no key of the record, so it refuses the reply, as any other
- * would: a verdict leaking back into the grounding call.
- */
-const parseBlock = (reply: string, shown: StageShown<TriageStep>): StageParse<TriageGrounding> => {
-    const parsed = replyJsonObject(reply)
-    if ('malformed' in parsed) {
-        return { problems: [parsed.malformed] }
-    }
-    const problems = shapeProblems(parsed.object)
-    if (problems.length > 0) {
-        return { problems }
-    }
-    const { matched, improvised, assumes, ...record } = parsed.object
-    const lists = Object.fromEntries(Object.entries({ inScene: matched, improvised, assumes }).filter(([, value]) => value !== undefined))
-    const merged = mergeWithMatch(record, Object.keys(lists).length === 0 ? undefined : lists, shown)
-    return 'problems' in merged ? merged : { value: merged }
-}
-
-/**
- * The handles a minted one must not be (GR-1, GR-5): the full scene's things, shown or not, every handle the prompt names (its rules'
- * included), and the input plan's improvised things.
- */
-const takenHandles = (sceneHandles: readonly SceneHandle[], { input: { plan }, rendered }: StageShown<TriageStep>): SceneHandle[] =>
-    [...new Set([...sceneHandles, ...namedHandles(rendered), ...(plan.improvised ?? []).map(({ handle }) => handle)])]
-
-/**
- * The contract, given the full scene's handles (`sceneHandlesOf`), which a minted handle must not be. A reply with an `In full:` line is
- * read by its lines: the step built from them (`buildGroundingStep`) and merged as a block's is, `says` the record and `matched` and
- * `improvised` the match; any problem with the lines refuses it, and a block beside them is never read. A reply without one is read by its
- * block (GR-3).
- */
-export const triageGroundingContractOn = (sceneHandles: readonly SceneHandle[]): StageContract<TriageStep, TriageGrounding> => ({
-    name: 'triageGrounding',
-    parse: (reply, shown) => {
-        const lines = readGroundingLines(reply)
-        if ('problems' in lines) {
-            return lines.problems.includes(NO_IN_FULL) ? parseBlock(reply, shown) : lines
-        }
-        const { says, matched, improvised } = buildGroundingStep(lines, takenHandles(sceneHandles, shown))
-        const merged = mergeWithMatch({ says }, { inScene: matched, ...(improvised.length === 0 ? {} : { improvised }) }, shown)
-        return 'problems' in merged ? merged : { value: { ...merged, unbraced: lines.unbraced, implicit: lines.implicit.length } }
-    },
-})
+/** Grounding's plan without the intent's repeat (`renderGrounding`): the binder's plan text and the render share it. */
+const GROUNDING_PLAN_RENDER: PlanRenderOptions = { restatedIntents: 'omitted' }
 
 /** The handles of a scene's things, shown or not: what a minted handle must not be. */
 export const sceneHandlesOf = (scene: SceneModel): SceneHandle[] => Object.keys(scene.things)
@@ -103,4 +61,82 @@ export const TRIAGE_GROUNDING_SCENE_VIEW: TriageView = { ...TRIAGE_SCENE_VIEW, s
  * Grounding's plan without the intent's repeat: triage's intent is the command's own text (`planFromCommand`), and replies copied its line
  * in place of "Mentions:" (the user, 2026-12-03). The view still reads intents, as the merge's restating needs ("Piece views").
  */
-export const renderGrounding = triageRenderOn(TRIAGE_GROUNDING_WORDING, TRIAGE_GROUNDING_SCENE_VIEW, { restatedIntents: 'omitted' })
+export const renderGrounding = triageRenderOn(TRIAGE_GROUNDING_WORDING, TRIAGE_GROUNDING_SCENE_VIEW, GROUNDING_PLAN_RENDER)
+
+/** The grounding's input: triage's step, and the full scene's handles (`sceneHandlesOf`), which a minted handle must not be. */
+export type TriageGroundingInput = TriageStep & { sceneHandles: readonly SceneHandle[] }
+
+/** A grounding reply read: its record and match, and, where it was read by its lines, their tallies. */
+type GroundingRead = TriageRecordRead & { tally?: { unbraced: number; implicit: number } }
+
+/**
+ * A reply in the block's shape: what the act involves (`matched`, `improvised`, `assumes`) beside the step record, read as triage's match
+ * and record are. A `kind` or a `reason` is no key of the record, so it refuses the reply, as any other would: a verdict leaking back into
+ * the grounding call.
+ */
+const blockAnswer = (reply: string): StageParse<TriageRecordAnswer> => {
+    const parsed = replyJsonObject(reply)
+    if ('malformed' in parsed) {
+        return { problems: [parsed.malformed] }
+    }
+    const problems = shapeProblems(parsed.object)
+    if (problems.length > 0) {
+        return { problems }
+    }
+    const { matched, improvised, assumes, ...record } = parsed.object
+    const lists = Object.fromEntries(Object.entries({ inScene: matched, improvised, assumes }).filter(([, value]) => value !== undefined))
+    return { value: Object.keys(lists).length === 0 ? { record } : { record, match: lists } }
+}
+
+/**
+ * The handles a minted one must not be (GR-1, GR-5): the full scene's things, shown or not, every handle the prompt names (its rules'
+ * included), and the input plan's improvised things.
+ */
+const takenHandles = ({ input: { plan, sceneHandles }, rendered }: StageShown<TriageGroundingInput>): SceneHandle[] =>
+    [...new Set([...sceneHandles, ...namedHandles(rendered), ...(plan.improvised ?? []).map(({ handle }) => handle)])]
+
+/**
+ * Triage's grounding as a plan binder (`planBinder.ts`; the record, the checks and what it hands on are triage's, `AbstractTriageBinder`).
+ * A reply with an `In full:` line is read by its lines: the step built from them (`buildGroundingStep`), `says` the record and `matched`
+ * and `improvised` the match; any problem with the lines refuses it, and a block beside them is never read. A reply without one is read
+ * by its block (GR-3). A reply read by its lines hands on their tallies beside the plan.
+ */
+export class TriageGroundingBinder extends AbstractTriageBinder<TriageGroundingInput, string, GroundingRead, TriageGrounding>
+    implements ReplyPlanBinder<TriageGroundingInput, TriageGrounding> {
+    override readonly name = 'triageGrounding'
+    override readonly version = 1
+    override readonly view = TRIAGE_GROUNDING_SCENE_VIEW.plan
+
+    protected override get planRender(): PlanRenderOptions {
+        return GROUNDING_PLAN_RENDER
+    }
+
+    get contract(): StageContract<TriageGroundingInput, TriageGrounding> {
+        return { name: this.name, parse: (reply, shown) => this.write(reply, shown) }
+    }
+
+    protected override read(reply: string, shown: StageShown<TriageGroundingInput>): StageParse<GroundingRead> {
+        const lines = readGroundingLines(reply)
+        if ('problems' in lines) {
+            if (!lines.problems.includes(NO_IN_FULL)) {
+                return lines
+            }
+            const answer = blockAnswer(reply)
+            return 'problems' in answer ? answer : this.readRecordAnswer(answer.value)
+        }
+        const { says, matched, improvised } = buildGroundingStep(lines, takenHandles(shown))
+        const read = this.readRecordAnswer({ record: { says }, match: { inScene: matched, ...(improvised.length === 0 ? {} : { improvised }) } })
+        return 'problems' in read ? read : { value: { ...read.value, tally: { unbraced: lines.unbraced, implicit: lines.implicit.length } } }
+    }
+
+    protected override handOn(merged: ActionPlan, read: GroundingRead): TriageGrounding {
+        const handed = this.mergedWith(merged, read)
+        return read.tally === undefined ? handed : { ...handed, ...read.tally }
+    }
+}
+
+/** Triage's grounding: its one member, production's default. */
+export const TRIAGE_GROUNDING_BINDER = new TriageGroundingBinder()
+
+/** The grounding's members, by name, as a node's configuration names them. */
+export const TRIAGE_GROUNDING_BINDERS = [TRIAGE_GROUNDING_BINDER] as const

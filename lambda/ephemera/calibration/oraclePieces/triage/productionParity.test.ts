@@ -19,7 +19,7 @@ import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { resolve } from 'path'
 import { type PromptOutput, renderPrompt } from '../../../llm/graph'
 import {
-    branchNode, buildGroundingNode, groundingNode, reachNode, readBranchNode,
+    branchNode, BUILD_GROUNDING_CONFIG, buildGroundingNode, groundingNode, reachNode, readBranchNode,
     TRIAGE_BRANCH_CONFIG, TRIAGE_GROUNDING_CONFIG, TRIAGE_REACH_CONFIG,
     type TriageBranchConfig, type TriagePromptConfig, type TriageReachConfig,
 } from '../../../dataSource/actions/triage/nodes'
@@ -84,7 +84,7 @@ const rowParity = async (row: string, scene: SceneModel, configs: Configs): Prom
     return {
         renderHash: { branch: shown.branch.renderHash, reach: shown.reach.renderHash, grounding: shown.grounding.renderHash },
         ...(branchPayload === undefined ? {} : { readBranch: await studyNodes.readBranch.node.run({ payload: branchPayload, command }, undefined) }),
-        ...(groundingPayload === undefined ? {} : { buildGrounding: await studyNodes.buildGrounding.node.run({ payload: groundingPayload, ...roots }, undefined) }),
+        ...(groundingPayload === undefined ? {} : { buildGrounding: await studyNodes.buildGrounding.node.run({ payload: groundingPayload, ...roots }, BUILD_GROUNDING_CONFIG) }),
     }
 }
 
