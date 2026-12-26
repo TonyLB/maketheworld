@@ -20,6 +20,11 @@
 // answers are worded by a `ChecklistWords` record, so the same handlers settle the criteria call's named claims (`CRITERIA_WORDS`, the
 // primed template, persistCriteria.ts) and the action plan's steps and consequences (`PLAN_WORDS`, planChecklist.ts). Study code.
 //
+// **The checklist is an interface** (`EntryChecklist`; the actionPlanClasses plan, AC-9 (4)): the platform reads and writes entries by
+// name and mark (`Persisted`, actionPlan.ts), never a list's shape. Two implementations: criteria state's, over its plain list of
+// criteria (its state and answers as Slice 2 built them); and the plan's, over persist's plan class (`PersistPlan`), whose steps and
+// consequences carry their marks inline as `persisted`, an entry's name turned into its plan path here, at the tools' edge (AC-9 (3)).
+//
 // **The nodes this reaches** (the actionPlanClasses plan, AC-7): the primed loop (`tryToPersistPrimedNode`), the plan checklist, paired
 // moves and the lasting split. A change here that alters an answer bumps each of their `tools.version` by hand; `checklistGuards.test.ts`
 // fails on any that does.
@@ -27,6 +32,9 @@
 import { type ToolCall, type LoopTool, type ToolSpec, type ToolStep, renamedTool, shownName, type ArgumentNames } from '../../../llm/toolLoop'
 import { persistToolsFor, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
+import type { Persisted, PersistedStatus } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { PersistPlan } from '../../../dataSource/actions/tryToPersist/persistPlan'
+import type { PersistPlanEntry, PersistPlanIds } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import type { NamedCriterion } from './persistCriteria'
 import {
     applyChanges, changePositionsSpecOf, checkedChanges, ENDED, isCannotMeetWording, SCENE_NOW, studyPlaceName, studySceneAnswers,
@@ -39,33 +47,95 @@ export const NARRATE_TOOL = 'narrate'
 
 /**
  * An entry's status: open until marked; `met`, resting on the changes named; `method`, a sub-step that needs no change of its own (the
- * plan's checklist only); `cannotMeet`, which ends the command.
+ * plan's checklist only); `cannotMeet`, which ends the command. The plan's marks' statuses (actionPlan.ts, `PersistedStatus`).
  */
-export type ChecklistStatus = 'open' | 'met' | 'method' | 'cannotMeet'
+export type ChecklistStatus = PersistedStatus
 
-/**
- * One entry on the checklist: its name (a criterion's, or a plan entry's short id), its status, and, once met, the changes it rests on.
- * A criterion carries its claim; a plan entry its kind and words (planChecklist.ts).
- */
-export type ChecklistEntry = { name: string; status: ChecklistStatus; dependsUpon?: string[] }
-
-/** One criterion on the checklist: an entry with its claim. */
-export type CriterionEntry = ChecklistEntry & { claim: string }
+/** One criterion on criteria state's checklist: its name, the claim it is, its status, and, once met, the changes it rests on. */
+export type CriterionEntry = { name: string; claim: string; status: ChecklistStatus; dependsUpon?: string[] }
 
 /** A recorded change with an `id`: the keys it writes, and the change that superseded it there, if one has. */
 export type RecordedAction = { id: string; writes: string[]; supersededBy?: string }
 
-/** The checklist's part of the state. */
-export type Checklist<E extends ChecklistEntry = ChecklistEntry> = { checklist: E[]; actions: RecordedAction[]; refusedIds: Record<string, string> }
+/** The change record beside a checklist: each recorded change with an `id`, and each refused `id`'s latest reason. */
+export type ChangeRecord = { actions: RecordedAction[]; refusedIds: Record<string, string> }
 
-export type CriteriaState<E extends ChecklistEntry = ChecklistEntry> = ChangePositionsState & Checklist<E>
+/** Criteria state's checklist (the primed loop): the criteria as a plain list. */
+export type CriteriaListState = ChangePositionsState & ChangeRecord & { checklist: CriterionEntry[] }
 
-/** A checklist's start: every entry open, no actions. An empty list starts with every entry settled. */
-export const checklistOfEntries = <E extends ChecklistEntry>(entries: readonly E[]): Checklist<E> => ({ checklist: [...entries], actions: [], refusedIds: {} })
+/** A plan's checklist (the plan checklist, paired moves, the lasting split): persist's plan class, its marks inline, and its id scheme. */
+export type PlanChecklistState = ChangePositionsState & ChangeRecord & { plan: PersistPlan; planIds: PersistPlanIds }
+
+export type CriteriaState = CriteriaListState | PlanChecklistState
+
+/**
+ * The checklist as the platform reads and writes it: every entry's name, in order; an entry's mark by name (none where no entry has the
+ * name; an entry not yet marked is `open`); the checklist with one entry's mark replaced; and the state holding it.
+ */
+export interface EntryChecklist {
+    readonly names: readonly string[]
+    markOf(name: string): Persisted | undefined
+    withMark(name: string, mark: Persisted): EntryChecklist
+    into<State extends CriteriaState>(state: State): State
+}
+
+/** A plan's checklist: an entry's id also gives what it stands for (its path, kind, words, and whether it is the plan's own step). */
+export interface PlanEntryChecklist extends EntryChecklist {
+    entry(name: string): PersistPlanEntry | undefined
+    withMark(name: string, mark: Persisted): PlanEntryChecklist
+}
+
+/** A criterion's mark: its status and what it rests on. A criterion's `claim` is its text, not a refused change's (`Persisted`'s). */
+const criterionMark = ({ status, dependsUpon }: CriterionEntry): Persisted => ({ status, ...(dependsUpon === undefined ? {} : { dependsUpon }) })
+
+/** Criteria state's list as an `EntryChecklist`: a mark written back as the entry's status and what it rests on, its other fields kept. */
+const criteriaChecklist = (checklist: readonly CriterionEntry[]): EntryChecklist => ({
+    names: checklist.map(({ name }) => name),
+    markOf: (name) => {
+        const entry = checklist.find((candidate) => candidate.name === name)
+        return entry === undefined ? undefined : criterionMark(entry)
+    },
+    withMark: (name, { status, dependsUpon }) => criteriaChecklist(checklist.map((entry) => {
+        if (entry.name !== name) {
+            return entry
+        }
+        const { status: _status, dependsUpon: _was, ...rest } = entry
+        return { ...rest, status, ...(dependsUpon === undefined ? {} : { dependsUpon: [...dependsUpon] }) }
+    })),
+    into: (state) => ({ ...state, checklist: [...checklist] }),
+})
+
+/** A plan's checklist as an `EntryChecklist`: its scheme's entries, each id turned into its path for the plan's marks. */
+export const planChecklist = (plan: PersistPlan, ids: PersistPlanIds): PlanEntryChecklist => {
+    const entries = plan.entries(ids)
+    const entryNamed = (name: string): PersistPlanEntry | undefined => entries.find((entry) => entry.name === name)
+    const over = (current: PersistPlan): PlanEntryChecklist => ({
+        names: entries.map(({ name }) => name),
+        entry: entryNamed,
+        markOf: (name) => {
+            const entry = entryNamed(name)
+            return entry === undefined ? undefined : current.persistedAt(entry.path) ?? { status: 'open' }
+        },
+        withMark: (name, mark) => {
+            const entry = entryNamed(name)
+            if (entry === undefined) {
+                throw new Error(`criteriaStateTools: no entry is named ${name}`)
+            }
+            return over(current.withPersisted(entry.path, mark))
+        },
+        into: (state) => ({ ...state, plan: current }),
+    })
+    return over(plan)
+}
+
+/** A plan checklist loop's start: the plan as persist's plan class under its scheme, every entry open, no actions. */
+export const planChecklistStart = (plan: Parameters<typeof PersistPlan.from>[0], planIds: PersistPlanIds): Pick<PlanChecklistState, 'plan' | 'planIds'> & ChangeRecord => (
+    { plan: PersistPlan.from(plan), planIds, actions: [], refusedIds: {} }
+)
 
 /** The checklist a loop starts from: every named criterion open, no actions. An empty list starts with every criterion met. */
-export const checklistStart = (criteria: readonly NamedCriterion[]): Checklist<CriterionEntry> => (
-    checklistOfEntries(criteria.map(({ name, claim }) => ({ name, claim, status: 'open' as const })))
+export const checklistStart = (criteria: readonly NamedCriterion[]): Pick<CriteriaListState, 'checklist'> & ChangeRecord => (
+    { checklist: criteria.map(({ name, claim }) => ({ name, claim, status: 'open' as const })), actions: [], refusedIds: {} }
 )
 
 /**
@@ -117,7 +187,10 @@ export const CRITERIA_WORDS: ChecklistWords & MetWords = {
     },
 }
 
-const hasChecklist = (state: PersistToolsState): state is CriteriaState => Array.isArray((state as Partial<CriteriaState>).checklist)
+const isPlanChecklist = (state: PersistToolsState): state is PlanChecklistState => (state as Partial<PlanChecklistState>).plan instanceof PersistPlan
+const hasChecklist = (state: PersistToolsState): state is CriteriaState => (
+    isPlanChecklist(state) || Array.isArray((state as Partial<CriteriaListState>).checklist)
+)
 
 export const checklistOf = (state: PersistToolsState): CriteriaState => {
     if (!hasChecklist(state)) {
@@ -126,7 +199,40 @@ export const checklistOf = (state: PersistToolsState): CriteriaState => {
     return state
 }
 
-const openNames = (state: CriteriaState): string[] => state.checklist.filter(({ status }) => status === 'open').map(({ name }) => name)
+/** The state's checklist, as the platform reads it, whichever form the state holds. */
+export const entriesOf = (state: CriteriaState): EntryChecklist => (
+    isPlanChecklist(state) ? planChecklist(state.plan, state.planIds) : criteriaChecklist((state as CriteriaListState).checklist)
+)
+
+/** The state's plan checklist: a set's own tools that need what an entry stands for. */
+export const planEntriesOf = (state: PersistToolsState): PlanEntryChecklist & { state: PlanChecklistState } => {
+    const checked = checklistOf(state)
+    if (!isPlanChecklist(checked)) {
+        throw new Error('criteriaStateTools: the state has no plan checklist (a plan checklist set runs on its own template only)')
+    }
+    return { ...planChecklist(checked.plan, checked.planIds), state: checked }
+}
+
+/** Each entry's name with its mark, in order. */
+export const entryMarks = (checklist: EntryChecklist): { name: string; mark: Persisted }[] => (
+    checklist.names.map((name) => ({ name, mark: checklist.markOf(name) as Persisted }))
+)
+
+/** The names of the entries whose status is `status`, in order. */
+export const namesWith = (checklist: EntryChecklist, status: ChecklistStatus): string[] => (
+    checklist.names.filter((name) => checklist.markOf(name)?.status === status)
+)
+
+/** Whether the named entry is open. */
+export const isOpen = (checklist: EntryChecklist, name: string): boolean => checklist.markOf(name)?.status === 'open'
+
+/** A mark reopened: `open`, resting on nothing, its other fields kept. */
+export const reopenedMark = ({ dependsUpon: _was, ...rest }: Persisted): Persisted => ({ ...rest, status: 'open' })
+
+/** A mark without its claim. */
+export const unclaimed = ({ claim: _claim, ...rest }: Persisted): Persisted => rest
+
+const openNames = (state: CriteriaState): string[] => namesWith(entriesOf(state), 'open')
 
 /** The line that ends each answer of `changePositions` and the marking tools: the entries still open, or what remains once all are settled. */
 export const phaseLineOf = (words: ChecklistWords) => (state: CriteriaState): string => {
@@ -192,21 +298,20 @@ const recorded = (state: CriteriaState, id: string | undefined, writes: string[]
     const superseded = state.actions.filter((action) => action.supersededBy === undefined && action.writes.some((key) => writes.includes(key)))
     const supersededIds = superseded.map((action) => action.id)
     const lines: string[] = []
-    const checklist = state.checklist.map((entry) => {
-        const rested = entry.status === 'met' ? (entry.dependsUpon ?? []).find((dependency) => supersededIds.includes(dependency)) : undefined
+    const checklist = entryMarks(entriesOf(state)).reduce((sofar, { name, mark }) => {
+        const rested = mark.status === 'met' ? (mark.dependsUpon ?? []).find((dependency) => supersededIds.includes(dependency)) : undefined
         if (rested === undefined) {
-            return entry
+            return sofar
         }
-        lines.push(`Reopened: ${entry.name}, which rested on ${rested}; ${thing ?? 'its thing'} has moved since.`)
-        const { dependsUpon: _was, ...open } = entry
-        return { ...open, status: 'open' as const }
-    })
+        lines.push(`Reopened: ${name}, which rested on ${rested}; ${thing ?? 'its thing'} has moved since.`)
+        return sofar.withMark(name, reopenedMark(mark))
+    }, entriesOf(state))
     const actions = state.actions.map((action) => (supersededIds.includes(action.id) ? { ...action, supersededBy: by } : action))
     if (id === undefined) {
-        return { state: { ...state, checklist, actions }, lines }
+        return { state: checklist.into({ ...state, actions }), lines }
     }
     const { [id]: _cleared, ...refusedIds } = state.refusedIds
-    return { state: { ...state, checklist, actions: [...actions, { id, writes }], refusedIds }, lines }
+    return { state: checklist.into({ ...state, actions: [...actions, { id, writes }], refusedIds }), lines }
 }
 
 /**
@@ -318,23 +423,23 @@ export const metHandlerOf = (words: ChecklistWords & MetWords): LoopTool<Persist
     if ('error' in entries) {
         return entries
     }
-    let checklist = start.checklist
+    let checklist = entriesOf(start)
     const lines = entries.map(({ name, dependsUpon }) => {
-        const entry = checklist.find((candidate) => candidate.name === name)
-        if (entry === undefined) {
+        const mark = checklist.markOf(name)
+        if (mark === undefined) {
             return words.unknown(name)
         }
-        if (entry.status !== 'open') {
+        if (mark.status !== 'open') {
             return words.alreadySettled(name)
         }
         const problems = dependsUpon.flatMap((id) => { const problem = dependencyProblem(start, id); return problem === undefined ? [] : [problem] })
         if (problems.length > 0) {
             return `Still open: ${name}: ${problems.join('; ')}.`
         }
-        checklist = checklist.map((candidate) => (candidate.name === name ? { ...candidate, status: 'met' as const, dependsUpon } : candidate))
+        checklist = checklist.withMark(name, { ...mark, status: 'met', dependsUpon })
         return `Met: ${name}.`
     })
-    return { text: lines.join('\n'), state: { ...start, checklist } }
+    return { text: lines.join('\n'), state: checklist.into(start) }
 }
 
 /** `criteriaMet`. */
@@ -359,19 +464,18 @@ export const cannotMeetHandlerOf = (words: ChecklistWords): LoopTool<PersistTool
         if (typeof name !== 'string' || name.trim() === '' || typeof reason !== 'string' || reason.trim() === '') {
             return { error: words.cannotMeet.entryError(index) }
         }
-        if (!start.checklist.some((candidate) => candidate.name === name.trim())) {
+        if (entriesOf(start).markOf(name.trim()) === undefined) {
             return { error: `${words.unknown(name.trim())} Nothing was ended.` }
         }
         entries.push({ name: name.trim(), reason: reason.trim() })
     }
     const names = entries.map(({ name }) => name)
+    const checklist = entriesOf(start)
+    const marked = checklist.names.filter((name) => names.includes(name))
+        .reduce((sofar, name) => sofar.withMark(name, { ...(sofar.markOf(name) as Persisted), status: 'cannotMeet' }), checklist)
     return {
         text: 'Recorded: nothing will change.',
-        state: {
-            ...start,
-            checklist: start.checklist.map((entry) => (names.includes(entry.name) ? { ...entry, status: 'cannotMeet' as const } : entry)),
-            end: { cannotRecord: entries.map(({ name, reason }) => `${name}: ${reason}`).join('; ') },
-        },
+        state: marked.into({ ...start, end: { cannotRecord: entries.map(({ name, reason }) => `${name}: ${reason}`).join('; ') } }),
     }
 }
 

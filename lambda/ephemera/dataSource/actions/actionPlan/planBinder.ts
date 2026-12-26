@@ -15,7 +15,7 @@ import { type ActionPlan, bracketChanges, type MergeOptions, type PlanRenderOpti
 
 /**
  * A plan a binder writes onto: one whose merge takes the binder's options. For most binders that is any plan, under `MergeOptions`; a
- * pipeline's own plan class may take more (persist's `ClassifiablePlan`, whose merge also takes `classify` entries).
+ * pipeline's own plan class may take more (persist's `PersistPlan`, whose merge also takes `classify` entries).
  */
 export type MergingPlan<Options> = ActionPlan & {
     merge(block: unknown, handles: readonly SceneHandle[], options: Options): { plan: ActionPlan } | { problems: string[] }

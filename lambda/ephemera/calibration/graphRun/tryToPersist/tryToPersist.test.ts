@@ -13,7 +13,7 @@ import { handleGraphRun } from '../handleGraphRun'
 import { grade } from '../../graphHarness/grade'
 import { studies } from '../../graphHarness/studies'
 import { type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
-import { ClassifiablePlan, isClassifiedPlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
+import { PersistPlan, isClassifiedPlan } from '../../../dataSource/actions/tryToPersist/persistPlan'
 import { tryToPersistCases, tryToPersistCorpus } from './corpus'
 import { TRY_TO_PERSIST_VARIANTS, tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
 import { tryToPersistRows } from './expectations'
@@ -73,7 +73,7 @@ describe('the try-to-persist study', () => {
     it('classifies the lasting split\'s seven cases by hand, only TP-19.pbp with passing steps, and gives no other combination effects (LS-1)', () => {
         expect(Object.keys(tryToPersistEffects).sort()).toEqual(['TP-1', 'TP-19.pbp', 'TP-2.expanded', 'TP-3', 'TP-4', 'TP-5', 'TP-8'])
         Object.entries(tryToPersistEffects).forEach(([id, effects]) => {
-            expect(isClassifiedPlan(ClassifiablePlan.classified(tryToPersistPlans[id], effects))).toBe(true)
+            expect(isClassifiedPlan(PersistPlan.classified(tryToPersistPlans[id], effects))).toBe(true)
             expect(tryToPersistCorpus.combinations[id].roles.effects).toBe(`${id}.effects`)
             expect(tryToPersistCorpus.elements[`${id}.effects`]).toMatchObject({ kind: 'effects', content: effects })
         })

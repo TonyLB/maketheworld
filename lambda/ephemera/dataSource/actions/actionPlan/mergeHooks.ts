@@ -1,5 +1,5 @@
 //
-// Merge hooks: middleware the merge runs each time it rebuilds a step, so a field one pipeline keeps on a step (persist's `effect`) stays
+// Merge hooks: middleware the merge runs each time it rebuilds a step, so a field one pipeline keeps on a step (persist's `durability`) stays
 // right through a merge by a piece that doesn't know it. A hook sees the step before and after the rebuild and returns the step to keep;
 // the hooks run in the order given. A plan carries its hooks (`Plan.from(plan, hooks)`), and a plan made from it keeps them; a template
 // states which hooks it attaches, at the node that takes its plan in, and may attach one it doesn't need, harmlessly.

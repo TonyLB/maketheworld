@@ -7,9 +7,9 @@ import { persistPlanText, persistSceneOf } from '../../../dataSource/actions/try
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { renderPrompt, type ConverseTools, type ConverseToolsCall } from '../../../llm/graph'
 import { outcomeOf, runTemplate, type RunResult, type SlotOutcome } from '../../../llm/graph/run'
-import { checklistOfEntries, type CriteriaState } from './criteriaStateTools'
+import { entriesOf, planChecklistStart, type PlanChecklistState } from './criteriaStateTools'
 import { tryToPersistPlans } from './corpusPlans'
-import { planChecklistToolsFor, planEntries, tryToPersistPlanChecklistNode, type PlanEntry } from './planChecklist'
+import { planChecklistToolsFor, planEntries, planEntriesIn, tryToPersistPlanChecklistNode } from './planChecklist'
 import { tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistPlanChecklistTemplate } from './template'
 import { tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig } from './studyNode'
@@ -33,9 +33,9 @@ const persistScene = async (fixture: string) => {
 }
 
 /** A plan's checklist on a fixture's world, as the loop starts it. */
-const startOf = async (fixture: string, plan: string): Promise<CriteriaState<PlanEntry>> => {
+const startOf = async (fixture: string, plan: string): Promise<PlanChecklistState> => {
     const scene = await persistScene(fixture)
-    return { world: scene.world, handles: scene.handles, moves: [], ...checklistOfEntries(planEntries(tryToPersistPlans[plan])) } as CriteriaState<PlanEntry>
+    return { world: scene.world, handles: scene.handles, moves: [], ...planChecklistStart(tryToPersistPlans[plan], 'everyStep') } as PlanChecklistState
 }
 
 const textOf = (step: ToolStep<PersistToolsState>): string => {
@@ -44,11 +44,11 @@ const textOf = (step: ToolStep<PersistToolsState>): string => {
     }
     return step.text
 }
-const stateOf = (step: ToolStep<PersistToolsState>): CriteriaState<PlanEntry> => {
+const stateOf = (step: ToolStep<PersistToolsState>): PlanChecklistState => {
     if ('error' in step) {
         throw new Error(`refused: ${step.error}`)
     }
-    return step.state as CriteriaState<PlanEntry>
+    return step.state as PlanChecklistState
 }
 const errorOf = (step: ToolStep<PersistToolsState>): string => {
     if (!('error' in step)) {
@@ -58,7 +58,7 @@ const errorOf = (step: ToolStep<PersistToolsState>): string => {
 }
 const linesOf = (step: ToolStep<PersistToolsState>): string[] => textOf(step).split('\n\nThe scene now:\n\n')[0].split('\n\n')[0].split('\n')
 const phaseOf = (step: ToolStep<PersistToolsState>): string => textOf(step).split('\n\n').slice(-1)[0]
-const statusOf = (state: CriteriaState) => Object.fromEntries(state.checklist.map(({ name, status }) => [name, status]))
+const statusOf = (state: PersistToolsState) => Object.fromEntries(planEntriesIn(state).map(({ name, status }) => [name, status]))
 
 describe('the plan\'s checklist entries (CS-8, CS-10)', () => {
     it('are one step for a base plan, the plan\'s own', () => {
@@ -156,7 +156,7 @@ describe('the plan-checklist tools', () => {
         ])
         expect(phaseOf(step)).toBe('Still open: s1, s1.2, s1.2.c1, s1.3, s1.4.')
         const state = stateOf(step)
-        expect(state.checklist.find(({ name }) => name === 's1.1')).toMatchObject({ status: 'method', why: 'The mug is set back by s1.4.' })
+        expect(planEntriesIn(state).find(({ name }) => name === 's1.1')).toMatchObject({ status: 'method', why: 'The mug is set back by s1.4.' })
         expect(linesOf(await markMethod.handle(state, { steps: [{ entry: 's1.1', why: 'again' }] }))).toEqual(['Already marked: s1.1.'])
         expect(errorOf(await markMethod.handle(state, { steps: [{ entry: 's1.3' }] }))).toBe('Entry 1: entry and why must each be given as a string. Nothing was marked.')
         // Every sub-step method, the step and its consequence met: narrate is accepted.
@@ -185,11 +185,12 @@ describe('the plan-checklist node and template', () => {
         expect(rendered.prompt).toContain('    - consequence s1.2.c1: [coffee1] is in [cup1]\n')
         expect(rendered.prompt).toContain(`- intent: [mug1] rests on [sideboard1]\n\n${DEFAULT_PERSIST_WORDING.instruction}`)
         expect(rendered.prompt).not.toContain('What the action leaves true')
-        const start = tryToPersistPlanChecklistNode.tools.initial(inputs, config as never) as CriteriaState<PlanEntry> & { actor?: unknown }
+        const start = tryToPersistPlanChecklistNode.tools.initial(inputs, config as never) as PlanChecklistState & { actor?: unknown }
         expect(statusOf(start)).toEqual({ s1: 'open', 's1.1': 'open', 's1.2': 'open', 's1.2.c1': 'open', 's1.3': 'open', 's1.4': 'open' })
         expect(start.actor).toEqual({ handle: 'robin1', name: 'Robin' })
         expect(tryToPersistPlanChecklistNode.tools.remind!(start)).toBe('Still open: s1, s1.1, s1.2, s1.2.c1, s1.3, s1.4. Mark each with markMet, markMethod or cannotMeet.')
-        const done = { ...start, checklist: start.checklist.map((entry) => ({ ...entry, status: 'met' as const })) }
+        const all = entriesOf(start)
+        const done = all.names.reduce((sofar, name) => sofar.withMark(name, { status: 'met' }), all).into(start)
         expect(tryToPersistPlanChecklistNode.tools.remind!(done)).toBe('Every step and consequence is marked. Call narrate with one sentence saying what happens.')
     })
 

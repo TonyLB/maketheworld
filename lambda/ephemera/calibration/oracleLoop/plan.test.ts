@@ -3,19 +3,19 @@ import { tryToPersistCorpus } from '../graphRun/tryToPersist/corpus'
 import { tryToPersistEffects, tryToPersistPlans } from '../graphRun/tryToPersist/corpusPlans'
 import { elementVersion } from '../graphHarness/versions'
 import { Plan, type ActionPlanData } from '../../dataSource/actions/actionPlan/actionPlan'
-import { ClassifiablePlan } from '../../dataSource/actions/tryToPersist/classifiablePlan'
+import { PersistPlan } from '../../dataSource/actions/tryToPersist/persistPlan'
 
 /** A plan read back as a corpus root is: its JSON, parsed. */
 const throughJson = (plan: unknown): ActionPlanData => JSON.parse(JSON.stringify(plan)) as ActionPlanData
 
 describe('Plan', () => {
-    const classified = ClassifiablePlan.classified(tryToPersistPlans['TP-19.pbp'], tryToPersistEffects['TP-19.pbp'])
+    const classified = PersistPlan.classified(tryToPersistPlans['TP-19.pbp'], tryToPersistEffects['TP-19.pbp'])
 
-    it('comes back from its JSON as a plan equal to it, every field kept, a pipeline\'s own (persist\'s effect) included', () => {
+    it('comes back from its JSON as a plan equal to it, every field kept, a pipeline\'s own (persist\'s durability) included', () => {
         const back = Plan.from(throughJson(classified))
         expect(back).toBeInstanceOf(Plan)
         expect(back).toEqual(classified)
-        expect(back.steps.flatMap(({ items }) => items).some((item) => item.kind === 'step' && item.effect !== undefined)).toBe(true)
+        expect(back.steps.flatMap(({ items }) => items).some((item) => item.kind === 'step' && item.durability !== undefined)).toBe(true)
     })
 
     it('hashes as its plain form, and as that form read back', () => {

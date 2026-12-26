@@ -1,8 +1,8 @@
 import type { ContentBlock } from '@aws-sdk/client-bedrock-runtime'
 
 import { Plan, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
-import { ClassifiablePlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
-import { dropEffectOnRevision } from '../../../dataSource/actions/tryToPersist/effectHook'
+import { PersistPlan } from '../../../dataSource/actions/tryToPersist/persistPlan'
+import { dropDurabilityOnRevision } from '../../../dataSource/actions/tryToPersist/durabilityHook'
 import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { persistSceneOf, type PersistReading } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
@@ -13,6 +13,9 @@ import { toolSpecProblems, type ToolStep } from '../../../llm/toolLoop'
 import { tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
 import { lastingSplitRank, lastingSplitToolsFor, tryToPersistLastingSplitNode, type LastingSplitState } from './lastingSplit'
 import { CLASSIFY_BINDER } from './classifyBinder'
+import { entriesOf } from './criteriaStateTools'
+import { claimsOf } from './pairedMoves'
+import { planEntriesIn } from './planChecklist'
 import { netPlacementOf, placementOf, tryToPersistLastingSplitTemplate } from './template'
 import { tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig } from './studyNode'
 
@@ -34,7 +37,7 @@ const persistScene = async (fixture: string) => {
 }
 
 /** A case's plan, classified by its hand verdicts. */
-const classified = (plan: string): ActionPlan => ClassifiablePlan.classified(tryToPersistPlans[plan], tryToPersistEffects[plan])
+const classified = (plan: string): ActionPlan => PersistPlan.classified(tryToPersistPlans[plan], tryToPersistEffects[plan])
 
 const startOf = async (fixture: string, plan: string): Promise<LastingSplitState> => {
     const inputs = { scene: await persistScene(fixture), actorName: 'Robin', plan: classified(plan) }
@@ -54,7 +57,9 @@ const stateOf = (step: ToolStep<PersistToolsState>): LastingSplitState => {
     return step.state as LastingSplitState
 }
 const linesOf = (step: ToolStep<PersistToolsState>): string[] => textOf(step).split('\n\nThe scene now:\n\n')[0].split('\n\n')[0].split('\n')
-const statusOf = (state: LastingSplitState) => Object.fromEntries(state.checklist.map(({ name, status }) => [name, status]))
+const statusOf = (state: PersistToolsState) => Object.fromEntries(planEntriesIn(state).map(({ name, status }) => [name, status]))
+/** The claims of refused changes, by entry id, as the state holds them on the plan. */
+const claimsIn = (state: PersistToolsState) => claimsOf(entriesOf(state as LastingSplitState))
 const move = (thing: string, newPlace: string, placement: string, marksMet: unknown) => ({ thing, newPlace, placement, marksMet })
 const holds = (thing: string, place: string, placement: string, marksMet: unknown) => ({ thing, place, placement, marksMet })
 
@@ -77,7 +82,7 @@ describe('the lasting-split tools', () => {
         const start = await startOf('teaTable', 'TP-1')
         const moved = await change.handle(start, { changes: [move('cup1', 'table1', 'on', ['s1'])] })
         expect(linesOf(moved)).toEqual(['Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.'])
-        expect(stateOf(moved).checklist[0]).toEqual(expect.not.objectContaining({ dependsUpon: expect.anything() }))
+        expect(planEntriesIn(stateOf(moved))[0]).toEqual(expect.not.objectContaining({ dependsUpon: expect.anything() }))
         const unnamed = await change.handle(start, { changes: [{ thing: 'cup1', newPlace: 'table1', placement: 'on' }] })
         expect(textOf(unnamed).split('\n\n')[0]).toBe('Not recorded: Change 1: marksMet must name the steps or consequences this change carries out, by their ids.\nNothing was changed.')
         expect(stateOf(await narrate.handle(stateOf(moved), { narration: 'Robin puts the cup on the table.' })).end).toEqual({ narration: 'Robin puts the cup on the table.' })
@@ -108,7 +113,7 @@ describe('the lasting-split tools', () => {
         // Under the actor's handle a place naming nothing refuses the whole call, as for a change (L-23).
         expect(textOf(await assert.handle(start, { assertions: [holds('cup1', 'shelf1', 'on', ['s1'])] })).split('\n\n')[0]).toBe('Not answered: Assertion 1: There is no [shelf1] in the scene.\nNothing was answered.')
         expect(statusOf(stateOf(wrong))).toEqual({ s1: 'open' })
-        expect(stateOf(wrong).claims).toEqual({})
+        expect(claimsIn(stateOf(wrong))).toEqual({})
         const malformed = await assert.handle(start, { assertions: [{ thing: 'cup1', place: 'saucer1', placement: 'on' }] })
         expect(textOf(malformed).split('\n\n')[0]).toBe('Not answered: Assertion 1: marksMet must name the steps or consequences this assertion carries out, by their ids.\nNothing was answered.')
         expect(textOf(await assert.handle(start, { assertions: [{ thing: 'cup1', placement: 'on', marksMet: ['s1'] }] })).split('\n\n')[0])
@@ -128,7 +133,7 @@ describe('the lasting-split tools', () => {
     it('refuse an assertion on an entry a refused change claimed (rule 3), leaving cannotMeet', async () => {
         const start = await startOf('teaTable', 'TP-5')
         const refused = stateOf(await change.handle(start, { changes: [move('spoon1', 'saucer1', 'on', ['s1'])] }))
-        expect(Object.keys(refused.claims)).toEqual(['s1'])
+        expect(Object.keys(claimsIn(refused))).toEqual(['s1'])
         const asserted = await assert.handle(refused, { assertions: [holds('cup1', 'saucer1', 'on', ['s1'])] })
         expect(linesOf(asserted)).toEqual([
             'Holds: [cup1] on [saucer1].',
@@ -198,13 +203,13 @@ describe('the lasting-split node and template', () => {
         expect(outcome('placed')).toMatchObject({ status: 'done', output: { kind: 'act', placed: { coffee1: 'in cup1' } } })
         // The template's hook section: the classified plan carries persist's merge hook, and writes the same plain form as before hooks.
         const classifiedOutput = (outcome('classify') as Extract<SlotOutcome, { output: unknown }>).output as Plan
-        expect(classifiedOutput.hooks).toEqual([dropEffectOnRevision])
-        expect(JSON.stringify(classifiedOutput)).toBe(JSON.stringify(ClassifiablePlan.classified(tryToPersistPlans['TP-19.pbp'], tryToPersistEffects['TP-19.pbp'])))
+        expect(classifiedOutput.hooks).toEqual([dropDurabilityOnRevision])
+        expect(JSON.stringify(classifiedOutput)).toBe(JSON.stringify(PersistPlan.classified(tryToPersistPlans['TP-19.pbp'], tryToPersistEffects['TP-19.pbp'])))
         const { 'tilt-mug1-over': _t, ...unclassified } = tryToPersistEffects['TP-19.pbp']
         const refused = await run(unclassified)
         expect(outcomeOf(refused as Extract<RunResult, { outcomes: unknown }>, 'C-1', 'classify')).toMatchObject({ status: 'refused', problems: [expect.stringMatching(/no verdict for tilt-mug1-over/)] })
         // Persist's own plan class, written by the binder the built-in configuration names; a verdict for no step refuses the node too.
-        expect(classifiedOutput).toBeInstanceOf(ClassifiablePlan)
+        expect(classifiedOutput).toBeInstanceOf(PersistPlan)
         expect(tryToPersistLastingSplitTemplate.nodes.classify.node.config).toEqual({ binder: { name: 'classify', version: CLASSIFY_BINDER.version } })
         const stray = await run({ ...tryToPersistEffects['TP-19.pbp'], 'no-such-step': 'passing' })
         expect(outcomeOf(stray as Extract<RunResult, { outcomes: unknown }>, 'C-1', 'classify')).toMatchObject({ status: 'refused', problems: [expect.stringMatching(/classify "no-such-step" names no step/)] })

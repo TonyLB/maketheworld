@@ -10,9 +10,12 @@
 // is accepted once every entry is marked. Code checks a `markMet`'s changes, never its claim, and can check neither label: both are the
 // loop's assertion (CS-9). The checklist's handlers are the criteria-state platform's (criteriaStateTools.ts) under `PLAN_WORDS`.
 //
+// The loop's state holds the plan as persist's plan class, each entry's mark inline on its step or consequence as `persisted` (the
+// actionPlanClasses plan, AC-5 and AC-9), and the scheme its ids are minted under; the checklist is read from it (`planEntriesOf`).
+//
 // `"studyTools": "planChecklist"` on its own node and template (`tryToPersistPlanChecklist`, template.ts). Study code.
 //
-import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData, Persisted } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanView, type PersistPlanEntry } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { persistToolsFor, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
@@ -20,8 +23,9 @@ import type { TryToPersistInputs } from '../../../dataSource/actions/tryToPersis
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec } from '../../../llm/toolLoop'
 import {
-    CANNOT_MEET_TOOL, cannotMeetHandlerOf, checklistOf, checklistOfEntries, checklistRankOf, checklistReminderOf, criteriaChangePositionsHandler,
-    criteriaStateDone, fieldsOf, metHandlerOf, narrateToolOf, phaseLineOf, withPhaseLineOf, type ChecklistEntry, type ChecklistWords, type MetWords,
+    CANNOT_MEET_TOOL, cannotMeetHandlerOf, checklistRankOf, checklistReminderOf, criteriaChangePositionsHandler, criteriaStateDone, fieldsOf,
+    metHandlerOf, narrateToolOf, phaseLineOf, planChecklistStart, planEntriesOf, withPhaseLineOf, type ChecklistWords, type MetWords,
+    type PlanEntryChecklist,
 } from './criteriaStateTools'
 import {
     changePositionsSpecOf, checklistRender, ENDED, isCannotMeetEntriesWording, onlyStudyTools, studySceneAnswers, tryToPersistStudyNode,
@@ -35,13 +39,20 @@ export const MARK_METHOD_TOOL = 'markMethod'
 export type PlanEntryKind = PersistPlanEntry['kind']
 
 /**
- * One entry of the plan's checklist: persist's view's entry (its short id as its name, the plan path it stands for, its kind and words,
- * whether it is the plan's own step, never method, CS-9), its status, and, once marked method, why.
+ * One entry of the plan's checklist, as read from the loop's state: persist's view's entry (its short id as its name, the plan path it
+ * stands for, its kind and words, whether it is the plan's own step, never method, CS-9) with its mark (its status, what it rests on,
+ * `why`, a refused change's claim).
  */
-export type PlanEntry = ChecklistEntry & PersistPlanEntry & { why?: string }
+export type PlanEntry = PersistPlanEntry & Persisted
 
 /** The plan's checklist entries (CS-8, CS-10): persist's view's under `everyStep`, every step and consequence in render order, each open. */
 export const planEntries = (plan: ActionPlanData): PlanEntry[] => persistPlanView(plan, 'everyStep').entries.map((entry) => ({ ...entry, status: 'open' }))
+
+/** A plan checklist loop's entries as its state holds them, each with its mark, in render order. */
+export const planEntriesIn = (state: PersistToolsState): PlanEntry[] => {
+    const checklist = planEntriesOf(state)
+    return checklist.names.map((name) => ({ ...(checklist.entry(name) as PersistPlanEntry), ...(checklist.markOf(name) as Persisted) }))
+}
 
 /**
  * `markMethod`'s answers: an entry marked, an entry refused (`why`: "is a consequence", "is the plan's own step") with the ways to mark it,
@@ -93,7 +104,8 @@ export const markMethodHandlerOf = (words: ChecklistWords & MethodWords, ownStep
     if (given.end !== undefined) {
         return { error: ENDED }
     }
-    const start = checklistOf(given)
+    const { state: start, ...entries } = planEntriesOf(given)
+    let checklist: PlanEntryChecklist = entries
     if (!Array.isArray(steps) || steps.length === 0) {
         return { error: words.method.listError }
     }
@@ -105,13 +117,13 @@ export const markMethodHandlerOf = (words: ChecklistWords & MethodWords, ownStep
         }
         marks.push({ name: name.trim(), why: why.trim() })
     }
-    let checklist = start.checklist as PlanEntry[]
     const lines = marks.map(({ name, why }) => {
-        const found = checklist.find((candidate) => candidate.name === name)
-        if (found === undefined) {
+        const found = entries.entry(name)
+        const mark = checklist.markOf(name)
+        if (found === undefined || mark === undefined) {
             return words.unknown(name)
         }
-        if (found.status !== 'open') {
+        if (mark.status !== 'open') {
             return words.alreadySettled(name)
         }
         if (found.ownStep && ownStep === 'refused') {
@@ -120,10 +132,10 @@ export const markMethodHandlerOf = (words: ChecklistWords & MethodWords, ownStep
         if (found.kind === 'consequence') {
             return words.method.refused(name, 'is a consequence')
         }
-        checklist = checklist.map((candidate) => (candidate.name === name ? { ...candidate, status: 'method' as const, why } : candidate))
+        checklist = checklist.withMark(name, { ...mark, status: 'method', why })
         return words.method.marked(name)
     })
-    return { text: lines.join('\n'), state: { ...start, checklist } }
+    return { text: lines.join('\n'), state: checklist.into(start) }
 }
 
 /** The plan checklist's `markMethod`. */
@@ -208,7 +220,7 @@ export const tryToPersistPlanChecklistNode = toolLoopNode({
         version: 1,
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             onlyPlanChecklist(config)
-            return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...checklistOfEntries(planEntries(inputs.plan)) } as PersistToolsState
+            return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...planChecklistStart(inputs.plan, 'everyStep') } as PersistToolsState
         },
         tools: planChecklistToolsFor,
         remind: planChecklistReminder,

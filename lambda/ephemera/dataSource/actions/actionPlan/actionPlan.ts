@@ -65,7 +65,7 @@ export type BranchConsequence = { kind: 'consequence'; path: string; says: strin
 export type Branch = { kind: 'maybe'; path: string; items: readonly BranchConsequence[] }
 
 /** A consequence: what happens, with the rules it bears on nested under it. */
-export type ConsequenceItem = { kind: 'consequence'; path: string; standing: Standing; says: string; thing?: SceneHandle; intended?: true; rules?: readonly RuleItem[] } & Stale
+export type ConsequenceItem = { kind: 'consequence'; path: string; standing: Standing; says: string; thing?: SceneHandle; intended?: true; rules?: readonly RuleItem[]; persisted?: Persisted } & Stale
 
 export type StepItem =
     | { kind: 'intent'; path: string; standing: Standing; says: string }
@@ -81,20 +81,32 @@ export type StepItem =
  * and its items are in its own scope. `alreadyAnswers`: as on any step. `stale`: it was unchecked when its parent was revised, and the block
  * gave the parent no sub-steps.
  */
-export type SubStep = { kind: 'step'; path: string; standing: Standing; says: string; suppliedBy: 'system'; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] } & Stale
+export type SubStep = { kind: 'step'; path: string; standing: Standing; says: string; suppliedBy: 'system'; alreadyAnswers?: readonly string[]; durability?: StepDurability; persisted?: Persisted; items: readonly StepItem[] } & Stale
 
 export type StepItemKind = StepItem['kind']
 
 /**
  * What a step without sub-steps leaves, judged on its own merits against what the record keeps: `lasting`, a change the record keeps
  * (where a thing is, how things are joined, what a thing is), whether or not a tool records it yet; `passing`, nothing the record keeps
- * (a tilt, a wave). A step's `effect` is its classification, written only by persist's own plan class (`ClassifiablePlan`,
- * tryToPersist/classifiablePlan.ts), whose merge takes `classify` entries; the common merge carries it as it is, unless the plan carries persist's merge hook (`dropEffectOnRevision`, tryToPersist/effectHook.ts), which drops it where a merge
+ * (a tilt, a wave). A step's `durability` is its classification, written only by persist's own plan class (`PersistPlan`,
+ * tryToPersist/persistPlan.ts), whose merge takes `classify` entries; the common merge carries it as it is, unless the plan carries persist's merge hook (`dropDurabilityOnRevision`, tryToPersist/durabilityHook.ts), which drops it where a merge
  * rewords the step or gives it sub-steps; nothing in the plan's own pipeline reads it. A step with sub-steps has none: what it leaves is
  * what they leave.
  */
-export const STEP_EFFECTS = ['lasting', 'passing'] as const
-export type StepEffect = typeof STEP_EFFECTS[number]
+export const STEP_DURABILITIES = ['lasting', 'passing'] as const
+export type StepDurability = typeof STEP_DURABILITIES[number]
+
+/**
+ * How persist's attempt has accounted for a step or a consequence in the record (the actionPlanClasses plan, AC-5 and AC-9): `open` until
+ * answered; `met`, resting on the changes named in `dependsUpon` (none where it already held), with `why` where the answer gave one;
+ * `method`, a sub-step that needs no change of its own, with `why`; `cannotMeet`, which ends the command. `claim`: the reason a change
+ * that named it was refused, which keeps it from being answered on the model's word. No `persisted` is `open` with no claim.
+ * Written only by persist's own plan class (`PersistPlan`, tryToPersist/persistPlan.ts), by path, from its checklist loops' tools; it is
+ * **local** to the attempt: the class's `withoutLocal()` drops it, and nothing but the attempt's own tools reads it.
+ */
+export const PERSISTED_STATUSES = ['open', 'met', 'method', 'cannotMeet'] as const
+export type PersistedStatus = typeof PERSISTED_STATUSES[number]
+export type Persisted = { status: PersistedStatus; dependsUpon?: readonly string[]; why?: string; claim?: string }
 
 /**
  * A thing improvised (the user, 2026-11-25): where a step needs what should be a handle and the scene has no such object, a handle is
@@ -143,10 +155,10 @@ export const itemPaths = (item: StepItem): string[] =>
  * A step's `alreadyAnswers` (calibration AGENT.md, The action plan): the details asked of it that what it holds answers, each
  * added by code from a restatement's request, never by a model. The judge's evidence that a question was asked, not a lock on asking it.
  */
-export type PlannedStep = CandidateStep & { path: string; standing: Standing; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] }
+export type PlannedStep = CandidateStep & { path: string; standing: Standing; alreadyAnswers?: readonly string[]; durability?: StepDurability; persisted?: Persisted; items: readonly StepItem[] }
 
 /** What a planned step and a sub-step share: enough to find, expand, restate or render either. */
-export type StepNode = { path: string; says: string; standing: Standing; alreadyAnswers?: readonly string[]; effect?: StepEffect; items: readonly StepItem[] } & Stale
+export type StepNode = { path: string; says: string; standing: Standing; alreadyAnswers?: readonly string[]; durability?: StepDurability; persisted?: Persisted; items: readonly StepItem[] } & Stale
 
 /** A step and its sub-steps at every depth, depth first. */
 const withSubSteps = (step: StepNode): StepNode[] => [step, ...step.items.flatMap((item) => (item.kind === 'step' ? withSubSteps(item) : []))]
@@ -295,13 +307,13 @@ const mintItems = (stepPath: string, items: readonly UnmintedItem[]): StepItem[]
  * The action plan as a class. Made only by its named constructors and by the merge, so a plan in hand was built by the plan's rules; its
  * data is read in place (`steps`, `improvised`), and its plain form, for the run's edges, is `toJSON`, which a canonical hash reads too.
  * `from` takes a plan in any form, a class or its plain data read back from JSON, and keeps all of it, fields its reader doesn't know
- * included (a pipeline's own, as persist's `effect`).
+ * included (a pipeline's own, as persist's `durability`).
  */
 export class Plan implements ActionPlan {
     readonly steps: readonly PlannedStep[]
     declare readonly improvised?: readonly ImproviseItem[]
 
-    /** Protected, so a pipeline's own plan class (persist's `ClassifiablePlan`) may extend it; made only by the named constructors. */
+    /** Protected, so a pipeline's own plan class (persist's `PersistPlan`) may extend it; made only by the named constructors. */
     protected constructor({ steps, improvised }: ActionPlanData) {
         this.steps = steps
         if (improvised !== undefined) {

@@ -6,7 +6,7 @@
 // the behaviour back. The projection, not the raw state, is pinned, so the state's shape may change while its meaning may not.
 //
 import type { ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
-import { ClassifiablePlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
+import { PersistPlan } from '../../../dataSource/actions/tryToPersist/persistPlan'
 import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { persistSceneOf, type PersistScene } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
@@ -14,7 +14,8 @@ import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixt
 import type { LoopTool, ToolCall } from '../../../llm/toolLoop'
 import { tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
 import { tryToPersistLastingSplitNode } from './lastingSplit'
-import { tryToPersistPairedMovesNode } from './pairedMoves'
+import { checklistOf, entriesOf, entryMarks } from './criteriaStateTools'
+import { claimsOf, tryToPersistPairedMovesNode } from './pairedMoves'
 import { tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistPlanChecklistNode } from './planChecklist'
 import { tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig } from './studyNode'
@@ -43,6 +44,8 @@ type Guarded = {
     config: TryToPersistStudyConfig
     plan: (id: string) => ActionPlan
     extra?: Record<string, unknown>
+    /** Whether the set keeps refused changes' claims (paired moves, the lasting split): the projection shows them only there. */
+    claims?: true
 }
 
 const GUARDED: Record<string, Guarded> = {
@@ -55,11 +58,13 @@ const GUARDED: Record<string, Guarded> = {
         node: tryToPersistPairedMovesNode,
         config: configOf('pairedMoves', { changePositions: words.changeWithMarks, alreadyHolds: words.alreadyHolds, markMethod: words.markMethod, cannotMeet: words.cannotMeetEntries, narrate: words.narrate }),
         plan: (id) => tryToPersistPlans[id],
+        claims: true,
     },
     lastingSplit: {
         node: tryToPersistLastingSplitNode,
         config: configOf('lastingSplit', { changePositions: words.changeWithMarks, assertPositions: words.assertPositions, cannotMeet: words.cannotMeetEntries, narrate: words.narrate }),
-        plan: (id) => ClassifiablePlan.classified(tryToPersistPlans[id], tryToPersistEffects[id]),
+        plan: (id) => PersistPlan.classified(tryToPersistPlans[id], tryToPersistEffects[id]),
+        claims: true,
     },
     criteriaState: {
         node: tryToPersistPrimedNode,
@@ -221,20 +226,16 @@ const sceneOf = (fixture: string): Promise<PersistScene> => {
  * change record (`actions`, `refusedIds`), the moves and how the command ended. Read through this one function, so a new state shape
  * changes the reading here and nowhere in the snapshots.
  */
-const projection = (state: PersistToolsState): Record<string, unknown> => {
-    const { checklist = [], claims, actions, refusedIds } = state as PersistToolsState & {
-        checklist?: { name: string; status: string; dependsUpon?: string[]; why?: string }[]
-        claims?: Record<string, string>
-        actions?: unknown
-        refusedIds?: unknown
-    }
+const projection = (state: PersistToolsState, withClaims: boolean): Record<string, unknown> => {
+    const checked = checklistOf(state)
+    const checklist = entriesOf(checked)
     return {
-        marks: Object.fromEntries(checklist.map(({ name, status, dependsUpon, why }) => [name, {
+        marks: Object.fromEntries(entryMarks(checklist).map(({ name, mark: { status, dependsUpon, why } }) => [name, {
             status, ...(dependsUpon === undefined ? {} : { dependsUpon }), ...(why === undefined ? {} : { why }),
         }])),
-        ...(claims === undefined ? {} : { claims }),
-        actions,
-        refusedIds,
+        ...(withClaims ? { claims: claimsOf(checklist) } : {}),
+        actions: checked.actions,
+        refusedIds: checked.refusedIds,
         moves: state.moves,
         ...(state.end === undefined ? {} : { end: state.end }),
     }
@@ -242,7 +243,7 @@ const projection = (state: PersistToolsState): Record<string, unknown> => {
 
 describe('the checklist loops\' guards', () => {
     describe.each(Object.keys(GUARDED))('%s', (key) => {
-        const { node, config, plan, extra } = GUARDED[key]
+        const { node, config, plan, extra, claims } = GUARDED[key]
         const tools: LoopTool<PersistToolsState>[] = typeof node.tools.tools === 'function' ? node.tools.tools(config) : node.tools.tools
         const toolNamed = (name: string): LoopTool<PersistToolsState> => {
             const found = tools.find(({ spec }) => spec.name === name)
@@ -258,7 +259,7 @@ describe('the checklist loops\' guards', () => {
 
         it.each(SCRIPTS[key].map((script) => [script.name, script] as const))('%s', async (_name, { fixture, plan: id, calls }) => {
             let state = node.tools.initial({ scene: await sceneOf(fixture), actorName: 'Robin', plan: plan(id), ...extra }, config)
-            const steps: unknown[] = [{ start: projection(state), reminder: node.tools.remind?.(state) }]
+            const steps: unknown[] = [{ start: projection(state, claims === true), reminder: node.tools.remind?.(state) }]
             for (const [tool, input] of calls) {
                 const step = await toolNamed(tool).handle(state, input)
                 if ('error' in step) {
@@ -266,7 +267,7 @@ describe('the checklist loops\' guards', () => {
                     continue
                 }
                 state = step.state
-                steps.push({ call: tool, answer: 'text' in step ? step.text : step.json, state: projection(state), reminder: node.tools.remind?.(state) })
+                steps.push({ call: tool, answer: 'text' in step ? step.text : step.json, state: projection(state, claims === true), reminder: node.tools.remind?.(state) })
             }
             expect(steps).toMatchSnapshot()
         })

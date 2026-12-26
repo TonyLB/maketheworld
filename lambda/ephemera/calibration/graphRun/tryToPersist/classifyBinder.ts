@@ -1,24 +1,24 @@
 //
 // The lasting split's classification as a plan binder (dataSource/actions/actionPlan/planBinder.ts; the lastingSplit plan, LS-9, and the
-// actionPlanClasses plan's Slice 3b): it binds the `classify` node to persist's plan class (`ClassifiablePlan`). Its answer is the case's
-// hand verdicts, a path's `effect` each (the `effects` role), not a model's reply, so it gives no stage contract: the lasting split's
-// Slice 3 puts a classifier that reads a reply in its place, as another member. It names nothing, and writes only `effect`, through the
+// actionPlanClasses plan's Slice 3b): it binds the `classify` node to persist's plan class (`PersistPlan`). Its answer is the case's
+// hand verdicts, a path's `durability` each (the `effects` role), not a model's reply, so it gives no stage contract: the lasting split's
+// Slice 3 puts a classifier that reads a reply in its place, as another member. It names nothing, and writes only `durability`, through the
 // classifiable plan's merge (`{ classifies: true }`, no author for the common language). A verdict for no step, or for a step with
 // sub-steps, is the merge's refusal; every step without sub-steps must have a verdict after (`unclassifiedProblems`), its own rule, since
 // a classifier reading a reply may leave some for later.
 //
 import type { StageParse } from '../../../llm/stageContract'
-import { type ActionPlan, type StepEffect, WHOLE_PLAN_VIEW } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, type StepDurability, WHOLE_PLAN_VIEW } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { AbstractPlanBinder, type BinderRead, type Nameable } from '../../../dataSource/actions/actionPlan/planBinder'
 import {
-    type ClassifiableActionPlan, classifyBlock, type ClassifyingMergeOptions, unclassifiedProblems,
-} from '../../../dataSource/actions/tryToPersist/classifiablePlan'
+    type PersistActionPlan, classifyBlock, type ClassifyingMergeOptions, unclassifiedProblems,
+} from '../../../dataSource/actions/tryToPersist/persistPlan'
 
 /** What the classification is handed: the plan, as persist's class, and no target, since its entries are the whole plan's. */
-export type ClassifyInput = { plan: ClassifiableActionPlan }
+export type ClassifyInput = { plan: PersistActionPlan }
 
 /** A path's verdict each, as the `effects` role holds them. */
-export type ClassifyVerdicts = Readonly<Record<string, StepEffect>>
+export type ClassifyVerdicts = Readonly<Record<string, StepDurability>>
 
 export class ClassifyBinder extends AbstractPlanBinder<ClassifyInput, ClassifyVerdicts, BinderRead, ActionPlan, ClassifyingMergeOptions> {
     override readonly name = 'classify'

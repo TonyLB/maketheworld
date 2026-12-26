@@ -7,9 +7,9 @@
 //
 import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { type BinderIdentity, identityOf, memberNamed } from '../../../dataSource/actions/actionPlan/planBinder'
-import { ClassifiablePlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
+import { PersistPlan } from '../../../dataSource/actions/tryToPersist/persistPlan'
 import { CLASSIFY_BINDER, CLASSIFY_BINDERS, type ClassifyVerdicts } from './classifyBinder'
-import { dropEffectOnRevision } from '../../../dataSource/actions/tryToPersist/effectHook'
+import { dropDurabilityOnRevision } from '../../../dataSource/actions/tryToPersist/durabilityHook'
 import { netMoves } from '../../../dataSource/actions/tryToPersist/persistLowering'
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
 import {
@@ -116,25 +116,26 @@ export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>
 })
 
 /**
- * The lasting split's merge hooks (actionPlan/mergeHooks.ts): its plan carries persist's `effect`, so a merge keeps it right. None follows
+ * The lasting split's merge hooks (actionPlan/mergeHooks.ts): its plan carries persist's `durability`, so a merge keeps it right. None follows
  * `classify` in this template, so the hook never fires here; it is attached where the classified plan is made, for whatever merges it next.
  */
-const LASTING_SPLIT_PLAN_HOOKS = [dropEffectOnRevision]
+const LASTING_SPLIT_PLAN_HOOKS = [dropDurabilityOnRevision]
 
 /** The classification's configuration: which of its binders reads the verdicts (the actionPlanClasses plan's AC-1). */
 type ClassifyConfig = { binder: BinderIdentity }
 
 /**
  * The plan classified (the lastingSplit plan, LS-9 and Slice 1; the actionPlanClasses plan's Slice 3b): the plan taken in as persist's own
- * class (`ClassifiablePlan.from`) with the template's hooks, where the template takes its plan in, and the case's hand verdicts written
+ * class (`PersistPlan.from`) with the template's hooks, where the template takes its plan in, and the case's hand verdicts written
  * onto it by the binder the configuration names (`ClassifyBinder`). A verdict for no step without sub-steps, or a leaf left without one,
- * refuses the node (v2; v1 threw). The lasting split's Slice 3 puts its classifier here, as another binder.
+ * refuses the node (v2; v1 threw). v3 (the actionPlanClasses plan, Slice 4c): the field it writes is `durability`, once `effect`. The
+ * lasting split's Slice 3 puts its classifier here, as another binder.
  */
 const classify = codeNode({
-    version: 2,
+    version: 3,
     config: { binder: identityOf(CLASSIFY_BINDER) } as ClassifyConfig,
     run: ({ plan, effects }: { plan: ActionPlanData; effects: ClassifyVerdicts }, { binder }: ClassifyConfig) =>
-        memberNamed(CLASSIFY_BINDERS, binder).write(effects, { input: { plan: ClassifiablePlan.from(plan, LASTING_SPLIT_PLAN_HOOKS) }, rendered: '' }),
+        memberNamed(CLASSIFY_BINDERS, binder).write(effects, { input: { plan: PersistPlan.from(plan, LASTING_SPLIT_PLAN_HOOKS) }, rendered: '' }),
 })
 
 /**
