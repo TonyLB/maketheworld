@@ -20,6 +20,10 @@
 // answers are worded by a `ChecklistWords` record, so the same handlers settle the criteria call's named claims (`CRITERIA_WORDS`, the
 // primed template, persistCriteria.ts) and the action plan's steps and consequences (`PLAN_WORDS`, planChecklist.ts). Study code.
 //
+// **The nodes this reaches** (the actionPlanClasses plan, AC-7): the primed loop (`tryToPersistPrimedNode`), the plan checklist, paired
+// moves and the lasting split. A change here that alters an answer bumps each of their `tools.version` by hand; `checklistGuards.test.ts`
+// fails on any that does.
+//
 import { type ToolCall, type LoopTool, type ToolSpec, type ToolStep, renamedTool, shownName, type ArgumentNames } from '../../../llm/toolLoop'
 import { persistToolsFor, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'

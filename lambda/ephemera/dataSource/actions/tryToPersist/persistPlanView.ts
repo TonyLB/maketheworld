@@ -17,6 +17,12 @@
 //
 // Intents, concerns, a possibility and its branches, and improvised things are context under every scheme, with no id.
 //
+// **The nodes this reaches:** every node that shows persist the plan, by `tryToPersistPrompt` or `persistPlanText`: production's
+// try-to-persist node; and in calibration the study node, `persistCriteria`, the primed loop, the plan checklist, paired moves and the
+// lasting split. A scheme's whole effect is in a render (its heads in the text, its entries in a checklist loop's starting state), so a
+// change here moves render hashes on its own and needs no version bump; the checklist sets' entries feed their tools, which
+// `checklistGuards.test.ts` pins.
+//
 import {
     type ActionPlan,
     type ActionPlanData,

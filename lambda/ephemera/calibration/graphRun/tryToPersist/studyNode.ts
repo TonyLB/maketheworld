@@ -60,6 +60,7 @@ import {
     ACTOR_WORDS, bareHandle, currentPlaceOf, destinationOf, FLOOR_WORDS, HOW, isError, moveHandler, moveSpecOf, persistToolsFor, placeName, thingOf,
     type ArgumentName, type PersistToolsState,
 } from '../../../dataSource/actions/tryToPersist/persistTools'
+import type { PersistPlanIds } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { DEFAULT_PERSIST_WORDING, type PersistWording } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { explicitSceneText, sceneAfter } from '../../../dataSource/actions/tryToPersist/sceneAfter'
 import {
@@ -644,7 +645,26 @@ export const studyToolsFor = (config: TryToPersistStudyConfig): LoopTool<Persist
     return tools.map((tool) => (tool.spec.name === tools[0].spec.name ? answered(tool) : tool))
 }
 
-/** Production's node with its tools and scene chosen by `studyTools` and `studyScene`: production's where there are none. */
+/**
+ * A checklist set's guard (the plan checklist, paired moves, the lasting split): its node and its template run its own `studyTools` only,
+ * worded as `<set>: the <template> template runs "studyTools": "<set>" only, not <given>`.
+ */
+export const onlyStudyTools = (tools: StudyTools, template: string) => (config: TryToPersistStudyConfig): void => {
+    if (config.studyTools !== tools) {
+        throw new Error(`${tools}: the ${template} template runs "studyTools": "${tools}" only, not ${JSON.stringify(config.studyTools)}`)
+    }
+}
+
+/** A checklist set's prompt: the study's scene (the executor's unless the draft names another), then the plan under the set's id scheme. */
+export const checklistRender = (ids: PersistPlanIds) => (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
+    const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
+    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, ids)
+}
+
+/**
+ * Production's node with its tools and scene chosen by `studyTools` and `studyScene`: production's where there are none. Its tools'
+ * version is its own, written out (the actionPlanClasses plan, AC-7), not inherited from production's: a bump of one never stales the other.
+ */
 export const tryToPersistStudyNode = toolLoopNode({
     config: tryToPersistNode.config as TryToPersistStudyConfig,
     render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig) => (config.studyScene !== undefined
@@ -652,6 +672,7 @@ export const tryToPersistStudyNode = toolLoopNode({
         : tryToPersistNode.render(inputs, config)),
     tools: {
         ...tryToPersistNode.tools,
+        version: 1,
         // Under `studyActor`, the actor's handle in the table and on the state (L-23, AH-1); otherwise production's starting state.
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             const start = tryToPersistNode.tools.initial(inputs, config)

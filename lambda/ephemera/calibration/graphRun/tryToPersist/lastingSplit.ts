@@ -21,7 +21,7 @@
 import { isClassifiedPlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
 import { currentPlaceOf, destinationOf, isError, persistToolsFor, thingOf, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import { tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import type { TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 import {
@@ -31,8 +31,8 @@ import {
 import { marksOf, PAIRED_WORDS, pairedEntries, type PairedMovesState } from './pairedMoves'
 import { cannotMeetEntriesSpecOf, type PlanEntry } from './planChecklist'
 import {
-    actorOf, applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, ENDED, isCannotMeetEntriesWording, positionHolds, REQUIRED_HOW_VALUES,
-    SCENE_NOW, studyPlaceName, studySceneAnswers, studySceneText, tryToPersistStudyNode, type AssertPositionsWording, type MoveInput,
+    applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, checklistRender, ENDED, isCannotMeetEntriesWording, onlyStudyTools, positionHolds,
+    REQUIRED_HOW_VALUES, SCENE_NOW, studyPlaceName, studySceneAnswers, tryToPersistStudyNode, type AssertPositionsWording, type MoveInput,
     type TryToPersistStudyConfig,
 } from './studyNode'
 
@@ -212,11 +212,7 @@ export const assertPositionsSpecOf = (words: AssertPositionsWording): ToolSpec =
     },
 })
 
-const onlyLastingSplit = (config: TryToPersistStudyConfig): void => {
-    if (config.studyTools !== 'lastingSplit') {
-        throw new Error(`lastingSplit: the lasting-split template runs "studyTools": "lastingSplit" only, not ${JSON.stringify(config.studyTools)}`)
-    }
-}
+const onlyLastingSplit = onlyStudyTools('lastingSplit', 'lasting-split')
 
 /** The plan as the node takes it: classified, checked again since it crossed an edge (`ClassifiedPlan`). */
 const classifiedInputs = (inputs: TryToPersistInputs): TryToPersistInputs => {
@@ -255,16 +251,14 @@ export const lastingSplitToolsFor = (config: TryToPersistStudyConfig): LoopTool<
  * The loop of the lasting split: a classified plan shown in persist's view under `leaves` (a passing step as `- in passing,`), every entry
  * open and no claims at the start. Its round runs the scene's calls and assertions in call order, then `cannotMeet`, then `narrate`
  * (`rank`); code stops it once the command has ended (`done`); a turn ended with the command open is reminded once with what remains.
+ * Its tools' version is its own, written out (the actionPlanClasses plan, AC-7).
  */
 export const tryToPersistLastingSplitNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
-    render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
-        const { scene, actorName, plan } = classifiedInputs(inputs)
-        const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(scene.scene)
-        return tryToPersistPrompt(sceneText, actorName, plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, 'leaves')
-    },
+    render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => checklistRender('leaves')(classifiedInputs(inputs), config),
     tools: {
         ...tryToPersistStudyNode.tools,
+        version: 1,
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             onlyLastingSplit(config)
             const { plan } = classifiedInputs(inputs)

@@ -16,7 +16,7 @@ import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/acti
 import { persistPlanView, type PersistPlanEntry } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { persistToolsFor, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import { tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import type { TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec } from '../../../llm/toolLoop'
 import {
@@ -24,7 +24,7 @@ import {
     criteriaStateDone, fieldsOf, metHandlerOf, narrateToolOf, phaseLineOf, withPhaseLineOf, type ChecklistEntry, type ChecklistWords, type MetWords,
 } from './criteriaStateTools'
 import {
-    actorOf, changePositionsSpecOf, ENDED, isCannotMeetEntriesWording, studySceneAnswers, studySceneText, tryToPersistStudyNode,
+    changePositionsSpecOf, checklistRender, ENDED, isCannotMeetEntriesWording, onlyStudyTools, studySceneAnswers, tryToPersistStudyNode,
     type CannotMeetEntriesWording, type MarkMethodWording, type MarkMetWording, type TryToPersistStudyConfig,
 } from './studyNode'
 
@@ -168,14 +168,14 @@ export const cannotMeetEntriesSpecOf = (words: CannotMeetEntriesWording): ToolSp
     reason: { type: 'string', description: words.reason },
 })
 
+const onlyPlanChecklist = onlyStudyTools('planChecklist', 'plan-checklist')
+
 /**
  * The plan-checklist tools under a draft's words: `changePositions` with `id`s, answering in the study scene, then `markMet` and
  * `markMethod`, each ending with the phase line; `cannotMeet` over entries; and `narrate`, `finish` under its name.
  */
 export const planChecklistToolsFor = (config: TryToPersistStudyConfig): LoopTool<PersistToolsState>[] => {
-    if (config.studyTools !== 'planChecklist') {
-        throw new Error(`planChecklist: the plan-checklist template runs "studyTools": "planChecklist" only, not ${JSON.stringify(config.studyTools)}`)
-    }
+    onlyPlanChecklist(config)
     const { changePositions, markMet, markMethod, cannotMeet, narrate } = config.studyWording ?? {}
     if (changePositions === undefined || changePositions.id === undefined || markMet === undefined || markMethod === undefined || !isCannotMeetEntriesWording(cannotMeet) || narrate === undefined) {
         throw new Error('planChecklist: planChecklist needs studyWording for changePositions (with id), markMet, markMethod, cannotMeet (over entries) and narrate')
@@ -193,27 +193,21 @@ export const planChecklistToolsFor = (config: TryToPersistStudyConfig): LoopTool
     ]
 }
 
-/** The prompt: the study's, the plan rendered with each entry's id after its kind. */
-const planChecklistRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
-    const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
-    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, 'everyStep')
-}
-
 /**
  * The loop over the plan's checklist: the study node as its draft configures it (the actor's handle under `studyActor`), its plan shown
  * with entry ids, starting with every entry open. Its round runs the scene's calls first, then the marks (`rank`); code stops it once the
- * command has ended (`done`); a turn ended with the command open is reminded once with what the checklist still needs. A new node, so its
- * tools' version is the study node's.
+ * command has ended (`done`); a turn ended with the command open is reminded once with what the checklist still needs. The prompt is the
+ * study's, the plan rendered with each entry's id after its kind (`everyStep`). Its tools' version is its own, written out (the
+ * actionPlanClasses plan, AC-7).
  */
 export const tryToPersistPlanChecklistNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
-    render: planChecklistRender,
+    render: checklistRender('everyStep'),
     tools: {
         ...tryToPersistStudyNode.tools,
+        version: 1,
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
-            if (config.studyTools !== 'planChecklist') {
-                throw new Error(`planChecklist: the plan-checklist template runs "studyTools": "planChecklist" only, not ${JSON.stringify(config.studyTools)}`)
-            }
+            onlyPlanChecklist(config)
             return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...checklistOfEntries(planEntries(inputs.plan)) } as PersistToolsState
         },
         tools: planChecklistToolsFor,

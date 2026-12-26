@@ -33,7 +33,7 @@ import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/acti
 import { persistPlanView } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import { persistToolsFor, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
-import { tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import type { TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { toolLoopNode } from '../../../llm/graph'
 import { renamedTool, shownName, type ArgumentNames, type LoopTool, type ToolSpec, type ToolStep } from '../../../llm/toolLoop'
 import {
@@ -45,8 +45,8 @@ import {
     type PlanEntry,
 } from './planChecklist'
 import {
-    actorOf, applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, ENDED, isCannotMeetEntriesWording, SCENE_NOW, studyPlaceName, studySceneAnswers,
-    studySceneText, tryToPersistStudyNode, type AlreadyHoldsWording, type TryToPersistStudyConfig,
+    applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, checklistRender, ENDED, isCannotMeetEntriesWording, onlyStudyTools, SCENE_NOW,
+    studyPlaceName, studySceneAnswers, tryToPersistStudyNode, type AlreadyHoldsWording, type TryToPersistStudyConfig,
 } from './studyNode'
 
 export const ALREADY_HOLDS_TOOL = 'alreadyHolds'
@@ -57,12 +57,6 @@ export const ALREADY_HOLDS_TOOL = 'alreadyHolds'
  * with sub-steps is a heading.
  */
 export const pairedEntries = (plan: ActionPlanData): PlanEntry[] => persistPlanView(plan, 'leaves').entries.map((entry) => ({ ...entry, status: 'open' }))
-
-/** The prompt: the study's, the plan in persist's view under `leaves`: each entry with its id after its kind, each step with sub-steps a heading. */
-const pairedMovesRender = (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => {
-    const sceneText = studySceneText(config.studyScene ?? 'executor', config.studyRenderTemplates, actorOf(config, inputs))(inputs.scene.scene)
-    return tryToPersistPrompt(sceneText, inputs.actorName, inputs.plan, (config.wording ?? DEFAULT_PERSIST_WORDING).instruction, 'leaves')
-}
 
 /** The state under paired moves: the plan's checklist, and each entry a refused change claimed, with the record's reason (rule 3). */
 export type PairedMovesState = CriteriaState<PlanEntry> & { claims: Record<string, string> }
@@ -235,11 +229,7 @@ export const alreadyHoldsSpecOf = (words: AlreadyHoldsWording): ToolSpec => list
     why: { type: 'string', description: words.why },
 })
 
-const onlyPairedMoves = (config: TryToPersistStudyConfig): void => {
-    if (config.studyTools !== 'pairedMoves') {
-        throw new Error(`pairedMoves: the paired-moves template runs "studyTools": "pairedMoves" only, not ${JSON.stringify(config.studyTools)}`)
-    }
-}
+const onlyPairedMoves = onlyStudyTools('pairedMoves', 'paired-moves')
 
 /**
  * The paired-moves tools under a draft's words: `changePositions` with `marksMet` and no `id`, answering in the study scene, then
@@ -271,14 +261,15 @@ export const pairedMovesToolsFor = (config: TryToPersistStudyConfig): LoopTool<P
  * The loop of paired moves: the plan shown with its entries' ids and its steps with sub-steps as headings, starting with every entry open
  * and no claims. Its
  * round runs the scene's calls first, then `alreadyHolds` and `markMethod` (`rank`); code stops it once the command has ended (`done`); a
- * turn ended with the command open is reminded once with what the checklist still needs. A new node, so its tools' version is the study
- * node's.
+ * turn ended with the command open is reminded once with what the checklist still needs. Its tools' version is its own, written out (the
+ * actionPlanClasses plan, AC-7).
  */
 export const tryToPersistPairedMovesNode = toolLoopNode({
     config: tryToPersistStudyNode.config as TryToPersistStudyConfig,
-    render: pairedMovesRender,
+    render: checklistRender('leaves'),
     tools: {
         ...tryToPersistStudyNode.tools,
+        version: 1,
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             onlyPairedMoves(config)
             return { ...tryToPersistStudyNode.tools.initial(inputs, config), ...checklistOfEntries(pairedEntries(inputs.plan)), claims: {} } as PersistToolsState
