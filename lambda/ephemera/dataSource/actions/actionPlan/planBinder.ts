@@ -11,8 +11,20 @@ import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
 import type { StageContract, StageParse, StageShown } from '../../../llm/stageContract'
 import { type ActionPlan, bracketChanges, type MergeOptions, type PlanRenderOptions, type PlanView, renderPlanForGenerator } from './actionPlan'
 
-/** What a binder is handed: the plan, and the path of the step it writes at. */
-export type BinderInput = { plan: ActionPlan; target: string }
+/**
+ * A plan a binder writes onto: one whose merge takes the binder's options. For most binders that is any plan, under `MergeOptions`; a
+ * pipeline's own plan class may take more (persist's `ClassifiablePlan`, whose merge also takes `classify` entries).
+ */
+export type MergingPlan<Options> = ActionPlan & {
+    merge(block: unknown, handles: readonly SceneHandle[], options: Options): { plan: ActionPlan } | { problems: string[] }
+    mergeAt(target: string, block: unknown, handles: readonly SceneHandle[], options: Options): { plan: ActionPlan } | { problems: string[] }
+}
+
+/**
+ * What a binder is handed: the plan, and the path of the step it writes at, where its changes are one step's (`mergeAt`); with no target,
+ * they are the whole plan's (`merge`).
+ */
+export type BinderInput<Options = MergeOptions> = { plan: MergingPlan<Options>; target?: string }
 
 /**
  * A binder's answer, read: the change block it merges, before its bare handles are bracketed, and, where the answer was not itself a
@@ -33,7 +45,7 @@ export type BinderIdentity = { name: string; version: number }
  * One piece's binding to the plan. `Answer` is what it reads (a model's reply, for most); `Read` what it makes of it; `Output` what it
  * hands on, the plan among it.
  */
-export interface PlanBinder<Input extends BinderInput, Answer, Read extends BinderRead, Output> {
+export interface PlanBinder<Input extends BinderInput<Options>, Answer, Read extends BinderRead, Output, Options extends object = MergeOptions> {
     /** Its name, as a configuration names it. */
     readonly name: string
     /** Bumped by hand when its code changes what it gives. */
@@ -46,8 +58,8 @@ export interface PlanBinder<Input extends BinderInput, Answer, Read extends Bind
     read(answer: Answer, shown: StageShown<Input>): StageParse<Read>
     /** What the answer may name. */
     nameable(read: Read, shown: StageShown<Input>): Nameable
-    /** What it may write, and as which author. */
-    readonly merges: MergeOptions
+    /** What it may write, and as which author: options its plan's merge takes. */
+    readonly merges: Options
     /** What must hold of the merged plan, as problems. */
     holdsAfter(merged: ActionPlan, read: Read, shown: StageShown<Input>): string[]
     /** What it hands on: the merged plan, and anything it read beside it. */
@@ -62,11 +74,12 @@ export const labelledProblem = (problem: string, labels: readonly string[]): str
     problem.replace(/^change (\d+): /, (prefix, index: string) => labels[Number(index) - 1] ?? prefix)
 
 /**
- * One write: the answer read, its block bracketed and merged at the target (`mergeAt`, under the binder's options and the call's rules),
+ * One write: the answer read, its block bracketed and merged at the target (`mergeAt`), or into the whole plan where there is none
+ * (`merge`), under the binder's options and the call's rules;
  * the merged plan checked, and the binder's output. The first problems found refuse it.
  */
-export const writeOnto = <Input extends BinderInput, Answer, Read extends BinderRead, Output>(
-    binder: PlanBinder<Input, Answer, Read, Output>, answer: Answer, shown: StageShown<Input>,
+export const writeOnto = <Input extends BinderInput<Options>, Answer, Read extends BinderRead, Output, Options extends object = MergeOptions>(
+    binder: PlanBinder<Input, Answer, Read, Output, Options>, answer: Answer, shown: StageShown<Input>,
 ): StageParse<Output> => {
     const read = binder.read(answer, shown)
     if ('problems' in read) {
@@ -74,8 +87,9 @@ export const writeOnto = <Input extends BinderInput, Answer, Read extends Binder
     }
     const { plan, target } = shown.input
     const { bracketed, handles, rules } = binder.nameable(read.value, shown)
-    const options = rules === undefined ? binder.merges : { ...binder.merges, rules }
-    const merged = plan.mergeAt(target, bracketChanges(read.value.block, bracketed), handles, options)
+    const options: Options = rules === undefined ? binder.merges : { ...binder.merges, rules }
+    const block = bracketChanges(read.value.block, bracketed)
+    const merged = target === undefined ? plan.merge(block, handles, options) : plan.mergeAt(target, block, handles, options)
     if ('problems' in merged) {
         const { labels } = read.value
         return labels === undefined ? merged : { problems: merged.problems.map((problem) => labelledProblem(problem, labels)) }
@@ -88,7 +102,7 @@ export const writeOnto = <Input extends BinderInput, Answer, Read extends Binder
 }
 
 /** The stage contract of a binder whose answer is a model's reply: its name, and its write as the parse. */
-export const contractOf = <Input extends BinderInput, Read extends BinderRead, Output>(binder: PlanBinder<Input, string, Read, Output>): StageContract<Input, Output> => ({
+export const contractOf = <Input extends BinderInput<Options>, Read extends BinderRead, Output, Options extends object = MergeOptions>(binder: PlanBinder<Input, string, Read, Output, Options>): StageContract<Input, Output> => ({
     name: binder.name,
     parse: (reply, shown) => writeOnto(binder, reply, shown),
 })

@@ -1,4 +1,5 @@
-import { type ActionPlan, classifiedPlan, type MergeOptions, Plan } from '../actionPlan/actionPlan'
+import { type ActionPlan, type MergeOptions, Plan } from '../actionPlan/actionPlan'
+import { ClassifiablePlan } from './classifiablePlan'
 import { persistPlanView } from './persistPlanView'
 
 const grounded = (says: string, intent: string): ActionPlan =>
@@ -25,7 +26,7 @@ const PLAY_BY_PLAY = merged(POUR, {
     }],
 }, ['sideboard1', 'mug1', 'coffee1', 'cup1'], { author: 'playByPlay', adds: ['steps'] })
 const [pickUp, tilt, upright, setBack] = PLAY_BY_PLAY.steps[0].items.filter((item) => item.kind === 'step').map(({ path }) => path)
-const CLASSIFIED = classifiedPlan(PLAY_BY_PLAY, { [pickUp]: 'lasting', [tilt]: 'passing', [upright]: 'passing', [setBack]: 'lasting' })
+const CLASSIFIED = ClassifiablePlan.classified(PLAY_BY_PLAY, { [pickUp]: 'lasting', [tilt]: 'passing', [upright]: 'passing', [setBack]: 'lasting' })
 
 const names = (plan: ActionPlan, ids: 'everyStep' | 'leaves') => persistPlanView(plan, ids).entries.map(({ name, kind, says, ownStep }) => `${name} ${kind}${ownStep ? ' (own)' : ''}: ${says}`)
 
@@ -77,6 +78,6 @@ describe('persist\'s view of the plan', () => {
             '    - intent: [mug1] rests on [sideboard1]',
         ].join('\n'))
         const wave = grounded('wave my hand jauntily', 'Wave my hand jauntily.')
-        expect(persistPlanView(classifiedPlan(wave, { [wave.steps[0].path]: 'passing' }), 'leaves').text).toBe('In passing, wave my hand jauntily\n  - intent: Wave my hand jauntily.')
+        expect(persistPlanView(ClassifiablePlan.classified(wave, { [wave.steps[0].path]: 'passing' }), 'leaves').text).toBe('In passing, wave my hand jauntily\n  - intent: Wave my hand jauntily.')
     })
 })

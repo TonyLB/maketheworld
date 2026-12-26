@@ -15,7 +15,7 @@
 //
 // **The lasting split's classification by hand** (the lastingSplit plan, Slice 1; LS-1): each step without sub-steps of the proof's seven
 // cases, `lasting` or `passing`, by path, as fixed corpus content, so a failure of persist can't be a classifier's. Only the lasting-split
-// template reads it (its `classify` node, `classifiedPlan`), through the `effects` role those seven combinations carry. Each step is judged
+// template reads it (its `classify` node, `ClassifyBinder` onto a `ClassifiablePlan`), through the `effects` role those seven combinations carry. Each step is judged
 // on its own merits against what the record tracks: a move is lasting, a step back included (the mug set back); the break is lasting, a
 // change the record shows and no tool reaches, for persist to refuse; the tilt and the upright are passing.
 //

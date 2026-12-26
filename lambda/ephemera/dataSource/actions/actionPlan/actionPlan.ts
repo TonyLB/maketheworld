@@ -88,8 +88,8 @@ export type StepItemKind = StepItem['kind']
 /**
  * What a step without sub-steps leaves, judged on its own merits against what the record keeps: `lasting`, a change the record keeps
  * (where a thing is, how things are joined, what a thing is), whether or not a tool records it yet; `passing`, nothing the record keeps
- * (a tilt, a wave). A step's `effect` is its classification, set on a plan once its merges are done (`classifiedPlan`); a merge carries it
- * as it is, unless the plan carries persist's merge hook (`dropEffectOnRevision`, tryToPersist/effectHook.ts), which drops it where a merge
+ * (a tilt, a wave). A step's `effect` is its classification, written only by persist's own plan class (`ClassifiablePlan`,
+ * tryToPersist/classifiablePlan.ts), whose merge takes `classify` entries; the common merge carries it as it is, unless the plan carries persist's merge hook (`dropEffectOnRevision`, tryToPersist/effectHook.ts), which drops it where a merge
  * rewords the step or gives it sub-steps; nothing in the plan's own pipeline reads it. A step with sub-steps has none: what it leaves is
  * what they leave.
  */
@@ -239,45 +239,6 @@ const PLAN_HOOKS = new WeakMap<ActionPlanData, readonly StepRebuildHook[]>()
 /** A plan's merge hooks: a `Plan`'s own, and none for plain data. */
 const hooksOf = (plan: ActionPlanData): readonly StepRebuildHook[] => PLAN_HOOKS.get(plan) ?? []
 
-declare const classified: unique symbol
-
-/**
- * A plan whose every step without sub-steps has its `effect`. A step's being a leaf is its shape, not its type, so this is the plan
- * refined by a check rather than by its fields: made only by `classifiedPlan`, or found by `isClassifiedPlan`. The mark is the type's
- * alone; a plan read across a node's edge is checked again.
- */
-export type ClassifiedPlan = ActionPlan & { readonly [classified]: true }
-
-/** Every step with no sub-steps, at any depth, depth first. */
-const leafSteps = (plan: ActionPlanData): StepNode[] => stepsOf(plan).filter((step) => !isExpanded(step))
-
-/** Whether every step with no sub-steps has its `effect`: the plan is classified. It narrows the plan in the form it was given, class or plain data. */
-export const isClassifiedPlan = <Given extends ActionPlanData>(plan: Given): plan is Given & { readonly [classified]: true } => leafSteps(plan).every(({ effect }) => effect !== undefined)
-
-/**
- * The plan with each step without sub-steps given its effect, by path. Throws on a leaf with no verdict, and on a verdict for a path that
- * is no leaf (a step with sub-steps, an item of another kind, or none): a classification covers the leaves, and only them.
- */
-export const classifiedPlan = (plan: ActionPlanData, verdicts: Readonly<Record<string, StepEffect>>): ClassifiedPlan => {
-    const leaves = leafSteps(plan).map(({ path }) => path)
-    const unclassified = leaves.filter((path) => verdicts[path] === undefined)
-    const strays = Object.keys(verdicts).filter((path) => !leaves.includes(path))
-    if (unclassified.length > 0 || strays.length > 0) {
-        throw new Error(`classifiedPlan: ${[
-            ...(unclassified.length > 0 ? [`no verdict for ${unclassified.join(', ')}`] : []),
-            ...(strays.length > 0 ? [`no step without sub-steps is ${strays.join(', ')}`] : []),
-        ].join('; ')}`)
-    }
-    const classify = <Step extends StepNode>(step: Step): Step => (isExpanded(step)
-        ? { ...step, items: step.items.map((item) => (item.kind === 'step' ? classify(item) : item)) }
-        : { ...step, effect: verdicts[step.path] })
-    const next = withImprovised(plan.steps.map(classify), plan.improvised ?? [], plan)
-    if (!isClassifiedPlan(next)) {
-        throw new Error('classifiedPlan: a leaf was left without its effect')
-    }
-    return next
-}
-
 const STOPWORDS = new Set(['a', 'an', 'the', 'of', 'to', 'into', 'onto', 'off', 'from', 'with', 'and', 'so', 'that', 'is', 'are'])
 
 /** A text's first three words that aren't stopwords, lower case, handles without their brackets; the fallback when none remain. */
@@ -340,7 +301,8 @@ export class Plan implements ActionPlan {
     readonly steps: readonly PlannedStep[]
     declare readonly improvised?: readonly ImproviseItem[]
 
-    private constructor({ steps, improvised }: ActionPlanData) {
+    /** Protected, so a pipeline's own plan class (persist's `ClassifiablePlan`) may extend it; made only by the named constructors. */
+    protected constructor({ steps, improvised }: ActionPlanData) {
         this.steps = steps
         if (improvised !== undefined) {
             (this as { improvised?: readonly ImproviseItem[] }).improvised = improvised
@@ -372,7 +334,16 @@ export class Plan implements ActionPlan {
      * (`mergeHooks.ts`): those given, else a `Plan`'s own; plain data has none. A template attaches its hooks here, where it takes its plan in.
      */
     static from(plan: ActionPlanData, hooks: readonly StepRebuildHook[] = hooksOf(plan)): Plan {
-        const made = new Plan({ steps: plan.steps, ...(plan.improvised === undefined ? {} : { improvised: plan.improvised }) })
+        return Plan.carrying(new Plan(Plan.dataOf(plan)), hooks)
+    }
+
+    /** A plan's data alone, with no `improvised` key where it holds none: what a subclass's `from` builds from. */
+    protected static dataOf(plan: ActionPlanData): ActionPlanData {
+        return { steps: plan.steps, ...(plan.improvised === undefined ? {} : { improvised: plan.improvised }) }
+    }
+
+    /** A plan just made, given these merge hooks: how a subclass's `from` attaches them. */
+    protected static carrying<Made extends Plan>(made: Made, hooks: readonly StepRebuildHook[]): Made {
         if (hooks.length > 0) {
             PLAN_HOOKS.set(made, hooks)
         }

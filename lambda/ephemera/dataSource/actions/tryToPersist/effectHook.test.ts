@@ -1,4 +1,5 @@
-import { classifiedPlan, Plan, type ActionPlan, type MergeOptions, type PlanAuthor, type StepNode } from '../actionPlan/actionPlan'
+import { Plan, type ActionPlan, type MergeOptions, type PlanAuthor, type StepNode } from '../actionPlan/actionPlan'
+import { ClassifiablePlan } from './classifiablePlan'
 import type { StepRebuildHook } from '../actionPlan/mergeHooks'
 import { dropEffectOnRevision } from './effectHook'
 
@@ -21,7 +22,7 @@ const twoSteps = (hooks: readonly StepRebuildHook[]): ActionPlan => {
         { step: { says: 'pick up [table1]', suppliedBy: 'player' }, items: [{ kind: 'intent', says: 'the table is up' }] },
         { step: { says: 'tilt [cup1]', suppliedBy: 'player' }, items: [] },
     ])
-    return classifiedPlan(Plan.from(plan, hooks), { 'pick-up-table1': 'lasting', 'tilt-cup1': 'passing' })
+    return ClassifiablePlan.classified(Plan.from(plan, hooks), { 'pick-up-table1': 'lasting', 'tilt-cup1': 'passing' })
 }
 
 describe('dropEffectOnRevision (persist\'s merge hook for a step\'s effect)', () => {
@@ -46,7 +47,7 @@ describe('dropEffectOnRevision (persist\'s merge hook for a step\'s effect)', ()
 
     it('keeps a sub-step\'s own when its parent\'s revision marks it stale', () => {
         const proposed = merged(Plan.of([{ step: { says: 'pick up [table1]', suppliedBy: 'player' }, items: [] }]), [{ add: 'steps', to: 'pick-up-table1', steps: [{ says: 'grip [table1]' }, { says: 'raise [table1]' }] }], 'triage')
-        const classified = classifiedPlan(Plan.from(proposed, [dropEffectOnRevision]), { 'grip-table1': 'passing', 'raise-table1': 'lasting' })
+        const classified = ClassifiablePlan.classified(Plan.from(proposed, [dropEffectOnRevision]), { 'grip-table1': 'passing', 'raise-table1': 'lasting' })
         const revised = merged(classified, [{ restate: 'step', to: 'pick-up-table1', says: 'lift [table1]' }])
         expect(revised.allSteps().filter((step): step is StepNode => step.stale === true).map(({ path, effect }) => [path, effect])).toEqual([['grip-table1', 'passing'], ['raise-table1', 'lasting']])
     })

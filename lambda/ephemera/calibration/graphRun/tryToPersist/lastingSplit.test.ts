@@ -1,6 +1,7 @@
 import type { ContentBlock } from '@aws-sdk/client-bedrock-runtime'
 
-import { classifiedPlan, Plan, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { Plan, type ActionPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { ClassifiablePlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
 import { dropEffectOnRevision } from '../../../dataSource/actions/tryToPersist/effectHook'
 import type { PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
@@ -11,6 +12,7 @@ import { outcomeOf, runTemplate, type RunResult, type SlotOutcome } from '../../
 import { toolSpecProblems, type ToolStep } from '../../../llm/toolLoop'
 import { tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
 import { lastingSplitRank, lastingSplitToolsFor, tryToPersistLastingSplitNode, type LastingSplitState } from './lastingSplit'
+import { CLASSIFY_BINDER } from './classifyBinder'
 import { netPlacementOf, placementOf, tryToPersistLastingSplitTemplate } from './template'
 import { tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig } from './studyNode'
 
@@ -32,7 +34,7 @@ const persistScene = async (fixture: string) => {
 }
 
 /** A case's plan, classified by its hand verdicts. */
-const classified = (plan: string): ActionPlan => classifiedPlan(tryToPersistPlans[plan], tryToPersistEffects[plan])
+const classified = (plan: string): ActionPlan => ClassifiablePlan.classified(tryToPersistPlans[plan], tryToPersistEffects[plan])
 
 const startOf = async (fixture: string, plan: string): Promise<LastingSplitState> => {
     const inputs = { scene: await persistScene(fixture), actorName: 'Robin', plan: classified(plan) }
@@ -197,9 +199,14 @@ describe('the lasting-split node and template', () => {
         // The template's hook section: the classified plan carries persist's merge hook, and writes the same plain form as before hooks.
         const classifiedOutput = (outcome('classify') as Extract<SlotOutcome, { output: unknown }>).output as Plan
         expect(classifiedOutput.hooks).toEqual([dropEffectOnRevision])
-        expect(JSON.stringify(classifiedOutput)).toBe(JSON.stringify(classifiedPlan(tryToPersistPlans['TP-19.pbp'], tryToPersistEffects['TP-19.pbp'])))
+        expect(JSON.stringify(classifiedOutput)).toBe(JSON.stringify(ClassifiablePlan.classified(tryToPersistPlans['TP-19.pbp'], tryToPersistEffects['TP-19.pbp'])))
         const { 'tilt-mug1-over': _t, ...unclassified } = tryToPersistEffects['TP-19.pbp']
         const refused = await run(unclassified)
         expect(outcomeOf(refused as Extract<RunResult, { outcomes: unknown }>, 'C-1', 'classify')).toMatchObject({ status: 'refused', problems: [expect.stringMatching(/no verdict for tilt-mug1-over/)] })
+        // Persist's own plan class, written by the binder the built-in configuration names; a verdict for no step refuses the node too.
+        expect(classifiedOutput).toBeInstanceOf(ClassifiablePlan)
+        expect(tryToPersistLastingSplitTemplate.nodes.classify.node.config).toEqual({ binder: { name: 'classify', version: CLASSIFY_BINDER.version } })
+        const stray = await run({ ...tryToPersistEffects['TP-19.pbp'], 'no-such-step': 'passing' })
+        expect(outcomeOf(stray as Extract<RunResult, { outcomes: unknown }>, 'C-1', 'classify')).toMatchObject({ status: 'refused', problems: [expect.stringMatching(/classify "no-such-step" names no step/)] })
     })
 })

@@ -2,7 +2,8 @@ import { consequencesCells } from '../imaginationPieces/consequences'
 import { fixtureScene } from '../imaginationPieces/imaginationScene'
 import { playByPlayCells } from '../imaginationPieces/playByPlay'
 import { nonRuleCellCells } from '../oraclePieces/nonRuleCell'
-import { type ActionPlan, bracketChanges, bracketHandles, classifiedPlan, isClassifiedPlan, itemPaths, type MergeOptions, mintPaths, orderItems, Plan, planChangesContract, type PlanLine, type PlanView, renderPlanForGenerator, slug, WHOLE_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, bracketChanges, bracketHandles, itemPaths, type MergeOptions, mintPaths, orderItems, Plan, planChangesContract, type PlanLine, type PlanView, renderPlanForGenerator, slug, WHOLE_PLAN_VIEW } from '../../dataSource/actions/actionPlan/actionPlan'
+import { ClassifiablePlan, isClassifiedPlan } from '../../dataSource/actions/tryToPersist/classifiablePlan'
 import { planFromNonRuleSteps } from './nonRulePlan'
 import { oracleCases } from './oracleCases'
 
@@ -310,11 +311,11 @@ describe('the action plan', () => {
             const leaves = plan.allSteps().filter(({ items }) => !items.some(({ kind }) => kind === 'step')).map(({ path }) => path)
             expect(isClassifiedPlan(plan)).toBe(leaves.length === 0)
             const verdicts = Object.fromEntries(leaves.map((path) => [path, 'lasting' as const]))
-            const classified = classifiedPlan(plan, verdicts)
+            const classified = ClassifiablePlan.classified(plan, verdicts)
             expect(isClassifiedPlan(classified)).toBe(true)
             expect(classified.allSteps().filter(({ path }) => leaves.includes(path)).map(({ effect }) => effect)).toEqual(leaves.map(() => 'lasting'))
-            expect(() => classifiedPlan(plan, {})).toThrow(/no verdict for/)
-            expect(() => classifiedPlan(plan, { ...verdicts, 'tip-table1.intent': 'passing' })).toThrow(/no step without sub-steps is tip-table1.intent/)
+            expect(() => ClassifiablePlan.classified(plan, {})).toThrow(/no verdict for/)
+            expect(() => ClassifiablePlan.classified(plan, { ...verdicts, 'tip-table1.intent': 'passing' })).toThrow(/classify "tip-table1.intent" names a sub-item, not a step/)
             expect(isClassifiedPlan(classified.view(WHOLE_PLAN_VIEW))).toBe(true)
             expect(isClassifiedPlan(merged(classified, [slide]))).toBe(true)
             // The generator's render doesn't read it.

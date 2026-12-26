@@ -1,6 +1,6 @@
 //
 // The lasting split (the lastingSplit plan, Slice 1; LS-1 to LS-8): paired moves (pairedMoves.ts) on a plan whose steps are already
-// classified `lasting` or `passing` (actionPlan.ts, `ClassifiedPlan`), so persist sees only the entries that leave something lasting, and
+// classified `lasting` or `passing` (tryToPersist/classifiablePlan.ts, `ClassifiedPlan`), so persist sees only the entries that leave something lasting, and
 // every answer it gives but `cannotMeet` is tested by the dry run. Persist's view under `leaves` (tryToPersist/persistPlanView.ts) makes a
 // passing step no entry: its line stays, as `- in passing, <says>`, for context.
 //
@@ -18,7 +18,7 @@
 //
 // `"studyTools": "lastingSplit"` on its own node and template (`tryToPersistLastingSplit`, template.ts). Study code.
 //
-import { isClassifiedPlan } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { isClassifiedPlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
 import { currentPlaceOf, destinationOf, isError, persistToolsFor, thingOf, type ArgumentName, type PersistToolsState } from '../../../dataSource/actions/tryToPersist/persistTools'
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { tryToPersistPrompt, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'

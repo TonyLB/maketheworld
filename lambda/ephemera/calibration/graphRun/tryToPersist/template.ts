@@ -5,7 +5,10 @@
 // trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (the lastingSplit plan, Slice 1)
 // adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
 //
-import { type ActionPlanData, classifiedPlan, Plan, type StepEffect } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type BinderIdentity, identityOf, memberNamed, writeOnto } from '../../../dataSource/actions/actionPlan/planBinder'
+import { ClassifiablePlan } from '../../../dataSource/actions/tryToPersist/classifiablePlan'
+import { CLASSIFY_BINDER, CLASSIFY_BINDERS, type ClassifyVerdicts } from './classifyBinder'
 import { dropEffectOnRevision } from '../../../dataSource/actions/tryToPersist/effectHook'
 import { netMoves } from '../../../dataSource/actions/tryToPersist/persistLowering'
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
@@ -24,7 +27,7 @@ import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
 export type TryToPersistRoles = { fixture: string; actorName: string; plan: ActionPlanData }
 
 /** The lasting split's roles: the plan's hand classification beside it (`effects`, corpusPlans.ts), its steps' verdicts by path. */
-export type TryToPersistLastingSplitRoles = TryToPersistRoles & { effects: Readonly<Record<string, StepEffect>> }
+export type TryToPersistLastingSplitRoles = TryToPersistRoles & { effects: ClassifyVerdicts }
 
 /** The fixture's world, only the fields the tools read, folded into the scene and handles the try-to-persist node takes. */
 const scene = codeNode({
@@ -118,14 +121,20 @@ export const tryToPersistPairedMovesTemplate = defineTemplate<TryToPersistRoles>
  */
 const LASTING_SPLIT_PLAN_HOOKS = [dropEffectOnRevision]
 
+/** The classification's configuration: which of its binders reads the verdicts (the actionPlanClasses plan's AC-1). */
+type ClassifyConfig = { binder: BinderIdentity }
+
 /**
- * The plan classified (the lastingSplit plan, LS-9 and Slice 1): `classifiedPlan` over the case's hand verdicts, which throws on a step
- * without sub-steps left unclassified or a verdict for no such step, on the plan taken in with the template's hooks. Slice 3's classifier
- * takes this slot.
+ * The plan classified (the lastingSplit plan, LS-9 and Slice 1; the actionPlanClasses plan's Slice 3b): the plan taken in as persist's own
+ * class (`ClassifiablePlan.from`) with the template's hooks, where the template takes its plan in, and the case's hand verdicts written
+ * onto it by the binder the configuration names (`ClassifyBinder`). A verdict for no step without sub-steps, or a leaf left without one,
+ * refuses the node (v2; v1 threw). The lasting split's Slice 3 puts its classifier here, as another binder.
  */
 const classify = codeNode({
-    version: 1,
-    run: ({ plan, effects }: { plan: ActionPlanData; effects: Readonly<Record<string, StepEffect>> }) => ({ value: classifiedPlan(Plan.from(plan, LASTING_SPLIT_PLAN_HOOKS), effects) }),
+    version: 2,
+    config: { binder: identityOf(CLASSIFY_BINDER) } as ClassifyConfig,
+    run: ({ plan, effects }: { plan: ActionPlanData; effects: ClassifyVerdicts }, { binder }: ClassifyConfig) =>
+        writeOnto(memberNamed(CLASSIFY_BINDERS, binder), effects, { input: { plan: ClassifiablePlan.from(plan, LASTING_SPLIT_PLAN_HOOKS) }, rendered: '' }),
 })
 
 /**
