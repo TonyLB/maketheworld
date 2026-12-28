@@ -6,8 +6,9 @@
 // the local side's, never this module's; a prompt's render lives only during the run, for the readers downstream, and is dropped from
 // what the run returns.
 //
+import { CachePointType, type ContentBlock } from '@aws-sdk/client-bedrock-runtime'
 import { bedrockToolLoopRound } from '../bedrockToolLoopRound'
-import { invokeBedrockConverseText } from '../invokeBedrockConverseText'
+import { invokeBedrockConverseText, type InvokeBedrockConverseTextSuccess } from '../invokeBedrockConverseText'
 import { novaModelToBedrockModelId } from '../novaModel'
 import type { ToolLoopRoundTrace } from '../toolLoop'
 import { canonicalJson, configHash } from './canonical'
@@ -105,12 +106,33 @@ export type RunResult = { refusals: string[] } | { slots: PlannedSlot[]; unpaire
 
 const CONVERSE_TIMEOUT_MS = 60_000
 
+/** The user message's content: the prompt as one text block, or its segments as text blocks with a cache point between each two (DF-1). */
+export const converseContent = (prompt: string, segments?: readonly string[]): ContentBlock[] => (
+    segments === undefined
+        ? [{ text: prompt }]
+        : segments.flatMap((text, index): ContentBlock[] => (index === 0 ? [{ text }] : [{ cachePoint: { type: CachePointType.DEFAULT } }, { text }]))
+)
+
+/** A call's cost from its result: the wall time given, and Bedrock's latency and tokens where it reported them, the cache's included. */
+export const converseCost = (result: Pick<InvokeBedrockConverseTextSuccess, 'latencyMs' | 'usage'>, ms: number): ConverseCost => {
+    const { latencyMs, usage } = result
+    const field = <K extends keyof ConverseCost>(key: K, value: number | undefined) => (value === undefined ? {} : { [key]: value })
+    return {
+        ms,
+        ...field('latencyMs', latencyMs),
+        ...field('inputTokens', usage?.inputTokens),
+        ...field('outputTokens', usage?.outputTokens),
+        ...field('cacheReadInputTokens', usage?.cacheReadInputTokens),
+        ...field('cacheWriteInputTokens', usage?.cacheWriteInputTokens),
+    }
+}
+
 /** The Bedrock model call, through `invokeBedrockConverseText`, with its cost. */
-export const bedrockConverse: Converse = async ({ model, prompt, system, temperature, maxTokens }) => {
+export const bedrockConverse: Converse = async ({ model, prompt, segments, system, temperature, maxTokens }) => {
     const start = Date.now()
     const result = await invokeBedrockConverseText({
         modelId: novaModelToBedrockModelId(model),
-        messages: [{ role: 'user', content: [{ text: prompt }] }],
+        messages: [{ role: 'user', content: converseContent(prompt, segments) }],
         maxTokens,
         temperature,
         timeoutMs: CONVERSE_TIMEOUT_MS,
@@ -120,15 +142,7 @@ export const bedrockConverse: Converse = async ({ model, prompt, system, tempera
     if (!result.success) {
         return { error: result.errorMessage, cost: { ms } }
     }
-    return {
-        reply: result.body,
-        cost: {
-            ms,
-            ...(result.latencyMs === undefined ? {} : { latencyMs: result.latencyMs }),
-            ...(result.usage?.inputTokens === undefined ? {} : { inputTokens: result.usage.inputTokens }),
-            ...(result.usage?.outputTokens === undefined ? {} : { outputTokens: result.usage.outputTokens }),
-        },
-    }
+    return { reply: result.body, cost: converseCost(result, ms) }
 }
 
 /** A tool loop's round on Bedrock, through `bedrockToolLoopRound`. */
@@ -141,8 +155,8 @@ export const bedrockConverseTools: ConverseTools = ({ model, temperature, maxTok
     ...(system === undefined ? {} : { system }),
 })({ messages, tools })
 
-/** Several calls' cost as one: wall time, latency and tokens summed. */
-const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | undefined => {
+/** Several calls' cost as one: wall time, latency and tokens (the cache's among them) summed. A list adds its own `wallMs`. */
+export const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | undefined => {
     const present = costs.filter((cost): cost is ConverseCost => cost !== undefined)
     if (present.length === 0) {
         return undefined
@@ -151,7 +165,9 @@ const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | u
         const values = present.flatMap((cost) => (cost[field] === undefined ? [] : [cost[field] as number]))
         return values.length === 0 ? {} : { [field]: values.reduce((sum, value) => sum + value, 0) }
     }
-    return { ms: 0, ...total('ms'), ...total('latencyMs'), ...total('inputTokens'), ...total('outputTokens') } as ConverseCost
+    return {
+        ms: 0, ...total('ms'), ...total('latencyMs'), ...total('inputTokens'), ...total('outputTokens'), ...total('cacheReadInputTokens'), ...total('cacheWriteInputTokens'),
+    } as ConverseCost
 }
 
 /**
@@ -161,6 +177,9 @@ const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | u
 type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost; renders?: PromptRender[]; traces?: SlotTrace[] }
 
 type RunContext = { converse: Converse; converseTools: ConverseTools; dryRun: boolean }
+
+/** One list element's run: absent (or skipped by `when`), or its body's run. */
+type ElementRun = { of: ListElement<unknown>['of']; absent: true } | ({ of: ListElement<unknown>['of'] } & BodyRun)
 
 const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, candidate: unknown, context: RunContext): Promise<BodyRun> => {
     try {
@@ -206,13 +225,22 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
         return runBody(node, inputs, config, candidate, context)
     }
     const elements = inputs[node.over] as Listed<unknown>
-    const runs = await Promise.all(elements.map(async (element): Promise<{ of: ListElement<unknown>['of']; absent: true } | ({ of: ListElement<unknown>['of'] } & BodyRun)> => {
-        if ('absent' in element || (node.when !== undefined && !node.when(element.value))) {
+    const isPresent = (element: ListElement<unknown>): boolean => !('absent' in element) && (node.when === undefined || node.when(element.value))
+    const runElement = async (element: ListElement<unknown>): Promise<ElementRun> => {
+        if (!isPresent(element)) {
             return { of: element.of, absent: true }
         }
-        return { of: element.of, ...await runBody(node.body, { ...inputs, [node.over]: element.value }, config, candidateElement(candidate, element.of), context) }
-    }))
-    const cost = sumCost(runs.map((run) => ('cost' in run ? run.cost : undefined)))
+        return { of: element.of, ...await runBody(node.body, { ...inputs, [node.over]: (element as { value: unknown }).value }, config, candidateElement(candidate, element.of), context) }
+    }
+    const start = Date.now()
+    // Warm-first (DF-2 (i)): the first element present runs alone, so a prompt cache it writes is there for the rest, which then run at once.
+    const first = node.order === 'firstThenRest' ? elements.findIndex(isPresent) : -1
+    const warmed = first === -1 ? undefined : await runElement(elements[first])
+    const others = await Promise.all(elements.map((element, index) => (index === first ? undefined : runElement(element))))
+    const runs = others.map((run, index) => (index === first ? warmed as ElementRun : run as ElementRun))
+    const wallMs = Date.now() - start
+    const summed = sumCost(runs.map((run) => ('cost' in run ? run.cost : undefined)))
+    const cost = summed === undefined ? undefined : { ...summed, wallMs }
     const withCost = cost === undefined ? {} : { cost }
     const stale = runs.some((run) => 'result' in run && run.result === 'stale')
     const renders = runs.flatMap((run) => ('renders' in run && (!stale || run.result === 'stale') ? (run.renders ?? []).map((render) => ({ of: run.of, ...render })) : []))

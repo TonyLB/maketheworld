@@ -66,6 +66,16 @@ export const zipWithItems = <T, B, U>(
 /** A render built as two strings: the system instructions, and the user message. */
 export type RenderedParts = { system: string; user: string }
 
+/**
+ * A render built as the user message's segments, a cache point between each two (the durabilityFanOut plan's DF-1, the user, 2026-12-28):
+ * sent as text blocks with a `cachePoint` between, under user delivery. Its text is the segments joined with no separator, so each segment
+ * carries its own blank lines and the text is exactly the blocks'. A tool-loop node refuses it.
+ */
+export type RenderedSegments = { segments: readonly string[] }
+
+/** What a prompt node's `render` gives: the user message alone, the system and user parts, or the user message in cached segments. */
+export type Rendered = string | RenderedParts | RenderedSegments
+
 /** What every prompt node's configuration holds, beside its own texts and options. */
 export type PromptConfigBase = { model: NovaModel; temperature: number; maxTokens: number }
 
@@ -123,7 +133,7 @@ export const shownPromptOutput = <Form>(recorded: RecordedPromptOutput<Form>, re
 export type PromptNode<Inputs, Config extends PromptConfigBase, Form> = {
     kind: 'prompt'
     config: Config
-    render: (inputs: Inputs, config: Config) => string | RenderedParts | Promise<string | RenderedParts>
+    render: (inputs: Inputs, config: Config) => Rendered | Promise<Rendered>
     form?: (config: Config) => Form
     instructions?: (config: Config) => string
     /** Where present, the node runs a tool loop instead of one call (`toolLoopNode`); its configuration is then a `ToolLoopConfig`. */
@@ -203,12 +213,17 @@ export type CodeNode<Inputs, Output, Config> = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyBodyNode = PromptNode<any, any, any> | CodeNode<any, any, any>
 
-/** A list node: its body, the input port whose list it runs over, and an optional predicate that skips an element (marked absent). */
+/**
+ * A list node: its body, the input port whose list it runs over, an optional predicate that skips an element (marked absent), and the order
+ * its elements run in: all at once, or, under `firstThenRest` (DF-2 (i)), the first element present alone and then the rest at once, so a
+ * prompt cache the first writes is there for the others. The order changes what the run costs, never its output, so it is not hashed.
+ */
 export type ListNode<Body extends AnyBodyNode, Over extends string> = {
     kind: 'list'
     body: Body
     over: Over
     when?: (element: BodyInputs<Body>[Over]) => boolean
+    order?: 'firstThenRest'
 }
 
 /** Any node, its types erased. */
@@ -267,16 +282,27 @@ export const codeNode = <Inputs, R extends NodeResult<unknown> | Promise<NodeRes
     ...(definition.optional === undefined ? {} : { optional: definition.optional }),
 })
 
-/** `list(node)`: the body run once per element of the `over` port's list, the other ports passed whole to each run. */
+/** `list(node)`: the body run once per element of the `over` port's list, the other ports passed whole to each run; `options.order` as `ListNode`'s. */
 export const list = <Body extends AnyBodyNode, Over extends Extract<keyof BodyInputs<Body>, string>>(
-    body: Body, over: Over, when?: (element: BodyInputs<Body>[Over]) => boolean,
-): ListNode<Body, Over> => (when === undefined ? { kind: 'list', body, over } : { kind: 'list', body, over, when })
+    body: Body, over: Over, when?: (element: BodyInputs<Body>[Over]) => boolean, options?: { order: 'firstThenRest' },
+): ListNode<Body, Over> => ({
+    kind: 'list', body, over, ...(when === undefined ? {} : { when }), ...(options === undefined ? {} : { order: options.order }),
+})
 
-/** One model call as the library makes it: user delivery sends `prompt` alone; system delivery sends `system` beside it. */
-export type ConverseCall = { model: NovaModel; prompt: string; system?: string; temperature: number; maxTokens: number }
+/**
+ * One model call as the library makes it: user delivery sends `prompt` alone; system delivery sends `system` beside it. A segmented render
+ * gives `segments` beside its joined `prompt`, and they are sent in its place, a cache point between each two.
+ */
+export type ConverseCall = { model: NovaModel; prompt: string; segments?: readonly string[]; system?: string; temperature: number; maxTokens: number }
 
-/** What one model call cost: its wall time, and Bedrock's own latency and tokens where it reported them. */
-export type ConverseCost = { ms: number; latencyMs?: number; inputTokens?: number; outputTokens?: number }
+/**
+ * What one model call cost: its wall time, and Bedrock's own latency and tokens where it reported them, the tokens read from and written to
+ * its prompt cache among them. A list's cost sums its elements', and adds `wallMs`, the list's own wall time from its start to its last
+ * element's end, which is its latency where the elements run in parallel.
+ */
+export type ConverseCost = {
+    ms: number; latencyMs?: number; inputTokens?: number; outputTokens?: number; cacheReadInputTokens?: number; cacheWriteInputTokens?: number; wallMs?: number
+}
 
 /** The model call a run makes, injected: Bedrock by default (`run.ts`), a fake in tests. */
 export type Converse = (call: ConverseCall) => Promise<({ reply: string } | { error: string }) & { cost?: ConverseCost }>
@@ -289,17 +315,32 @@ export type ConverseToolsCall = {
 /** The tool-loop round a run makes, injected: Bedrock by default (`run.ts`), a fake in tests. Counted against the run's calls as one call. */
 export type ConverseTools = (call: ConverseToolsCall) => Promise<ToolLoopRoundReply | { error: string }>
 
-/** What a render sends: the joined text for reading, and the call's messages. */
-export const renderedCall = (rendered: string | RenderedParts): { render: string; delivery: 'user' | 'system'; prompt: string; system?: string } => (
-    typeof rendered === 'string'
-        ? { render: rendered, delivery: 'user', prompt: rendered }
-        : { render: `${rendered.system}\n\n${rendered.user}`, delivery: 'system', prompt: rendered.user, system: rendered.system }
-)
+/** What a render sends: the joined text for reading, and the call's messages (a segmented render's segments beside its joined text). */
+export const renderedCall = (rendered: Rendered): { render: string; delivery: 'user' | 'system'; prompt: string; segments?: readonly string[]; system?: string } => {
+    if (typeof rendered === 'string') {
+        return { render: rendered, delivery: 'user', prompt: rendered }
+    }
+    if ('segments' in rendered) {
+        const joined = rendered.segments.join('')
+        return { render: joined, delivery: 'user', prompt: joined, segments: rendered.segments }
+    }
+    return { render: `${rendered.system}\n\n${rendered.user}`, delivery: 'system', prompt: rendered.user, system: rendered.system }
+}
 
-/** A render with its instructions before it: before the text, or before the system part, a blank line between (the piece probe's `promptFor`). */
-const withInstructions = (instructions: string, rendered: string | RenderedParts): string | RenderedParts => (
-    typeof rendered === 'string' ? `${instructions}\n\n${rendered}` : { system: `${instructions}\n\n${rendered.system}`, user: rendered.user }
-)
+/**
+ * A render with its instructions before it: before the text, before the system part, or at the head of the first segment, a blank line
+ * between (the piece probe's `promptFor`).
+ */
+const withInstructions = (instructions: string, rendered: Rendered): Rendered => {
+    if (typeof rendered === 'string') {
+        return `${instructions}\n\n${rendered}`
+    }
+    if ('segments' in rendered) {
+        const [first = '', ...rest] = rendered.segments
+        return { segments: [`${instructions}\n\n${first}`, ...rest] }
+    }
+    return { system: `${instructions}\n\n${rendered.system}`, user: rendered.user }
+}
 
 /**
  * A prompt node's render under its configuration: what would be sent, and the hash of what the model would be shown (delivery included);
@@ -323,12 +364,16 @@ export const renderPrompt = async <Inputs, Config extends PromptConfigBase, Form
     node: PromptNode<Inputs, Config, Form>, inputs: Inputs, config: Config,
 ): Promise<RenderedPrompt> => {
     const rendered = await node.render(inputs, config)
+    if (node.tools !== undefined && typeof rendered === 'object' && 'segments' in rendered) {
+        throw new Error('a tool-loop node\'s render gives segments: cache points are sent only by a prompt node\'s one call')
+    }
     const instructions = node.instructions?.(config)
     const sent = renderedCall(instructions === undefined ? rendered : withInstructions(instructions, rendered))
     const tools = node.tools === undefined ? undefined : toolsHashed(node.tools, inputs, config as unknown as ToolLoopConfig)
     return {
         ...sent,
-        renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt, ...(tools === undefined ? {} : { tools }) })),
+        // The segments are hashed only where present, so every render without them hashes as it did before they existed.
+        renderHash: shortHash(canonicalJson({ system: sent.system, prompt: sent.prompt, ...(sent.segments === undefined ? {} : { segments: sent.segments }), ...(tools === undefined ? {} : { tools }) })),
         ...(instructions === undefined ? {} : { body: renderedCall(rendered).render }),
     }
 }
@@ -352,6 +397,7 @@ export const callPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
     const reply = await converse({
         model: config.model,
         prompt: rendered.prompt,
+        ...(rendered.segments === undefined ? {} : { segments: rendered.segments }),
         ...(rendered.system === undefined ? {} : { system: rendered.system }),
         temperature: config.temperature,
         maxTokens: config.maxTokens,
