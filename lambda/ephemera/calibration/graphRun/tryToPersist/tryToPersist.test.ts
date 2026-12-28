@@ -70,15 +70,15 @@ describe('the try-to-persist study', () => {
         expect(tryToPersistCorpus.combinations['TP-2.expanded'].roles).toEqual({ fixture: 'teaTable', actorName: 'actor', plan: 'TP-2.expanded', effects: 'TP-2.expanded.effects' })
     })
 
-    it('classifies the lasting split\'s seven cases by hand, only TP-19.pbp with passing steps, and gives no other combination effects (LS-1)', () => {
+    it('classifies the lasting split\'s seven cases by hand, only TP-19.pbp with transient steps, and gives no other combination effects (LS-1)', () => {
         expect(Object.keys(tryToPersistEffects).sort()).toEqual(['TP-1', 'TP-19.pbp', 'TP-2.expanded', 'TP-3', 'TP-4', 'TP-5', 'TP-8'])
         Object.entries(tryToPersistEffects).forEach(([id, effects]) => {
             expect(isClassifiedPlan(PersistPlan.classified(tryToPersistPlans[id], effects))).toBe(true)
             expect(tryToPersistCorpus.combinations[id].roles.effects).toBe(`${id}.effects`)
             expect(tryToPersistCorpus.elements[`${id}.effects`]).toMatchObject({ kind: 'effects', content: effects })
         })
-        expect(Object.entries(tryToPersistEffects).filter(([, effects]) => Object.values(effects).includes('passing')).map(([id]) => id)).toEqual(['TP-19.pbp'])
-        expect(Object.values(tryToPersistEffects['TP-19.pbp'])).toEqual(['lasting', 'passing', 'passing', 'lasting'])
+        expect(Object.entries(tryToPersistEffects).filter(([, effects]) => Object.values(effects).includes('transient')).map(([id]) => id)).toEqual(['TP-19.pbp'])
+        expect(Object.values(tryToPersistEffects['TP-19.pbp'])).toEqual(['durable', 'transient', 'transient', 'durable'])
         Object.entries(tryToPersistCorpus.combinations).filter(([id]) => !(id in tryToPersistEffects)).forEach(([, { roles }]) => {
             expect(roles.effects).toBeUndefined()
         })

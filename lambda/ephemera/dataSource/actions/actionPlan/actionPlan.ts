@@ -86,14 +86,14 @@ export type SubStep = { kind: 'step'; path: string; standing: Standing; says: st
 export type StepItemKind = StepItem['kind']
 
 /**
- * What a step without sub-steps leaves, judged on its own merits against what the record keeps: `lasting`, a change the record keeps
- * (where a thing is, how things are joined, what a thing is), whether or not a tool records it yet; `passing`, nothing the record keeps
+ * What a step without sub-steps leaves, judged on its own merits against what the record keeps: `durable`, a change the record keeps
+ * (where a thing is, how things are joined, what a thing is), whether or not a tool records it yet; `transient`, nothing the record keeps
  * (a tilt, a wave). A step's `durability` is its classification, written only by persist's own plan class (`PersistPlan`,
  * tryToPersist/persistPlan.ts), whose merge takes `classify` entries; the common merge carries it as it is, unless the plan carries persist's merge hook (`dropDurabilityOnRevision`, tryToPersist/durabilityHook.ts), which drops it where a merge
  * rewords the step or gives it sub-steps; nothing in the plan's own pipeline reads it. A step with sub-steps has none: what it leaves is
  * what they leave.
  */
-export const STEP_DURABILITIES = ['lasting', 'passing'] as const
+export const STEP_DURABILITIES = ['durable', 'transient'] as const
 export type StepDurability = typeof STEP_DURABILITIES[number]
 
 /**

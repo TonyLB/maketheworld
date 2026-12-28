@@ -26,7 +26,7 @@ const PLAY_BY_PLAY = merged(POUR, {
     }],
 }, ['sideboard1', 'mug1', 'coffee1', 'cup1'], { author: 'playByPlay', adds: ['steps'] })
 const [pickUp, tilt, upright, setBack] = PLAY_BY_PLAY.steps[0].items.filter((item) => item.kind === 'step').map(({ path }) => path)
-const CLASSIFIED = PersistPlan.classified(PLAY_BY_PLAY, { [pickUp]: 'lasting', [tilt]: 'passing', [upright]: 'passing', [setBack]: 'lasting' })
+const CLASSIFIED = PersistPlan.classified(PLAY_BY_PLAY, { [pickUp]: 'durable', [tilt]: 'transient', [upright]: 'transient', [setBack]: 'durable' })
 
 const names = (plan: ActionPlan, ids: 'everyStep' | 'leaves') => persistPlanView(plan, ids).entries.map(({ name, kind, says, ownStep }) => `${name} ${kind}${ownStep ? ' (own)' : ''}: ${says}`)
 
@@ -61,7 +61,7 @@ describe('persist\'s view of the plan', () => {
         expect(names(deeper, 'leaves').slice(0, 3)).toEqual(['s1 step: pick up [mug1]', 's2 step: raise [mug1]', 's3 step: lean [mug1] over [cup1]'])
     })
 
-    it('shows a passing step under `leaves` as one that happens, no entry, its intent and consequences kept in place', () => {
+    it('shows a transient step under `leaves` as one that happens, no entry, its intent and consequences kept in place', () => {
         const view = persistPlanView(CLASSIFIED, 'leaves')
         expect(view.entries.map(({ name, says }) => `${name}: ${says}`)).toEqual(['s1: pick up [mug1]', 'c1: [coffee1] is in [cup1]', 's2: set [mug1] back on [sideboard1]'])
         expect(view.text).toBe([
@@ -78,6 +78,6 @@ describe('persist\'s view of the plan', () => {
             '    - intent: [mug1] rests on [sideboard1]',
         ].join('\n'))
         const wave = grounded('wave my hand jauntily', 'Wave my hand jauntily.')
-        expect(persistPlanView(PersistPlan.classified(wave, { [wave.steps[0].path]: 'passing' }), 'leaves').text).toBe('In passing, wave my hand jauntily\n  - intent: Wave my hand jauntily.')
+        expect(persistPlanView(PersistPlan.classified(wave, { [wave.steps[0].path]: 'transient' }), 'leaves').text).toBe('In passing, wave my hand jauntily\n  - intent: Wave my hand jauntily.')
     })
 })

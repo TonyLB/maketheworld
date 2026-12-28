@@ -10,7 +10,7 @@
 //   consequence `<step>.c<n>` (counting within its step), each id after its kind (`Step s1:`, `- consequence s1.2.c1:`).
 // - `leaves`: only a step with no sub-steps is a step entry, and every consequence an entry, numbered apart in render order (`s1`…,
 //   `c1`…). A step with sub-steps is the heading of its sub-section, its words as their purpose (`To <says>:`, `- to <says>:`), with no
-//   id: it is done exactly when what is under it is. A step whose `durability` is `passing` (a classified plan, actionPlan.ts) happens and leaves
+//   id: it is done exactly when what is under it is. A step whose `durability` is `transient` (a classified plan, actionPlan.ts) happens and leaves
 //   nothing the record keeps: it is no entry, and its line keeps its place, its intent and its consequences under it, as
 //   `- in passing, <says>`: no colon, so the line has no slot an id could take (draft 39, the user, 2026-12-23: run 38 read `- happens:`
 //   as a step whose id was "happens").
@@ -73,11 +73,11 @@ const everyStepItems = (items: readonly StepItem[], stepName: string): PersistPl
     { entries: [], steps: 0, consequences: 0 },
 ).entries
 
-/** `leaves`: the plan's leaf steps that aren't passing, and its consequences, numbered apart in render order. */
+/** `leaves`: the plan's leaf steps that aren't transient, and its consequences, numbered apart in render order. */
 const leafEntries = (plan: ActionPlanData): PersistPlanEntry[] => {
     const counts = { steps: 0, consequences: 0 }
     const visit = (step: StepNode, ownStep: boolean): PersistPlanEntry[] => [
-        ...(hasSubSteps(step.items) || step.durability === 'passing' ? [] : [entryOf(`s${++counts.steps}`, step.path, 'step', step.says, ownStep)]),
+        ...(hasSubSteps(step.items) || step.durability === 'transient' ? [] : [entryOf(`s${++counts.steps}`, step.path, 'step', step.says, ownStep)]),
         ...step.items.flatMap((item) => (
             item.kind === 'step' ? visit(item, false)
                 : item.kind === 'consequence' ? [entryOf(`c${++counts.consequences}`, item.path, 'consequence', item.says, false)]
@@ -107,12 +107,12 @@ const labelledHead = (labels: ReadonlyMap<string, string>, line: PlanLine): stri
     return label === undefined ? undefined : `${leadOf(line)('step')} ${label}: ${says}`
 }
 
-/** Under `leaves`: a step with sub-steps the heading of its sub-section, a passing step its line with no slot for an id, else the entry's. */
+/** Under `leaves`: a step with sub-steps the heading of its sub-section, a transient step its line with no slot for an id, else the entry's. */
 const leafHead = (labels: ReadonlyMap<string, string>, line: PlanLine): string | undefined => {
     if (line.kind === 'step' && hasSubSteps(line.step.items)) {
         return `${leadOf(line)('to')} ${line.step.says}:`
     }
-    if (line.kind === 'step' && line.step.durability === 'passing') {
+    if (line.kind === 'step' && line.step.durability === 'transient') {
         return `${leadOf(line)('in passing')}, ${line.step.says}`
     }
     return labelledHead(labels, line)

@@ -25,8 +25,8 @@ describe('PersistPlan (persist\'s own plan class)', () => {
     const plan = PersistPlan.from(twoSteps())
 
     it('sets a leaf\'s durability from a classify entry, and leaves the rest as it was', () => {
-        const classified = planOf(plan.merge({ changes: [{ classify: 'tilt-cup1', durability: 'passing' }] }, [], classifying))
-        expect(durabilities(classified)).toEqual({ 'pick-up-table1': undefined, 'tilt-cup1': 'passing' })
+        const classified = planOf(plan.merge({ changes: [{ classify: 'tilt-cup1', durability: 'transient' }] }, [], classifying))
+        expect(durabilities(classified)).toEqual({ 'pick-up-table1': undefined, 'tilt-cup1': 'transient' })
         expect(unclassifiedProblems(classified)).toEqual(['no verdict for pick-up-table1'])
         expect(isClassifiedPlan(classified)).toBe(false)
     })
@@ -47,16 +47,16 @@ describe('PersistPlan (persist\'s own plan class)', () => {
     })
 
     it('applies the common entries first, then classifies the plan they made', () => {
-        const block = { changes: [{ add: 'steps', to: 'pick-up-table1', steps: [{ says: 'grip [table1]' }, { says: 'raise [table1]' }] }, { classify: 'grip-table1', durability: 'passing' }] }
-        expect(durabilities(planOf(plan.merge(block, handles, { ...playByPlay, classifies: true })))).toEqual({ 'pick-up-table1': undefined, 'grip-table1': 'passing', 'raise-table1': undefined, 'tilt-cup1': undefined })
+        const block = { changes: [{ add: 'steps', to: 'pick-up-table1', steps: [{ says: 'grip [table1]' }, { says: 'raise [table1]' }] }, { classify: 'grip-table1', durability: 'transient' }] }
+        expect(durabilities(planOf(plan.merge(block, handles, { ...playByPlay, classifies: true })))).toEqual({ 'pick-up-table1': undefined, 'grip-table1': 'transient', 'raise-table1': undefined, 'tilt-cup1': undefined })
     })
 
     it('refuses a classify entry from an author not allowed to classify', () => {
-        expect(problemsOf(plan.merge({ changes: [{ classify: 'tilt-cup1', durability: 'passing' }] }, handles, playByPlay))).toEqual(['change 1: "classify" is not a change this merge\'s author may make'])
+        expect(problemsOf(plan.merge({ changes: [{ classify: 'tilt-cup1', durability: 'transient' }] }, handles, playByPlay))).toEqual(['change 1: "classify" is not a change this merge\'s author may make'])
     })
 
     it('refuses a common entry under options that only classify', () => {
-        expect(problemsOf(plan.merge({ changes: [{ add: 'consequence', to: 'tilt-cup1', says: '[cup1] tips' }, { classify: 'tilt-cup1', durability: 'passing' }] }, handles, classifying)))
+        expect(problemsOf(plan.merge({ changes: [{ add: 'consequence', to: 'tilt-cup1', says: '[cup1] tips' }, { classify: 'tilt-cup1', durability: 'transient' }] }, handles, classifying)))
             .toEqual(['change 1: a merge that only classifies takes only "classify" entries'])
         expect(problemsOf(plan.merge({ changes: [{ add: 'consequence', to: 'tilt-cup1', says: '[cup1] tips' }] }, handles, classifying)))
             .toEqual(['change 1: a merge that only classifies takes only "classify" entries'])
@@ -67,13 +67,13 @@ describe('PersistPlan (persist\'s own plan class)', () => {
         const expanded = PersistPlan.from(planOf(plan.merge({ changes: [{ add: 'steps', to: 'pick-up-table1', steps: [{ says: 'grip [table1]' }, { says: 'raise [table1]' }] }] }, handles, playByPlay)))
         const block = { changes: [
             { add: 'consequence', to: 'tilt-cup1', says: '[cup1] tips' },
-            { classify: 'nowhere', durability: 'passing' },
-            { classify: 'pick-up-table1', durability: 'lasting' },
-            { classify: 'pick-up-table1.intent', durability: 'lasting' },
+            { classify: 'nowhere', durability: 'transient' },
+            { classify: 'pick-up-table1', durability: 'durable' },
+            { classify: 'pick-up-table1.intent', durability: 'durable' },
             { classify: 'tilt-cup1', durability: 'sometimes' },
-            { classify: 'grip-table1', durability: 'passing', why: 'a grip' },
-            { classify: 'raise-table1', durability: 'lasting' },
-            { classify: 'raise-table1', durability: 'lasting' },
+            { classify: 'grip-table1', durability: 'transient', why: 'a grip' },
+            { classify: 'raise-table1', durability: 'durable' },
+            { classify: 'raise-table1', durability: 'durable' },
             { add: 'note', to: 'tilt-cup1', says: 'x' },
         ] }
         expect(problemsOf(expanded.merge(block, handles, { author: 'consequences', classifies: true }))).toEqual([
@@ -81,7 +81,7 @@ describe('PersistPlan (persist\'s own plan class)', () => {
             'change 2: classify "nowhere" names no step',
             'change 3: classify "pick-up-table1" names a step with sub-steps, whose durability is what they leave',
             'change 4: classify "pick-up-table1.intent" names a sub-item, not a step',
-            'change 5: "durability" must be one of lasting, passing',
+            'change 5: "durability" must be one of durable, transient',
             'change 6: has "why", not one of classify, durability',
             'change 7: "raise-table1" is classified twice',
             'change 8: "raise-table1" is classified twice',
@@ -90,32 +90,32 @@ describe('PersistPlan (persist\'s own plan class)', () => {
 
     it('stays classifiable, its hooks kept, through from, merge, mergeAt and view, and writes its plain form', () => {
         const hooked = PersistPlan.from(Plan.from(twoSteps(), [dropDurabilityOnRevision]))
-        const merged = planOf(hooked.merge({ changes: [{ classify: 'tilt-cup1', durability: 'passing' }] }, [], classifying))
+        const merged = planOf(hooked.merge({ changes: [{ classify: 'tilt-cup1', durability: 'transient' }] }, [], classifying))
         const at = planOf(hooked.mergeAt('tilt-cup1', { changes: [{ add: 'consequence', says: '[cup1] tips' }] }, handles, playByPlay))
         const made = [hooked, merged, at, hooked.view(WHOLE_PLAN_VIEW), PersistPlan.from(JSON.parse(JSON.stringify(merged)), [dropDurabilityOnRevision])]
         made.forEach((each) => {
             expect(each).toBeInstanceOf(PersistPlan)
             expect((each as PersistPlan).hooks).toEqual([dropDurabilityOnRevision])
         })
-        expect(JSON.stringify(merged)).toBe(JSON.stringify({ steps: [twoSteps().steps[0], { ...twoSteps().steps[1], durability: 'passing' }] }))
+        expect(JSON.stringify(merged)).toBe(JSON.stringify({ steps: [twoSteps().steps[0], { ...twoSteps().steps[1], durability: 'transient' }] }))
         expect(PersistPlan.from(twoSteps()).hooks).toEqual([])
     })
 
     it('runs the plan\'s hooks on each step it classifies, so a reword after still drops the durability', () => {
-        const hooked = PersistPlan.classified(Plan.from(twoSteps(), [dropDurabilityOnRevision]), { 'pick-up-table1': 'lasting', 'tilt-cup1': 'passing' })
-        expect(durabilities(planOf(hooked.merge({ changes: [{ restate: 'step', to: 'pick-up-table1', says: 'lift [table1]' }] }, handles, playByPlay)))).toEqual({ 'lift-table1': undefined, 'tilt-cup1': 'passing' })
+        const hooked = PersistPlan.classified(Plan.from(twoSteps(), [dropDurabilityOnRevision]), { 'pick-up-table1': 'durable', 'tilt-cup1': 'transient' })
+        expect(durabilities(planOf(hooked.merge({ changes: [{ restate: 'step', to: 'pick-up-table1', says: 'lift [table1]' }] }, handles, playByPlay)))).toEqual({ 'lift-table1': undefined, 'tilt-cup1': 'transient' })
     })
 
     describe('classified, for a plan built by hand', () => {
         it('gives every leaf its verdict', () => {
-            const classified = PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'lasting', 'tilt-cup1': 'passing' })
+            const classified = PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'durable', 'tilt-cup1': 'transient' })
             expect(isClassifiedPlan(classified)).toBe(true)
-            expect(durabilities(classified)).toEqual({ 'pick-up-table1': 'lasting', 'tilt-cup1': 'passing' })
+            expect(durabilities(classified)).toEqual({ 'pick-up-table1': 'durable', 'tilt-cup1': 'transient' })
         })
 
         it('throws on a leaf left without a verdict, and on a verdict for no leaf', () => {
-            expect(() => PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'lasting' })).toThrow('PersistPlan.classified: no verdict for tilt-cup1')
-            expect(() => PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'lasting', 'tilt-cup1': 'passing', 'pick-up-table1.intent': 'passing' }))
+            expect(() => PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'durable' })).toThrow('PersistPlan.classified: no verdict for tilt-cup1')
+            expect(() => PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'durable', 'tilt-cup1': 'transient', 'pick-up-table1.intent': 'transient' }))
                 .toThrow('PersistPlan.classified: change 3: classify "pick-up-table1.intent" names a sub-item, not a step')
         })
     })
@@ -127,7 +127,7 @@ describe('PersistPlan (persist\'s own plan class)', () => {
                 { add: 'steps', to: 'pick-up-table1', steps: [{ says: 'grip [table1]' }, { says: 'raise [table1]' }] },
                 { add: 'consequence', to: 'tilt-cup1', says: '[cup1] tips' },
             ] }, handles, playByPlay))
-            return PersistPlan.classified(expanded, { 'grip-table1': 'lasting', 'raise-table1': 'lasting', 'tilt-cup1': 'passing' }) as unknown as PersistPlan
+            return PersistPlan.classified(expanded, { 'grip-table1': 'durable', 'raise-table1': 'durable', 'tilt-cup1': 'transient' }) as unknown as PersistPlan
         }
         const consequencePath = (plan: ActionPlan): string => (plan.allSteps().flatMap(({ items }) => items).find(({ kind }) => kind === 'consequence') as { path: string }).path
 
@@ -156,7 +156,7 @@ describe('PersistPlan (persist\'s own plan class)', () => {
         it('keeps the marks in toJSON and through from, and leaves the durabilities and hooks as they were', () => {
             const after = marked().withPersisted('grip-table1', { status: 'met', dependsUpon: [] })
             const json = JSON.parse(JSON.stringify(after))
-            expect(json.steps[0].items.find(({ kind }: { kind: string }) => kind === 'step')).toMatchObject({ path: 'grip-table1', durability: 'lasting', persisted: { status: 'met', dependsUpon: [] } })
+            expect(json.steps[0].items.find(({ kind }: { kind: string }) => kind === 'step')).toMatchObject({ path: 'grip-table1', durability: 'durable', persisted: { status: 'met', dependsUpon: [] } })
             expect(PersistPlan.from(json).persistedAt('grip-table1')).toEqual({ status: 'met', dependsUpon: [] })
             expect(PersistPlan.from(after).persistedAt('grip-table1')).toEqual({ status: 'met', dependsUpon: [] })
             expect(after.hooks).toEqual([dropDurabilityOnRevision])
