@@ -1,12 +1,15 @@
 //
 // The durability classifier's templates: a plan's leaf steps, each judged durable or transient.
 //
-// - **The fan-out** (LS-10): `leaves` lists the plan's leaves by path; `judge` runs the classifier once per leaf, its render in the user's
+// - **The fan-out** (LS-10): `leaves` lists the plan's leaves by path, each followed by its consequences (classified too, the user,
+//   2026-12-29); `judge` runs the classifier once per entry, its render in the user's
 //   cached shape (2026-12-27): the instruction and its reply form, a cache point, the plan's render where the configuration asks for it
 //   (`planContext`), a cache point, the leaf; and `durability`, the fan-in, reads each reply into a verdict. The leaves run at once
 //   (`durabilityFanOut`); a warm-first template, the first leaf alone and then the rest, was measured and retired (the
 //   user, 2026-12-29; calibration AGENT.md, "Prompt caching and latency").
-// - **The sweep**, the comparison point: one call, every leaf numbered, a verdict per line, read onto the same list.
+// - **The sweep**, the comparison point: one call, every leaf numbered, a verdict per line, read onto the same list. Out of the study since
+//   consequences are graded (the user, 2026-12-29: its comparison, LS-10, is settled); kept until the study retires, since its reply form
+//   is part of the wording every recorded `judge` reply was sent under.
 //
 // Each template's readout is `durability`, a verdict per leaf by path (`expectations.ts`). The study only grades the verdicts: writing
 // them onto `PersistPlan` and placing the classifier (LS-7) are the lastingSplit plan's, whose placing slice retires this study. Study code.
@@ -23,8 +26,17 @@ export type DurabilityRoles = { plan: ActionPlanData }
 /** A plan's steps without sub-steps, in plan order: the steps that carry a durability (LS-10). */
 export const leavesOf = (plan: ActionPlan): StepNode[] => plan.allSteps().filter(({ items }) => !items.some(({ kind }) => kind === 'step'))
 
-/** A leaf as the classifier is given it: its path, its identity in every list, and its words alone. */
-export type Leaf = { path: string; says: string }
+/**
+ * An entry as the classifier is given it: its path, its identity in every list, its words alone, and whether it is a leaf step or one of
+ * a leaf's consequences (a consequence's path is its step's, then its own, so unique in the plan).
+ */
+export type Leaf = { path: string; says: string; kind: 'step' | 'consequence' }
+
+/** A plan's entries for the classifier: each leaf, then its consequences, in plan order. */
+export const entriesOf = (plan: ActionPlan): Leaf[] => leavesOf(plan).flatMap(({ path, says, items }): Leaf[] => [
+    { path, says, kind: 'step' },
+    ...items.flatMap((item): Leaf[] => (item.kind === 'consequence' ? [{ path: item.path, says: item.says, kind: 'consequence' }] : [])),
+])
 
 /** A verdict as read from a reply, or the reply that couldn't be read (a measured miss, never a guess). */
 export type DurabilityReading = { durability: StepDurability } | { unread: string }
@@ -41,12 +53,10 @@ const wordingOf = (config: DurabilityConfig): DurabilityWording => config.wordin
 /** The plan's render as the classifier is shown it: the plan as the executor sees it (`persistPlanText`). */
 const planSegment = (plan: ActionPlanData): string => `The plan the step is part of:\n${persistPlanText(plan)}\n\n`
 
-/** The plan's leaves, listed by path. */
+/** The plan's leaves and their consequences, listed by path. v2 (2026-12-29): consequences listed after their step. */
 const leaves = codeNode({
-    version: 1,
-    run: ({ plan }: { plan: ActionPlanData }) => ({
-        value: listed(leavesOf(Plan.from(plan)).map(({ path, says }): Leaf => ({ path, says })), ({ path }) => ({ path })),
-    }),
+    version: 2,
+    run: ({ plan }: { plan: ActionPlanData }) => ({ value: listed(entriesOf(Plan.from(plan)), ({ path }) => ({ path })) }),
 })
 
 /**
@@ -54,6 +64,7 @@ const leaves = codeNode({
  * examples do. Only the leaf differs from one call to the next.
  */
 export const durabilityLeafRender = ({ leaf, plan }: { leaf: Leaf; plan: ActionPlanData }, config: DurabilityConfig): { segments: string[] } | string => {
+    // A consequence is shown as a step under draft 1, its baseline (the user, 2026-12-29); its own wording is draft 2's.
     const { instruction, leafReply } = wordingOf(config)
     const segments = [
         `${instruction}\n\n${leafReply}\n\n`,

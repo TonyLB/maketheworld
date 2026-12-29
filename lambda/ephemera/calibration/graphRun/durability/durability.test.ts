@@ -12,7 +12,7 @@ import { durabilityCorpus } from './corpus'
 import { durabilityExpectations, durabilitySummaries } from './expectations'
 import { DURABILITY_DRAFTS, durabilityDraftConfig } from './graphDrafts'
 import {
-    durabilityFanOutTemplate, durabilityLeafNode, durabilitySweepNode, durabilitySweepTemplate, leavesOf,
+    durabilityFanOutTemplate, durabilityLeafNode, durabilitySweepNode, entriesOf, leavesOf,
     readDurabilityReply, readDurabilityWord, readSweepReply, type DurabilityConfig, type DurabilityReading, type Leaf,
 } from './template'
 import { DEFAULT_DURABILITY_WORDING } from './wording'
@@ -21,7 +21,9 @@ import { DEFAULT_DURABILITY_WORDING } from './wording'
 
 const fill = durabilityCases['DU-10']
 const fillPlan = fill.plan.toJSON()
-const fillLeaves: Listed<Leaf> = leavesOf(fill.plan).map(({ path, says }) => ({ of: { path }, value: { path, says } }))
+const fillEntries: Listed<Leaf> = entriesOf(fill.plan).map((entry) => ({ of: { path: entry.path }, value: entry }))
+/** The sweep's leaves: the steps alone, as it numbered them while it was in the study. */
+const fillLeaves: Listed<Leaf> = fillEntries.filter((element) => !('absent' in element) && element.value.kind === 'step')
 const config = durabilityLeafNode.config as DurabilityConfig
 const ran = (result: RunResult) => {
     if ('refusals' in result) {
@@ -31,11 +33,16 @@ const ran = (result: RunResult) => {
 }
 
 describe('the leaves', () => {
-    it('lists a plan\'s leaves in order, each by its path', async () => {
+    it('lists a plan\'s leaves in order, each by its path, its consequences after it', async () => {
         const result = ran(await runTemplate(durabilityFanOutTemplate, { terminals: ['leaves'], combinations: ['C'] }, { combinations: { C: { plan: fillPlan } } }))
-        expect(outcomeOf(result, 'C', 'leaves')).toMatchObject({ output: fillLeaves })
-        expect(fillLeaves.map((element) => ('absent' in element ? undefined : element.value.says))).toEqual([
-            'pick up [jug1]', 'tip [jug1] over [basin1]', 'set [jug1] upright', 'put [jug1] back on [shelf1]',
+        expect(outcomeOf(result, 'C', 'leaves')).toMatchObject({ output: fillEntries })
+        expect(fillEntries.map((element) => ('absent' in element ? undefined : [element.value.kind, element.value.path, element.value.says]))).toEqual([
+            ['step', 'pick-up-jug1', 'pick up [jug1]'],
+            ['step', 'tip-jug1-over', 'tip [jug1] over [basin1]'],
+            ['consequence', 'tip-jug1-over.water1-in-basin1', '[water1] is in [basin1]'],
+            ['consequence', 'tip-jug1-over.water1-splashes-floor1', '[water1] splashes onto [floor1]'],
+            ['step', 'set-jug1-upright', 'set [jug1] upright'],
+            ['step', 'put-jug1-back', 'put [jug1] back on [shelf1]'],
         ])
     })
 
@@ -45,7 +52,12 @@ describe('the leaves', () => {
 })
 
 describe('the per-leaf render', () => {
-    const leaf = { path: 'p', says: 'tip [jug1] over [basin1]' }
+    const leaf: Leaf = { path: 'p', says: 'tip [jug1] over [basin1]', kind: 'step' }
+
+    it('shows a consequence as a step under draft 1, its baseline', async () => {
+        const rendered = await renderPrompt(durabilityLeafNode, { leaf: { path: 'p.c', says: '[water1] is in [basin1]', kind: 'consequence' }, plan: fillPlan }, config)
+        expect(rendered.segments?.[1]).toBe('Step: [water1] is in [basin1]\nAnswer:')
+    })
 
     it('gives the instruction and its reply form, then the leaf, a cache point between', async () => {
         const rendered = await renderPrompt(durabilityLeafNode, { leaf, plan: fillPlan }, config)
@@ -149,8 +161,8 @@ describe('the drafts', () => {
 })
 
 describe('the expectations', () => {
-    it('makes one per leaf, found by its path, 70 in all, 50 durable and 20 transient', () => {
-        expect(durabilityExpectations).toHaveLength(70)
+    it('makes one per leaf and per graded consequence, found by its path, 92 in all, its totals splitting steps from consequences', () => {
+        expect(durabilityExpectations).toHaveLength(92)
         expect(durabilityExpectations.filter(({ combination }) => combination === 'DU-10').map(({ id, node, matcher, rubric }) => ({ id, node, matcher, rubric }))).toEqual(
             Object.entries(fill.verdicts).map(([path, verdict]) => ({
                 id: `DU-10:durability:${path}`,
@@ -163,6 +175,8 @@ describe('the expectations', () => {
         const all = durabilityExpectations.map(({ id, combination }) => ({ combination, expectation: id, version: '', outcome: 'right' as const }))
         expect(durabilitySummaries.durable(all, byId).of).toBe(50)
         expect(durabilitySummaries.transient(all, byId).of).toBe(20)
+        expect(durabilitySummaries.consequenceDurable(all, byId).of).toBe(11)
+        expect(durabilitySummaries.consequenceTransient(all, byId).of).toBe(11)
     })
 
     it('has a combination and a plan element for every case', () => {
@@ -193,9 +207,12 @@ describe('the templates, run on a script and graded', () => {
         }
         return { calls, converse }
     }
-    const right = { 'pick up [jug1]': 'durable', 'tip [jug1] over [basin1]': 'transient', 'set [jug1] upright': 'transient', 'put [jug1] back on [shelf1]': 'durable' }
+    const right = {
+        'pick up [jug1]': 'durable', 'tip [jug1] over [basin1]': 'durable', '[water1] is in [basin1]': 'durable', '[water1] splashes onto [floor1]': 'durable',
+        'set [jug1] upright': 'transient', 'put [jug1] back on [shelf1]': 'durable',
+    }
 
-    const graded = async (template: typeof durabilitySweepTemplate | typeof durabilityFanOutTemplate, answers: Readonly<Record<string, string>>) => {
+    const graded = async (template: typeof durabilityFanOutTemplate, answers: Readonly<Record<string, string>>) => {
         const { calls, converse } = scripted(answers)
         const result = ran(await runTemplate(template, { terminals: ['durability'], combinations: ['DU-10'] }, { combinations: { 'DU-10': { plan: fillPlan } }, converse }))
         const outcome = outcomeOf(result, 'DU-10', 'durability') as { output: Listed<DurabilityReading> }
@@ -206,13 +223,11 @@ describe('the templates, run on a script and graded', () => {
         return { calls, outcomes: verdicts.map(({ outcome: graded }) => graded) }
     }
 
-    it.each([
-        ['durabilityFanOut', durabilityFanOutTemplate, 4],
-        ['durabilitySweep', durabilitySweepTemplate, 1],
-    ] as const)('%s grades every leaf right on right answers, and a wrong or unread one wrong', async (_name, template, callCount) => {
-        const allRight = await graded(template, right)
-        expect(allRight.calls).toHaveLength(callCount)
-        expect(allRight.outcomes).toEqual(['right', 'right', 'right', 'right'])
-        expect((await graded(template, { ...right, 'pick up [jug1]': 'transient', 'set [jug1] upright': 'perhaps' })).outcomes).toEqual(['wrong', 'right', 'wrong', 'right'])
+    it('grades every leaf and consequence right on right answers, and a wrong or unread one wrong', async () => {
+        const allRight = await graded(durabilityFanOutTemplate, right)
+        expect(allRight.calls).toHaveLength(6)
+        expect(allRight.outcomes).toEqual(['right', 'right', 'right', 'right', 'right', 'right'])
+        const someWrong = await graded(durabilityFanOutTemplate, { ...right, 'pick up [jug1]': 'transient', '[water1] splashes onto [floor1]': 'transient', 'set [jug1] upright': 'perhaps' })
+        expect(someWrong.outcomes).toEqual(['wrong', 'right', 'right', 'wrong', 'wrong', 'right'])
     })
 })
