@@ -13,7 +13,7 @@ import { durabilityExpectations, durabilitySummaries } from './expectations'
 import { DURABILITY_DRAFTS, durabilityDraftConfig } from './graphDrafts'
 import {
     durabilityFanOutTemplate, durabilityFanOutWarmTemplate, durabilityLeafNode, durabilitySweepNode, durabilitySweepTemplate, leavesOf,
-    readDurabilityWord, readSweepReply, type DurabilityConfig, type DurabilityReading, type Leaf,
+    readDurabilityReply, readDurabilityWord, readSweepReply, type DurabilityConfig, type DurabilityReading, type Leaf,
 } from './template'
 import { DEFAULT_DURABILITY_WORDING } from './wording'
 
@@ -87,6 +87,12 @@ describe('the readers', () => {
         expect(readDurabilityWord('durable')).toEqual({ durability: 'durable' })
         expect(readDurabilityWord(' Transient.')).toEqual({ durability: 'transient' })
         expect(readDurabilityWord('DURABLE')).toEqual({ durability: 'durable' })
+    })
+
+    it('reads a leaf\'s reply by its first line, the rest of it aside', () => {
+        expect(readDurabilityReply('transient\n\nThe step "set [')).toEqual({ durability: 'transient' })
+        expect(readDurabilityReply('\ndurable\n')).toEqual({ durability: 'durable' })
+        expect(readDurabilityReply('The step is\ndurable')).toEqual({ unread: 'The step is\ndurable' })
     })
 
     it('leaves anything else unread', () => {

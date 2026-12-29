@@ -67,16 +67,22 @@ export const durabilityLeafNode = promptNode({
     render: durabilityLeafRender,
 })
 
-/** A word read as a verdict: the reply lowercased with everything but its letters dropped, exactly one of the two values. */
-export const readDurabilityWord = (reply: string): DurabilityReading => {
-    const word = reply.toLowerCase().replace(/[^a-z]/g, '')
+/** A word read as a verdict: the text lowercased with everything but its letters dropped, exactly one of the two values. */
+export const readDurabilityWord = (text: string, reply: string = text): DurabilityReading => {
+    const word = text.toLowerCase().replace(/[^a-z]/g, '')
     return (STEP_DURABILITIES as readonly string[]).includes(word) ? { durability: word as StepDurability } : { unread: reply }
 }
 
-/** The fan-in (DF-6): each leaf's reply read into its verdict, its `of` kept. */
+/**
+ * A leaf's reply read as a verdict: its first line, read as one word of the pair (the user, 2026-12-29, after the smoke: a reply running on
+ * past its word, `transient` then an explanation, is read by the line the word is on). Unread, with the whole reply, otherwise.
+ */
+export const readDurabilityReply = (reply: string): DurabilityReading => readDurabilityWord(reply.trim().split('\n')[0], reply)
+
+/** The fan-in (DF-6): each leaf's reply read into its verdict, its `of` kept. v2 (2026-12-29): the reply's first line is read, not the whole reply. */
 const durability = codeNode({
-    version: 1,
-    run: ({ judge }: { judge: Listed<PromptOutput> }) => ({ value: mapListed(judge, ({ reply }) => readDurabilityWord(reply)) }),
+    version: 2,
+    run: ({ judge }: { judge: Listed<PromptOutput> }) => ({ value: mapListed(judge, ({ reply }) => readDurabilityReply(reply)) }),
 })
 
 /** The sweep's render: the same instruction, the plan under `planContext`, every leaf numbered, and the sweep's reply form last. */

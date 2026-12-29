@@ -59,6 +59,7 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-26 | `new` | Wrote "a study variant runs its stored draft as it is, not laid over the built-in configuration"; the user asked why, and the code lays the draft over its base once, at writing, and stores it whole. |
 | 2026-12-26 | `AGENT.architecture.codeOrganization.md: Which axis grows?` | Argued persist's id schemes as a class family; the user's questions showed two small answers, one consumer and a closed three-valued union, the table case; withdrawn. |
 | 2026-12-26 | `AGENT.architecture.codeOrganization.md: Extend an existing primitive before adding one` | Proposed the checklist marks as one map keyed by path; the user: a field inline on the step, as `effect` already was, is the pattern in place. |
+| 2026-12-29 | `lambda/ephemera/calibration/AGENT.practice.md: A run's facts come from its record` | Put a one-word call's ~550 ms down to reading ~1,500 prompt tokens; the user asked why a cached read would be slow, and the record's own sweep (1,554 uncached tokens, 162 out, 631 ms) shows reading is cheap: a fixed per-request floor, inferred. |
 
 ## Is this instrument firing?
 

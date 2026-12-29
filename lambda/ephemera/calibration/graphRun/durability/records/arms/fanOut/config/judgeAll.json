@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "d1p": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 512,
+      "planContext": true
+    }
+  }
+}
