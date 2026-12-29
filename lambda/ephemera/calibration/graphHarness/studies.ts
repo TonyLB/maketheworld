@@ -3,6 +3,9 @@
 // lambda/ephemera where the CLIs run, its corpus, the templates its arms run, and how it grades (its expectations, its own rubrics, its
 // named totals).
 //
+import { durabilityCorpus } from '../graphRun/durability/corpus'
+import { DURABILITY_DRAFTS, durabilityDraftConfig } from '../graphRun/durability/graphDrafts'
+import { durabilityExpectations, durabilityReadouts, durabilitySummaries } from '../graphRun/durability/expectations'
 import { planRubrics } from '../oracleLoop/planRubrics'
 import { smokeCorpus } from '../graphRun/smoke/corpus'
 import { smokeExpectations, smokeReadouts } from '../graphRun/smoke/expectations'
@@ -59,5 +62,15 @@ export const studies: Readonly<Record<string, Study>> = {
         rubrics: tryToPersistRubrics,
         templates: ['tryToPersist', 'tryToPersistPrimed', 'tryToPersistPlanChecklist', 'tryToPersistPairedMoves'],
         drafts: { dir: TRY_TO_PERSIST_DRAFTS, configFor: tryToPersistDraftConfig },
+    },
+    // The durability classifier, the bench for its tuning (the lastingSplit plan's Slice 3): the user's verdict on each leaf, graded per leaf.
+    durability: {
+        root: 'calibration/graphRun/durability/records',
+        corpus: durabilityCorpus,
+        expectations: durabilityExpectations,
+        readouts: durabilityReadouts,
+        summaries: durabilitySummaries,
+        templates: ['durabilityFanOut', 'durabilitySweep'],
+        drafts: { dir: DURABILITY_DRAFTS, configFor: durabilityDraftConfig },
     },
 }

@@ -5,7 +5,8 @@
 //   AWS_PROFILE=<profile> CALIBRATION_FUNCTION=<function name> npm run calibration -- graph-grade … --sample <n> --extent node|chain [--scratch]
 //
 // Prints the totals, then every verdict that is not right, with what was given; writes the measurement to the arm's measurements/ unless
-// --no-write. A sample runs the request <n> more times on the lambda, recording nothing, grades each run, and writes its summary:
+// --no-write. With --cold, a sample's segmented calls carry a trial marker, so each sample and
+// combination writes its prompt cache afresh. A sample runs the request <n> more times on the lambda, recording nothing, grades each run, and writes its summary:
 // the totals, each sample's, and each cell's counts. With --scratch it also writes the per-sample verdicts and every output the
 // samples produced to the arm's ignored sampleScratch/, for reading by hand; prune deletes it once read.
 //
@@ -19,7 +20,7 @@ import { recordStore } from './store'
 import { footerFor } from './size'
 import { studies } from './studies'
 
-const usage = `usage: npm run calibration -- graph-grade ${GRAPH_ARGS_USAGE} [--label <text>] [--sample <n> --extent node|chain [--scratch]] [--no-write]`
+const usage = `usage: npm run calibration -- graph-grade ${GRAPH_ARGS_USAGE} [--label <text>] [--sample <n> --extent node|chain [--scratch] [--cold]] [--no-write]`
 
 export const main = async (args: readonly string[]): Promise<number> => {
     const parsed = parseGraphArgs(args, studies)
@@ -39,6 +40,11 @@ export const main = async (args: readonly string[]): Promise<number> => {
         console.error(`--scratch keeps a sample's outputs: it needs --sample\n${usage}`)
         return 1
     }
+    const cold = parsed.switches.includes('--cold')
+    if (cold && parsed.flags['--sample'] === undefined) {
+        console.error(`--cold marks a sample's calls so each writes its prompt cache afresh: it needs --sample\n${usage}`)
+        return 1
+    }
     if (parsed.flags['--sample'] !== undefined) {
         const times = Number(parsed.flags['--sample'])
         const extent = parsed.flags['--extent']
@@ -55,6 +61,7 @@ export const main = async (args: readonly string[]): Promise<number> => {
         const report = await sample({
             ...base, times, extent, send: lambdaSend((command) => client.send(command), functionName),
             ...(parsed.perCall === undefined ? {} : { perCall: parsed.perCall }),
+            ...(cold ? { cold: Date.now().toString(36) } : {}),
         })
         if ('refusals' in report) {
             console.error(`refused:\n${report.refusals.join('\n')}`)

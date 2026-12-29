@@ -1,8 +1,8 @@
 //
 // Persist's own plan class (tryToPersist/AGENT.md, "The plan as persist sees it"): a plan that can be classified. Each step without
-// sub-steps may carry its `durability`, `lasting` or `passing` (actionPlan.ts, `StepDurability`), the field persist owns on the shared plan. Other
+// sub-steps may carry its `durability`, `durable` or `transient` (actionPlan.ts, `StepDurability`), the field persist owns on the shared plan. Other
 // pieces use `Plan`, whose merge is the common change language; this class's merge takes that language and one more entry,
-// `{"classify": <path>, "durability": "lasting" | "passing"}`, which sets a leaf's durability. The common merge is not touched: the `classify`
+// `{"classify": <path>, "durability": "durable" | "transient"}`, which sets a leaf's durability. The common merge is not touched: the `classify`
 // entries are split off, the rest goes to `Plan`'s merge as it is, and the durabilities are set on what it gives. A plan is taken in as this
 // class where a pipeline needs to classify it (`PersistPlan.from`), keeping its merge hooks, so a template's hooks, attached where it
 // takes its plan in, ride on through.

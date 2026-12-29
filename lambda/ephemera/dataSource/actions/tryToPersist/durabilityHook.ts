@@ -1,5 +1,5 @@
 //
-// Persist's merge hook for its own field on the plan, a step's `durability` (lasting or passing, actionPlan.ts): a merge by a piece that
+// Persist's merge hook for its own field on the plan, a step's `durability` (durable or transient, actionPlan.ts): a merge by a piece that
 // doesn't know the field keeps it right. A classification judges a step by its words, and only a step without sub-steps has one, so the
 // hook drops it where a merge rewords the step or gives it sub-steps, and keeps it otherwise: where only the step's items change, a
 // restatement leaves its words as they were, or its parent's revision marks it stale. A template that classifies its plan attaches it

@@ -211,7 +211,7 @@ describe('the lasting-split node and template', () => {
         // Persist's own plan class, written by the binder the built-in configuration names; a verdict for no step refuses the node too.
         expect(classifiedOutput).toBeInstanceOf(PersistPlan)
         expect(tryToPersistLastingSplitTemplate.nodes.classify.node.config).toEqual({ binder: { name: 'classify', version: CLASSIFY_BINDER.version } })
-        const stray = await run({ ...tryToPersistEffects['TP-19.pbp'], 'no-such-step': 'passing' })
+        const stray = await run({ ...tryToPersistEffects['TP-19.pbp'], 'no-such-step': 'transient' })
         expect(outcomeOf(stray as Extract<RunResult, { outcomes: unknown }>, 'C-1', 'classify')).toMatchObject({ status: 'refused', problems: [expect.stringMatching(/classify "no-such-step" names no step/)] })
     })
 })

@@ -3,7 +3,7 @@
 // the expectations (goldens, named inputs, and matcher-and-rubric expectations), and the results (entries in slots, and measurements).
 // Local-side and harness-only: the graph library (llm/graph/) never imports this.
 //
-import type { ConsumedRef, NodeId, NodeResult, Over, Pin, Port, Role, RunRequest, ShapeRecord, SlotKey } from '../../llm/graph'
+import type { ConsumedRef, ConverseCost, NodeId, NodeResult, Over, Pin, Port, Role, RunRequest, ShapeRecord, SlotKey } from '../../llm/graph'
 import type { CallCost } from '../callCost'
 
 // --- The corpus ---
@@ -209,7 +209,8 @@ export type SampleMeasurement = MeasurementBase & {
 export type Measurement = RunMeasurement | SampleMeasurement
 
 /** One slot's output in a sample, as the lambda returned it: a value, or a refusal's problems. Reused slots are the working set's entries. */
-export type ScratchOutput = { slot: string; output: unknown } | { slot: string; problems: readonly string[] }
+/** A sample's slot output, with its calls' cost where it made any. */
+export type ScratchOutput = ({ slot: string; output: unknown } | { slot: string; problems: readonly string[] }) & { cost?: ConverseCost }
 
 /**
  * A sampling's scratch: the per-sample verdicts, with what was given, and every slot's output the samples produced, for reading by

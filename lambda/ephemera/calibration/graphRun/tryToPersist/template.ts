@@ -128,11 +128,11 @@ type ClassifyConfig = { binder: BinderIdentity }
  * The plan classified (the lastingSplit plan, LS-9 and Slice 1): the plan taken in as persist's own
  * class (`PersistPlan.from`) with the template's hooks, where the template takes its plan in, and the case's hand verdicts written
  * onto it by the binder the configuration names (`ClassifyBinder`). A verdict for no step without sub-steps, or a leaf left without one,
- * refuses the node (v2; v1 threw). v3 (2026-12-26): the field it writes is `durability`, once `effect`. The
+ * refuses the node (v2; v1 threw). v3 (2026-12-26): the field it writes is `durability`, once `effect`. v4 (2026-12-28): its values are `durable` and `transient`, once `lasting` and `passing`. The
  * lasting split's Slice 3 puts its classifier here, as another binder.
  */
 const classify = codeNode({
-    version: 3,
+    version: 4,
     config: { binder: identityOf(CLASSIFY_BINDER) } as ClassifyConfig,
     run: ({ plan, effects }: { plan: ActionPlanData; effects: ClassifyVerdicts }, { binder }: ClassifyConfig) =>
         memberNamed(CLASSIFY_BINDERS, binder).write(effects, { input: { plan: PersistPlan.from(plan, LASTING_SPLIT_PLAN_HOOKS) }, rendered: '' }),

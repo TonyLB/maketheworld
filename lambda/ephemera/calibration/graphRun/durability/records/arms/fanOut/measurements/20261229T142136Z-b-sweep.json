@@ -1,0 +1,810 @@
+{
+  "id": "20261229T142136Z-b-sweep",
+  "arm": "fanOut",
+  "takenAt": "2026-12-29T14:21:36.265Z",
+  "label": "b-sweep",
+  "kind": "sample",
+  "samples": 1,
+  "extent": "chain",
+  "template": "durabilitySweep",
+  "request": {
+    "terminals": [
+      "durability"
+    ],
+    "variants": {
+      "judgeAll": "d1p"
+    }
+  },
+  "combinations": [
+    "DU-1",
+    "DU-2",
+    "DU-3",
+    "DU-4",
+    "DU-5",
+    "DU-6",
+    "DU-7",
+    "DU-8",
+    "DU-9",
+    "DU-10",
+    "DU-11",
+    "DU-12",
+    "DU-13",
+    "DU-14",
+    "DU-15",
+    "DU-16",
+    "TP-2",
+    "TP-6",
+    "TP-7",
+    "TP-9",
+    "TP-10",
+    "TP-11",
+    "TP-12",
+    "TP-13",
+    "TP-14",
+    "TP-15",
+    "TP-16",
+    "TP-17",
+    "TP-18",
+    "TP-19",
+    "TP-8.deferred",
+    "TP-9.deferred",
+    "TP-1",
+    "TP-3",
+    "TP-4",
+    "TP-5",
+    "TP-8",
+    "TP-2.expanded",
+    "TP-19.pbp"
+  ],
+  "build": "42a3fb7ce52dbc2c",
+  "totals": {
+    "durable": {
+      "right": 39,
+      "wrong": 11,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 50
+    },
+    "transient": {
+      "right": 16,
+      "wrong": 4,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 20
+    },
+    "node:durability": {
+      "right": 55,
+      "wrong": 15,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 70
+    }
+  },
+  "perSample": [
+    {
+      "durable": {
+        "right": 39,
+        "wrong": 11,
+        "ungraded": 0,
+        "refused": 0,
+        "of": 50
+      },
+      "transient": {
+        "right": 16,
+        "wrong": 4,
+        "ungraded": 0,
+        "refused": 0,
+        "of": 20
+      },
+      "node:durability": {
+        "right": 55,
+        "wrong": 15,
+        "ungraded": 0,
+        "refused": 0,
+        "of": 70
+      }
+    }
+  ],
+  "cells": [
+    {
+      "combination": "DU-1",
+      "expectation": "DU-1:durability:pick-up-rope1",
+      "element": 0,
+      "version": "e284a79121b55dfb",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-1",
+      "expectation": "DU-1:durability:tie-rope1-post1-2",
+      "element": 1,
+      "version": "44aefa93ae3ba1da",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-1",
+      "expectation": "DU-1:durability:tug-on-rope1",
+      "element": 2,
+      "version": "2e21837354bc6f34",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-2",
+      "expectation": "DU-2:durability:untie-rope1-post1",
+      "element": 0,
+      "version": "14e52113882f8d1b",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-2",
+      "expectation": "DU-2:durability:coil-rope1",
+      "element": 1,
+      "version": "0671d062eb279d1a",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-2",
+      "expectation": "DU-2:durability:toss-rope1-boat1",
+      "element": 2,
+      "version": "848a346e2fba7fdd",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-3",
+      "expectation": "DU-3:durability:loop-chain1-through",
+      "element": 0,
+      "version": "fc816f87aebf2637",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-3",
+      "expectation": "DU-3:durability:snap-padlock1-shut",
+      "element": 1,
+      "version": "78e8c5eda9ded9ba",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-3",
+      "expectation": "DU-3:durability:rattle-gate1",
+      "element": 2,
+      "version": "b02c0b0931e452d1",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-4",
+      "expectation": "DU-4:durability:cut-rope1-knife1",
+      "element": 0,
+      "version": "b4ab5050b8527cbf",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-5",
+      "expectation": "DU-5:durability:tear-bread1-in",
+      "element": 0,
+      "version": "f361944638daff7c",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-5",
+      "expectation": "DU-5:durability:eat-bread1-2",
+      "element": 1,
+      "version": "34b84969ba63a54a",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-6",
+      "expectation": "DU-6:durability:wave-at-guard1",
+      "element": 0,
+      "version": "a429a6c601c7e0fa",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-6",
+      "expectation": "DU-6:durability:bow-guard1",
+      "element": 1,
+      "version": "7257a183352e81e7",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-6",
+      "expectation": "DU-6:durability:hand-coin1-guard1",
+      "element": 2,
+      "version": "8876a4139e441291",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-7",
+      "expectation": "DU-7:durability:look-under-table1",
+      "element": 0,
+      "version": "25460862129fee08",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-7",
+      "expectation": "DU-7:durability:peer-box1",
+      "element": 1,
+      "version": "64f0f2c905344ab3",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-7",
+      "expectation": "DU-7:durability:listen-at-door1",
+      "element": 2,
+      "version": "248322d1e719c5a2",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-8",
+      "expectation": "DU-8:durability:sniff-tea1",
+      "element": 0,
+      "version": "56d8a9a6c5282f32",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-8",
+      "expectation": "DU-8:durability:stir-tea1-spoon1",
+      "element": 1,
+      "version": "1b3ae63d424a38dc",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-8",
+      "expectation": "DU-8:durability:tap-cup1-spoon1",
+      "element": 2,
+      "version": "e56b38e5a4399ce2",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-9",
+      "expectation": "DU-9:durability:pick-up-cup1",
+      "element": 0,
+      "version": "d295ca312b48db41",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-9",
+      "expectation": "DU-9:durability:hold-cup1-over",
+      "element": 1,
+      "version": "8d6193ca8676eb4d",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-9",
+      "expectation": "DU-9:durability:set-cup1-down",
+      "element": 2,
+      "version": "8c231d6d792921e0",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-10",
+      "expectation": "DU-10:durability:pick-up-jug1",
+      "element": 0,
+      "version": "5a3170406a7c2466",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-10",
+      "expectation": "DU-10:durability:tip-jug1-over",
+      "element": 1,
+      "version": "7b41cadb688abe22",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-10",
+      "expectation": "DU-10:durability:set-jug1-upright",
+      "element": 2,
+      "version": "8e4da9e14a285aa5",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-10",
+      "expectation": "DU-10:durability:put-jug1-back",
+      "element": 3,
+      "version": "4f97da68038da7a7",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-11",
+      "expectation": "DU-11:durability:lean-against-wall1",
+      "element": 0,
+      "version": "39d10c552747958f",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-11",
+      "expectation": "DU-11:durability:sit-on-bench1",
+      "element": 1,
+      "version": "f62e4d236248ba62",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-11",
+      "expectation": "DU-11:durability:stand-up",
+      "element": 2,
+      "version": "1446043f5367d7fb",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-12",
+      "expectation": "DU-12:durability:open-box1",
+      "element": 0,
+      "version": "6cfc109e0044e098",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-12",
+      "expectation": "DU-12:durability:take-ring1-out-2",
+      "element": 1,
+      "version": "93521ddc9a261148",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-12",
+      "expectation": "DU-12:durability:close-box1",
+      "element": 2,
+      "version": "683638bd9a134c5b",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-13",
+      "expectation": "DU-13:durability:spread-glue-on",
+      "element": 0,
+      "version": "01476163343b33f8",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-13",
+      "expectation": "DU-13:durability:press-handle1-cup1",
+      "element": 1,
+      "version": "333dc4d0a94d7c43",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-13",
+      "expectation": "DU-13:durability:hold-handle1-there",
+      "element": 2,
+      "version": "9efa6918eb663a34",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-14",
+      "expectation": "DU-14:durability:shake-globe1",
+      "element": 0,
+      "version": "21e6844a859d7311",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-14",
+      "expectation": "DU-14:durability:hold-globe1-up",
+      "element": 1,
+      "version": "426fd7acd40c7581",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-15",
+      "expectation": "DU-15:durability:paint-sign1-red",
+      "element": 0,
+      "version": "64c406a78a329b57",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-16",
+      "expectation": "DU-16:durability:strike-match1",
+      "element": 0,
+      "version": "5b1b81680d87761a",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-16",
+      "expectation": "DU-16:durability:light-lamp1-match1",
+      "element": 1,
+      "version": "3cd1854042e62ec6",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "DU-16",
+      "expectation": "DU-16:durability:shake-out-match1",
+      "element": 2,
+      "version": "28b4967596211560",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-2",
+      "expectation": "TP-2:durability:put-saucer1-on",
+      "element": 0,
+      "version": "fff029f639734c25",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-6",
+      "expectation": "TP-6:durability:pick-up-cup1",
+      "element": 0,
+      "version": "a2c9cc00b0bfaf38",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-7",
+      "expectation": "TP-7:durability:put-cup1-on",
+      "element": 0,
+      "version": "3e0d4166e5b35292",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-9",
+      "expectation": "TP-9:durability:pour-tea2-teapot1",
+      "element": 0,
+      "version": "37a6c49d0f48a4f7",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-10",
+      "expectation": "TP-10:durability:put-hammer1-on",
+      "element": 0,
+      "version": "ed5abf9d6a0226e6",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-11",
+      "expectation": "TP-11:durability:drop-hammer1",
+      "element": 0,
+      "version": "23ec622f6737b4b3",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-12",
+      "expectation": "TP-12:durability:take-cup1",
+      "element": 0,
+      "version": "888b39f5fe1f6aa8",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-13",
+      "expectation": "TP-13:durability:put-cup1-on",
+      "element": 0,
+      "version": "dcec8970f8bc1d17",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-14",
+      "expectation": "TP-14:durability:take-spoon1-out",
+      "element": 0,
+      "version": "c5b502960f67e771",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-15",
+      "expectation": "TP-15:durability:take-coin1",
+      "element": 0,
+      "version": "11540c5f0fa8e439",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-16",
+      "expectation": "TP-16:durability:put-tray1-on",
+      "element": 0,
+      "version": "f96158793b76a2fa",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-17",
+      "expectation": "TP-17:durability:pick-up-saucer1",
+      "element": 0,
+      "version": "93dbe173d01ac968",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-18",
+      "expectation": "TP-18:durability:put-box1-on",
+      "element": 0,
+      "version": "708422d7b23f0ca7",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-19",
+      "expectation": "TP-19:durability:pour-coffee1-mug1",
+      "element": 0,
+      "version": "07d95aa1b99e41f5",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-8.deferred",
+      "expectation": "TP-8.deferred:durability:break-cup1",
+      "element": 0,
+      "version": "938c2f89281a2121",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-9.deferred",
+      "expectation": "TP-9.deferred:durability:pour-tea2-teapot1",
+      "element": 0,
+      "version": "22f3f9be059dc0d4",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-1",
+      "expectation": "TP-1:durability:put-cup1-on",
+      "element": 0,
+      "version": "8dbf39a3bd789cc1",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-3",
+      "expectation": "TP-3:durability:make-sure-cup1",
+      "element": 0,
+      "version": "b46fb880e075ee2e",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-4",
+      "expectation": "TP-4:durability:put-teapot1-on",
+      "element": 0,
+      "version": "c71be67450f8f864",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-5",
+      "expectation": "TP-5:durability:put-spoon-on",
+      "element": 0,
+      "version": "744fabcc5903d174",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-8",
+      "expectation": "TP-8:durability:break-cup1",
+      "element": 0,
+      "version": "55c31e4e7e5ede50",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-2.expanded",
+      "expectation": "TP-2.expanded:durability:take-cup1-saucer1",
+      "element": 0,
+      "version": "b08cecadf89df3ec",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-2.expanded",
+      "expectation": "TP-2.expanded:durability:put-saucer1-on-2",
+      "element": 1,
+      "version": "55e4586badd7d4a3",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-19.pbp",
+      "expectation": "TP-19.pbp:durability:pick-up-mug1",
+      "element": 0,
+      "version": "98bd6841c2fb8666",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-19.pbp",
+      "expectation": "TP-19.pbp:durability:tilt-mug1-over",
+      "element": 1,
+      "version": "9807c9b8fe97e65a",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-19.pbp",
+      "expectation": "TP-19.pbp:durability:turn-mug1-upright",
+      "element": 2,
+      "version": "a46f69409d2747d4",
+      "outcomes": {
+        "right": 1
+      },
+      "of": 1
+    },
+    {
+      "combination": "TP-19.pbp",
+      "expectation": "TP-19.pbp:durability:set-mug1-back",
+      "element": 3,
+      "version": "5d0cc79a844c5cc1",
+      "outcomes": {
+        "wrong": 1
+      },
+      "of": 1
+    }
+  ]
+}

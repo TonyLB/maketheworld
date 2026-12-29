@@ -47,6 +47,11 @@ export type RunGraphArgs = {
      */
     sample?: 'node' | 'chain'
     /**
+     * A sample's cold-start marker (`RunOptions.cacheMarker`): sent in the payload, so each combination's
+     * segmented calls write their prompt cache afresh. Refused without `sample`, since a recorded reply would carry a call its render doesn't show.
+     */
+    cacheMarker?: string
+    /**
      * A refresh ("rerun and replace"): no candidates are sent, so every prompt slot is called afresh and its entry replaced, as a
      * repeat would not be. Recorded, as a run is; with `probe`, nothing is recorded, and the responses carry every call's trace (the
      * CLI's `--probe … --fresh`).
@@ -123,6 +128,9 @@ const entryOf = (outcome: GraphRunResponse['outcomes'][string][number], slot: Pl
 
 /** A run to the request's terminals, from the arm's records, in batches; recorded unless it is a probe run, a dry run or a sample. */
 export const runGraph = async (args: RunGraphArgs): Promise<RunGraphReport> => {
+    if (args.cacheMarker !== undefined && args.sample === undefined) {
+        return { refusals: ['a cache marker is sent only with a sample: a recorded reply would carry a call its render does not show'] }
+    }
     const templates = args.templates ?? graphTemplates
     const template = templates[args.template]
     if (template === undefined) {
@@ -178,6 +186,7 @@ export const runGraph = async (args: RunGraphArgs): Promise<RunGraphReport> => {
             })),
             configurations,
             ...(args.dryRun ? { dryRun: true } : {}),
+            ...(args.cacheMarker === undefined ? {} : { cacheMarker: args.cacheMarker }),
         }
         let response: GraphRunResponse
         try {
