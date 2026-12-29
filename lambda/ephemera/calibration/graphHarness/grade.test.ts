@@ -215,6 +215,26 @@ describe('grading recorded results into a measurement', () => {
         expect(report.scratch.samples[0].outputs.some(({ slot }) => slot.startsWith('readJudge|'))).toBe(true)
     })
 
+    it('sends a cold sample\'s marker, one per sample, and keeps each output\'s cost in its scratch', async () => {
+        await recorded()
+        const markers: unknown[] = []
+        const converse: Converse = async ({ prompt }) => {
+            const found = REPLIES[prompt.replace('JUDGE ', '')]
+            return { reply: (typeof found === 'string' ? found : found?.[0]) ?? 'none=no', cost: { ms: 5, inputTokens: 3 } }
+        }
+        const send: GraphRunSend = async (payload) => {
+            markers.push((payload as { cacheMarker?: unknown }).cacheMarker)
+            return handleGraphRun(JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, { converse, build: 'b1', templates })
+        }
+        const report = await sample({ study: study(), arm: 'base', template: 'list', request: { terminals: ['judge', 'readJudge'], combinations: ['L-1'] }, templates, send, times: 2, extent: 'node', cold: 'k1' })
+        if ('refusals' in report) {
+            throw new Error(report.refusals.join('; '))
+        }
+        expect(markers).toEqual(['k1.0', 'k1.1'])
+        const judged = report.scratch.samples[0].outputs.find(({ slot }) => slot.startsWith('judge|'))
+        expect(judged?.cost).toMatchObject({ ms: 10, inputTokens: 6, wallMs: expect.any(Number) })
+    })
+
     it('refuses a node sample whose terminals name no prompt node, since nothing would vary', async () => {
         await recorded()
         const report = await sample({ study: study(), arm: 'base', template: 'list', request, templates, send: lambda().send, times: 1, extent: 'node' })

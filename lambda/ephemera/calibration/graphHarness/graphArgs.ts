@@ -31,7 +31,7 @@ export type GraphArgs = {
     switches: readonly string[]
 }
 
-const SWITCHES = new Set(['--dry-run', '--fresh', '--no-write', '--force', '--scratch'])
+const SWITCHES = new Set(['--dry-run', '--fresh', '--no-write', '--force', '--scratch', '--cold'])
 
 /** A command line's leading words, before its first flag: a CLI's own positional arguments after the study and arm (a view, its ids). */
 export const leadingWords = (argv: readonly string[]): { words: string[]; rest: string[] } => {

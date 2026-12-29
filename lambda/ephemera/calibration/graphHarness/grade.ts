@@ -289,6 +289,11 @@ export type SampleArgs = GradeArgs & {
     /** `node`: every input held at its entry, so only the terminals vary; `chain`: the whole chain runs live. */
     extent: 'node' | 'chain'
     perCall?: number
+    /**
+     * A cold sample (the durabilityFanOut plan's DF-3): this trial id, with each sample's index, is the run's cache marker, so every
+     * sample and combination writes its prompt cache afresh (`RunOptions.cacheMarker`).
+     */
+    cold?: string
 }
 
 export type SampleReport = { refusals: string[] } | {
@@ -322,6 +327,7 @@ export const sample = async (args: SampleArgs): Promise<SampleReport> => {
             index,
             report: await runGraph({
                 study: args.study, arm: args.arm, template: args.template, request: args.request, send: args.send, sample: args.extent,
+                ...(args.cold === undefined ? {} : { cacheMarker: `${args.cold}.${index}` }),
                 ...(args.perCall === undefined ? {} : { perCall: args.perCall }),
                 ...(args.templates === undefined ? {} : { templates: args.templates }),
             }),
@@ -366,7 +372,8 @@ export const sample = async (args: SampleArgs): Promise<SampleReport> => {
                         return []
                     }
                     const slot = slotId(outcome.key)
-                    return [outcome.status === 'refused' ? { slot, problems: outcome.problems } : { slot, output: outcome.output }]
+                    const cost = outcome.cost === undefined ? {} : { cost: outcome.cost }
+                    return [outcome.status === 'refused' ? { slot, problems: outcome.problems, ...cost } : { slot, output: outcome.output, ...cost }]
                 }),
         })),
     }

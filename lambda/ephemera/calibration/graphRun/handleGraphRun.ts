@@ -37,6 +37,8 @@ export type GraphRunPayload = {
     /** The arm's configurations (its `config/`), or a probe's overrides. */
     configurations?: Record<NodeId, NodeConfigurations>
     dryRun?: boolean
+    /** A sample's cold-start marker (`RunOptions.cacheMarker`; DF-3): sent by the harness with a sample only. */
+    cacheMarker?: string
 }
 
 /** A slot's outcome as returned: a reused output is left out, since the local side already holds it. */
@@ -79,7 +81,7 @@ const isPin = (value: unknown): boolean => isRecord(value) && (
 
 /** The payload's problems, before anything runs. */
 const payloadProblems = (event: Record<string, unknown>, templates: Readonly<Record<string, Template>>): string[] => {
-    const { template, request, roots, pinned, candidates, configurations, dryRun } = event
+    const { template, request, roots, pinned, candidates, configurations, dryRun, cacheMarker } = event
     const problems: string[] = []
     if (typeof template !== 'string' || !(template in templates)) {
         problems.push(`template must be one of: ${Object.keys(templates).join(', ')}`)
@@ -113,6 +115,9 @@ const payloadProblems = (event: Record<string, unknown>, templates: Readonly<Rec
     }
     if (dryRun !== undefined && typeof dryRun !== 'boolean') {
         problems.push('dryRun must be a boolean')
+    }
+    if (cacheMarker !== undefined && (typeof cacheMarker !== 'string' || cacheMarker === '')) {
+        problems.push('cacheMarker must be a non-empty string')
     }
     return problems
 }
@@ -160,6 +165,7 @@ export const handleGraphRun = async (event: Record<string, unknown>, deps: Graph
         ...(payload.candidates === undefined ? {} : { candidates: payload.candidates }),
         ...(payload.configurations === undefined ? {} : { configurations: payload.configurations }),
         dryRun: payload.dryRun ?? false,
+        ...(payload.cacheMarker === undefined ? {} : { cacheMarker: payload.cacheMarker }),
         calibration: true,
         maxCalls: GRAPH_RUN_CALL_CAP,
         converse: counted,

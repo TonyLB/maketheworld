@@ -302,7 +302,15 @@ export type ConverseCall = { model: NovaModel; prompt: string; segments?: readon
  */
 export type ConverseCost = {
     ms: number; latencyMs?: number; inputTokens?: number; outputTokens?: number; cacheReadInputTokens?: number; cacheWriteInputTokens?: number; wallMs?: number
+    /**
+     * A list's own (the durabilityFanOut plan, Slice 3): each element that made a call, its start and end as offsets from the list's start
+     * and its own cost, so which calls hit the cache, how long each took and how they overlapped can be read call by call.
+     */
+    calls?: readonly ListCall[]
 }
+
+/** One list element's call, as its list's cost records it. */
+export type ListCall = { of: Of; startMs: number; endMs: number; cost: ConverseCost }
 
 /** The model call a run makes, injected: Bedrock by default (`run.ts`), a fake in tests. */
 export type Converse = (call: ConverseCall) => Promise<({ reply: string } | { error: string }) & { cost?: ConverseCost }>
@@ -392,12 +400,17 @@ export const promptOutputMatches = (recorded: unknown, rendered: RenderedPrompt,
 
 /** A rendered prompt sent, its reply kept raw, with what the call cost. A failed call refuses the node. */
 export const callPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
-    node: PromptNode<Inputs, Config, Form>, rendered: RenderedPrompt, config: Config, converse: Converse,
+    node: PromptNode<Inputs, Config, Form>, rendered: RenderedPrompt, config: Config, converse: Converse, cacheMarker?: string,
 ): Promise<{ result: NodeResult<PromptOutput<Form>>; cost?: ConverseCost }> => {
+    // A sample's cold-start marker (DF-3; `RunOptions.cacheMarker`): at the head of a segmented render's first segment, in the call only,
+    // never in the render or its hash, so the cache the call writes is its own.
+    const marked = cacheMarker === undefined || rendered.segments === undefined
+        ? rendered
+        : { ...rendered, prompt: `${cacheMarker}${rendered.prompt}`, segments: [`${cacheMarker}${rendered.segments[0]}`, ...rendered.segments.slice(1)] }
     const reply = await converse({
         model: config.model,
-        prompt: rendered.prompt,
-        ...(rendered.segments === undefined ? {} : { segments: rendered.segments }),
+        prompt: marked.prompt,
+        ...(marked.segments === undefined ? {} : { segments: marked.segments }),
         ...(rendered.system === undefined ? {} : { system: rendered.system }),
         temperature: config.temperature,
         maxTokens: config.maxTokens,

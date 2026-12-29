@@ -103,7 +103,10 @@ describe('a list\'s wall time and order (DF-2 (i))', () => {
     it('adds the list\'s own wall time beside its elements\' summed cost', async () => {
         const result = ran(await runTemplate(templateOf(), { terminals: ['ask'], combinations: ['C'] }, { combinations, calibration: true, converse: timed().converse }))
         const outcome = outcomeOf(result, 'C', 'ask') as Extract<SlotOutcome, { status: 'done' }>
-        expect(outcome.cost).toEqual({ ms: 15, inputTokens: 9, wallMs: expect.any(Number) })
+        expect(outcome.cost).toEqual({
+            ms: 15, inputTokens: 9, wallMs: expect.any(Number),
+            calls: ['a', 'b', 'c'].map((key) => ({ of: { key }, startMs: expect.any(Number), endMs: expect.any(Number), cost: { ms: 5, inputTokens: 3 } })),
+        })
     })
 
     it('carries no cost where no element made a call', async () => {
@@ -128,9 +131,48 @@ describe('a list\'s wall time and order (DF-2 (i))', () => {
         expect((outcomeOf(result, 'C', 'ask') as { output: Listed<unknown> }).output.map(({ of }) => of)).toEqual([{ key: 'a' }, { key: 'b' }, { key: 'c' }])
     })
 
+    it('records each call\'s start and end against the list\'s, the first ending before the rest start under firstThenRest', async () => {
+        const result = ran(await runTemplate(templateOf('firstThenRest'), { terminals: ['ask'], combinations: ['C'] }, { combinations, calibration: true, converse: timed().converse }))
+        const { calls = [] } = (outcomeOf(result, 'C', 'ask') as Extract<SlotOutcome, { status: 'done' }>).cost ?? { ms: 0 }
+        expect(calls.map(({ of }) => of)).toEqual([{ key: 'a' }, { key: 'b' }, { key: 'c' }])
+        calls.forEach(({ startMs, endMs }) => expect(endMs).toBeGreaterThanOrEqual(startMs))
+        expect(calls[0].endMs).toBeLessThanOrEqual(Math.min(calls[1].startMs, calls[2].startMs))
+    })
+
     it('passes over an element `when` skips for the next one present', async () => {
         const { events, converse } = timed()
         await runTemplate(templateOf('firstThenRest', (item) => item !== 'a'), { terminals: ['ask'], combinations: ['C'] }, { combinations, converse })
         expect(events).toEqual(['start ASK b', 'end ASK b', 'start ASK c', 'end ASK c'])
+    })
+})
+
+describe('a sample\'s cold-start marker (DF-3)', () => {
+    const segmented = promptNode({ config: base, render: ({ text }: { text: string }) => ({ segments: ['HEAD\n\n', text] }) })
+    const plain = promptNode({ config: base, render: ({ text }: { text: string }) => text })
+    const template = defineTemplate<{ text: string }>()({
+        ask: { node: segmented, inputs: { text: { root: 'text' } } },
+        plain: { node: plain, inputs: { text: { root: 'text' } } },
+    })
+    const runWith = async (cacheMarker?: string) => {
+        const calls: ConverseCall[] = []
+        const converse: Converse = async (call) => { calls.push(call); return { reply: 'ok' } }
+        const result = await runTemplate(template, { terminals: ['ask', 'plain'], combinations: ['C'] }, {
+            combinations: { C: { text: 'LEAF' } }, converse, calibration: true, ...(cacheMarker === undefined ? {} : { cacheMarker }),
+        })
+        if ('refusals' in result) {
+            throw new Error(result.refusals.join('; '))
+        }
+        return { calls, result }
+    }
+
+    it('heads a segmented call\'s first segment with the trial and combination, in the call only', async () => {
+        const marked = await runWith('t.0')
+        const unmarked = await runWith()
+        expect(marked.calls.find(({ segments }) => segments !== undefined)).toMatchObject({
+            prompt: '[trial t.0:C]\n\nHEAD\n\nLEAF', segments: ['[trial t.0:C]\n\nHEAD\n\n', 'LEAF'],
+        })
+        expect(marked.calls.find(({ segments }) => segments === undefined)?.prompt).toBe('LEAF')
+        const output = (result: Exclude<RunResult, { refusals: string[] }>, node: string) => (outcomeOf(result, 'C', node) as { output: unknown }).output
+        expect(output(marked.result, 'ask')).toEqual(output(unmarked.result, 'ask'))
     })
 })

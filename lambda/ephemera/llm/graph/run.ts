@@ -14,7 +14,7 @@ import type { ToolLoopRoundTrace } from '../toolLoop'
 import { canonicalJson, configHash } from './canonical'
 import {
     callPrompt, callToolLoop, promptOutputMatches, recordedPromptOutput, renderPrompt, shownPromptOutput,
-    type AnyBodyNode, type Converse, type ConverseCost, type ConverseTools, type ListElement, type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput,
+    type AnyBodyNode, type Converse, type ConverseCost, type ConverseTools, type ListCall, type ListElement, type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput,
     type RecordedPromptOutput, type ToolLoopConfig, type ToolLoopNode,
 } from './nodes'
 import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey, type Unpaired } from './slotsFor'
@@ -93,6 +93,12 @@ export type RunOptions = {
      * unknowable before the run.
      */
     maxCalls?: number
+    /**
+     * A sample's cold-start marker (the durabilityFanOut plan's DF-3): where given, each call of a segmented render carries
+     * `[trial <marker>:<combination>]` at the head of its first segment, so every trial and every combination writes its prompt cache
+     * afresh. Sent in the call only: renders, their hashes and outputs are unchanged. The harness sends it only with a sample.
+     */
+    cacheMarker?: string
     /** The model call; Bedrock by default. */
     converse?: Converse
     /** A tool loop's round; Bedrock by default. */
@@ -176,12 +182,12 @@ export const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseC
  */
 type BodyRun = { result: NodeResult<unknown> | 'stale'; reused: boolean; cost?: ConverseCost; renders?: PromptRender[]; traces?: SlotTrace[] }
 
-type RunContext = { converse: Converse; converseTools: ConverseTools; dryRun: boolean }
+type RunContext = { converse: Converse; converseTools: ConverseTools; dryRun: boolean; cacheMarker?: string }
 
 /** One list element's run: absent (or skipped by `when`), or its body's run. */
-type ElementRun = { of: ListElement<unknown>['of']; absent: true } | ({ of: ListElement<unknown>['of'] } & BodyRun)
+type ElementRun = { of: ListElement<unknown>['of']; absent: true } | ({ of: ListElement<unknown>['of']; startMs: number; endMs: number } & BodyRun)
 
-const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, candidate: unknown, context: RunContext): Promise<BodyRun> => {
+const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, candidate: unknown, context: RunContext, marker?: string): Promise<BodyRun> => {
     try {
         if (body.kind === 'code') {
             return { result: await body.run(inputs, config), reused: false }
@@ -200,7 +206,7 @@ const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, cand
             const looped = await callToolLoop(body as ToolLoopNode<any, ToolLoopConfig, any, unknown>, rendered, inputs, config as ToolLoopConfig, context.converseTools)
             return { result: looped.result, reused: false, cost: looped.cost, traces: [{ trace: looped.trace }] }
         }
-        const called = await callPrompt(body, rendered, promptConfig, context.converse)
+        const called = await callPrompt(body, rendered, promptConfig, context.converse, marker)
         return { result: called.result, reused: false, ...(called.cost === undefined ? {} : { cost: called.cost }) }
     } catch (error) {
         return { result: { problems: [`threw: ${error instanceof Error ? error.message : String(error)}`] }, reused: false }
@@ -221,18 +227,21 @@ const candidateElement = (candidate: unknown, of: ListElement<unknown>['of']): u
 
 const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<string, unknown>, config: unknown, candidate: unknown, context: RunContext): Promise<BodyRun> => {
     const { node } = template.nodes[slot.key.node]
+    const marker = context.cacheMarker === undefined ? undefined : `[trial ${context.cacheMarker}:${slot.key.combination}]\n\n`
     if (node.kind !== 'list') {
-        return runBody(node, inputs, config, candidate, context)
+        return runBody(node, inputs, config, candidate, context, marker)
     }
     const elements = inputs[node.over] as Listed<unknown>
     const isPresent = (element: ListElement<unknown>): boolean => !('absent' in element) && (node.when === undefined || node.when(element.value))
+    const start = Date.now()
     const runElement = async (element: ListElement<unknown>): Promise<ElementRun> => {
         if (!isPresent(element)) {
             return { of: element.of, absent: true }
         }
-        return { of: element.of, ...await runBody(node.body, { ...inputs, [node.over]: (element as { value: unknown }).value }, config, candidateElement(candidate, element.of), context) }
+        const startMs = Date.now() - start
+        const run = await runBody(node.body, { ...inputs, [node.over]: (element as { value: unknown }).value }, config, candidateElement(candidate, element.of), context, marker)
+        return { of: element.of, startMs, endMs: Date.now() - start, ...run }
     }
-    const start = Date.now()
     // Warm-first (DF-2 (i)): the first element present runs alone, so a prompt cache it writes is there for the rest, which then run at once.
     const first = node.order === 'firstThenRest' ? elements.findIndex(isPresent) : -1
     const warmed = first === -1 ? undefined : await runElement(elements[first])
@@ -240,7 +249,8 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
     const runs = others.map((run, index) => (index === first ? warmed as ElementRun : run as ElementRun))
     const wallMs = Date.now() - start
     const summed = sumCost(runs.map((run) => ('cost' in run ? run.cost : undefined)))
-    const cost = summed === undefined ? undefined : { ...summed, wallMs }
+    const calls = runs.flatMap((run): ListCall[] => ('cost' in run && run.cost !== undefined ? [{ of: run.of, startMs: run.startMs, endMs: run.endMs, cost: run.cost }] : []))
+    const cost = summed === undefined ? undefined : { ...summed, wallMs, calls }
     const withCost = cost === undefined ? {} : { cost }
     const stale = runs.some((run) => 'result' in run && run.result === 'stale')
     const renders = runs.flatMap((run) => ('renders' in run && (!stale || run.result === 'stale') ? (run.renders ?? []).map((render) => ({ of: run.of, ...render })) : []))
@@ -326,6 +336,7 @@ export const runTemplate = async (template: Template, request: RunRequest, optio
         converse: capped(options.converse ?? bedrockConverse),
         converseTools: capped(options.converseTools ?? bedrockConverseTools),
         dryRun: options.dryRun ?? false,
+        ...(options.cacheMarker === undefined ? {} : { cacheMarker: options.cacheMarker }),
     }
     const now = options.now ?? (() => new Date().toISOString())
     const outcomes = await Promise.all(request.combinations.map(async (combination): Promise<[string, SlotOutcome[]]> => {

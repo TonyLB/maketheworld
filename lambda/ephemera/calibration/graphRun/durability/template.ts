@@ -30,9 +30,10 @@ export type DurabilityReading = { durability: StepDurability } | { unread: strin
 
 /**
  * The classifier's configuration: Micro at temperature 0; a draft's `wording` in place of draft 1's; and `planContext`, the plan's render
- * shown before the leaf (draft `1p`), left out where it is not.
+ * shown before the leaf (draft `1p`), left out where it is not; and `cachePoints: false`, the same text sent as one block with no cache
+ * points (the durabilityFanOut plan's Slice 3 baseline, draft `1pn`), which hashes apart from the cached render (DF-1).
  */
-export type DurabilityConfig = PromptConfigBase & { wording?: DurabilityWording; planContext?: true }
+export type DurabilityConfig = PromptConfigBase & { wording?: DurabilityWording; planContext?: true; cachePoints?: false }
 
 const wordingOf = (config: DurabilityConfig): DurabilityWording => config.wording ?? DEFAULT_DURABILITY_WORDING
 
@@ -51,15 +52,14 @@ const leaves = codeNode({
  * The per-leaf render, in segments: the instruction and its reply form; the plan, under `planContext`; the leaf, ending `Answer:` as the
  * examples do. Only the leaf differs from one call to the next.
  */
-export const durabilityLeafRender = ({ leaf, plan }: { leaf: Leaf; plan: ActionPlanData }, config: DurabilityConfig): { segments: string[] } => {
+export const durabilityLeafRender = ({ leaf, plan }: { leaf: Leaf; plan: ActionPlanData }, config: DurabilityConfig): { segments: string[] } | string => {
     const { instruction, leafReply } = wordingOf(config)
-    return {
-        segments: [
-            `${instruction}\n\n${leafReply}\n\n`,
-            ...(config.planContext === true ? [planSegment(plan)] : []),
-            `Step: ${leaf.says}\nAnswer:`,
-        ],
-    }
+    const segments = [
+        `${instruction}\n\n${leafReply}\n\n`,
+        ...(config.planContext === true ? [planSegment(plan)] : []),
+        `Step: ${leaf.says}\nAnswer:`,
+    ]
+    return config.cachePoints === false ? segments.join('') : { segments }
 }
 
 export const durabilityLeafNode = promptNode({

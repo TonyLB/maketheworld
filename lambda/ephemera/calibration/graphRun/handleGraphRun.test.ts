@@ -60,7 +60,7 @@ describe('the GraphRun event', () => {
     it('refuses a malformed payload before any call', async () => {
         const { prompts, converse } = fakeModel()
         const refused = body(await handleGraphRun({
-            type: 'GraphRun', template: 'nope', request: { terminals: 'readEcho' }, roots: { 'S-1': { word: 'apple' } }, candidates: { x: {} }, dryRun: 'yes',
+            type: 'GraphRun', template: 'nope', request: { terminals: 'readEcho' }, roots: { 'S-1': { word: 'apple' } }, candidates: { x: {} }, dryRun: 'yes', cacheMarker: 7,
         }, { converse }))
         expect(refused.problems).toEqual([
             'template must be one of: smoke, triageFm3h, triageGs3B, triageGrounding, playByPlay, toolLoopSmoke, tryToPersist, tryToPersistPrimed, tryToPersistPlanChecklist, tryToPersistPairedMoves, tryToPersistLastingSplit, durabilityFanOut, durabilityFanOutWarm, durabilitySweep',
@@ -68,6 +68,7 @@ describe('the GraphRun event', () => {
             'roots must map each combination to its roles, each { element, version, content }',
             'candidates must map a slot id to { observedAt, output }',
             'dryRun must be a boolean',
+            'cacheMarker must be a non-empty string',
         ])
         const tooMany = body(await handleGraphRun(payload({ request: { terminals: ['readEcho'], combinations: Array.from({ length: GRAPH_RUN_COMBINATION_CAP + 1 }, (_, index) => `S-${index}`) } }), { converse }))
         expect(tooMany.problems).toEqual([`at most ${GRAPH_RUN_COMBINATION_CAP} combinations a call (GRAPH_RUN_COMBINATION_CAP); split the run`])

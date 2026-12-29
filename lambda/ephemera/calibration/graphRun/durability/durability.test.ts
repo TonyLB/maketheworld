@@ -62,6 +62,14 @@ describe('the per-leaf render', () => {
         expect(rendered.segments?.[1]).toBe(`The plan the step is part of:\n${persistPlanText(fillPlan)}\n\n`)
     })
 
+    it('sends the same text as one block, with no cache points, under cachePoints false', async () => {
+        const cached = await renderPrompt(durabilityLeafNode, { leaf, plan: fillPlan }, { ...config, planContext: true })
+        const uncached = await renderPrompt(durabilityLeafNode, { leaf, plan: fillPlan }, { ...config, planContext: true, cachePoints: false })
+        expect(uncached.segments).toBeUndefined()
+        expect(uncached.prompt).toBe(cached.prompt)
+        expect(uncached.renderHash).not.toBe(cached.renderHash)
+    })
+
     it('takes no example from the corpus', () => {
         const examples = [...DEFAULT_DURABILITY_WORDING.instruction.matchAll(/^Step: (.*)$/gm)].map(([, says]) => says)
         expect(examples.length).toBeGreaterThan(50)
@@ -116,6 +124,8 @@ describe('the drafts', () => {
         expect(durabilityDraftConfig('judge', '1', undefined)).toEqual({ config: durabilityLeafNode.config })
         expect(durabilityDraftConfig('judge', '1p', undefined)).toEqual({ config: { ...durabilityLeafNode.config, planContext: true } })
         expect(durabilityDraftConfig('judgeAll', '1p', undefined)).toEqual({ config: { ...durabilitySweepNode.config, planContext: true } })
+        expect(durabilityDraftConfig('judge', '1pn', undefined)).toEqual({ config: { ...durabilityLeafNode.config, planContext: true, cachePoints: false } })
+        expect(durabilityDraftConfig('judgeAll', '1pn', undefined)).toMatchObject({ problems: [expect.stringContaining('for judge only')] })
         expect(DURABILITY_DRAFTS).toMatch(/oracleLoopDrafts\/durability$/)
     })
 

@@ -5,6 +5,7 @@
 //
 import { main as assembleChainMain } from './compositionProbe/assembleChainCli'
 import { main as readChainsMain } from './compositionProbe/readChainsCli'
+import { main as durabilityCostMain } from './graphRun/durability/costReportCli'
 import { main as graphArmMain } from './graphHarness/graphArmCli'
 import { main as graphCoverageMain } from './graphHarness/graphCoverageCli'
 import { main as graphGradeMain } from './graphHarness/graphGradeCli'
@@ -67,6 +68,11 @@ export const CALIBRATION_COMMANDS: Record<string, CalibrationCommand> = {
         group: 'graph harness',
         description: 'the records\' size, by study and arm',
         main: graphSizeMain,
+    },
+    'durability-cost': {
+        group: 'graph harness',
+        description: 'the durability classifier\'s cost, from a sample\'s scratch',
+        main: durabilityCostMain,
     },
     'invoke-probe': {
         group: 'probes',
