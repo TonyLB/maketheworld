@@ -72,13 +72,13 @@ describe('the call\'s content and cost', () => {
     })
 })
 
-describe('a list\'s wall time and order (DF-2 (i))', () => {
+describe('a list\'s wall time and its calls', () => {
     type Roles = { items: readonly string[] }
     const ask = promptNode({ config: base, render: ({ item }: { item: string }) => `ASK ${item}` })
     const items = codeNode({ version: 1, run: ({ items: given }: { items: readonly string[] }) => ({ value: listed(given, (item) => ({ key: item })) }) })
-    const templateOf = (order?: 'firstThenRest', when?: (item: string) => boolean) => defineTemplate<Roles>()({
+    const templateOf = () => defineTemplate<Roles>()({
         items: { node: items, inputs: { items: { root: 'items' } } },
-        ask: { node: list(ask, 'item', when, order === undefined ? undefined : { order }), inputs: { item: { node: 'items' } } },
+        ask: { node: list(ask, 'item'), inputs: { item: { node: 'items' } } },
     })
     const combinations = { C: { items: ['a', 'b', 'c'] } }
     const ran = (result: RunResult) => {
@@ -118,31 +118,20 @@ describe('a list\'s wall time and order (DF-2 (i))', () => {
         expect((outcomeOf(again, 'C', 'ask') as { cost?: unknown }).cost).toBeUndefined()
     })
 
-    it('runs every element at once by default', async () => {
+    it('runs every element at once', async () => {
         const { events, converse } = timed()
         await runTemplate(templateOf(), { terminals: ['ask'], combinations: ['C'] }, { combinations, converse })
         expect(events.slice(0, 3)).toEqual(['start ASK a', 'start ASK b', 'start ASK c'])
     })
 
-    it('under firstThenRest, runs the first element alone and then the rest at once', async () => {
-        const { events, converse } = timed()
-        const result = ran(await runTemplate(templateOf('firstThenRest'), { terminals: ['ask'], combinations: ['C'] }, { combinations, calibration: true, converse }))
-        expect(events.slice(0, 4)).toEqual(['start ASK a', 'end ASK a', 'start ASK b', 'start ASK c'])
-        expect((outcomeOf(result, 'C', 'ask') as { output: Listed<unknown> }).output.map(({ of }) => of)).toEqual([{ key: 'a' }, { key: 'b' }, { key: 'c' }])
-    })
-
-    it('records each call\'s start and end against the list\'s, the first ending before the rest start under firstThenRest', async () => {
-        const result = ran(await runTemplate(templateOf('firstThenRest'), { terminals: ['ask'], combinations: ['C'] }, { combinations, calibration: true, converse: timed().converse }))
-        const { calls = [] } = (outcomeOf(result, 'C', 'ask') as Extract<SlotOutcome, { status: 'done' }>).cost ?? { ms: 0 }
+    it('records each call\'s start and end against the list\'s start', async () => {
+        const result = ran(await runTemplate(templateOf(), { terminals: ['ask'], combinations: ['C'] }, { combinations, calibration: true, converse: timed().converse }))
+        const { calls = [], wallMs = 0 } = (outcomeOf(result, 'C', 'ask') as Extract<SlotOutcome, { status: 'done' }>).cost ?? { ms: 0 }
         expect(calls.map(({ of }) => of)).toEqual([{ key: 'a' }, { key: 'b' }, { key: 'c' }])
-        calls.forEach(({ startMs, endMs }) => expect(endMs).toBeGreaterThanOrEqual(startMs))
-        expect(calls[0].endMs).toBeLessThanOrEqual(Math.min(calls[1].startMs, calls[2].startMs))
-    })
-
-    it('passes over an element `when` skips for the next one present', async () => {
-        const { events, converse } = timed()
-        await runTemplate(templateOf('firstThenRest', (item) => item !== 'a'), { terminals: ['ask'], combinations: ['C'] }, { combinations, converse })
-        expect(events).toEqual(['start ASK b', 'end ASK b', 'start ASK c', 'end ASK c'])
+        calls.forEach(({ startMs, endMs }) => {
+            expect(endMs).toBeGreaterThanOrEqual(startMs)
+            expect(endMs).toBeLessThanOrEqual(wallMs)
+        })
     })
 })
 

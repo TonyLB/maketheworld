@@ -12,7 +12,7 @@ import type { Expectation } from '../../graphHarness/records'
 import { expectationsFrom, readout, type Provides, type ReadoutRow } from '../../graphHarness/readouts'
 import { versionedExpectations } from '../../graphHarness/versions'
 import { durabilityCases } from '../tryToPersist/durabilityCorpus'
-import type { DurabilityReading, durabilityFanOutTemplate, durabilityFanOutWarmTemplate, durabilitySweepTemplate } from './template'
+import type { DurabilityReading, durabilityFanOutTemplate, durabilitySweepTemplate } from './template'
 
 type Verdicts = Readonly<Record<string, StepDurability>>
 
@@ -27,7 +27,6 @@ export const durabilityReadouts = {
 }
 
 export const DURABILITY_FAN_OUT_PROVIDES: Provides<typeof durabilityFanOutTemplate, typeof durabilityReadouts> = true
-export const DURABILITY_FAN_OUT_WARM_PROVIDES: Provides<typeof durabilityFanOutWarmTemplate, typeof durabilityReadouts> = true
 export const DURABILITY_SWEEP_PROVIDES: Provides<typeof durabilitySweepTemplate, typeof durabilityReadouts> = true
 
 export const durabilityRows: Readonly<Record<string, ReadoutRow<typeof durabilityReadouts>>> = Object.fromEntries(

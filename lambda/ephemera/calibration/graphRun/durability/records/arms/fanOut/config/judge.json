@@ -5,6 +5,24 @@
       "temperature": 0,
       "maxTokens": 8,
       "planContext": true
+    },
+    "d1pn": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "maxTokens": 8,
+      "planContext": true,
+      "cachePoints": false
+    },
+    "d1pr": {
+      "model": "NovaMicroInRegion",
+      "temperature": 0,
+      "maxTokens": 8,
+      "planContext": true
+    },
+    "d1r": {
+      "model": "NovaMicroInRegion",
+      "temperature": 0,
+      "maxTokens": 8
     }
   }
 }

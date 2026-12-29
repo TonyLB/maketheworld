@@ -12,7 +12,7 @@ import { durabilityCorpus } from './corpus'
 import { durabilityExpectations, durabilitySummaries } from './expectations'
 import { DURABILITY_DRAFTS, durabilityDraftConfig } from './graphDrafts'
 import {
-    durabilityFanOutTemplate, durabilityFanOutWarmTemplate, durabilityLeafNode, durabilitySweepNode, durabilitySweepTemplate, leavesOf,
+    durabilityFanOutTemplate, durabilityLeafNode, durabilitySweepNode, durabilitySweepTemplate, leavesOf,
     readDurabilityReply, readDurabilityWord, readSweepReply, type DurabilityConfig, type DurabilityReading, type Leaf,
 } from './template'
 import { DEFAULT_DURABILITY_WORDING } from './wording'
@@ -208,7 +208,6 @@ describe('the templates, run on a script and graded', () => {
 
     it.each([
         ['durabilityFanOut', durabilityFanOutTemplate, 4],
-        ['durabilityFanOutWarm', durabilityFanOutWarmTemplate, 4],
         ['durabilitySweep', durabilitySweepTemplate, 1],
     ] as const)('%s grades every leaf right on right answers, and a wrong or unread one wrong', async (_name, template, callCount) => {
         const allRight = await graded(template, right)

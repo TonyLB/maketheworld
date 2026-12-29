@@ -242,11 +242,7 @@ const runSlot = async (template: Template, slot: PlannedSlot, inputs: Record<str
         const run = await runBody(node.body, { ...inputs, [node.over]: (element as { value: unknown }).value }, config, candidateElement(candidate, element.of), context, marker)
         return { of: element.of, startMs, endMs: Date.now() - start, ...run }
     }
-    // Warm-first (DF-2 (i)): the first element present runs alone, so a prompt cache it writes is there for the rest, which then run at once.
-    const first = node.order === 'firstThenRest' ? elements.findIndex(isPresent) : -1
-    const warmed = first === -1 ? undefined : await runElement(elements[first])
-    const others = await Promise.all(elements.map((element, index) => (index === first ? undefined : runElement(element))))
-    const runs = others.map((run, index) => (index === first ? warmed as ElementRun : run as ElementRun))
+    const runs = await Promise.all(elements.map(runElement))
     const wallMs = Date.now() - start
     const summed = sumCost(runs.map((run) => ('cost' in run ? run.cost : undefined)))
     const calls = runs.flatMap((run): ListCall[] => ('cost' in run && run.cost !== undefined ? [{ of: run.of, startMs: run.startMs, endMs: run.endMs, cost: run.cost }] : []))

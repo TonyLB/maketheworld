@@ -70,7 +70,7 @@ export const studies: Readonly<Record<string, Study>> = {
         expectations: durabilityExpectations,
         readouts: durabilityReadouts,
         summaries: durabilitySummaries,
-        templates: ['durabilityFanOut', 'durabilityFanOutWarm', 'durabilitySweep'],
+        templates: ['durabilityFanOut', 'durabilitySweep'],
         drafts: { dir: DURABILITY_DRAFTS, configFor: durabilityDraftConfig },
     },
 }

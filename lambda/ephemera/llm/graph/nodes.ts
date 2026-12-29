@@ -214,16 +214,15 @@ export type CodeNode<Inputs, Output, Config> = {
 export type AnyBodyNode = PromptNode<any, any, any> | CodeNode<any, any, any>
 
 /**
- * A list node: its body, the input port whose list it runs over, an optional predicate that skips an element (marked absent), and the order
- * its elements run in: all at once, or, under `firstThenRest` (DF-2 (i)), the first element present alone and then the rest at once, so a
- * prompt cache the first writes is there for the others. The order changes what the run costs, never its output, so it is not hashed.
+ * A list node: its body, the input port whose list it runs over, and an optional predicate that skips an element (marked absent). Its
+ * elements run at once. (A warm-first order, the first element alone and then the rest, was tried and retired: the durabilityFanOut plan,
+ * DF-2, 2026-12-29.)
  */
 export type ListNode<Body extends AnyBodyNode, Over extends string> = {
     kind: 'list'
     body: Body
     over: Over
     when?: (element: BodyInputs<Body>[Over]) => boolean
-    order?: 'firstThenRest'
 }
 
 /** Any node, its types erased. */
@@ -282,11 +281,11 @@ export const codeNode = <Inputs, R extends NodeResult<unknown> | Promise<NodeRes
     ...(definition.optional === undefined ? {} : { optional: definition.optional }),
 })
 
-/** `list(node)`: the body run once per element of the `over` port's list, the other ports passed whole to each run; `options.order` as `ListNode`'s. */
+/** `list(node)`: the body run once per element of the `over` port's list, the other ports passed whole to each run. */
 export const list = <Body extends AnyBodyNode, Over extends Extract<keyof BodyInputs<Body>, string>>(
-    body: Body, over: Over, when?: (element: BodyInputs<Body>[Over]) => boolean, options?: { order: 'firstThenRest' },
+    body: Body, over: Over, when?: (element: BodyInputs<Body>[Over]) => boolean,
 ): ListNode<Body, Over> => ({
-    kind: 'list', body, over, ...(when === undefined ? {} : { when }), ...(options === undefined ? {} : { order: options.order }),
+    kind: 'list', body, over, ...(when === undefined ? {} : { when }),
 })
 
 /**

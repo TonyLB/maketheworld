@@ -3,8 +3,9 @@
 //
 // - **The fan-out** (LS-10): `leaves` lists the plan's leaves by path; `judge` runs the classifier once per leaf, its render in the user's
 //   cached shape (2026-12-27; DF-1): the instruction and its reply form, a cache point, the plan's render where the configuration asks for it
-//   (`planContext`), a cache point, the leaf; and `durability`, the fan-in (DF-6), reads each reply into a verdict. Two templates, one per
-//   order (DF-2 (i)): `durabilityFanOut` runs the leaves at once, `durabilityFanOutWarm` the first alone and then the rest.
+//   (`planContext`), a cache point, the leaf; and `durability`, the fan-in (DF-6), reads each reply into a verdict. The leaves run at once
+//   (`durabilityFanOut`); a warm-first template, the first leaf alone and then the rest, was measured in Slice 3 and retired (DF-2, the
+//   user, 2026-12-29).
 // - **The sweep** (DF-4), the comparison point: one call, every leaf numbered, a verdict per line, read onto the same list.
 //
 // Each template's readout is `durability`, a verdict per leaf by path (`expectations.ts`). The prototype only grades the verdicts (DF-6):
@@ -62,8 +63,12 @@ export const durabilityLeafRender = ({ leaf, plan }: { leaf: Leaf; plan: ActionP
     return config.cachePoints === false ? segments.join('') : { segments }
 }
 
+/**
+ * The classifier: Micro in the lambda's own region (`NovaMicroInRegion`; the user, 2026-12-29, after Slice 3's runs: about 100 ms a call
+ * faster than the US cross-region profile, and every later call of a plan read its cache).
+ */
 export const durabilityLeafNode = promptNode({
-    config: { model: 'NovaMicro', temperature: 0, maxTokens: 8 } as DurabilityConfig,
+    config: { model: 'NovaMicroInRegion', temperature: 0, maxTokens: 8 } as DurabilityConfig,
     render: durabilityLeafRender,
 })
 
@@ -125,17 +130,12 @@ const sweepDurability = codeNode({
     run: ({ leaves: given, judgeAll }: { leaves: Listed<Leaf>; judgeAll: PromptOutput }) => ({ value: readSweepReply(judgeAll.reply, given) }),
 })
 
-const fanOut = (order?: 'firstThenRest') => defineTemplate<DurabilityRoles>()({
+/** The fan-out, its leaves run at once. */
+export const durabilityFanOutTemplate = defineTemplate<DurabilityRoles>()({
     leaves: { node: leaves, inputs: { plan: { root: 'plan' } } },
-    judge: { node: list(durabilityLeafNode, 'leaf', undefined, order === undefined ? undefined : { order }), inputs: { leaf: { node: 'leaves' }, plan: { root: 'plan' } } },
+    judge: { node: list(durabilityLeafNode, 'leaf'), inputs: { leaf: { node: 'leaves' }, plan: { root: 'plan' } } },
     durability: { node: durability, inputs: { judge: { node: 'judge' } } },
 })
-
-/** The fan-out, its leaves run at once. */
-export const durabilityFanOutTemplate = fanOut()
-
-/** The fan-out, warm-first (DF-2 (i)): the first leaf alone, so the cache it writes is there for the rest. */
-export const durabilityFanOutWarmTemplate = fanOut('firstThenRest')
 
 /** The sweep (DF-4): every leaf in one call. */
 export const durabilitySweepTemplate = defineTemplate<DurabilityRoles>()({
