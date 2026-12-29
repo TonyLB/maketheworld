@@ -100,6 +100,7 @@ Plan-only: decisions made in order to build the next slice. When one ships, its 
 
   Beside them:
   - **a no-cache baseline:** draft `1pn`, `1p` with `"cachePoints": false`, the same text in one block, hashed apart (DF-1);
+  - **an in-region model:** `NovaMicroInRegion` in `llm/novaModel.ts`, chosen by a draft's `"model": "NovaMicroInRegion"` (draft `1pr`). The stack's grant already covers the model in any region;
   - **a reader:** `npm run calibration -- durability-cost <arm> <measurement id>` (`costReport.ts`) gives, from a scratch:
     - each plan's wall time and tokens;
     - Bedrock's latency for each class of call (a cache read, a write, uncached);
@@ -115,6 +116,7 @@ Plan-only: decisions made in order to build the next slice. When one ships, its 
     - cold, warm-first: `durabilityFanOutWarm --cold`;
     - warm, parallel: `durabilityFanOut` with no marker, more than the cache's lifetime after (a), straight after a one-case warm-up, so segment (1) is cached and each plan's segment is not, as in the pipeline under traffic;
     - no cache points: draft `1pn`;
+    - **in-region** (the user, 2026-12-29): draft `1pr`, `1p` under `NovaMicroInRegion`, Micro by its plain id (`amazon.nova-micro-v1:0`) in the lambda's own region, cold, warm-first. Every other condition goes through the US cross-region inference profile (`us.amazon.nova-micro-v1:0`; `llm/novaModel.ts`, `template.yaml`'s grant), which may serve a call in another US region. This condition shows whether the profile costs latency, and whether a plan's calls read the cache more reliably in one region. Before reading (b), check AWS's docs on prompt caching under cross-region inference;
     - the sweep.
 
     Prices from AWS's published Nova Micro rates, cited as read on the day, not assumed here.
@@ -138,6 +140,7 @@ Plan-only: decisions made in order to build the next slice. When one ships, its 
 | Slice 2 (smoke) | 2026-12-29: committed and deployed by the user; the 35 existing dry-run requests identical to `coverageDF1.log`; the new study's three templates 117 slots `noEntry` each. **The smoke** (DU-10, arm `fanOut`, recorded; [`1.notes.md`](oracleLoopDrafts/durability/1.notes.md)): segment (1) is 1,477 tokens, so it caches (written once, read by the other three leaves); the plan segment (99 tokens) caches too; each further leaf about 14 uncached input and 2 output tokens; warm-first `wallMs` 1,263 for four leaves, against a 665 ms sweep that writes no cache and explains its lines (162 output tokens); 2 of 8 per-leaf replies under 1p ran past the word to the 8-token cap and read as unread. The two fan-out orders share slots (the order isn't hashed), so a recorded run of one is reused by the other: Slice 3 measures the orders by samples. |
 | Slice 2 (done) | 2026-12-29: the user agreed the three choices and chose to read a leaf's reply by its first line (`durability` v2); after the deploy the smoke's four requests reran with 0 calls, and DU-10 under 1p now reads all four leaves (the two run-on replies `transient` and `durable`) |
 | Slice 3 (instruments built) | 2026-12-29: each call recorded in a list's cost (`calls`), costs kept in a sample's scratch, the cold-start marker (`--cold`), draft `1pn`, and the `durability-cost` reader; whole suite 591 suites, 7,273 tests, 111 snapshots, tsc clean; review, commit and deploy, then the runs |
+| Slice 3 (in-region added) | 2026-12-29: at the user's ask, the in-region condition (`NovaMicroInRegion`, draft `1pr`) added to (b); whole suite unchanged at 591 suites, 7,273 tests, tsc clean |
 
 ## Verification
 
