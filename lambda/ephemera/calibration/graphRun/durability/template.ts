@@ -1,15 +1,15 @@
 //
-// The durability classifier's templates (the durabilityFanOut plan, Slice 2): a plan's leaf steps, each judged durable or transient.
+// The durability classifier's templates: a plan's leaf steps, each judged durable or transient.
 //
 // - **The fan-out** (LS-10): `leaves` lists the plan's leaves by path; `judge` runs the classifier once per leaf, its render in the user's
-//   cached shape (2026-12-27; DF-1): the instruction and its reply form, a cache point, the plan's render where the configuration asks for it
-//   (`planContext`), a cache point, the leaf; and `durability`, the fan-in (DF-6), reads each reply into a verdict. The leaves run at once
-//   (`durabilityFanOut`); a warm-first template, the first leaf alone and then the rest, was measured in Slice 3 and retired (DF-2, the
-//   user, 2026-12-29).
-// - **The sweep** (DF-4), the comparison point: one call, every leaf numbered, a verdict per line, read onto the same list.
+//   cached shape (2026-12-27): the instruction and its reply form, a cache point, the plan's render where the configuration asks for it
+//   (`planContext`), a cache point, the leaf; and `durability`, the fan-in, reads each reply into a verdict. The leaves run at once
+//   (`durabilityFanOut`); a warm-first template, the first leaf alone and then the rest, was measured and retired (the
+//   user, 2026-12-29; calibration AGENT.md, "Prompt caching and latency").
+// - **The sweep**, the comparison point: one call, every leaf numbered, a verdict per line, read onto the same list.
 //
-// Each template's readout is `durability`, a verdict per leaf by path (`expectations.ts`). The prototype only grades the verdicts (DF-6):
-// writing them onto `PersistPlan` and placing the classifier (LS-7) are the lastingSplit plan's, after this study. Study code.
+// Each template's readout is `durability`, a verdict per leaf by path (`expectations.ts`). The study only grades the verdicts: writing
+// them onto `PersistPlan` and placing the classifier (LS-7) are the lastingSplit plan's, whose placing slice retires this study. Study code.
 //
 import { type ActionPlan, type ActionPlanData, Plan, STEP_DURABILITIES, type StepDurability, type StepNode } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanText } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
@@ -32,7 +32,7 @@ export type DurabilityReading = { durability: StepDurability } | { unread: strin
 /**
  * The classifier's configuration: Micro at temperature 0; a draft's `wording` in place of draft 1's; and `planContext`, the plan's render
  * shown before the leaf (draft `1p`), left out where it is not; and `cachePoints: false`, the same text sent as one block with no cache
- * points (the durabilityFanOut plan's Slice 3 baseline, draft `1pn`), which hashes apart from the cached render (DF-1).
+ * points (the no-cache baseline, draft `1pn`), which hashes apart from the cached render.
  */
 export type DurabilityConfig = PromptConfigBase & { wording?: DurabilityWording; planContext?: true; cachePoints?: false }
 
@@ -64,7 +64,7 @@ export const durabilityLeafRender = ({ leaf, plan }: { leaf: Leaf; plan: ActionP
 }
 
 /**
- * The classifier: Micro in the lambda's own region (`NovaMicroInRegion`; the user, 2026-12-29, after Slice 3's runs: about 100 ms a call
+ * The classifier: Micro in the lambda's own region (`NovaMicroInRegion`; the user, 2026-12-29, after the prototype's runs: about 100 ms a call
  * faster than the US cross-region profile, and every later call of a plan read its cache).
  */
 export const durabilityLeafNode = promptNode({
@@ -84,7 +84,7 @@ export const readDurabilityWord = (text: string, reply: string = text): Durabili
  */
 export const readDurabilityReply = (reply: string): DurabilityReading => readDurabilityWord(reply.trim().split('\n')[0], reply)
 
-/** The fan-in (DF-6): each leaf's reply read into its verdict, its `of` kept. v2 (2026-12-29): the reply's first line is read, not the whole reply. */
+/** The fan-in: each leaf's reply read into its verdict, its `of` kept. v2 (2026-12-29): the reply's first line is read, not the whole reply. */
 const durability = codeNode({
     version: 2,
     run: ({ judge }: { judge: Listed<PromptOutput> }) => ({ value: mapListed(judge, ({ reply }) => readDurabilityReply(reply)) }),
@@ -137,7 +137,7 @@ export const durabilityFanOutTemplate = defineTemplate<DurabilityRoles>()({
     durability: { node: durability, inputs: { judge: { node: 'judge' } } },
 })
 
-/** The sweep (DF-4): every leaf in one call. */
+/** The sweep: every leaf in one call. */
 export const durabilitySweepTemplate = defineTemplate<DurabilityRoles>()({
     leaves: { node: leaves, inputs: { plan: { root: 'plan' } } },
     judgeAll: { node: durabilitySweepNode, inputs: { leaves: { node: 'leaves' }, plan: { root: 'plan' } } },

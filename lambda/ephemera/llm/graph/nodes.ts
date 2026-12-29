@@ -67,7 +67,7 @@ export const zipWithItems = <T, B, U>(
 export type RenderedParts = { system: string; user: string }
 
 /**
- * A render built as the user message's segments, a cache point between each two (the durabilityFanOut plan's DF-1, the user, 2026-12-28):
+ * A render built as the user message's segments, a cache point between each two (the user, 2026-12-28):
  * sent as text blocks with a `cachePoint` between, under user delivery. Its text is the segments joined with no separator, so each segment
  * carries its own blank lines and the text is exactly the blocks'. A tool-loop node refuses it.
  */
@@ -215,8 +215,8 @@ export type AnyBodyNode = PromptNode<any, any, any> | CodeNode<any, any, any>
 
 /**
  * A list node: its body, the input port whose list it runs over, and an optional predicate that skips an element (marked absent). Its
- * elements run at once. (A warm-first order, the first element alone and then the rest, was tried and retired: the durabilityFanOut plan,
- * DF-2, 2026-12-29.)
+ * elements run at once. (A warm-first order, the first element alone and then the rest, was tried and retired, 2026-12-29: it
+ * saved no cache writes and cost a serial round trip; calibration AGENT.md, "Prompt caching and latency".)
  */
 export type ListNode<Body extends AnyBodyNode, Over extends string> = {
     kind: 'list'
@@ -302,7 +302,7 @@ export type ConverseCall = { model: NovaModel; prompt: string; segments?: readon
 export type ConverseCost = {
     ms: number; latencyMs?: number; inputTokens?: number; outputTokens?: number; cacheReadInputTokens?: number; cacheWriteInputTokens?: number; wallMs?: number
     /**
-     * A list's own (the durabilityFanOut plan, Slice 3): each element that made a call, its start and end as offsets from the list's start
+     * A list's own: each element that made a call, its start and end as offsets from the list's start
      * and its own cost, so which calls hit the cache, how long each took and how they overlapped can be read call by call.
      */
     calls?: readonly ListCall[]
@@ -401,7 +401,7 @@ export const promptOutputMatches = (recorded: unknown, rendered: RenderedPrompt,
 export const callPrompt = async <Inputs, Config extends PromptConfigBase, Form>(
     node: PromptNode<Inputs, Config, Form>, rendered: RenderedPrompt, config: Config, converse: Converse, cacheMarker?: string,
 ): Promise<{ result: NodeResult<PromptOutput<Form>>; cost?: ConverseCost }> => {
-    // A sample's cold-start marker (DF-3; `RunOptions.cacheMarker`): at the head of a segmented render's first segment, in the call only,
+    // A sample's cold-start marker (`RunOptions.cacheMarker`): at the head of a segmented render's first segment, in the call only,
     // never in the render or its hash, so the cache the call writes is its own.
     const marked = cacheMarker === undefined || rendered.segments === undefined
         ? rendered

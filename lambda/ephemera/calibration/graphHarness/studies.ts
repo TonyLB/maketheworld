@@ -63,7 +63,7 @@ export const studies: Readonly<Record<string, Study>> = {
         templates: ['tryToPersist', 'tryToPersistPrimed', 'tryToPersistPlanChecklist', 'tryToPersistPairedMoves'],
         drafts: { dir: TRY_TO_PERSIST_DRAFTS, configFor: tryToPersistDraftConfig },
     },
-    // The durability classifier (the durabilityFanOut plan, Slice 2): the user's verdict on each leaf, graded per leaf.
+    // The durability classifier, the bench for its tuning (the lastingSplit plan's Slice 3): the user's verdict on each leaf, graded per leaf.
     durability: {
         root: 'calibration/graphRun/durability/records',
         corpus: durabilityCorpus,

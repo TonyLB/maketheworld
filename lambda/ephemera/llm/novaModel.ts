@@ -1,6 +1,6 @@
 /**
  * The Nova models a call may name. `NovaMicroInRegion` is Micro by its plain model id, served in the caller's own region, where `NovaMicro`
- * goes through the US cross-region inference profile (the durabilityFanOut plan's Slice 3, its in-region condition; the user, 2026-12-29).
+ * goes through the US cross-region inference profile (the user, 2026-12-29; why the durability classifier runs in-region is in calibration AGENT.md, "Prompt caching and latency").
  */
 export const NOVA_MODELS = ['NovaMicro', 'Nova2Lite', 'NovaMicroInRegion'] as const
 

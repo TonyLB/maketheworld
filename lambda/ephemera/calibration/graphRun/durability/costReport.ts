@@ -1,5 +1,5 @@
 //
-// The durability classifier's cost report (the durabilityFanOut plan, Slice 3 (b)): a sample's scratch read into what the classification of
+// The durability classifier's cost report: a sample's scratch read into what the classification of
 // one plan cost, per condition. A plan's classification is its `judge` slot (the fan-out's list, whose cost carries its own wall time and
 // each call's record) or its `judgeAll` slot (the sweep's one call). Calls are classed by what Bedrock reported of the cache: a **read** (some
 // cache read, none written), a **write** (some written), or **uncached** (neither). Every figure is read from the record; nothing is
@@ -71,7 +71,7 @@ export type CostReport = {
     perPlan: { input?: number; cacheWrite?: number; cacheRead?: number; output?: number }
     /** Each class of call: how many, and Bedrock's latency and the lambda's time for them. */
     byClass: Readonly<Record<CallClass, { latencyMs: Spread; ms: Spread }>>
-    /** A list's first call to start, against the others: under warm-first, the call that writes the cache, and the rest. */
+    /** A list's first call to start, against the others: in-region, the call that writes the cache, and the rest. */
     firstCall: { latencyMs: Spread; ms: Spread }
     laterCalls: { latencyMs: Spread; ms: Spread }
 }

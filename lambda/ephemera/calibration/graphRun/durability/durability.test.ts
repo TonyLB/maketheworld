@@ -17,7 +17,7 @@ import {
 } from './template'
 import { DEFAULT_DURABILITY_WORDING } from './wording'
 
-// The durabilityFanOut plan's Slice 2: the classifier's templates, readers, drafts and expectations.
+// The durability study: the classifier's templates, readers, drafts and expectations.
 
 const fill = durabilityCases['DU-10']
 const fillPlan = fill.plan.toJSON()

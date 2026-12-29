@@ -1,6 +1,6 @@
 //
-// The durability classifier's wording (the durabilityFanOut plan, Slice 2): one instruction, shared word for word by the fan-out's
-// per-leaf call and the sweep (DF-4), and each one's reply form. Draft 1 is the built-in wording; a draft (`<draft>.durability.json` in
+// The durability classifier's wording: one instruction, shared word for word by the fan-out's
+// per-leaf call and the sweep, and each one's reply form. Draft 1 is the built-in wording; a draft (`<draft>.durability.json` in
 // `oracleLoopDrafts/durability/`) gives a whole wording of its own.
 //
 // The instruction is what the scene record keeps, from the lastingSplit plan's LS-5 and the user's rulings on it (2026-12-28): where

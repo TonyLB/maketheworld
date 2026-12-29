@@ -2,9 +2,9 @@
 // The durability study's drafts as node configurations (calibration/graphHarness/AGENT.md, "Arms: drafts, merge and prune"). A draft is one
 // file in `oracleLoopDrafts/durability/`, `<draft>.durability.json`: a whole wording (`DurabilityWording`: the instruction, the per-leaf
 // reply form and the sweep's), `"planContext": true` where the plan's render is shown before the leaf (draft `1p`), and `"cachePoints": false`
-// for `judge` alone, the same text with no cache points (draft `1pn`, the Slice 3 baseline); and `"model": "NovaMicroInRegion"`, Micro by
-// its plain id in the lambda's own region rather than through the US cross-region profile (draft `1pr`, Slice 3's in-region condition). One draft configures
-// both prompt nodes, the fan-out's `judge` and the sweep's `judgeAll`, so the two share the instruction word for word (DF-4). A draft that
+// for `judge` alone, the same text with no cache points (draft `1pn`, the no-cache baseline); and `"model": "NovaMicroInRegion"`, Micro by
+// its plain id in the lambda's own region rather than through the US cross-region profile (draft `1pr`). One draft configures
+// both prompt nodes, the fan-out's `judge` and the sweep's `judgeAll`, so the two share the instruction word for word, as a fair comparison needs. A draft that
 // is the built-in wording leaves `wording` out, so its configuration is the built-in one.
 //
 import { existsSync, readFileSync } from 'fs'

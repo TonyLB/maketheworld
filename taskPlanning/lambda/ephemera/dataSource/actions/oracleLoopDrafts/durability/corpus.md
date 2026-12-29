@@ -1,5 +1,7 @@
 # The durability corpus: cases for the user's verdicts
 
+*The durabilityFanOut plan, which these records were written against (its DF rows and slices), was deleted on 2026-12-29 after its hand-back; its findings are on the lastingSplit plan's LS-5, LS-7 and LS-10 ([`AGENT.lastingSplit.planning.md`](../../AGENT.lastingSplit.planning.md)) and in calibration [`AGENT.md`](../../../../../../../lambda/ephemera/calibration/AGENT.md), "Prompt caching and latency".*
+
 The durabilityFanOut plan's Slice 0 (DF-5, agreed by the user 2026-12-28). Each row is a leaf step: a step with no sub-steps, the only steps that carry a `durability` (LS-10). **The verdict column is the user's.** The question, from LS-5: will the scene render change because of this step, judged by the kind of change and not against the current scene? `durable` if it will, `transient` if not.
 
 **"My reading" is a lean, not a verdict.** It is there to save time, and it is wrong wherever the user says so. A row marked **hard** is one where I can't place the step without a rule I don't have. Its note says which rule.

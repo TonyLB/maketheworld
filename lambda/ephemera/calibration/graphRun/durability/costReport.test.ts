@@ -1,7 +1,7 @@
 import type { SampleScratch } from '../../graphHarness/records'
 import { callClass, costReportOf, median, planCostsOf, spreadOf } from './costReport'
 
-// The durabilityFanOut plan's Slice 3 (b): a sample's scratch read into each plan's classification cost.
+// A sample's scratch read into each plan's classification cost.
 
 const call = (key: string, startMs: number, endMs: number, cost: Record<string, number>) => ({ of: { path: key }, startMs, endMs, cost: { ms: endMs - startMs, ...cost } })
 

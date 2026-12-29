@@ -290,7 +290,7 @@ export type SampleArgs = GradeArgs & {
     extent: 'node' | 'chain'
     perCall?: number
     /**
-     * A cold sample (the durabilityFanOut plan's DF-3): this trial id, with each sample's index, is the run's cache marker, so every
+     * A cold sample: this trial id, with each sample's index, is the run's cache marker, so every
      * sample and combination writes its prompt cache afresh (`RunOptions.cacheMarker`).
      */
     cold?: string

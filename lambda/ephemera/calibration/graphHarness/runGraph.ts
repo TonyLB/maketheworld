@@ -47,7 +47,7 @@ export type RunGraphArgs = {
      */
     sample?: 'node' | 'chain'
     /**
-     * A sample's cold-start marker (the durabilityFanOut plan's DF-3; `RunOptions.cacheMarker`): sent in the payload, so each combination's
+     * A sample's cold-start marker (`RunOptions.cacheMarker`): sent in the payload, so each combination's
      * segmented calls write their prompt cache afresh. Refused without `sample`, since a recorded reply would carry a call its render doesn't show.
      */
     cacheMarker?: string

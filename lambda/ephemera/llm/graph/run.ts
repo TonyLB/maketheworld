@@ -94,7 +94,7 @@ export type RunOptions = {
      */
     maxCalls?: number
     /**
-     * A sample's cold-start marker (the durabilityFanOut plan's DF-3): where given, each call of a segmented render carries
+     * A sample's cold-start marker: where given, each call of a segmented render carries
      * `[trial <marker>:<combination>]` at the head of its first segment, so every trial and every combination writes its prompt cache
      * afresh. Sent in the call only: renders, their hashes and outputs are unchanged. The harness sends it only with a sample.
      */
@@ -112,7 +112,7 @@ export type RunResult = { refusals: string[] } | { slots: PlannedSlot[]; unpaire
 
 const CONVERSE_TIMEOUT_MS = 60_000
 
-/** The user message's content: the prompt as one text block, or its segments as text blocks with a cache point between each two (DF-1). */
+/** The user message's content: the prompt as one text block, or its segments as text blocks with a cache point between each two. */
 export const converseContent = (prompt: string, segments?: readonly string[]): ContentBlock[] => (
     segments === undefined
         ? [{ text: prompt }]

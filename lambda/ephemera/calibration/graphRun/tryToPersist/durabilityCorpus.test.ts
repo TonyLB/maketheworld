@@ -2,7 +2,7 @@ import { tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
 import { leavesOf } from '../durability/template'
 import { durabilityCases } from './durabilityCorpus'
 
-describe('the durability corpus (durabilityFanOut Slice 0)', () => {
+describe('the durability corpus', () => {
     it('gives every leaf of every case exactly one verdict, and no verdict to a path that is not a leaf', () => {
         Object.values(durabilityCases).forEach(({ plan, verdicts }) => {
             expect(Object.keys(verdicts).sort()).toEqual(leavesOf(plan).map(({ path }) => path).sort())

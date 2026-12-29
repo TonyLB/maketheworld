@@ -666,7 +666,7 @@ The judge prompt in code is v45 (2026-11-06): [`frame/frameJudge.ts`](../dataSou
 - **Labels** (`JUDGE_LABELS`): `impossible`, `obstructed`, `contingent`, `complex`, `simple`, `confusing`. `confusing` is graded a failure wherever it isn't expected.
 - **Standing** (2026-11-06, Nova Micro): `teaTable` 18 pass, 1 border, 2 wrong `simple` (teapot's and pour's) of 21 calls; `tavern` 6 pass, 2 border of 8. Per request, with the limit each hits, in the oracle loop's [corpus](../../../taskPlanning/lambda/ephemera/dataSource/actions/AGENT.oracleLoop.corpus.planning.md).
 - **Changing it.** A candidate replaces it when it fixes at least one known failure, causes no new wrong `simple`, and loses no pass on the table, the cup or the table in the cup, where a label the fixture tolerates is a border and not a lost pass. Grade by what an error costs: a wrong `simple` has no recovery, and a repeated false refusal is a failure. Two repeats show only strong effects, so read the replies as well as the tally. At the rebuild, check the composed `teaTable` prompt byte for byte against the draft.
-- **Size and caching** (Nova Micro, the user's figures, not checked here): a 128k token context window, and manual cache points, which must not be set on a chunk under 1k tokens. So the size that matters is the instructions alone, with a floor as well as a ceiling. v28's instructions were 7,619 characters, about 1,900 tokens by rule of thumb. Still to check: the real count from Bedrock, how long a cached block lives, and the price of cache writes against reads.
+- **Size and caching** (Nova Micro, the user's figures): a 128k token context window, and manual cache points, which must not be set on a chunk under 1k tokens. So the size that matters is the instructions alone, with a floor as well as a ceiling. v28's instructions were 7,619 characters, about 1,900 tokens by rule of thumb. The real count, a cache's lifetime, its prices, and what caching does and doesn't save are under [Prompt caching and latency](#10-prompt-caching-and-latency).
 
 ### Writing prompts for Nova Micro
 
@@ -680,6 +680,7 @@ What the drafts have shown, for whoever writes the next prompt for Micro, groupe
 - **the trial's verdict,** drafts 1 to 7 (2026-11-16; [`trial/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/trial/iterations.md)), a judge choosing between an argument and its rebuttal;
 - **the tool-loop probe,** one batch of 18 runs and its graph-harness rerun (2026-12-17; [Tool-loop probe](#tool-loop-probe)), tool use with a stub tool, no notes kept.
 - **the try-to-persist executor,** runs 0 to 27 of the `tryToPersist` study (2026-12-18 to 2026-12-22; [`tryToPersist/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist/iterations.md)), a tool loop over the real persist tools.
+- **the durability classifier,** draft 1 and its variants (2026-12-29; [`durability/`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/durability/1.notes.md)), one call per leaf step against one sweep, the `durability` study's samples with each call's cost.
 
 #### 1. What Micro reads
 
@@ -768,6 +769,7 @@ What the drafts have shown, for whoever writes the next prompt for Micro, groupe
 - **A focus that names a secured pair asks the rule's question.** "With a particular eye for how [teapot1] moves relative to [table1]", with "glued to" in the scene, gave "the teapot doesn't move relative to the table" 3 of 3.
 - **An action pictured as an action gets its motion.** With the pour shown as an action and its record change under it, the play-by-play tilted the teapot 3 of 3. Shown only as a record change, it didn't.
 - **What only the model can provide (user, 2026-11-19; the rule is in [`llm/AGENT.practice.md`](../llm/AGENT.practice.md)).** With the change language's verb, list and `to` supplied by code, the play-by-play's form went from 1 of 12 to 12 of 12 (draft 18).
+- **One call per step beat one call over every step, on the same wording** (the durability classifier, draft 1, 2026-12-29, three samples over 70 leaf steps): 194 against 181 of 210 right, and 9 against 26 of 150 durable steps called transient, the error nothing downstream catches. The sweep was also slower (multi-leaf median 676 against 502 ms, both through the cross-region profile), its numbered reply generated line by line.
 - **A verdict on a labelled last line gets joined onto the line before it** (rule cell, 14 of 45 calls), even though each answer was right. A trailing fenced `json` block, read through `llm/`'s `splitMarkdownReasoningAndJson`, had none.
 
 #### 8. Running and reading a batch
@@ -847,6 +849,18 @@ From the [tool-loop probe](#tool-loop-probe)'s batch (six cases, 3 repeats each,
 - **A hierarchical id was extended into one no entry had:** `s1.2.c1`, a real id in another case, named in `TP-2.expanded`'s `cannotMeet` (run 35, once); flat ids numbered apart (`s1`, `c1`) were not (runs 36 and 37).
 - **Entries tied to changes invite a step-by-step walk:** under the leaf checklist, an object picked up and set back was recorded out and back, where with the parent as an entry it was left alone (runs 35 to 37).
 - **Framing the task as an attempt whose answers can be wrong moved the first call:** "Try to record the plan… each answer is a claim, and it can be wrong" took the no-change tool as first call from 5 of 6 cases to 2 (run 37), and a case owed `cannotMeet` reached it from the rule line in one round.
+
+#### 10. Prompt caching and latency
+
+From the durability classifier's samples (2026-12-29): 39 plans, 70 leaf steps, one call per leaf, each call's cost recorded (`calls`, [graphHarness `AGENT.md`](graphHarness/AGENT.md)). The render: the instruction and examples, a cache point, the plan's render in one variant, a cache point, the step.
+
+- **A cache point caches only once the prompt up to it is over 1,024 tokens** (the user's research, 2026-12-27); a later point has no minimum of its own. Draft 1's instruction, 5,086 characters, was 1,477 tokens by Bedrock's count, against about 1,270 by four characters a token: the estimate runs low, so read the first call's `cacheWriteInputTokens` rather than trusting it.
+- **A cache hit is no faster than a miss.** A call's time is mostly a fixed floor per request: Bedrock's latency was about 330 to 410 ms through the cross-region profile and about 245 ms in-region, whether the call read 1,500 cached tokens, wrote them, or sent them uncached. Caching saves money, not time; a fan-out's latency is one call's floor, so long as the calls run at once.
+- **The cache is per server, so where a call runs decides whether it hits.** Through the US cross-region profile (`us.amazon.nova-micro-v1:0`), calls fired together are served in different places and miss each other's writes (6 of 31 later calls wrote again, even with one call run first). Through the plain model id in the lambda's region (`amazon.nova-micro-v1:0`, `NovaMicroInRegion` in [`llm/novaModel.ts`](../llm/novaModel.ts)), every plan wrote once and every other call read (39 writes, 31 reads), with all its calls at once.
+- **So run a fan-out in-region, every call at once.** Running one call first, to warm the cache for the rest, bought nothing: through the profile it wrote as many tokens (1,755 a plan against 1,753) and in-region there was nothing to save, and it costs a serial round trip (multi-leaf median 757 against 502 ms through the profile; 517 against 316 in-region, the first on draft 1p and the second on draft 1). It was retired.
+- **Prices** (the user, 2026-12-29): input $0.035, output $0.14 and cached reads $0.00875 per million tokens; a write is charged at the input price. A cold plan's classification cost $0.064 per 1,000 plans in-region; with the instruction already cached, about $0.03 (draft 1p, through the profile); uncached, $0.099.
+- **Not every saving shows.** AWS's documentation (read 2026-12-29): a cache entry lives on the server that processed the request, for five minutes from its last hit, and Nova's implicit reuse of a prompt isn't reported in the usage fields nor billed as a cache read. So `cacheReadInputTokens` counts only the explicit cache points' reads.
+- **Measuring a cold start:** a sample run with `--cold` ([graphHarness `AGENT.md`](graphHarness/AGENT.md)) gives each sample and combination its own marker at the head of the first segment, so each writes afresh; without it, every run after the first reads the first one's write.
 
 ### Known behaviour of the built judge
 

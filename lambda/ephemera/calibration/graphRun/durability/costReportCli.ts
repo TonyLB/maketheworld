@@ -1,5 +1,5 @@
 //
-// The durability classifier's cost report from a sample's scratch (the durabilityFanOut plan, Slice 3 (b)). From lambda/ephemera:
+// The durability classifier's cost report from a sample's scratch. From lambda/ephemera:
 //
 //   npm run calibration -- durability-cost <arm> <measurement id>
 //

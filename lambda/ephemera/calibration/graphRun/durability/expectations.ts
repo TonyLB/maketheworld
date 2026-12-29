@@ -1,9 +1,9 @@
 //
-// The durability study's expectations (the durabilityFanOut plan, Slice 2): the user's verdict on each leaf (`durabilityCorpus.ts`; DF-5),
+// The durability study's expectations: the user's verdict on each leaf (`durabilityCorpus.ts`),
 // graded on the `durability` readout, a verdict per leaf. Each leaf is its own expectation, found in the list by its path (`of.path`) and
 // graded by the generic `oneOf` on its `durability`, so a sample counts each leaf apart and an unread reply is wrong. Two named totals,
 // `durable` and `transient`, read the two apart: a durable step called transient is dropped silently downstream, where a transient one
-// called durable is caught (the plan's Slice 3).
+// called durable is caught.
 //
 import type { StepDurability } from '../../../dataSource/actions/actionPlan/actionPlan'
 import type { Listed } from '../../../llm/graph'

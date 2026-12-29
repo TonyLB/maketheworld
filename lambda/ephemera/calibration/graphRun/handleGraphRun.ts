@@ -37,7 +37,7 @@ export type GraphRunPayload = {
     /** The arm's configurations (its `config/`), or a probe's overrides. */
     configurations?: Record<NodeId, NodeConfigurations>
     dryRun?: boolean
-    /** A sample's cold-start marker (`RunOptions.cacheMarker`; DF-3): sent by the harness with a sample only. */
+    /** A sample's cold-start marker (`RunOptions.cacheMarker`): sent by the harness with a sample only. */
     cacheMarker?: string
 }
 

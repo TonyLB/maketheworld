@@ -1,5 +1,5 @@
 //
-// The durability classifier's corpus (the durabilityFanOut plan, Slice 0; DF-5, the user, 2026-12-28): leaf steps, each with the user's
+// The durability classifier's corpus (the user's verdicts, 2026-12-28; the cases and rulings in `oracleLoopDrafts/durability/corpus.md`): leaf steps, each with the user's
 // verdict, `durable` or `transient`. The question (the lastingSplit plan's LS-5) is whether the scene render will change because of the
 // step, judged by the kind of change and not against the current scene, so a case is a plan with no scene fixture.
 //
@@ -12,7 +12,7 @@
 // - **The lasting split's hand verdicts** (11 leaves, `tryToPersistEffects`), referenced, not copied.
 //
 // **Kept apart from `tryToPersistEffects`:** an id there gives its try-to-persist combination an `effects` role, which would add the cases to
-// the lasting split's runs. The durability study (`graphRun/durability/`, the plan's Slice 2) reads it: its corpus and expectations.
+// the lasting split's runs. The durability study (`graphRun/durability/`) reads it: its corpus and expectations.
 //
 // **The user's rulings** (2026-12-28), which settle LS-5's line between what a thing is and its passing states by example: a thing's state
 // is durable (open or shut, lit or unlit, its colour, the warmth of a cup's contents), and so are its relations to the scene (its shape,

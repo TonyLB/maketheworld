@@ -5,12 +5,11 @@ import { converseContent, converseCost, outcomeOf, runTemplate, sumCost, type Ru
 import { slotId } from './slotsFor'
 import { defineTemplate } from './template'
 
-// The durabilityFanOut plan's Slice 1: a render in cached segments (DF-1), cache tokens and a list's own wall time in a call's cost, and
-// the warm-first order (DF-2 (i)).
+// A render in cached segments, cache tokens and a list's own wall time and calls in a call's cost, and a sample's cold-start marker.
 
 const base = { model: 'NovaMicro' as const, temperature: 0.1, maxTokens: 10 }
 
-describe('a render in segments (DF-1)', () => {
+describe('a render in segments', () => {
     const plain = promptNode({ config: base, render: ({ text }: { text: string }) => text })
     const parts = promptNode({ config: base, render: ({ text }: { text: string }) => ({ system: 'SYSTEM', user: text }) })
     const segmented = promptNode({ config: base, render: ({ text }: { text: string }) => ({ segments: ['HEAD\n\n', 'PLAN\n\n', text] }) })
@@ -135,7 +134,7 @@ describe('a list\'s wall time and its calls', () => {
     })
 })
 
-describe('a sample\'s cold-start marker (DF-3)', () => {
+describe('a sample\'s cold-start marker', () => {
     const segmented = promptNode({ config: base, render: ({ text }: { text: string }) => ({ segments: ['HEAD\n\n', text] }) })
     const plain = promptNode({ config: base, render: ({ text }: { text: string }) => text })
     const template = defineTemplate<{ text: string }>()({

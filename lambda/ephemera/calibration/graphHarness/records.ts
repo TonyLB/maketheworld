@@ -209,7 +209,7 @@ export type SampleMeasurement = MeasurementBase & {
 export type Measurement = RunMeasurement | SampleMeasurement
 
 /** One slot's output in a sample, as the lambda returned it: a value, or a refusal's problems. Reused slots are the working set's entries. */
-/** A sample's slot output, with its calls' cost where it made any (the durabilityFanOut plan, Slice 3). */
+/** A sample's slot output, with its calls' cost where it made any. */
 export type ScratchOutput = ({ slot: string; output: unknown } | { slot: string; problems: readonly string[] }) & { cost?: ConverseCost }
 
 /**
