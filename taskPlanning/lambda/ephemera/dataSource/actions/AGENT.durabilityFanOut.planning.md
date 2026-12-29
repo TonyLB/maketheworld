@@ -1,6 +1,6 @@
 # Durability fan-out: a prototype of the classifier, measured before it is tuned
 
-**Status (2026-12-28): reviewed; DF-1 to DF-6 agreed by the user (DF-2 (i), DF-3 the marker). Slice 0 done (the corpus, `durabilityCorpus.ts`; its cases and rulings in [`oracleLoopDrafts/durability/corpus.md`](oracleLoopDrafts/durability/corpus.md)); the durability values renamed `durable` and `transient` (the user). Slice 1, the harness, built and awaiting review.** A sub-plan of [`AGENT.lastingSplit.planning.md`](AGENT.lastingSplit.planning.md), its Slice 3 (the classifier's design). It builds the classifier in the shape LS-10 decided (one call per leaf step) and measures two things before any tuning: **(a)** whether its accuracy is worth tuning further, and **(b)** whether its latency and cost, with prompt caching, make the fan-out justifiable. Its findings go back to the parent's LS-5 (the description's wording), LS-7 (where the classification lives) and LS-10. An implementation plan under [`taskPlanning/AGENT.md`](../../../../AGENT.md).
+**Status (2026-12-28): reviewed; DF-1 to DF-6 agreed by the user (DF-2 (i), DF-3 the marker). Slice 0 done (the corpus, `durabilityCorpus.ts`; its cases and rulings in [`oracleLoopDrafts/durability/corpus.md`](oracleLoopDrafts/durability/corpus.md)); the durability values renamed `durable` and `transient` (the user). Slice 1, the harness, done (committed and deployed; the dry run moved nothing of its own). Slice 2, the classifier and its templates, built and awaiting review (2026-12-29).** A sub-plan of [`AGENT.lastingSplit.planning.md`](AGENT.lastingSplit.planning.md), its Slice 3 (the classifier's design). It builds the classifier in the shape LS-10 decided (one call per leaf step) and measures two things before any tuning: **(a)** whether its accuracy is worth tuning further, and **(b)** whether its latency and cost, with prompt caching, make the fan-out justifiable. Its findings go back to the parent's LS-5 (the description's wording), LS-7 (where the classification lives) and LS-10. An implementation plan under [`taskPlanning/AGENT.md`](../../../../AGENT.md).
 
 ## Getting Started
 
@@ -52,14 +52,45 @@ Plan-only: decisions made in order to build the next slice. When one ships, its 
 ## Recommended order
 
 - [X] **Slice 0: the corpus** (DF-5). Leaf cases drafted across LS-5's kinds, lasting and passing about evenly; the 16 unlabelled leaves listed beside them. **Review point:** the user decides each verdict (the classification is the user's call, as the hand verdicts were); recorded as corpus content (`effects`), each new case's plan in `tryToPersistPlans` or a corpus file of its own (settled with the cases). *Done (2026-12-28): the user's verdicts on every row, the hard ones ruled (on LS-5's row in the parent); in [`durabilityCorpus.ts`](../../../../../lambda/ephemera/calibration/graphRun/tryToPersist/durabilityCorpus.ts), apart from `tryToPersistEffects` so the lasting split's runs don't grow: 16 new cases (43 leaves), the 16 unclassified try-to-persist plans and the lasting split's 11 verdicts by reference, 70 leaves, 50 durable and 20 transient, pinned by `durabilityCorpus.test.ts`. Nothing reads it until Slice 2.*
-- [ ] **Slice 1: the harness can measure the shape** (DF-1, DF-2). In the graph library, each with its tests:
+- [X] **Slice 1: the harness can measure the shape** (DF-1, DF-2). In the graph library, each with its tests:
   1. a render's user part as segments with cache points (DF-1), sent as content blocks; renders without them unchanged byte for byte. A third render form, `{ segments }`, user delivery; its text the segments joined **with no separator** (mine, for review: each segment carries its own blank lines, so the recorded render is the blocks' text exactly); a draft's instructions at the head of the first segment; hashed with its segments only where they are present; a tool loop refuses it;
   2. `ConverseCost` gains `cacheReadInputTokens` and `cacheWriteInputTokens` from the response's `usage`, summed by `sumCost`;
   3. a list node's cost gains its own wall time beside the sum (`wallMs`, from the list's start to its last element's end), set only where an element made a call;
   4. the warm-first order (DF-2 (i)): `order: 'firstThenRest'` on the list node, **the first element present** running alone (mine, for review: not "the first that will call", which needs each element's freshness first; in the cold trials every element calls), then the rest in parallel. Noted for Slice 3: combinations in one batch still run in parallel, so their warm-up calls race on segment (1).
 
-  **Review point:** you review, commit and deploy; **dry run:** nothing moves (no existing render gains cache points; cost fields are not hashed). *Built (2026-12-28), awaiting the review point: in `llm/graph` (`nodes.ts`, `run.ts`), tested in `cachedCalls.test.ts` (13); documented in `llm/graph/AGENT.md`.*
-- [ ] **Slice 2: the classifier and its template.** A template of its own on the try-to-persist study (`classifyDurability`, its name for review): the plan root; a code node listing the plan's leaves, keyed by path; the list node over them, its body the classifier prompt node; a fan-in code node giving the verdicts by path; a rubric grading each verdict against `effects`. Beside it, the sweep (DF-4): one prompt node judging every leaf, its reply a verdict per path, through the same fan-in's grading. **Draft 1's wording** in `oracleLoopDrafts/durability/` (its folder, for review): segment (1) is LS-5's description of what the render encodes (where things are, how they are joined, what each thing is, and a thing's states; the user's rulings on LS-5, 2026-12-28: states and relations to the scene durable, the actor's position and stage directions transient), the one question ("will the scene render change because of this step?"), and examples, enough to put segment (1) over 1,024 tokens (counted and recorded); the reply one word of a closed pair. Two variants: with the plan's render (segment 3) and without it. **Review point:** you review the wording, commit and deploy.
+  **Review point:** you review, commit and deploy; **dry run:** nothing moves (no existing render gains cache points; cost fields are not hashed). *Done (2026-12-28): in `llm/graph` (`nodes.ts`, `run.ts`), tested in `cachedCalls.test.ts` (13); documented in `llm/graph/AGENT.md`. The deployed dry run (35 requests, all exit 0) matched the previous run's on every line except `classify`'s 14 staleByContract lines in the two lastingSplit requests, which now read code version 4 and their `effects` elements no longer holding: the rename's, as expected. Every slot count is unchanged, and no entry is newly stale by render.*
+- [ ] **Slice 2: the classifier and its templates.** A study of its own, `durability` ([`graphRun/durability/`](../../../../../lambda/ephemera/calibration/graphRun/durability/); calibration graphHarness `AGENT.md`, Studies), each build with its tests (`durability.test.ts`, 17):
+  1. **its corpus:** the cases of `durabilityCorpus.ts`, one combination each (39), its one role `plan`;
+  2. **the fan-out:**
+     - `leaves`, a code node listing the plan's leaves by path (`leavesOf`, moved here from the corpus file);
+     - `judge`, a list of the classifier prompt (Micro, temperature 0, 8 tokens), rendered in segments: the instruction and its reply form; the plan (`persistPlanText`) where the draft asks for it; then `Step: <says>\nAnswer:`. **The leaf is given as its words alone** (mine, for review): a consequence shows only in the plan's render;
+     - `durability`, the fan-in (DF-6), reading each reply as one word of the pair or `{ unread }`;
+     - two templates, `durabilityFanOut` and `durabilityFanOutWarm` (`firstThenRest`; DF-2 (i));
+  3. **the sweep** (DF-4), `durabilitySweep`: one call, the same instruction, the steps numbered, a line `<n>: <word>` each, read onto the same list, a missing or doubled line unread;
+  4. **drafts:**
+     - `<draft>.durability.json` in [`oracleLoopDrafts/durability/`](oracleLoopDrafts/durability/), a whole wording (`instruction`, `leafReply`, `sweepReply`) and `planContext`, optional. One draft configures `judge` and `judgeAll` alike, so the fan-out and the sweep share the instruction word for word;
+     - the plan's render is a draft setting, not a template (mine, for review): drafts `1` and `1p`;
+  5. **expectations:**
+     - the user's verdicts as the study's expectations, **not an `effects` role** (mine, for review, departing from DF-5's "in the `effects` role": no node reads them, so as a role an edit would only move element versions);
+     - one per leaf, found by `of.path`, graded by the generic `oneOf`, 70 in all;
+     - two named totals, `durable` and `transient`.
+
+  **Draft 1's wording** is in [`1.notes.md`](oracleLoopDrafts/durability/1.notes.md):
+  - LS-5's question;
+  - the four kinds of fact the record keeps and the three it doesn't, after the user's rulings;
+  - "judged as written";
+  - 62 fresh examples (35 durable, 27 transient), none a corpus leaf (pinned).
+
+  Segment (1) is 5,086 characters, about 1,270 tokens by estimate, to be confirmed by the smoke run.
+
+  **Review point:**
+  - you review the wording and the three choices marked for review, then commit and deploy;
+  - **dry run:** the 35 existing requests unchanged against `coverageDF1.log`, and the new study's slots all `noEntry`;
+  - **smoke:** one recorded `graph-run` of DU-10 under each template with drafts 1 and 1p (about 24 calls), reading segment (1)'s real token count (`cacheWriteInputTokens`) and whether later calls read the cache, into `1.notes.md`. Under 1,024 tokens, draft 1 grows its examples before Slice 3. No accuracy is read from it.
+
+  *Built (2026-12-29), awaiting the review point: whole suite 590 suites, 7,264 tests, 111 snapshots; tsc clean.* **Noted for Slice 3:**
+  - DF-3's marker is a draft setting at the head of segment (1);
+  - whether a sample's scratch carries each slot's `cost` is to be checked first; if not, the cost figures come from recorded runs.
 - [ ] **Slice 3: the runs.** **(a) Accuracy:** each variant over the corpus, repeated (`graph-grade --sample`), right per leaf and per kind, passing and lasting apart (a passing step wrongly called lasting is caught downstream; a lasting one called passing is dropped silently, so the second count matters most). **(b) Latency and cost,** per plan: the classification's wall time (`wallMs`), and input tokens uncached, written and read, and output tokens, for cold-parallel, warm-first (DF-2) and the sweep; cold and warm starts apart (DF-3); and per leaf, the marginal cost of one more. Prices from AWS's published Nova Micro rates at the time of reading, cited there, not assumed here. Read by mechanism into notes and a ledger row. **Review point:** the user reads (a) and (b) and decides: tune the fan-out, rework it, or revisit LS-10.
 - [ ] **Slice 4: hand back and close.** Findings to the parent (LS-5's wording, LS-7, LS-10) and to calibration `AGENT.md`; the harness's new rules (cache points, cache tokens, a list's wall time, the warm-first order) into `llm/graph/AGENT.md` and graphHarness `AGENT.md`; links swept; this plan deleted, the drafts folder kept as the record.
 
@@ -72,6 +103,8 @@ Plan-only: decisions made in order to build the next slice. When one ships, its 
 | (rename) | 2026-12-28: the durability values renamed `durable` and `transient` (the user: "passing" read as a grade); `classify` v4; persist's render line `- in passing,` kept (draft 39's wording); whole suite at baseline, snapshots unchanged; the user's rulings on the corpus's hard rows recorded in `oracleLoopDrafts/durability/corpus.md` and on LS-5 |
 | Slice 0 | 2026-12-28: the user's verdicts (their rulings on the hard rows; my other readings standing); `durabilityCorpus.ts` and its test written; tsc clean |
 | Slice 1 (built) | 2026-12-28: segmented renders with cache points (`RenderedSegments`, `converseContent`), cache tokens in `ConverseCost` (`converseCost`, `sumCost`), a list's `wallMs`, and `order: 'firstThenRest'`; whole suite 589 suites, 7,247 tests, 111 snapshots, tsc clean; review, commit, deploy and the dry run next |
+| Slice 1 (done) | 2026-12-28: committed and deployed by the user; dry run unchanged but for the rename's `classify` v4 lines (14, staleByContract already); no render moved |
+| Slice 2 (built) | 2026-12-29: the `durability` study (corpus, the fan-out's two templates and the sweep, drafts, a per-leaf expectation each); draft 1 and 1p written (segment (1) about 1,270 tokens by estimate); whole suite 590 suites, 7,264 tests, 111 snapshots, tsc clean; review, commit, deploy, the dry run and the smoke next |
 
 ## Verification
 

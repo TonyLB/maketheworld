@@ -1,5 +1,6 @@
 import { tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
-import { durabilityCases, leavesOf } from './durabilityCorpus'
+import { leavesOf } from '../durability/template'
+import { durabilityCases } from './durabilityCorpus'
 
 describe('the durability corpus (durabilityFanOut Slice 0)', () => {
     it('gives every leaf of every case exactly one verdict, and no verdict to a path that is not a leaf', () => {

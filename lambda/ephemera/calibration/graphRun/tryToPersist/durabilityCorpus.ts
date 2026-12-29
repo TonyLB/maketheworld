@@ -12,13 +12,14 @@
 // - **The lasting split's hand verdicts** (11 leaves, `tryToPersistEffects`), referenced, not copied.
 //
 // **Kept apart from `tryToPersistEffects`:** an id there gives its try-to-persist combination an `effects` role, which would add the cases to
-// the lasting split's runs. Nothing reads this corpus yet; the plan's Slice 2 registers it with the classifier's template.
+// the lasting split's runs. The durability study (`graphRun/durability/`, the plan's Slice 2) reads it: its corpus and expectations.
 //
 // **The user's rulings** (2026-12-28), which settle LS-5's line between what a thing is and its passing states by example: a thing's state
 // is durable (open or shut, lit or unlit, its colour, the warmth of a cup's contents), and so are its relations to the scene (its shape,
 // whether it is joined); the actor's position is transient, narration only; a stage direction is transient, not choreography.
 //
-import { type ActionPlan, Plan, type StepDurability, type StepNode } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { type ActionPlan, Plan, type StepDurability } from '../../../dataSource/actions/actionPlan/actionPlan'
+import { leavesOf } from '../durability/template'
 import { tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
 
 /** A leaf step and the user's verdict on it, with the consequence play-by-play would give it, if any. */
@@ -60,9 +61,6 @@ const UNCLASSIFIED_TRY_TO_PERSIST = ['TP-2', 'TP-6', 'TP-7', 'TP-9', 'TP-10', 'T
 
 /** The handles a text names in brackets: the merge checks a block's against them. */
 const handlesIn = (texts: readonly string[]): string[] => [...new Set(texts.flatMap((text) => [...text.matchAll(/\[([^\]]+)\]/g)].map(([, handle]) => handle)))]
-
-/** A plan's steps without sub-steps, in plan order: the steps that carry a durability (LS-10). */
-export const leavesOf = (plan: ActionPlan): StepNode[] => plan.allSteps().filter(({ items }) => !items.some(({ kind }) => kind === 'step'))
 
 /** A new case's plan: the grounded step, expanded into its leaves by `playByPlay`'s merge where it has more than one. */
 const planOf = ({ says, intent, leaves }: NewCase): ActionPlan => {

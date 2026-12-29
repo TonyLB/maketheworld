@@ -1,0 +1,54 @@
+//
+// The durability study's drafts as node configurations (calibration/graphHarness/AGENT.md, "Arms: drafts, merge and prune"). A draft is one
+// file in `oracleLoopDrafts/durability/`, `<draft>.durability.json`: a whole wording (`DurabilityWording`: the instruction, the per-leaf
+// reply form and the sweep's), and `"planContext": true` where the plan's render is shown before the leaf (draft `1p`). One draft configures
+// both prompt nodes, the fan-out's `judge` and the sweep's `judgeAll`, so the two share the instruction word for word (DF-4). A draft that
+// is the built-in wording leaves `wording` out, so its configuration is the built-in one.
+//
+import { existsSync, readFileSync } from 'fs'
+import { resolve } from 'path'
+import { canonicalJson, type NodeId } from '../../../llm/graph'
+import { durabilityLeafNode, durabilitySweepNode } from './template'
+import { DEFAULT_DURABILITY_WORDING, isDurabilityWording } from './wording'
+
+/** The drafts folder, relative to lambda/ephemera, where the CLIs run. */
+export const DURABILITY_DRAFTS = '../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/durability'
+
+/** The study's prompt nodes, each with its built-in configuration. */
+const DRAFTED: Readonly<Record<NodeId, Record<string, unknown>>> = { judge: durabilityLeafNode.config, judgeAll: durabilitySweepNode.config }
+
+export const durabilityDraftConfig = (
+    node: NodeId, draft: string, current: unknown, dir: string = DURABILITY_DRAFTS,
+): { config: Record<string, unknown> } | { problems: string[] } => {
+    const builtIn = DRAFTED[node]
+    if (builtIn === undefined) {
+        return { problems: [`${node} takes no draft: the study's drafts are for ${Object.keys(DRAFTED).join(' and ')}`] }
+    }
+    const file = `${draft}.durability.json`
+    const path = resolve(dir, file)
+    if (!existsSync(path)) {
+        return { problems: [`${file} is not in ${dir}`] }
+    }
+    let parsed: unknown
+    try {
+        parsed = JSON.parse(readFileSync(path, 'utf8'))
+    } catch (error) {
+        return { problems: [`${file} is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
+    }
+    const { planContext, ...wording } = (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : {}) as Record<string, unknown>
+    if (planContext !== undefined && planContext !== true) {
+        return { problems: [`${file} has planContext ${JSON.stringify(planContext)}: true, or left out`] }
+    }
+    if (!isDurabilityWording(wording)) {
+        return { problems: [`${file} is not a whole wording: instruction, leafReply and sweepReply, each a string, and planContext, optional, and nothing else`] }
+    }
+    const base = (typeof current === 'object' && current !== null ? current : builtIn) as Record<string, unknown>
+    const { wording: _was, planContext: _wasContext, ...settings } = base
+    return {
+        config: {
+            ...settings,
+            ...(canonicalJson(wording) === canonicalJson(DEFAULT_DURABILITY_WORDING) ? {} : { wording }),
+            ...(planContext === true ? { planContext } : {}),
+        },
+    }
+}
