@@ -151,7 +151,11 @@ So the consequences aren't all durable. Each hangs under a step the corpus alrea
 | DU-9 | set [cup1] down on [table1] | [tea1] sloshes in [cup1] | passing motion | transient |  | transient (the user, 2026-12-29) |
 | DU-11 | sit on [bench1] | [bench1] creaks | sound | transient |  | transient (the user, 2026-12-29) |
 | DU-14 | shake [globe1] | the snow in [globe1] swirls | passing motion | transient |  | transient (the user, 2026-12-29) |
-| DU-16 | strike [match1] | [match1] flares | state? | transient | **hard:** a flare is momentary, but lit is a state (DU-16's ruling); here it's the next step that lights the lamp | transient (the user, 2026-12-29) |
+| DU-16 | strike [match1] | [match1] flares | state? | transient | **hard:** a flare is momentary, but lit is a state (DU-16's ruling); here it's the next step that lights the lamp | transient (the user, 2026-12-29); **durable** (the user, 2026-12-30: an event inside a steady state asserts it) |
 | DU-10 | tip [jug1] over [basin1] | [water1] splashes onto [floor1] | where | durable | **hard:** a splash sounds passing, but the water is now on the floor; the counter-case to "[tea1] sloshes in [cup1]" | durable (the user, 2026-12-29) |
 
 With these, the corpus's consequences are 24: 12 durable and 12 transient (TP-9.deferred's two counted as split, the split itself held).
+
+**An event inside a steady state, 2026-12-30 (the user, reading draft 2's run):** "flares" asserts "lit", *because* a flare is an event inside "burning": it asserts the steady state. So DU-16's `[match1] flares` is durable, and the consequences are 13 durable and 11 transient (graded: 12 and 10). What a steady state doesn't keep is the event's own detail: the flare's brightness, or where each snowflake in a shaken globe is (a globe's state is in motion or at rest, and that passes).
+
+**A place phrase on a motion claims no place, 2026-12-30 (the user):** `[tea1] swirls in [cup1]` (DU-8) and `[tea1] sloshes in [cup1]` (DU-9) stay transient: a passing motion with incidental positioning added, since play-by-play lines are generated, not precise and bounded. `[tea1] is in [cup1]` and `[tea1] spills onto [saucer1]` are positional assertions. The test (mine, from the user's distinction): drop the place phrase; if the claim survives ("[tea1] swirls"), the place was incidental; if nothing is left ("[tea1] is") or the claim goes vague ("[tea1] spills"), the place is the claim. So a flare asserts "lit" by its verb, and a slosh asserts nothing by its place phrase. No label changes.

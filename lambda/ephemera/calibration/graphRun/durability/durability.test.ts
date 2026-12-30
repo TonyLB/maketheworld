@@ -175,8 +175,8 @@ describe('the expectations', () => {
         const all = durabilityExpectations.map(({ id, combination }) => ({ combination, expectation: id, version: '', outcome: 'right' as const }))
         expect(durabilitySummaries.durable(all, byId).of).toBe(51)
         expect(durabilitySummaries.transient(all, byId).of).toBe(19)
-        expect(durabilitySummaries.consequenceDurable(all, byId).of).toBe(11)
-        expect(durabilitySummaries.consequenceTransient(all, byId).of).toBe(11)
+        expect(durabilitySummaries.consequenceDurable(all, byId).of).toBe(12)
+        expect(durabilitySummaries.consequenceTransient(all, byId).of).toBe(10)
     })
 
     it('has a combination and a plan element for every case', () => {

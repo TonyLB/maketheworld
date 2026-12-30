@@ -20,8 +20,8 @@ describe('the durability corpus', () => {
         expect(tally('step')).toEqual([70, 51, 19])
     })
 
-    it('holds 22 graded consequences, 11 durable and 11 transient (the user\'s verdicts, 2026-12-29)', () => {
-        expect(tally('consequence')).toEqual([22, 11, 11])
+    it('holds 22 graded consequences, 12 durable and 10 transient (the user\'s verdicts, 2026-12-29; DU-16\'s flare 2026-12-30)', () => {
+        expect(tally('consequence')).toEqual([22, 12, 10])
     })
 
     it('covers every try-to-persist plan, the lasting split\'s with their hand verdicts unchanged', () => {

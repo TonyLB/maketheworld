@@ -25,6 +25,8 @@
 // whether it is joined); the actor's position is transient, narration only; a stage direction is transient, not choreography. Which way
 // up a thing is (upright, tilted, on its side) is durable for now (the user, 2026-12-29): wanted in the record though nothing records it
 // yet, since a later "not tracked, and why" is easier than reversing an exclusion; TP-19.pbp's `turn [mug1] upright` is held with its tilt.
+// An event inside a steady state asserts that state (the user, 2026-12-30): DU-16's `[match1] flares` is durable, since a flare is the
+// match burning, so it asserts "lit".
 //
 import { type ActionPlan, type ConsequenceItem, Plan, type StepDurability, type StepNode } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { leavesOf } from '../durability/template'
@@ -65,7 +67,7 @@ const NEW_CASES: Readonly<Record<string, NewCase>> = {
     },
     'DU-14': { says: 'admire [globe1]', intent: 'Admire the snow globe.', leaves: [transient('shake [globe1]', transient('the snow in [globe1] swirls')), transient('hold [globe1] up to the light')] },
     'DU-15': { says: 'paint [sign1] red', intent: 'Paint the sign.', leaves: [durable('paint [sign1] red')] },
-    'DU-16': { says: 'light [lamp1]', intent: 'Light the lamp.', leaves: [durable('strike [match1]', transient('[match1] flares')), durable('light [lamp1] with [match1]'), transient('shake [match1]', durable('[match1] goes out'))] },
+    'DU-16': { says: 'light [lamp1]', intent: 'Light the lamp.', leaves: [durable('strike [match1]', durable('[match1] flares')), durable('light [lamp1] with [match1]'), transient('shake [match1]', durable('[match1] goes out'))] },
 }
 
 /** The try-to-persist plans the lasting split didn't classify: every leaf durable (the user, 2026-12-28). */
