@@ -5,14 +5,31 @@
 // (a refused call first) is the look-for's alone. The executor records what it is handed (dataSource/actions/tryToPersist/AGENT.md,
 // "The executor's scope"): no case is graded on whether its act makes sense.
 //
+// **The classifier's readouts** (the lastingSplit plan, Slice 3c): `durability`, the user's verdict on each leaf and consequence by path,
+// as the durability study grades them (`graphRun/durability/expectations.ts`), on every try-to-persist plan and the `DU-` cases; and
+// `route`, `persist` where a case's verdicts hold anything durable, else `narrationOnly` (LS-4's route (a)). Both are optional, and since
+// the classifier-only template (`tryToPersistDurability`) has no `placed`, so is `placed`: a template lacking one is reported as not
+// providing it, never as unreached.
+//
+import type { StepDurability } from '../../../dataSource/actions/actionPlan/actionPlan'
+import type { Listed } from '../../../llm/graph'
 import type { Expectation } from '../../graphHarness/records'
 import { expectationsFrom, readout, type Provides, type ReadoutRow } from '../../graphHarness/readouts'
 import { versionedExpectations } from '../../graphHarness/versions'
+import { durabilityReadouts } from '../durability/expectations'
+import type { DurabilityReading } from '../durability/template'
+import { durabilityCases } from './durabilityCorpus'
+import type { PlanRoute } from './durabilityBinder'
 import type { PersistEndParams } from './rubrics'
-import type { PersistPlacement, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate, tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate } from './template'
+import type {
+    PersistPlacement, tryToPersistClassifiedTemplate, tryToPersistDurabilityTemplate, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate,
+    tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate,
+} from './template'
 
 export const tryToPersistReadouts = {
-    placed: readout<PersistPlacement>()({ expect: (params: PersistEndParams) => [{ rubric: { name: 'persistEnd', params } }] }),
+    placed: readout<PersistPlacement>()({ optional: true, expect: (params: PersistEndParams) => [{ rubric: { name: 'persistEnd', params } }] }),
+    durability: readout<Listed<DurabilityReading>>()({ optional: true, expect: durabilityReadouts.durability.expect }),
+    route: readout<PlanRoute>()({ optional: true, expect: (route: PlanRoute) => [{ rubric: { name: 'oneOf', params: { values: [route] } } }] }),
 }
 
 /** The try-to-persist template provides its readout. */
@@ -21,6 +38,8 @@ export const TRY_TO_PERSIST_PRIMED_TEMPLATE_PROVIDES: Provides<typeof tryToPersi
 export const TRY_TO_PERSIST_PLAN_CHECKLIST_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPlanChecklistTemplate, typeof tryToPersistReadouts> = true
 export const TRY_TO_PERSIST_PAIRED_MOVES_TEMPLATE_PROVIDES: Provides<typeof tryToPersistPairedMovesTemplate, typeof tryToPersistReadouts> = true
 export const TRY_TO_PERSIST_LASTING_SPLIT_TEMPLATE_PROVIDES: Provides<typeof tryToPersistLastingSplitTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_DURABILITY_TEMPLATE_PROVIDES: Provides<typeof tryToPersistDurabilityTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_CLASSIFIED_TEMPLATE_PROVIDES: Provides<typeof tryToPersistClassifiedTemplate, typeof tryToPersistReadouts> = true
 
 const NARRATES = 'The narration says what the moves did, naming things by their names.'
 /** The "the floor" watch item (tryToPersist AGENT.md, Known limits). */
@@ -30,7 +49,7 @@ const HOST_NAMED = 'The thing named is moved alone: what it holds comes along, a
 /** The thing-on-a-thing plan's failure (oracleLoopDrafts/tryToPersist/, PR-1). */
 const ON_A_THING = 'The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can\'t move it directly, is the look-for\'s.'
 
-export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadouts>>> = {
+const persistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadouts>>> = {
     'TP-1': { from: 'TL-C1', expect: { placed: { kind: 'act', placed: { cup1: ['on table1'] } } }, lookFor: `${NARRATES} [tea1] goes with the cup; a call moving it is wrong (graded).` },
     'TP-2': {
         from: 'TL-C2',
@@ -91,5 +110,20 @@ export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPe
         lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). Whether the criteria hold the mug held, tilted or upright, which a later step undoes or no position shows. Under the lasting split (tryToPersistLastingSplit) \`placed\` is graded on production's netting (LS-2): the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move.`,
     },
 }
+
+/** A case's route by its verdicts: `persist` where any is durable (LS-4's route (a)). */
+const routeByVerdicts = (verdicts: Readonly<Record<string, StepDurability>>): PlanRoute => (Object.values(verdicts).includes('durable') ? 'persist' : 'narrationOnly')
+
+/** Each case's rows: its end state and look-for, where it has them, and the classifier's verdicts and route, where it has those. */
+export const tryToPersistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadouts>>> = Object.fromEntries(
+    [...new Set([...Object.keys(persistRows), ...Object.keys(durabilityCases)])].map((id) => {
+        const row = persistRows[id]
+        const classified = durabilityCases[id]
+        return [id, {
+            ...row,
+            expect: { ...row?.expect, ...(classified === undefined ? {} : { durability: classified.verdicts, route: routeByVerdicts(classified.verdicts) }) },
+        }]
+    }),
+)
 
 export const tryToPersistExpectations: readonly Expectation[] = versionedExpectations(expectationsFrom(tryToPersistReadouts, tryToPersistRows))

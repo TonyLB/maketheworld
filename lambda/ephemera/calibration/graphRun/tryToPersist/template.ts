@@ -4,6 +4,11 @@
 // command tools; its reader says what the command came to; `placed` says where that left things, the study's readout (oracleLoop stage 3). The
 // trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (the lastingSplit plan, Slice 1)
 // adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
+// The classifier's two (the lastingSplit plan, Slice 3c; LS-7): `tryToPersistDurability`, the classifier alone over a plan (`leaves`,
+// `judge`, `durability`, `graphRun/durability/template.ts`), its verdicts bound onto the plan (`bind`) and its route read (`route`); and
+// `tryToPersistClassified`, the same chain ahead of the lasting split's loop, the loop run only where the route is `persist` (LS-4's route
+// (a)): the loop, its reader and its readout's input are lists over the one plan, the loop's skipped by its predicate, so a plan routed to
+// narration only reaches no persist, and its `placed` is refused.
 //
 import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { type BinderIdentity, identityOf, memberNamed } from '../../../dataSource/actions/actionPlan/planBinder'
@@ -17,7 +22,9 @@ import {
 } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
-import { codeNode, defineTemplate } from '../../../llm/graph'
+import { codeNode, defineTemplate, list, listed, type Listed } from '../../../llm/graph'
+import { durabilityFanIn, durabilityLeafNode, durabilityLeaves, type DurabilityReading } from '../durability/template'
+import { DURABILITY_BINDER, routeOf } from './durabilityBinder'
 import { persistCriteriaNode, readPersistCriteria, tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistLastingSplitNode } from './lastingSplit'
 import { tryToPersistPairedMovesNode } from './pairedMoves'
@@ -162,4 +169,63 @@ export const tryToPersistLastingSplitTemplate = defineTemplate<TryToPersistLasti
     attempt: { node: tryToPersistLastingSplitNode, inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { node: 'classify' } } },
     read: { node: readStudyPersist, inputs: { attempt: { node: 'attempt' } } },
     placed: { node: netPlaced, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/** The plan classified by the classifier (LS-7): the fan-in's readings bound onto the plan, taken in as persist's class with the template's hooks. */
+const bind = codeNode({
+    version: 1,
+    run: ({ plan, durability }: { plan: ActionPlanData; durability: Listed<DurabilityReading> }) =>
+        DURABILITY_BINDER.write(durability, { input: { plan: PersistPlan.from(plan, LASTING_SPLIT_PLAN_HOOKS) }, rendered: '' }),
+})
+
+/** Where the classified plan goes (LS-4's route (a)): `persist`, or `narrationOnly`, the readout the route is graded by. */
+const route = codeNode({
+    version: 1,
+    run: ({ bind: plan }: { bind: ActionPlanData }) => ({ value: routeOf(plan) }),
+})
+
+/** The classified plan as a list of one, so the loop can be skipped by its predicate (the graph's one way to skip a node). */
+const gate = codeNode({
+    version: 1,
+    run: ({ bind: plan }: { bind: ActionPlanData }) => ({ value: listed([plan], () => ({ plan: 'classified' })) }),
+})
+
+/** `placed` on production's netting, from the one reading; refused where the route skipped the loop. */
+const gatedPlaced = codeNode({
+    version: 1,
+    run: ({ scene, read }: { scene: PersistScene; read: Listed<PersistReading> }) => {
+        const [only] = read
+        return only === undefined || 'absent' in only
+            ? { problems: ['routed to narration only: no persist ran'] }
+            : { value: netPlacementOf(scene, only.value) }
+    },
+})
+
+/** The classifier alone over a plan (LS-7, the lastingSplit plan's Slice 3c): its verdicts, bound onto the plan, and its route. */
+export const tryToPersistDurabilityTemplate = defineTemplate<{ plan: ActionPlanData }>()({
+    leaves: { node: durabilityLeaves, inputs: { plan: { root: 'plan' } } },
+    judge: { node: list(durabilityLeafNode, 'leaf'), inputs: { leaf: { node: 'leaves' }, plan: { root: 'plan' } } },
+    durability: { node: durabilityFanIn, inputs: { judge: { node: 'judge' } } },
+    bind: { node: bind, inputs: { plan: { root: 'plan' }, durability: { node: 'durability' } } },
+    route: { node: route, inputs: { bind: { node: 'bind' } } },
+})
+
+/**
+ * The classifier ahead of the lasting split's loop (LS-7): the plan classified by the classifier where `tryToPersistLastingSplit` has the
+ * hand verdicts (its control), the loop run only where the route is `persist`, and `placed` on production's netting.
+ */
+export const tryToPersistClassifiedTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    leaves: { node: durabilityLeaves, inputs: { plan: { root: 'plan' } } },
+    judge: { node: list(durabilityLeafNode, 'leaf'), inputs: { leaf: { node: 'leaves' }, plan: { root: 'plan' } } },
+    durability: { node: durabilityFanIn, inputs: { judge: { node: 'judge' } } },
+    bind: { node: bind, inputs: { plan: { root: 'plan' }, durability: { node: 'durability' } } },
+    route: { node: route, inputs: { bind: { node: 'bind' } } },
+    gate: { node: gate, inputs: { bind: { node: 'bind' } } },
+    attempt: {
+        node: list(tryToPersistLastingSplitNode, 'plan', (plan) => routeOf(plan) === 'persist'),
+        inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { node: 'gate' } },
+    },
+    read: { node: list(readStudyPersist, 'attempt'), inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: gatedPlaced, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })

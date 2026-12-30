@@ -6,7 +6,10 @@ import type { Template } from '../../llm/graph'
 import { durabilityFanOutTemplate, durabilitySweepTemplate } from './durability/template'
 import { playByPlayTemplate } from '../oracleLoop/graphHop'
 import { triageFm3hTemplate, triageGroundingTemplate, triageGs3BTemplate } from '../oraclePieces/triage/graphTemplates'
-import { tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate, tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate } from './tryToPersist/template'
+import {
+    tryToPersistClassifiedTemplate, tryToPersistDurabilityTemplate, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate,
+    tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate,
+} from './tryToPersist/template'
 import { smokeTemplate } from './smoke/template'
 import { toolLoopSmokeTemplate } from './toolLoopSmoke/template'
 
@@ -22,6 +25,8 @@ export const graphTemplates: Readonly<Record<string, Template>> = {
     tryToPersistPlanChecklist: tryToPersistPlanChecklistTemplate,
     tryToPersistPairedMoves: tryToPersistPairedMovesTemplate,
     tryToPersistLastingSplit: tryToPersistLastingSplitTemplate,
+    tryToPersistDurability: tryToPersistDurabilityTemplate,
+    tryToPersistClassified: tryToPersistClassifiedTemplate,
     durabilityFanOut: durabilityFanOutTemplate,
     durabilitySweep: durabilitySweepTemplate,
 }

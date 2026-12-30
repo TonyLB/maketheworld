@@ -6,10 +6,17 @@
 // its own combination and plan element, on its base case's fixture (`TP-2.expanded`, the oracle study's `OC-20.proposed` naming).
 // The lasting split's seven cases also carry an `effects` role, their hand classification (`<case>.effects`, corpusPlans.ts), which only
 // the lasting-split template reads: the other templates never consume it, so their entries stand.
+// The durability classifier's own cases (`DU-`, durabilityCorpus.ts; the lastingSplit plan, Slice 3c) are combinations with a plan alone:
+// no fixture, since a line is judged by the kind of change, never against a scene. A combination must carry every role its template
+// reads (llm/graph/slotsFor.ts), so they run under the classifier-only template (`tryToPersistDurability`) only.
 //
 import type { Corpus } from '../../graphHarness/records'
 import { versionedCorpus, type AuthoredCorpus } from '../../graphHarness/versions'
 import { TRY_TO_PERSIST_VARIANTS, tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
+import { durabilityCases } from './durabilityCorpus'
+
+/** The classifier's own cases, by id: those of `durabilityCases` that aren't try-to-persist plans. */
+const DURABILITY_ONLY = Object.keys(durabilityCases).filter((id) => !(id in tryToPersistPlans))
 
 export const TRY_TO_PERSIST_ACTOR = 'Robin'
 
@@ -54,9 +61,11 @@ export const tryToPersistCorpus: Corpus = versionedCorpus({
         actor: { id: 'actor', kind: 'actorName', content: TRY_TO_PERSIST_ACTOR },
         ...Object.fromEntries(Object.entries(tryToPersistPlans).map(([id, plan]): [string, AuthoredCorpus['elements'][string]] => [id, { id, kind: 'plan', content: plan }])),
         ...Object.fromEntries(Object.entries(tryToPersistEffects).map(([id, effects]): [string, AuthoredCorpus['elements'][string]] => [`${id}.effects`, { id: `${id}.effects`, kind: 'effects', content: effects }])),
+        ...Object.fromEntries(DURABILITY_ONLY.map((id): [string, AuthoredCorpus['elements'][string]] => [id, { id, kind: 'plan', content: durabilityCases[id].plan }])),
     },
     combinations: Object.fromEntries([
         ...Object.entries(tryToPersistCases).map(([id, { fixture }]) => [id, { id, roles: { fixture, actorName: 'actor', plan: id, ...effectsRole(id) } }]),
         ...Object.entries(TRY_TO_PERSIST_VARIANTS).map(([id, base]) => [id, { id, roles: { fixture: tryToPersistCases[base].fixture, actorName: 'actor', plan: id, ...effectsRole(id) } }]),
+        ...DURABILITY_ONLY.map((id) => [id, { id, roles: { plan: id } }]),
     ]),
 })

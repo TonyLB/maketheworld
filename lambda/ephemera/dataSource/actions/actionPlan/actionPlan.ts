@@ -65,7 +65,7 @@ export type BranchConsequence = { kind: 'consequence'; path: string; says: strin
 export type Branch = { kind: 'maybe'; path: string; items: readonly BranchConsequence[] }
 
 /** A consequence: what happens, with the rules it bears on nested under it. */
-export type ConsequenceItem = { kind: 'consequence'; path: string; standing: Standing; says: string; thing?: SceneHandle; intended?: true; rules?: readonly RuleItem[]; persisted?: Persisted } & Stale
+export type ConsequenceItem = { kind: 'consequence'; path: string; standing: Standing; says: string; thing?: SceneHandle; intended?: true; rules?: readonly RuleItem[]; durability?: StepDurability; persisted?: Persisted } & Stale
 
 export type StepItem =
     | { kind: 'intent'; path: string; standing: Standing; says: string }
@@ -91,7 +91,9 @@ export type StepItemKind = StepItem['kind']
  * (a tilt, a wave). A step's `durability` is its classification, written only by persist's own plan class (`PersistPlan`,
  * tryToPersist/persistPlan.ts), whose merge takes `classify` entries; the common merge carries it as it is, unless the plan carries persist's merge hook (`dropDurabilityOnRevision`, tryToPersist/durabilityHook.ts), which drops it where a merge
  * rewords the step or gives it sub-steps; nothing in the plan's own pipeline reads it. A step with sub-steps has none: what it leaves is
- * what they leave.
+ * what they leave. A consequence has one too, judged the same way (the lastingSplit plan, LS-10, the user, 2026-12-29), written by the same
+ * merge; a replaced consequence is rebuilt from its entry (`withReplacements`), so it loses it, and one a revision only marks stale keeps
+ * its words and its durability.
  */
 export const STEP_DURABILITIES = ['durable', 'transient'] as const
 export type StepDurability = typeof STEP_DURABILITIES[number]

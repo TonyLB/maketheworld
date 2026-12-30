@@ -109,13 +109,17 @@ export const tryToPersistPlans: Readonly<Record<string, ActionPlan>> = {
 /** Each variant's base case, whose fixture it runs on. */
 export const TRY_TO_PERSIST_VARIANTS: Readonly<Record<string, string>> = { 'TP-2.expanded': 'TP-2', 'TP-8.deferred': 'TP-8', 'TP-9.deferred': 'TP-9', 'TP-19.pbp': 'TP-19' }
 
-/** The lasting split's hand classification (LS-1): each case's steps without sub-steps, by path. */
+/**
+ * The lasting split's hand classification (LS-1): each case's steps without sub-steps, by path, and since Slice 3c its consequences too
+ * (a classified plan asks a verdict of each: tryToPersist/persistPlan.ts), both durable by the user's rulings (durabilityCorpus.ts,
+ * `TRY_TO_PERSIST_CONSEQUENCES`). A durable consequence is an entry as before, so persist's render is unchanged.
+ */
 export const tryToPersistEffects: Readonly<Record<string, Readonly<Record<string, StepDurability>>>> = {
     'TP-1': { 'put-cup1-on': 'durable' },
     'TP-3': { 'make-sure-cup1': 'durable' },
     'TP-4': { 'put-teapot1-on': 'durable' },
     'TP-5': { 'put-spoon-on': 'durable' },
     'TP-8': { 'break-cup1': 'durable' },
-    'TP-2.expanded': { 'take-cup1-saucer1': 'durable', 'put-saucer1-on-2': 'durable' },
-    'TP-19.pbp': { 'pick-up-mug1': 'durable', 'tilt-mug1-over': 'transient', 'turn-mug1-upright': 'transient', 'set-mug1-back': 'durable' },
+    'TP-2.expanded': { 'take-cup1-saucer1': 'durable', 'take-cup1-saucer1.tea1-stays-in': 'durable', 'put-saucer1-on-2': 'durable' },
+    'TP-19.pbp': { 'pick-up-mug1': 'durable', 'tilt-mug1-over': 'transient', 'turn-mug1-upright': 'transient', 'set-mug1-back': 'durable', 'tilt-mug1-over.coffee1-in-cup1': 'durable' },
 }

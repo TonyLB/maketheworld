@@ -9,7 +9,7 @@
 //   has a plan to show. A case with one leaf is the grounded step alone, since an expansion needs two. The sub-steps carry no intents, which
 //   would state the change the classifier is judging; some carry consequences, as play-by-play gives them, each with its own verdict.
 // - **The try-to-persist plans the lasting split didn't classify** (16), every leaf durable (the user, 2026-12-28).
-// - **The lasting split's hand verdicts** (11 leaves, `tryToPersistEffects`), referenced, not copied.
+// - **The lasting split's hand verdicts** (11 leaves and, since Slice 3c, 2 consequences, `tryToPersistEffects`), referenced, not copied.
 //
 // **Consequences are classified too** (the user, 2026-12-29), each judged by the kind of fact it names; a "stays" consequence is durable,
 // whether it already holds being persist's to find. A new case's consequences carry their verdicts beside their words; the try-to-persist

@@ -58,13 +58,13 @@ describe('the try-to-persist study', () => {
     })
 
     it('has an expectation row for every case and variant, and a combination per case on its fixture', () => {
-        expect(Object.keys(tryToPersistRows).sort()).toEqual([...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)].sort())
+        expect(Object.entries(tryToPersistRows).filter(([, { expect: { placed } }]) => placed !== undefined).map(([id]) => id).sort()).toEqual([...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)].sort())
         expect(tryToPersistCorpus.combinations['TP-10'].roles).toEqual({ fixture: 'teaTableHammerHeld', actorName: 'actor', plan: 'TP-10' })
     })
 
     it('gives every case and variant a plan element, a variant on its base case\'s fixture (persistPlanInput, PI-5)', () => {
         expect(Object.keys(tryToPersistPlans).sort()).toEqual([...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)].sort())
-        Object.entries(tryToPersistCorpus.combinations).forEach(([id, { roles }]) => {
+        Object.entries(tryToPersistCorpus.combinations).filter(([id]) => id in tryToPersistPlans).forEach(([id, { roles }]) => {
             expect(tryToPersistCorpus.elements[roles.plan]).toMatchObject({ kind: 'plan', content: tryToPersistPlans[id] })
         })
         expect(tryToPersistCorpus.combinations['TP-2.expanded'].roles).toEqual({ fixture: 'teaTable', actorName: 'actor', plan: 'TP-2.expanded', effects: 'TP-2.expanded.effects' })
@@ -78,7 +78,7 @@ describe('the try-to-persist study', () => {
             expect(tryToPersistCorpus.elements[`${id}.effects`]).toMatchObject({ kind: 'effects', content: effects })
         })
         expect(Object.entries(tryToPersistEffects).filter(([, effects]) => Object.values(effects).includes('transient')).map(([id]) => id)).toEqual(['TP-19.pbp'])
-        expect(Object.values(tryToPersistEffects['TP-19.pbp'])).toEqual(['durable', 'transient', 'transient', 'durable'])
+        expect(Object.values(tryToPersistEffects['TP-19.pbp'])).toEqual(['durable', 'transient', 'transient', 'durable', 'durable'])
         Object.entries(tryToPersistCorpus.combinations).filter(([id]) => !(id in tryToPersistEffects)).forEach(([, { roles }]) => {
             expect(roles.effects).toBeUndefined()
         })
@@ -90,7 +90,7 @@ describe('the try-to-persist study', () => {
             const { says, items: inner, rules } = item as { says?: string; items?: unknown[]; rules?: { rule: string }[] }
             return [...(says === undefined ? [] : [says]), ...(rules ?? []).map(({ rule }) => `[${rule}]`), ...textsOf(inner ?? [])]
         })
-        for (const [id, { roles }] of Object.entries(tryToPersistCorpus.combinations)) {
+        for (const [id, { roles }] of Object.entries(tryToPersistCorpus.combinations).filter(([, { roles: given }]) => given.fixture !== undefined)) {
             const plan = tryToPersistCorpus.elements[roles.plan].content as ActionPlan
             const { roomId, actorId, graphs, names, exits } = sceneFixture(roles.fixture)
             const { handles } = await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) })
@@ -187,7 +187,7 @@ describe('the try-to-persist wording as configuration', () => {
     // The keeps' render hashes were pinned here until persistPlanInput (2026-12-22): the plan replaced the command, so every case renders
     // anew and no keep's prompt is reproduced. What still holds is pinned without them.
     it('renders every case alike under the built-in configuration and under the built-in wording given explicitly, and as production in the study node', async () => {
-        for (const combination of Object.keys(tryToPersistCorpus.combinations)) {
+        for (const combination of Object.keys(tryToPersistPlans)) {
             const inputs = await inputsOf(combination)
             const builtIn = (await renderPrompt(tryToPersistNode, inputs, tryToPersistNode.config)).renderHash
             expect((await renderPrompt(tryToPersistNode, inputs, { ...tryToPersistNode.config, wording: DEFAULT_PERSIST_WORDING })).renderHash).toBe(builtIn)

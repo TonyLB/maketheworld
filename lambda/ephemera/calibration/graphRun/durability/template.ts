@@ -12,7 +12,8 @@
 //   is part of the wording every recorded `judge` reply was sent under.
 //
 // Each template's readout is `durability`, a verdict per leaf by path (`expectations.ts`). The study only grades the verdicts: writing
-// them onto `PersistPlan` and placing the classifier (LS-7) are the lastingSplit plan's, whose placing slice retires this study. Study code.
+// them onto `PersistPlan` and placing the classifier (LS-7) are the lastingSplit plan's: its Slice 3c reuses these nodes in the try-to-persist
+// study (`tryToPersist/template.ts`, `tryToPersistDurability` and `tryToPersistClassified`), and retires this study. Study code.
 //
 import { type ActionPlan, type ActionPlanData, Plan, STEP_DURABILITIES, type StepDurability, type StepNode } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanText } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
@@ -54,7 +55,7 @@ const wordingOf = (config: DurabilityConfig): DurabilityWording => config.wordin
 const planSegment = (plan: ActionPlanData): string => `The plan the step is part of:\n${persistPlanText(plan)}\n\n`
 
 /** The plan's leaves and their consequences, listed by path. v2 (2026-12-29): consequences listed after their step. */
-const leaves = codeNode({
+export const durabilityLeaves = codeNode({
     version: 2,
     run: ({ plan }: { plan: ActionPlanData }) => ({ value: listed(entriesOf(Plan.from(plan)), ({ path }) => ({ path })) }),
 })
@@ -96,7 +97,7 @@ export const readDurabilityWord = (text: string, reply: string = text): Durabili
 export const readDurabilityReply = (reply: string): DurabilityReading => readDurabilityWord(reply.trim().split('\n')[0], reply)
 
 /** The fan-in: each leaf's reply read into its verdict, its `of` kept. v2 (2026-12-29): the reply's first line is read, not the whole reply. */
-const durability = codeNode({
+export const durabilityFanIn = codeNode({
     version: 2,
     run: ({ judge }: { judge: Listed<PromptOutput> }) => ({ value: mapListed(judge, ({ reply }) => readDurabilityReply(reply)) }),
 })
@@ -143,14 +144,14 @@ const sweepDurability = codeNode({
 
 /** The fan-out, its leaves run at once. */
 export const durabilityFanOutTemplate = defineTemplate<DurabilityRoles>()({
-    leaves: { node: leaves, inputs: { plan: { root: 'plan' } } },
+    leaves: { node: durabilityLeaves, inputs: { plan: { root: 'plan' } } },
     judge: { node: list(durabilityLeafNode, 'leaf'), inputs: { leaf: { node: 'leaves' }, plan: { root: 'plan' } } },
-    durability: { node: durability, inputs: { judge: { node: 'judge' } } },
+    durability: { node: durabilityFanIn, inputs: { judge: { node: 'judge' } } },
 })
 
 /** The sweep: every leaf in one call. */
 export const durabilitySweepTemplate = defineTemplate<DurabilityRoles>()({
-    leaves: { node: leaves, inputs: { plan: { root: 'plan' } } },
+    leaves: { node: durabilityLeaves, inputs: { plan: { root: 'plan' } } },
     judgeAll: { node: durabilitySweepNode, inputs: { leaves: { node: 'leaves' }, plan: { root: 'plan' } } },
     durability: { node: sweepDurability, inputs: { leaves: { node: 'leaves' }, judgeAll: { node: 'judgeAll' } } },
 })

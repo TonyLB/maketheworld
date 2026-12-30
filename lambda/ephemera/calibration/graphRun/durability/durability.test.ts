@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { persistPlanText } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
@@ -15,7 +15,7 @@ import {
     durabilityFanOutTemplate, durabilityLeafNode, durabilitySweepNode, entriesOf, leavesOf,
     readDurabilityReply, readDurabilityWord, readSweepReply, type DurabilityConfig, type DurabilityReading, type Leaf,
 } from './template'
-import { DEFAULT_DURABILITY_WORDING } from './wording'
+import { DEFAULT_DURABILITY_WORDING, type DurabilityWording } from './wording'
 
 // The durability study: the classifier's templates, readers, drafts and expectations.
 
@@ -132,13 +132,19 @@ describe('the readers', () => {
 })
 
 describe('the drafts', () => {
-    it('reads drafts 1 and 1p: draft 1 is the built-in wording, 1p adds the plan', () => {
-        expect(durabilityDraftConfig('judge', '1', undefined)).toEqual({ config: durabilityLeafNode.config })
-        expect(durabilityDraftConfig('judge', '1p', undefined)).toEqual({ config: { ...durabilityLeafNode.config, planContext: true } })
-        expect(durabilityDraftConfig('judgeAll', '1p', undefined)).toEqual({ config: { ...durabilitySweepNode.config, planContext: true } })
-        expect(durabilityDraftConfig('judge', '1pn', undefined)).toEqual({ config: { ...durabilityLeafNode.config, planContext: true, cachePoints: false } })
+    /** Draft 1, the built-in wording until Slice 3c, read from its file. */
+    const { instruction, leafReply, sweepReply } = JSON.parse(readFileSync(join(DURABILITY_DRAFTS, '1.durability.json'), 'utf8')) as DurabilityWording
+    const DRAFT_1: DurabilityWording = { instruction, leafReply, sweepReply }
+
+    it('reads drafts 1, 2 and 1p: draft 2 is the built-in wording, draft 1 a wording of its own, 1p draft 1 with the plan', () => {
+        expect(durabilityDraftConfig('judge', '2', undefined)).toEqual({ config: durabilityLeafNode.config })
+        expect(durabilityDraftConfig('judge', '1', undefined)).toEqual({ config: { ...durabilityLeafNode.config, wording: DRAFT_1 } })
+        expect(DRAFT_1.instruction).toContain('Decide whether carrying out the step changes')
+        expect(durabilityDraftConfig('judge', '1p', undefined)).toEqual({ config: { ...durabilityLeafNode.config, planContext: true, wording: DRAFT_1 } })
+        expect(durabilityDraftConfig('judgeAll', '1p', undefined)).toEqual({ config: { ...durabilitySweepNode.config, planContext: true, wording: DRAFT_1 } })
+        expect(durabilityDraftConfig('judge', '1pn', undefined)).toEqual({ config: { ...durabilityLeafNode.config, planContext: true, cachePoints: false, wording: DRAFT_1 } })
         expect(durabilityDraftConfig('judgeAll', '1pn', undefined)).toMatchObject({ problems: [expect.stringContaining('for judge only')] })
-        expect(durabilityDraftConfig('judge', '1pr', undefined)).toEqual({ config: { ...durabilityLeafNode.config, planContext: true, model: 'NovaMicroInRegion' } })
+        expect(durabilityDraftConfig('judge', '1pr', undefined)).toEqual({ config: { ...durabilityLeafNode.config, planContext: true, model: 'NovaMicroInRegion', wording: DRAFT_1 } })
         expect(DURABILITY_DRAFTS).toMatch(/oracleLoopDrafts\/durability$/)
     })
 
