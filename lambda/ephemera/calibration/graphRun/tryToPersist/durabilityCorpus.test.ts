@@ -16,8 +16,8 @@ describe('the durability corpus', () => {
         expect(UNGRADED_CONSEQUENCES).toEqual({ 'TP-9.deferred': ['[teapot1] stays glued to [table1], tilted where it stands'] })
     })
 
-    it('holds 70 leaves, 50 durable and 20 transient (the user\'s verdicts, 2026-12-28, revised 2026-12-29)', () => {
-        expect(tally('step')).toEqual([70, 50, 20])
+    it('holds 70 leaves, 51 durable and 19 transient (the user\'s verdicts, 2026-12-28, revised 2026-12-29)', () => {
+        expect(tally('step')).toEqual([70, 51, 19])
     })
 
     it('holds 22 graded consequences, 11 durable and 11 transient (the user\'s verdicts, 2026-12-29)', () => {
@@ -42,7 +42,7 @@ describe('the durability corpus', () => {
             'tip-jug1-over': 'durable',
             'tip-jug1-over.water1-in-basin1': 'durable',
             'tip-jug1-over.water1-splashes-floor1': 'durable',
-            'set-jug1-upright': 'transient',
+            'set-jug1-upright': 'durable',
             'put-jug1-back': 'durable',
         })
     })

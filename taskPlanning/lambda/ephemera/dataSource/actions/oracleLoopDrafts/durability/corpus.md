@@ -65,7 +65,7 @@ Each is a small plan: a player's step (the plan's root, with its intent) expande
 | | | set [cup1] down on [table1] | where | durable | | |
 | DU-10 | Fill the basin | pick up [jug1] | where | durable | | |
 | | | tip [jug1] over [basin1] {[water1] is in [basin1]} | transient state | transient | the step is judged alone; its durable effect is its consequence (as TP-19.pbp's tilt) | durable (the user, 2026-12-29: the jug is now over the basin, a relative position the record keeps; whether it lasts through the plan is outside the classifier's question) |
-| | | set [jug1] upright | transient state | transient | | |
+| | | set [jug1] upright | transient state | transient | | durable (the user, 2026-12-29: which way up a thing is, tracked for now though nothing records it yet) |
 | | | put [jug1] back on [shelf1] | where | durable | | |
 | DU-11 | Rest a moment | lean against [wall1] | gesture | transient | | |
 | | | sit on [bench1] | where (the actor) | transient | **hard:** does the render place the actor? (not yet read; to check against the positions contract before Slice 2) | transient (the user: the actor's position is narration) |
@@ -108,6 +108,8 @@ Why not `tryToPersistEffects`: an id there gives its try-to-persist combination 
 The hard rows also raise LS-5's open "essential versus transient" line: the verdicts on them are the description's wording, decided by example.
 
 **Revised 2026-12-29 (the user, reading draft 1's misses): the whole phrase is judged.** A relative position the step leaves (over the basin, over the candle) is durable, whether or not it lasts through the plan. A temporary result is written as the step and a consequence, not as an until-clause or a particle (DU-9, DU-13's hold, DU-16 reshaped). DU-10's tip is now durable and DU-16's step transient, so the totals stay 50 durable and 20 transient. TP-19.pbp's tilt (`tilt [mug1] over [cup1]`) by the same reading is durable, but the flip is held: its verdict is the lasting split's own (`tryToPersistEffects`), where it is the round trip's passing step.
+
+**Which way up a thing is, 2026-12-29 (the user, reading draft 2's run):** upright, tilted or on its side is marked as something the record should keep, though nothing records it yet; so DU-10's `set [jug1] upright` is durable. The reason is the asymmetry: a later "we've decided not to track it, here's why" is easier than reversing an exclusion, and it is one of many things the record wants and doesn't yet implement. TP-19.pbp's `turn [mug1] upright` is durable by the same reading and held with its tilt (Slice 3c). Totals: 51 durable, 19 transient.
 
 **DU-13 rewritten 2026-12-29 (the user):** the glue is a thing, `[glue1]`, named in its plan; spreading it puts it on the handle, pressing puts the handle on the cup, and holding it there carries the two consequences, the `SecuredTo` and the glue used up. **The verdicts follow the representation, not persist's tools** (the user): that persist has no tool today for a `SecuredTo` or a removal doesn't change them.
 

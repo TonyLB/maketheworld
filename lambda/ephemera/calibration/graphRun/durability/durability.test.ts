@@ -173,8 +173,8 @@ describe('the expectations', () => {
         )
         const byId = new Map(durabilityExpectations.map((expectation) => [expectation.id, expectation]))
         const all = durabilityExpectations.map(({ id, combination }) => ({ combination, expectation: id, version: '', outcome: 'right' as const }))
-        expect(durabilitySummaries.durable(all, byId).of).toBe(50)
-        expect(durabilitySummaries.transient(all, byId).of).toBe(20)
+        expect(durabilitySummaries.durable(all, byId).of).toBe(51)
+        expect(durabilitySummaries.transient(all, byId).of).toBe(19)
         expect(durabilitySummaries.consequenceDurable(all, byId).of).toBe(11)
         expect(durabilitySummaries.consequenceTransient(all, byId).of).toBe(11)
     })
@@ -209,7 +209,7 @@ describe('the templates, run on a script and graded', () => {
     }
     const right = {
         'pick up [jug1]': 'durable', 'tip [jug1] over [basin1]': 'durable', '[water1] is in [basin1]': 'durable', '[water1] splashes onto [floor1]': 'durable',
-        'set [jug1] upright': 'transient', 'put [jug1] back on [shelf1]': 'durable',
+        'set [jug1] upright': 'durable', 'put [jug1] back on [shelf1]': 'durable',
     }
 
     const graded = async (template: typeof durabilityFanOutTemplate, answers: Readonly<Record<string, string>>) => {

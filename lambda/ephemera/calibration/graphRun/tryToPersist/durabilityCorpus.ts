@@ -22,7 +22,9 @@
 //
 // **The user's rulings** (2026-12-28), which settle LS-5's line between what a thing is and its passing states by example: a thing's state
 // is durable (open or shut, lit or unlit, its colour, the warmth of a cup's contents), and so are its relations to the scene (its shape,
-// whether it is joined); the actor's position is transient, narration only; a stage direction is transient, not choreography.
+// whether it is joined); the actor's position is transient, narration only; a stage direction is transient, not choreography. Which way
+// up a thing is (upright, tilted, on its side) is durable for now (the user, 2026-12-29): wanted in the record though nothing records it
+// yet, since a later "not tracked, and why" is easier than reversing an exclusion; TP-19.pbp's `turn [mug1] upright` is held with its tilt.
 //
 import { type ActionPlan, type ConsequenceItem, Plan, type StepDurability, type StepNode } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { leavesOf } from '../durability/template'
@@ -53,7 +55,7 @@ const NEW_CASES: Readonly<Record<string, NewCase>> = {
     'DU-9': { says: 'warm [tea1]', intent: 'Warm the tea.', leaves: [durable('pick up [cup1]'), durable('hold [cup1] over [candle1]', durable('[tea1] is warm'), transient('steam rises from [tea1]')), durable('set [cup1] down on [table1]', transient('[tea1] sloshes in [cup1]'))] },
     'DU-10': {
         says: 'fill [basin1] from [jug1]', intent: 'Fill the basin.',
-        leaves: [durable('pick up [jug1]'), durable('tip [jug1] over [basin1]', durable('[water1] is in [basin1]'), durable('[water1] splashes onto [floor1]')), transient('set [jug1] upright'), durable('put [jug1] back on [shelf1]')],
+        leaves: [durable('pick up [jug1]'), durable('tip [jug1] over [basin1]', durable('[water1] is in [basin1]'), durable('[water1] splashes onto [floor1]')), durable('set [jug1] upright'), durable('put [jug1] back on [shelf1]')],
     },
     'DU-11': { says: 'rest a moment', intent: 'Rest a moment.', leaves: [transient('lean against [wall1]'), transient('sit on [bench1]', transient('[bench1] creaks')), transient('stand up')] },
     'DU-12': { says: 'take [ring1] out of [box1]', intent: 'Open the box and take the ring.', leaves: [durable('open [box1]'), durable('take [ring1] out of [box1]'), durable('close [box1]')] },
