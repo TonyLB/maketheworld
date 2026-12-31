@@ -1,6 +1,6 @@
 //
 // Persist's own plan class (tryToPersist/AGENT.md, "The plan as persist sees it"): a plan that can be classified. Each step without
-// sub-steps, and each consequence (the lastingSplit plan, Slice 3c), may carry its `durability`, `durable` or `transient` (actionPlan.ts,
+// sub-steps, and each consequence (2026-12-30), may carry its `durability`, `durable` or `transient` (actionPlan.ts,
 // `StepDurability`), the field persist owns on the shared plan. Other
 // pieces use `Plan`, whose merge is the common change language; this class's merge takes that language and one more entry,
 // `{"classify": <path>, "durability": "durable" | "transient"}`, which sets a leaf's or a consequence's durability. The common merge is not touched: the `classify`

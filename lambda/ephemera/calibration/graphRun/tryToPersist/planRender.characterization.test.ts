@@ -1,6 +1,6 @@
 //
 // Pins persist's render of every corpus plan, as production shows it and as the plan-checklist and paired-moves sets label it. Written
-// before persist's view of the plan moved out of the generator's render options (the lastingSplit plan, LS-9), so the snapshot is what
+// before persist's view of the plan moved out of the generator's render options (2026-12-23), so the snapshot is what
 // those options rendered: it must not change, or run 33's prompt entries (the plan checklist, the criteriaState plan's base) and
 // production's prompts would no longer reproduce.
 //

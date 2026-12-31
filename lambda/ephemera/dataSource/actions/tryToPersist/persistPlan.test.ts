@@ -106,7 +106,7 @@ describe('PersistPlan (persist\'s own plan class)', () => {
         expect(durabilities(planOf(hooked.merge({ changes: [{ restate: 'step', to: 'pick-up-table1', says: 'lift [table1]' }] }, handles, playByPlay)))).toEqual({ 'lift-table1': undefined, 'tilt-cup1': 'transient' })
     })
 
-    describe('a consequence\'s durability (the lastingSplit plan, Slice 3c)', () => {
+    describe('a consequence\'s durability (2026-12-30)', () => {
         /** The two steps, the second given a consequence by the play-by-play, so unchecked. */
         const withConsequence = (): PersistPlan => PersistPlan.from(planOf(PersistPlan.from(twoSteps(), [dropDurabilityOnRevision])
             .merge({ changes: [{ add: 'consequence', to: 'tilt-cup1', says: '[cup1] tips' }] }, handles, playByPlay)), [dropDurabilityOnRevision])

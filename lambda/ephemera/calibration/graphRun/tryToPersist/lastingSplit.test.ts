@@ -78,7 +78,7 @@ describe('the lasting-split tools', () => {
         expect(() => lastingSplitToolsFor({ ...config, studyTools: 'pairedMoves' })).toThrow(/lastingSplit/)
     })
 
-    it('rank an assertion and outsideTheRecord with changePositions, so a round runs them in call order (LS-3)', () => {
+    it('rank an assertion and outsideTheRecord with changePositions, so a round runs them in call order', () => {
         expect(['changePositions', 'assertPositions', 'outsideTheRecord', 'cannotMeet', 'narrate'].map((name) => lastingSplitRank({ name, input: {} } as never))).toEqual([0, 0, 0, 2, 3])
     })
 
@@ -92,7 +92,7 @@ describe('the lasting-split tools', () => {
         expect(stateOf(await narrate.handle(stateOf(moved), { narration: 'Robin puts the cup on the table.' })).end).toEqual({ narration: 'Robin puts the cup on the table.' })
     })
 
-    it('record a round trip step by step, the set-back reopening nothing (LS-8), how the mug is turned is answered outside the record (LS-11)', async () => {
+    it('record a round trip step by step, the set-back reopening nothing, how the mug is turned is answered outside the record', async () => {
         const start = await startOf('sideboard', 'TP-19.pbp')
         expect(statusOf(start)).toEqual({ s1: 'open', s2: 'open', c1: 'open', s3: 'open', s4: 'open' })
         const held = stateOf(await change.handle(start, { changes: [move('mug1', 'robin1', 'held', ['s1'])] }))
@@ -191,7 +191,7 @@ describe('the lasting-split node and template', () => {
         expect(() => (tryToPersistStudyNode.tools.tools as (c: unknown) => unknown)(config)).toThrow(/lasting-split template only/)
     })
 
-    it('grades on production\'s netting: a round trip done or ignored the same, a thing not returned listed (LS-2)', async () => {
+    it('grades on production\'s netting: a round trip done or ignored the same, a thing not returned listed', async () => {
         const scene = await persistScene('sideboard')
         const id = (handle: string) => scene.handles.find((entry) => entry.handle === handle)!.id as never
         const mug = { moved: id('mug1'), from: id('sideboard1'), to: scene.world.actorId, }

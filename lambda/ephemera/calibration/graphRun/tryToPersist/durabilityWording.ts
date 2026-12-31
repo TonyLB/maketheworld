@@ -1,11 +1,11 @@
 //
-// The durability classifier's wording: the instruction and the per-entry reply form. Draft 2 is the built-in wording (since the
-// lastingSplit plan's Slice 3c); a draft (`<draft>.durability.json` in `oracleLoopDrafts/durability/`) gives a whole wording of its own,
+// The durability classifier's wording: the instruction and the per-entry reply form. Draft 2 is the built-in wording (since
+// 2026-12-30); a draft (`<draft>.durability.json` in `oracleLoopDrafts/durability/`) gives a whole wording of its own,
 // draft 1 among them. The drafts written while the sweep was the comparison point also carry its reply form, `sweepReply`, which the
 // drafts reader drops (`durabilityDrafts.ts`).
 //
 // The instruction asks whether a line of the plan, a step or a result, asserts a fact the scene record keeps that still holds afterward,
-// from the lastingSplit plan's LS-5 and the user's rulings on it (2026-12-28 to 30): where things are, how they are joined, what each thing
+// from the classifier's question and the user's rulings on it (2026-12-28 to 30; tryToPersist/AGENT.md, "The lasting split"): where things are, how they are joined, what each thing
 // is, and a thing's states are durable; the actor's place and pose, what the actor senses, gestures and moments, and passing motions,
 // sounds and sights are transient. A line is judged by what it claims, not every word in it. Its examples are fresh: none is a corpus
 // line (pinned by `durabilityNodes.test.ts`).
@@ -120,8 +120,8 @@ const INSTRUCTION = [
 ].join('\n\n')
 
 /**
- * Draft 2 (the lastingSplit plan, Slice 3b, kept by the user 2026-12-30): the instruction; an entry answered by one word after `Answer:`.
- * Draft 1, the built-in wording until Slice 3c, is `1.durability.json`.
+ * Draft 2 (kept by the user 2026-12-30): the instruction; an entry answered by one word after `Answer:`.
+ * Draft 1, the built-in wording until 2026-12-30, is `1.durability.json`.
  */
 export const DEFAULT_DURABILITY_WORDING: DurabilityWording = {
     instruction: INSTRUCTION,

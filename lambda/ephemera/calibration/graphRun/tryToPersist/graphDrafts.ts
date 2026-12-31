@@ -15,15 +15,16 @@
 // paired-moves template only) takes `studyWording` for `changePositions` with its `marksMet` and without an `id`, `alreadyHolds`,
 // `markMethod`, `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them. `"studyTools":
 // "lastingSplit"` (the lasting-split template only) takes the same `changePositions`, `assertPositions`, `outsideTheRecord` (since
-// Slice 3c), `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
+// 2026-12-30), `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
 //
 // `persistCriteria`'s drafts (CR-6) are `<draft>.criteria.json` in the same folder, its whole wording (`{ instruction }`), carried as its
 // node's `wording` on the arm's base for `criteria` or its built-in configuration; the built-in wording leaves `wording` out. Drafts 19 to
 // 26's other files (`.evaluate.json`, `.check.json`, `.narrate.json`, and wordings with `studyEnd`) are the record of a deleted
-// experiment, no longer read.//
+// experiment, no longer read.
+//
 // The durability classifier's drafts (`judge`, in `tryToPersistDurability` and `tryToPersistClassified`) are `<draft>.durability.json` in
-// the drafts folder's sibling, `oracleLoopDrafts/durability/`, read by `durabilityDrafts.ts` (since the durability study retired, the
-// lastingSplit plan's Slice 3c-iii).
+// the drafts folder's sibling, `oracleLoopDrafts/durability/`, read by `durabilityDrafts.ts` (since the durability study retired,
+// 2026-12-31).
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'

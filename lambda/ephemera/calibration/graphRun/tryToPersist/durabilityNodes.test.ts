@@ -14,8 +14,8 @@ import { DEFAULT_DURABILITY_WORDING, type DurabilityWording } from './durability
 import { tryToPersistDraftConfig } from './graphDrafts'
 import { tryToPersistDurabilityTemplate } from './template'
 
-// The durability classifier's nodes, readers and drafts, in the try-to-persist study since the durability study retired (the lastingSplit
-// plan, Slice 3c-iii).
+// The durability classifier's nodes, readers and drafts, in the try-to-persist study since the durability study retired
+// (2026-12-31).
 
 const fill = durabilityCases['DU-10']
 const fillPlan = fill.plan.toJSON()
@@ -106,7 +106,7 @@ describe('the readers', () => {
 })
 
 describe('the drafts', () => {
-    /** Draft 1, the built-in wording until Slice 3c, read from its file: its sweep's reply form dropped, as the reader drops it. */
+    /** Draft 1, the built-in wording until 2026-12-30, read from its file: its sweep's reply form dropped, as the reader drops it. */
     const { instruction, leafReply } = JSON.parse(readFileSync(join(DURABILITY_DRAFTS, '1.durability.json'), 'utf8')) as DurabilityWording
     const DRAFT_1: DurabilityWording = { instruction, leafReply }
 

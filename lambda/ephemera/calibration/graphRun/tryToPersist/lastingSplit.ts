@@ -1,19 +1,19 @@
 //
-// The lasting split (the lastingSplit plan, Slice 1; LS-1 to LS-8): paired moves (pairedMoves.ts) on a plan whose steps are already
+// The lasting split (2026-12-23; its rules in tryToPersist/AGENT.md, "The lasting split"): paired moves (pairedMoves.ts) on a plan whose steps are already
 // classified `lasting` or `passing` (tryToPersist/persistPlan.ts, `ClassifiedPlan`), so persist sees only the entries that leave something lasting, and
 // every answer it gives but `cannotMeet` is tested by the dry run. Persist's view under `leaves` (tryToPersist/persistPlanView.ts) makes a
 // passing step no entry: its line stays, as `- in passing, <says>`, for context.
 //
 // **The tools:**
 // - `changePositions` with `marksMet`, as paired moves have it: edge (a) (every change names an entry) and rule 3 (a refused change's
-//   claim) kept. **No supersession** (LS-8, the user): an entry is an event, done when the change carrying it out was recorded, so a later
+//   claim) kept. **No supersession** (the user): an entry is an event, done when the change carrying it out was recorded, so a later
 //   change moving the same thing (the mug set back) reopens nothing. No per-change keys, no `dependsUpon`.
-// - `assertPositions` (LS-3, the user; the name mine): "[X] is `on` [Y]", carrying out the entries it names, as a change does, but a claim
+// - `assertPositions` (the user; the name mine): "[X] is `on` [Y]", carrying out the entries it names, as a change does, but a claim
 //   rather than a write. Code checks it at its place in the loop's dry run, against the record as the changes recorded before it leave it
 //   (`positionHolds`, the already-so change's own test), so it ranks with `changePositions`, in call order. One that holds carries out its
 //   entries; one that doesn't leaves them open with where the thing is. An entry a refused change claimed can't be answered by it (rule
 //   3). It writes no move: the first **loop-only** kind (tryToPersist/AGENT.md, "The loop's language and commit's").
-// - `outsideTheRecord` (LS-11, the user; Slice 3c): answers entries the record doesn't keep, of one of two kinds
+// - `outsideTheRecord` (the user, 2026-12-30): answers entries the record doesn't keep, of one of two kinds
 //   (`OUTSIDE_THE_RECORD_KINDS`): how a thing is placed in space, and how it is placed relative to another it doesn't touch. The record
 //   keeps contact (on, in), so placement without contact is outside it and a durable step of that kind is answered, not refused; contact
 //   the record can't write (against, glued to) is `cannotMeet`, as is a change to the thing itself (the user, 2026-12-30). Code checks
@@ -48,7 +48,7 @@ export const ASSERT_POSITIONS_TOOL = 'assertPositions'
 export const OUTSIDE_THE_RECORD_TOOL = 'outsideTheRecord'
 
 /**
- * The kinds of fact the record doesn't keep (LS-11 (1), the user, 2026-12-30), each with how its answer line names it. The record keeps
+ * The kinds of fact the record doesn't keep (the user, 2026-12-30, revised to the line at contact the same day), each with how its answer line names it. The record keeps
  * contact, so the kinds are placement without it: in space (which way up a thing is, which way it faces) and relative to another it
  * doesn't touch (over, under, near, facing it). Categories, not examples, so the line stays one rule; contact the record can't write is
  * `cannotMeet`'s.
@@ -71,7 +71,7 @@ const ANSWER_TOOLS = `${CHANGE_POSITIONS_TOOL}, ${ASSERT_POSITIONS_TOOL}, ${OUTS
 
 /**
  * The lasting split's words on the checklist platform: paired moves' "answered" (draft 37), with its own answer tools. No tool marks an
- * entry on the model's word, so none ranks after the scene's calls: `assertPositions` runs in call order with `changePositions` (LS-3).
+ * entry on the model's word, so none ranks after the scene's calls: `assertPositions` runs in call order with `changePositions`.
  */
 export const LASTING_WORDS: ChecklistWords = {
     ...PAIRED_WORDS,
@@ -82,7 +82,7 @@ export const LASTING_WORDS: ChecklistWords = {
 export const lastingSplitReminder = checklistReminderOf(LASTING_WORDS)
 export const lastingSplitRank = checklistRankOf(LASTING_WORDS)
 
-/** The entries an answer carries out: each open one met, its claim cleared, and the line saying which (no `dependsUpon`: LS-8). */
+/** The entries an answer carries out: each open one met, its claim cleared, and the line saying which (no `dependsUpon`: an entry is an event). */
 const carriedOut = (checklist: PlanEntryChecklist, ids: string[]): { checklist: PlanEntryChecklist; line: string } => {
     const open = ids.filter((id) => isOpen(checklist, id))
     const settled = ids.filter((id) => !open.includes(id))
@@ -329,7 +329,7 @@ export const lastingSplitToolsFor = (config: TryToPersistStudyConfig): LoopTool<
  * The loop of the lasting split: a classified plan shown in persist's view under `leaves` (a passing step as `- in passing,`), every entry
  * open and no claims at the start. Its round runs the scene's calls and assertions in call order, then `cannotMeet`, then `narrate`
  * (`rank`); code stops it once the command has ended (`done`); a turn ended with the command open is reminded once with what remains.
- * Its tools' version is its own, written out (2 since Slice 3c: `outsideTheRecord`, and the reminder naming it)
+ * Its tools' version is its own, written out (2 since 2026-12-30: `outsideTheRecord`, and the reminder naming it)
  * (graphHarness AGENT.md, Versions: "A tool loop's code is versioned by hand, per node").
  */
 export const tryToPersistLastingSplitNode = toolLoopNode({

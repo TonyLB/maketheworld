@@ -6,7 +6,7 @@
 // its own combination and plan element, on its base case's fixture (`TP-2.expanded`, the oracle study's `OC-20.proposed` naming).
 // The lasting split's seven cases also carry an `effects` role, their hand classification (`<case>.effects`, corpusPlans.ts), which only
 // the lasting-split template reads: the other templates never consume it, so their entries stand.
-// The durability classifier's own cases (`DU-`, durabilityCorpus.ts; the lastingSplit plan, Slice 3c) are combinations with a plan alone:
+// The durability classifier's own cases (`DU-`, durabilityCorpus.ts; 2026-12-30) are combinations with a plan alone:
 // no fixture, since a line is judged by the kind of change, never against a scene. A combination must carry every role its template
 // reads (llm/graph/slotsFor.ts), so they run under the classifier-only template (`tryToPersistDurability`) only.
 //

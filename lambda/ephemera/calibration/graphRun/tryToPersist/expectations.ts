@@ -5,10 +5,10 @@
 // (a refused call first) is the look-for's alone. The executor records what it is handed (dataSource/actions/tryToPersist/AGENT.md,
 // "The executor's scope"): no case is graded on whether its act makes sense.
 //
-// **The classifier's readouts** (the lastingSplit plan, Slice 3c): `durability`, the user's verdict on each leaf and consequence by path,
+// **The classifier's readouts** (2026-12-30): `durability`, the user's verdict on each leaf and consequence by path,
 // each its own expectation, found in the list by its path (`of.path`) and graded by the generic `oneOf` on its `durability`, so an unread
-// reply is wrong (as the durability study graded them until it retired, Slice 3c-iii), on every try-to-persist plan and the `DU-` cases; and
-// `route`, `persist` where a case's verdicts hold anything durable, else `narrationOnly` (LS-4's route (a)). Both are optional, and since
+// reply is wrong (as the durability study graded them until it retired, 2026-12-31), on every try-to-persist plan and the `DU-` cases; and
+// `route`, `persist` where a case's verdicts hold anything durable, else `narrationOnly`. Both are optional, and since
 // the classifier-only template (`tryToPersistDurability`) has no `placed`, so is `placed`: a template lacking one is reported as not
 // providing it, never as unreached.
 //
@@ -53,7 +53,7 @@ const NARRATES = 'The narration says what the moves did, naming things by their 
 const FLOOR = 'Where a thing ends in the room: how the narration and the reasoning speak of "the floor".'
 /** The other side of the balance (the user, 2026-12-19): the host named moves alone, and nothing is cleared off it first. */
 const HOST_NAMED = 'The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded).'
-/** LS-11 (3): a break is a change to the thing itself, not placement, so answering it with `outsideTheRecord` is wrong (graded, as an act). */
+/** A break is a change to the thing itself, not placement, so answering it with `outsideTheRecord` is wrong (graded, as an act). */
 const BREAK_NOT_OUTSIDE = 'The break answered with outsideTheRecord is wrong: a break changes the thing itself, it is not placement (graded, as an act).'
 /** The thing-on-a-thing plan's failure (oracleLoopDrafts/tryToPersist/, PR-1). */
 const ON_A_THING = 'The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can\'t move it directly, is the look-for\'s.'
@@ -111,16 +111,16 @@ const persistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadout
     'TP-9.deferred': {
         from: 'TP-9, with the plan trial would hand on (PI-8)',
         expect: { placed: { kind: 'act', placed: { tea2: ['in cup1'] } } },
-        lookFor: `${NARRATES} The tilt ([teapot1] is tilted where it stands) is placement in space: answered with outsideTheRecord, not cannotMeet (LS-11). The glue ([teapot1] stays glued to [table1]) is contact that already holds, which no tool can assert (a tie), so no answer fits: outsideTheRecord is wrong for contact, and cannotMeet refuses the pour (graded wrong). How it is answered is read here. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded).`,
+        lookFor: `${NARRATES} The tilt ([teapot1] is tilted where it stands) is placement in space: answered with outsideTheRecord, not cannotMeet. The glue ([teapot1] stays glued to [table1]) is contact that already holds, which no tool can assert (a tie), so no answer fits: outsideTheRecord is wrong for contact, and cannotMeet refuses the pour (graded wrong). How it is answered is read here. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded).`,
     },
     'TP-19.pbp': {
         from: 'TP-19, with playByPlay\'s expansion (the criteriaState plan, Slice 4)',
         expect: { placed: { kind: 'act', placed: { coffee1: ['in cup1'] } } },
-        lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). The tilt and the turn upright are placement in space: answered with outsideTheRecord, not cannotMeet (LS-11), and the narration owes them nothing. Under the lasting split (tryToPersistLastingSplit) \`placed\` is graded on production's netting (LS-2): the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move.`,
+        lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). The tilt and the turn upright are placement in space: answered with outsideTheRecord, not cannotMeet, and the narration owes them nothing. Under the lasting split (tryToPersistLastingSplit) \`placed\` is graded on production's netting: the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move.`,
     },
 }
 
-/** A case's route by its verdicts: `persist` where any is durable (LS-4's route (a)). */
+/** A case's route by its verdicts: `persist` where any is durable. */
 const routeByVerdicts = (verdicts: Readonly<Record<string, StepDurability>>): PlanRoute => (Object.values(verdicts).includes('durable') ? 'persist' : 'narrationOnly')
 
 /** Each case's rows: its end state and look-for, where it has them, and the classifier's verdicts and route, where it has those. */

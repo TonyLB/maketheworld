@@ -1,5 +1,5 @@
 //
-// The durability classifier's nodes (the lastingSplit plan's LS-10): a plan's leaf steps and their consequences, each judged durable or
+// The durability classifier's nodes (one call per line: tryToPersist/AGENT.md, "The lasting split"): a plan's leaf steps and their consequences, each judged durable or
 // transient. `durabilityLeaves` lists the plan's leaves by path, each followed by its consequences (classified too, the user, 2026-12-29);
 // `durabilityLeafNode` runs once per entry, under `list`, its render in the user's cached shape (2026-12-27): the instruction and its reply
 // form, a cache point, the plan's render where the configuration asks for it (`planContext`), a cache point, the entry; and
@@ -8,8 +8,8 @@
 //
 // The try-to-persist study's templates use them (`template.ts`: `tryToPersistDurability` and `tryToPersistClassified`), their verdicts
 // graded on the `durability` readout (`expectations.ts`) and bound onto the plan (`durabilityBinder.ts`). They were the durability study's
-// until it retired (the lastingSplit plan, Slice 3c-iii); one call over all the leaves, the sweep, was its comparison point, settled by
-// LS-10 and retired with it. Study code.
+// until it retired (2026-12-31); one call over all the leaves, the sweep, was its comparison point, settled for
+// one call per line and retired with it. Study code.
 //
 import { type ActionPlan, type ActionPlanData, Plan, STEP_DURABILITIES, type StepDurability, type StepNode } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { persistPlanText } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
@@ -18,7 +18,7 @@ import {
 } from '../../../llm/graph'
 import { DEFAULT_DURABILITY_WORDING, type DurabilityWording } from './durabilityWording'
 
-/** A plan's steps without sub-steps, in plan order: the steps that carry a durability (LS-10). */
+/** A plan's steps without sub-steps, in plan order: the steps that carry a durability. */
 export const leavesOf = (plan: ActionPlan): StepNode[] => plan.allSteps().filter(({ items }) => !items.some(({ kind }) => kind === 'step'))
 
 /**

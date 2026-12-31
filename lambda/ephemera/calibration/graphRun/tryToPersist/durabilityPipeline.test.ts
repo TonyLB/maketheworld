@@ -12,7 +12,7 @@ import { durabilityCases } from './durabilityCorpus'
 import { tryToPersistExpectations } from './expectations'
 import { tryToPersistClassifiedTemplate, tryToPersistDurabilityTemplate } from './template'
 
-// The classifier placed in the try-to-persist study (the lastingSplit plan, Slice 3c; LS-7): its binder, its route, and its two templates.
+// The classifier placed in the try-to-persist study (2026-12-30): its binder, its route, and its two templates.
 
 const jug = durabilityCases['DU-10']
 const jugPlan = jug.plan.toJSON()
@@ -32,7 +32,7 @@ const durabilityAt = (plan: ActionPlan): Record<string, string | undefined> => O
 ]))
 const allOf = (durability: 'durable' | 'transient'): Record<string, DurabilityReading> => Object.fromEntries(Object.keys(jug.verdicts).map((path) => [path, { durability }]))
 
-describe('the classifier\'s binder (LS-7)', () => {
+describe('the classifier\'s binder', () => {
     it('writes each leaf\'s and consequence\'s verdict onto the plan, by path', () => {
         const result = bound(Object.fromEntries(Object.entries(jug.verdicts).map(([path, durability]) => [path, { durability }])))
         if (!('value' in result)) {
@@ -55,7 +55,7 @@ describe('the classifier\'s binder (LS-7)', () => {
     })
 })
 
-describe('the route (LS-4\'s route (a))', () => {
+describe('the route', () => {
     const classified = (verdicts: Readonly<Record<string, 'durable' | 'transient'>>) => PersistPlan.classified(jugPlan, verdicts)
     const transientAll = Object.fromEntries(Object.keys(jug.verdicts).map((path) => [path, 'transient' as const]))
 

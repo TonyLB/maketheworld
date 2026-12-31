@@ -1,31 +1,31 @@
 //
 // The durability classifier's corpus (the user's verdicts, 2026-12-28; the cases and rulings in `oracleLoopDrafts/durability/corpus.md`): leaf steps, each with the user's
-// verdict, `durable` or `transient`. The question (the lastingSplit plan's LS-5) is whether the scene render will change because of the
+// verdict, `durable` or `transient`. The question (tryToPersist/AGENT.md, "The lasting split") is whether the scene render will change because of the
 // step, judged by the kind of change and not against the current scene, so a case is a plan with no scene fixture.
 //
 // **Three parts, one verdict for each leaf** (the cases and the rulings in `oracleLoopDrafts/durability/corpus.md`):
-// - **The new cases** (`DU-n`), drafted across LS-5's kinds and weighted toward transient steps: the player's step grounded as triage
+// - **The new cases** (`DU-n`), drafted across the four kinds of fact and weighted toward transient steps: the player's step grounded as triage
 //   gives it, expanded into sub-steps by the plan's own merge as `playByPlay` would (as `TP-19.pbp` is), so the variant that shows the plan
 //   has a plan to show. A case with one leaf is the grounded step alone, since an expansion needs two. The sub-steps carry no intents, which
 //   would state the change the classifier is judging; some carry consequences, as play-by-play gives them, each with its own verdict.
 // - **The try-to-persist plans the lasting split didn't classify** (16), every leaf durable (the user, 2026-12-28).
-// - **The lasting split's hand verdicts** (11 leaves and, since Slice 3c, 2 consequences, `tryToPersistEffects`), referenced, not copied.
+// - **The lasting split's hand verdicts** (11 leaves and, since 2026-12-30, 2 consequences, `tryToPersistEffects`), referenced, not copied.
 //
 // **Consequences are classified too** (the user, 2026-12-29), each judged by the kind of fact it names; a "stays" consequence is durable,
 // whether it already holds being persist's to find. A new case's consequences carry their verdicts beside their words; the try-to-persist
 // plans' are in `TRY_TO_PERSIST_CONSEQUENCES`, by wording. TP-9.deferred's joined consequence ("stays glued …, tilted where it stands") was
-// split in two in Slice 3c (LS-11 (6)), both durable: the glue a "stays" consequence, the tilt placement in space.
+// split in two on 2026-12-30, both durable: the glue a "stays" consequence, the tilt placement in space.
 //
 // **Kept apart from `tryToPersistEffects`:** an id there gives its try-to-persist combination an `effects` role, which would add the cases to
 // the lasting split's runs. The try-to-persist study reads it (`corpus.ts`, `expectations.ts`), as the durability study did until it
-// retired (the lastingSplit plan, Slice 3c-iii).
+// retired (2026-12-31).
 //
-// **The user's rulings** (2026-12-28), which settle LS-5's line between what a thing is and its passing states by example: a thing's state
+// **The user's rulings** (2026-12-28), which settle the line between what a thing is and its passing states by example: a thing's state
 // is durable (open or shut, lit or unlit, its colour, the warmth of a cup's contents), and so are its relations to the scene (its shape,
 // whether it is joined); the actor's position is transient, narration only; a stage direction is transient, not choreography. Which way
 // up a thing is (upright, tilted, on its side) is durable for now (the user, 2026-12-29): wanted in the record though nothing records it
 // yet, since a later "not tracked, and why" is easier than reversing an exclusion; TP-19.pbp's tilt and `turn [mug1] upright`, held until
-// persist could answer them, are durable since Slice 3c (`outsideTheRecord`, LS-11).
+// persist could answer them, are durable since 2026-12-30 (`outsideTheRecord`).
 // An event inside a steady state asserts that state (the user, 2026-12-30): DU-16's `[match1] flares` is durable, since a flare is the
 // match burning, so it asserts "lit".
 //

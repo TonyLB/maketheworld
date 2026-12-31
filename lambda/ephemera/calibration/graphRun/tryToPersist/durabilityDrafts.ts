@@ -5,7 +5,7 @@
 // where the plan's render is shown before the entry (draft `1p`), `"cachePoints": false` for the same text with no cache points (draft
 // `1pn`, the no-cache baseline), and `"model": "NovaMicroInRegion"`, Micro by its plain id in the lambda's own region rather than through
 // the US cross-region profile (draft `1pr`). A draft written while the sweep was the comparison point carries its reply form too,
-// `sweepReply`; nothing reads it since the sweep retired (the lastingSplit plan, Slice 3c-iii), so it is dropped, and the file loads as it
+// `sweepReply`; nothing reads it since the sweep retired (2026-12-31), so it is dropped, and the file loads as it
 // was written. A draft that is the built-in wording leaves `wording` out, so its configuration is the built-in one.
 //
 import { existsSync, readFileSync } from 'fs'

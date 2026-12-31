@@ -13,7 +13,7 @@
 //   id: it is done exactly when what is under it is. A step whose `durability` is `transient` (a classified plan, actionPlan.ts) happens and leaves
 //   nothing the record keeps: it is no entry, and its line keeps its place, its intent and its consequences under it, as
 //   `- in passing, <says>`: no colon, so the line has no slot an id could take (draft 39, the user, 2026-12-23: run 38 read `- happens:`
-//   as a step whose id was "happens"). A transient consequence is the same (the lastingSplit plan, Slice 3c): no entry, its line
+//   as a step whose id was "happens"). A transient consequence is the same (2026-12-30): no entry, its line
 //   `- in passing, <says>` under its step; a durable one, or one with no durability, is an entry as before.
 //
 // Intents, concerns, a possibility and its branches, and improvised things are context under every scheme, with no id.

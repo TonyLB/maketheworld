@@ -82,7 +82,7 @@ describe('persist\'s view of the plan', () => {
         expect(persistPlanView(PersistPlan.classified(wave, { [wave.steps[0].path]: 'transient' }), 'leaves').text).toBe('In passing, wave my hand jauntily\n  - intent: Wave my hand jauntily.')
     })
 
-    it('shows a transient consequence under `leaves` as one that happens, no entry, a durable one beside it an entry (Slice 3c)', () => {
+    it('shows a transient consequence under `leaves` as one that happens, no entry, a durable one beside it an entry', () => {
         const steaming = merged(PLAY_BY_PLAY, { changes: [{ add: 'consequence', to: tilt, says: 'steam rises from [coffee1]' }] }, ['coffee1'], { author: 'playByPlay', adds: ['consequence'] })
         const [, steam] = steaming.allSteps().flatMap(({ items }) => items).filter((item) => item.kind === 'consequence').map(({ path }) => path)
         const view = persistPlanView(PersistPlan.classified(steaming, {

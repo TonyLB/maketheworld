@@ -2,12 +2,12 @@
 // The try-to-persist template (dataSource/actions/tryToPersist/AGENT.md; the seed of oracleLoop's stage 3 suite): the try-to-persist node run as a graph on EphemeraCalibrationFunction. A code
 // node folds the fixture's world into the scene and handles the node takes; the try-to-persist node carries out the case's plan with the
 // command tools; its reader says what the command came to; `placed` says where that left things, the study's readout (oracleLoop stage 3). The
-// trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (the lastingSplit plan, Slice 1)
+// trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (2026-12-23)
 // adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
-// The classifier's two (the lastingSplit plan, Slice 3c; LS-7): `tryToPersistDurability`, the classifier alone over a plan (`leaves`,
+// The classifier's two (2026-12-30): `tryToPersistDurability`, the classifier alone over a plan (`leaves`,
 // `judge`, `durability`, `durabilityNodes.ts`), its verdicts bound onto the plan (`bind`) and its route read (`route`); and
-// `tryToPersistClassified`, the same chain ahead of the lasting split's loop, the loop run only where the route is `persist` (LS-4's route
-// (a)): the loop, its reader and its readout's input are lists over the one plan, the loop's skipped by its predicate, so a plan routed to
+// `tryToPersistClassified`, the same chain ahead of the lasting split's loop, the loop run only where the route is `persist` (a plan
+// with nothing durable is owed only its narration): the loop, its reader and its readout's input are lists over the one plan, the loop's skipped by its predicate, so a plan routed to
 // narration only reaches no persist, and its `placed` is refused.
 //
 import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
@@ -132,7 +132,7 @@ const LASTING_SPLIT_PLAN_HOOKS = [dropDurabilityOnRevision]
 type ClassifyConfig = { binder: BinderIdentity }
 
 /**
- * The plan classified (the lastingSplit plan, LS-9 and Slice 1): the plan taken in as persist's own
+ * The plan classified (2026-12-23): the plan taken in as persist's own
  * class (`PersistPlan.from`) with the template's hooks, where the template takes its plan in, and the case's hand verdicts written
  * onto it by the binder the configuration names (`ClassifyBinder`). A verdict for no step without sub-steps, or a leaf left without one,
  * refuses the node (v2; v1 threw). v3 (2026-12-26): the field it writes is `durability`, once `effect`. v4 (2026-12-28): its values are `durable` and `transient`, once `lasting` and `passing`. The
@@ -146,7 +146,7 @@ const classify = codeNode({
 })
 
 /**
- * Where a run left things on production's netting (LS-2, the user, 2026-12-23): `placementOf` over `netMoves`, so a thing is listed only
+ * Where a run left things on production's netting (the user, 2026-12-23): `placementOf` over `netMoves`, so a thing is listed only
  * where its net place differs from where it began, and a round trip the plan asks for grades the same done or ignored, as commit would
  * take it. The lasting split's only: PR-4's `placed` stays for the other templates.
  */
@@ -160,7 +160,7 @@ const netPlaced = codeNode({
 })
 
 /**
- * The lasting split (the lastingSplit plan, Slice 1): the plan classified by hand (`classify`), the loop on its lasting entries
+ * The lasting split (2026-12-23): the plan classified by hand (`classify`), the loop on its lasting entries
  * (lastingSplit.ts), the study's reader, and `placed` on production's netting (`netPlaced`), read by the same expectations.
  */
 export const tryToPersistLastingSplitTemplate = defineTemplate<TryToPersistLastingSplitRoles>()({
@@ -171,14 +171,14 @@ export const tryToPersistLastingSplitTemplate = defineTemplate<TryToPersistLasti
     placed: { node: netPlaced, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })
 
-/** The plan classified by the classifier (LS-7): the fan-in's readings bound onto the plan, taken in as persist's class with the template's hooks. */
+/** The plan classified by the classifier: the fan-in's readings bound onto the plan, taken in as persist's class with the template's hooks. */
 const bind = codeNode({
     version: 1,
     run: ({ plan, durability }: { plan: ActionPlanData; durability: Listed<DurabilityReading> }) =>
         DURABILITY_BINDER.write(durability, { input: { plan: PersistPlan.from(plan, LASTING_SPLIT_PLAN_HOOKS) }, rendered: '' }),
 })
 
-/** Where the classified plan goes (LS-4's route (a)): `persist`, or `narrationOnly`, the readout the route is graded by. */
+/** Where the classified plan goes: `persist`, or `narrationOnly`, the readout the route is graded by. */
 const route = codeNode({
     version: 1,
     run: ({ bind: plan }: { bind: ActionPlanData }) => ({ value: routeOf(plan) }),
@@ -201,7 +201,7 @@ const gatedPlaced = codeNode({
     },
 })
 
-/** The classifier alone over a plan (LS-7, the lastingSplit plan's Slice 3c): its verdicts, bound onto the plan, and its route. */
+/** The classifier alone over a plan (2026-12-30): its verdicts, bound onto the plan, and its route. */
 export const tryToPersistDurabilityTemplate = defineTemplate<{ plan: ActionPlanData }>()({
     leaves: { node: durabilityLeaves, inputs: { plan: { root: 'plan' } } },
     judge: { node: list(durabilityLeafNode, 'leaf'), inputs: { leaf: { node: 'leaves' }, plan: { root: 'plan' } } },
@@ -211,7 +211,7 @@ export const tryToPersistDurabilityTemplate = defineTemplate<{ plan: ActionPlanD
 })
 
 /**
- * The classifier ahead of the lasting split's loop (LS-7): the plan classified by the classifier where `tryToPersistLastingSplit` has the
+ * The classifier ahead of the lasting split's loop: the plan classified by the classifier where `tryToPersistLastingSplit` has the
  * hand verdicts (its control), the loop run only where the route is `persist`, and `placed` on production's netting.
  */
 export const tryToPersistClassifiedTemplate = defineTemplate<TryToPersistRoles>()({

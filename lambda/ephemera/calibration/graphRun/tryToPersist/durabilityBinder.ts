@@ -1,13 +1,13 @@
 //
-// The classifier's verdicts onto the plan (the lastingSplit plan, LS-7 and LS-10): a plan binder (dataSource/actions/actionPlan/planBinder.ts)
+// The classifier's verdicts onto the plan (2026-12-30): a plan binder (dataSource/actions/actionPlan/planBinder.ts)
 // that writes the fan-in's readings (`durabilityNodes.ts`, the `durability` node: a verdict per leaf and consequence, by path)
 // onto persist's plan class (`PersistPlan`) as one `classify` block, as `ClassifyBinder` writes the hand verdicts. It writes only
-// `durability`, through the persist plan's merge (`{ classifies: true }`). **A reply that couldn't be read is `durable`** (LS-7, the user,
+// `durability`, through the persist plan's merge (`{ classifies: true }`). **A reply that couldn't be read is `durable`** (the user,
 // 2026-12-30): a line wrongly called durable is caught downstream, by persist answering it, where one wrongly called transient is silent.
 // A path the plan lacks is the merge's refusal, and every leaf and consequence must have a verdict after (`unclassifiedProblems`).
 //
-// **The route** (LS-4's route (a), LS-7): a classified plan goes to persist where any leaf or consequence is durable, and to narration only
-// where none is. Study code (LS-7: the classifier's code stays in calibration until the parent takes it to production).
+// **The route**: a classified plan goes to persist where any leaf or consequence is durable, and to narration only
+// where none is. Study code (the classifier's code stays in calibration until the parent takes it to production).
 //
 import type { StageParse } from '../../../llm/stageContract'
 import type { Listed } from '../../../llm/graph'
@@ -52,7 +52,7 @@ export class DurabilityBinder extends AbstractPlanBinder<ClassifyInput, Listed<D
 
 export const DURABILITY_BINDER = new DurabilityBinder()
 
-/** Where a classified plan goes: `persist` where it leaves anything durable, else `narrationOnly` (LS-4's route (a)). */
+/** Where a classified plan goes: `persist` where it leaves anything durable, else `narrationOnly`. */
 export type PlanRoute = 'persist' | 'narrationOnly'
 
 /** A classified plan's route: `persist` where any step without sub-steps, or any consequence, is durable. */

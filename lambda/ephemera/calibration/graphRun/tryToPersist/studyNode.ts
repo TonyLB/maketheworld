@@ -48,9 +48,9 @@
 // out in its `marksMet`, with no `id`; `alreadyHolds` and `markMethod` check off entries that need no change (pairedMoves.ts). It runs on its
 // own template only (`tryToPersistPairedMoves`); asked for here it throws.
 //
-// **`lastingSplit`** (the lastingSplit plan, Slice 1): paired moves on a classified plan, with no supersession (LS-8), no `markMethod`,
-// and `alreadyHolds` replaced by `assertPositions`, an assertion code checks in the dry run (LS-3; lastingSplit.ts), and since Slice 3c
-// `outsideTheRecord`, for an entry of a kind the record doesn't keep (LS-11). It runs on its own
+// **`lastingSplit`** (2026-12-23): paired moves on a classified plan, with no supersession, no `markMethod`,
+// and `alreadyHolds` replaced by `assertPositions`, an assertion code checks in the dry run (lastingSplit.ts), and since 2026-12-30
+// `outsideTheRecord`, for an entry of a kind the record doesn't keep. It runs on its own
 // template only (`tryToPersistLastingSplit`); asked for here it throws.
 //
 // A study set's spec may equal another's (`requiredHow` and `requiredHowFloorOn`), and the render check covers specs, not handlers: never
@@ -207,7 +207,7 @@ export type AlreadyHoldsWording = { description: string; entries: string; entry:
 /** `assertPositions`'s words (`lastingSplit`): its description, its list's, and each assertion's fields'. */
 export type AssertPositionsWording = { description: string; assertions: string; thing: string; place: string; placement: string; marksMet: string }
 
-/** `outsideTheRecord`'s words (`lastingSplit`, LS-11): its description, its list's, and its kind's. */
+/** `outsideTheRecord`'s words (`lastingSplit`): its description, its list's, and its kind's. */
 export type OutsideTheRecordWording = { description: string; entries: string; kind: string }
 
 /** `narrate`'s words: its description; its `narration` is `finish`'s, in the draft's `PersistWording`. */
