@@ -14,8 +14,8 @@
 // entries (`entries`, `entry`) and `narrate`, and the executor scene, and is refused without them. `"studyTools": "pairedMoves"` (the
 // paired-moves template only) takes `studyWording` for `changePositions` with its `marksMet` and without an `id`, `alreadyHolds`,
 // `markMethod`, `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them. `"studyTools":
-// "lastingSplit"` (the lasting-split template only) takes the same `changePositions`, `assertPositions`, `cannotMeet` over entries and
-// `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
+// "lastingSplit"` (the lasting-split template only) takes the same `changePositions`, `assertPositions`, `outsideTheRecord` (since
+// Slice 3c), `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
 //
 // `persistCriteria`'s drafts (CR-6) are `<draft>.criteria.json` in the same folder, its whole wording (`{ instruction }`), carried as its
 // node's `wording` on the arm's base for `criteria` or its built-in configuration; the built-in wording leaves `wording` out. Drafts 19 to
@@ -106,7 +106,7 @@ export const tryToPersistDraftConfig = (
         return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
     }
     if (studyWording !== undefined && !isStudyWording(studyWording)) {
-        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string (and id and marksMet, optional), any names a map of its argument paths to strings; criteriaMet's description, met, criterion and dependsUpon; markMet's description, met, entry and dependsUpon; markMethod's description, steps, entry and why; alreadyHolds' description, entries, entry and why; assertPositions' description, assertions, thing, place, placement and marksMet; cannotMeet's description, reason and either criteria and criterion or entries and entry; narrate's description`] }
+        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string (and id and marksMet, optional), any names a map of its argument paths to strings; criteriaMet's description, met, criterion and dependsUpon; markMet's description, met, entry and dependsUpon; markMethod's description, steps, entry and why; alreadyHolds' description, entries, entry and why; assertPositions' description, assertions, thing, place, placement and marksMet; outsideTheRecord's description, entries and kind; cannotMeet's description, reason and either criteria and criterion or entries and entry; narrate's description`] }
     }
     if (studyTools === 'changePositions' && (studyWording === undefined || studyWording.changePositions === undefined)) {
         return { problems: [`${draft}.wording.json asks for changePositions with no studyWording.changePositions`] }
@@ -117,7 +117,7 @@ export const tryToPersistDraftConfig = (
             criteriaState: ['criteriaMet', 'cannotMeet', 'narrate'],
             planChecklist: ['markMet', 'markMethod', 'cannotMeet', 'narrate'],
             pairedMoves: ['alreadyHolds', 'markMethod', 'cannotMeet', 'narrate'],
-            lastingSplit: ['assertPositions', 'cannotMeet', 'narrate'],
+            lastingSplit: ['assertPositions', 'outsideTheRecord', 'cannotMeet', 'narrate'],
         }[studyTools] as readonly (keyof StudyWording)[]
         // Each change carries an `id` (criteriaState, planChecklist), or its `marksMet` (pairedMoves, lastingSplit).
         const paired = studyTools === 'pairedMoves' || studyTools === 'lastingSplit'

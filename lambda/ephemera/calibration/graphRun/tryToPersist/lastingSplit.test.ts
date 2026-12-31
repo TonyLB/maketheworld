@@ -22,6 +22,7 @@ import { tryToPersistStudyNode, type StudyWording, type TryToPersistStudyConfig 
 const studyWording: StudyWording = {
     changePositions: { description: 'Records.', changes: 'The changes.', thing: 'The thing.', newPlace: 'Where.', placement: 'How.', marksMet: 'The entries it carries out.' },
     assertPositions: { description: 'Asserts.', assertions: 'The assertions.', thing: 'The thing.', place: 'Where.', placement: 'How.', marksMet: 'The entries it carries out.' },
+    outsideTheRecord: { description: 'Outside.', entries: 'The entries.', kind: 'The kind.' },
     cannotMeet: { description: 'Ends.', entries: 'The unmeetable.', entry: 'Its id.', reason: 'Why.' },
     narrate: { description: 'Narrates.' },
 }
@@ -29,7 +30,7 @@ const config: TryToPersistStudyConfig = {
     ...tryToPersistStudyNode.config, wording: DEFAULT_PERSIST_WORDING, studyTools: 'lastingSplit', studyScene: 'executor', studyActor: 'handle', studyWording,
 }
 const tools = lastingSplitToolsFor(config)
-const [change, assert, cannotMeet, narrate] = tools
+const [change, assert, outside, cannotMeet, narrate] = tools
 
 const persistScene = async (fixture: string) => {
     const { roomId, actorId, graphs, names, exits } = sceneFixture(fixture)
@@ -64,8 +65,11 @@ const move = (thing: string, newPlace: string, placement: string, marksMet: unkn
 const holds = (thing: string, place: string, placement: string, marksMet: unknown) => ({ thing, place, placement, marksMet })
 
 describe('the lasting-split tools', () => {
-    it('are changePositions with marksMet, assertPositions, cannotMeet and narrate, with no markMethod or alreadyHolds, within the schema subset Nova reads', () => {
-        expect(tools.map(({ spec }) => spec.name)).toEqual(['changePositions', 'assertPositions', 'cannotMeet', 'narrate'])
+    it('are changePositions with marksMet, assertPositions, outsideTheRecord, cannotMeet and narrate, with no markMethod or alreadyHolds, within the schema subset Nova reads', () => {
+        expect(tools.map(({ spec }) => spec.name)).toEqual(['changePositions', 'assertPositions', 'outsideTheRecord', 'cannotMeet', 'narrate'])
+        expect(outside.spec.inputSchema).toMatchObject({ required: ['entries', 'kind'], properties: { kind: { enum: ['in space', 'relative to another'] } } })
+        const { outsideTheRecord: _o, ...noOutside } = studyWording
+        expect(() => lastingSplitToolsFor({ ...config, studyWording: noOutside })).toThrow(/outsideTheRecord/)
         expect(tools.flatMap(({ spec }) => toolSpecProblems(spec))).toEqual([])
         expect(assert.spec.inputSchema.properties.assertions).toMatchObject({ items: { required: ['thing', 'place', 'placement', 'marksMet'] } })
         expect(() => lastingSplitToolsFor({ ...config, studyWording: { ...studyWording, markMethod: { description: 'd', steps: 's', entry: 'e', why: 'w' } } })).toThrow(/none for alreadyHolds or markMethod/)
@@ -74,8 +78,8 @@ describe('the lasting-split tools', () => {
         expect(() => lastingSplitToolsFor({ ...config, studyTools: 'pairedMoves' })).toThrow(/lastingSplit/)
     })
 
-    it('rank an assertion with changePositions, so a round runs them in call order (LS-3)', () => {
-        expect(['changePositions', 'assertPositions', 'cannotMeet', 'narrate'].map((name) => lastingSplitRank({ name, input: {} } as never))).toEqual([0, 0, 2, 3])
+    it('rank an assertion and outsideTheRecord with changePositions, so a round runs them in call order (LS-3)', () => {
+        expect(['changePositions', 'assertPositions', 'outsideTheRecord', 'cannotMeet', 'narrate'].map((name) => lastingSplitRank({ name, input: {} } as never))).toEqual([0, 0, 0, 2, 3])
     })
 
     it('carry out the plan\'s step on its change, keeping edge (a), then narrate', async () => {
@@ -88,14 +92,34 @@ describe('the lasting-split tools', () => {
         expect(stateOf(await narrate.handle(stateOf(moved), { narration: 'Robin puts the cup on the table.' })).end).toEqual({ narration: 'Robin puts the cup on the table.' })
     })
 
-    it('record a round trip step by step, the set-back reopening nothing (LS-8), its passing steps no entries', async () => {
+    it('record a round trip step by step, the set-back reopening nothing (LS-8), how the mug is turned is answered outside the record (LS-11)', async () => {
         const start = await startOf('sideboard', 'TP-19.pbp')
-        expect(statusOf(start)).toEqual({ s1: 'open', c1: 'open', s2: 'open' })
+        expect(statusOf(start)).toEqual({ s1: 'open', s2: 'open', c1: 'open', s3: 'open', s4: 'open' })
         const held = stateOf(await change.handle(start, { changes: [move('mug1', 'robin1', 'held', ['s1'])] }))
         const poured = stateOf(await change.handle(held, { changes: [move('coffee1', 'cup1', 'in', ['c1'])] }))
-        const back = await change.handle(poured, { changes: [move('mug1', 'sideboard1', 'on', ['s2'])] })
-        expect(linesOf(back)).toEqual(['Moved: [mug1] from [robin1] onto [sideboard1]. Carries out: s2.'])
-        expect(statusOf(stateOf(back))).toEqual({ s1: 'met', c1: 'met', s2: 'met' })
+        const turned = await outside.handle(poured, { entries: ['s2', 's3'], kind: 'in space' })
+        expect(textOf(turned)).toBe('Outside the record: s2, s3 (how a thing is placed in space).\n\nStill to answer: s4.')
+        expect(stateOf(turned).moves).toEqual(poured.moves)
+        expect(planEntriesIn(stateOf(turned)).filter(({ name }) => name === 's2' || name === 's3').map(({ why }) => why)).toEqual(['how a thing is placed in space', 'how a thing is placed in space'])
+        const back = await change.handle(stateOf(turned), { changes: [move('mug1', 'sideboard1', 'on', ['s4'])] })
+        expect(linesOf(back)).toEqual(['Moved: [mug1] from [robin1] onto [sideboard1]. Carries out: s4.'])
+        expect(statusOf(stateOf(back))).toEqual({ s1: 'met', s2: 'met', c1: 'met', s3: 'met', s4: 'met' })
+    })
+
+    it('refuse outsideTheRecord whole on any fault, answering nothing: no entries, a kind off the list, an unknown or answered entry, a claimed one (rule 3)', async () => {
+        const start = await startOf('sideboard', 'TP-19.pbp')
+        const answer = async (state: LastingSplitState, input: Record<string, unknown>) => textOf(await outside.handle(state, input)).split('\n\n')[0]
+        expect(await answer(start, { entries: [], kind: 'in space' })).toBe('Not answered: entries must be a list of the ids of the steps and consequences the record doesn\'t keep, as the plan shows them.\nNothing was answered.')
+        expect(await answer(start, { entries: ['s2'], kind: 'broken' })).toBe('Not answered: kind must be one of: in space, relative to another.\nNothing was answered.')
+        expect(await answer(start, { entries: ['s2', 's9'], kind: 'in space' })).toMatch(/^Not answered: .*s9.*\nNothing was answered\.$/)
+        const tilted = stateOf(await outside.handle(start, { entries: ['s2'], kind: 'in space' }))
+        expect(await answer(tilted, { entries: ['s2'], kind: 'relative to another' })).toBe('Not answered: Already answered: s2.\nNothing was answered.')
+        const claimed = stateOf(await change.handle(start, { changes: [move('mug1', 'coffee1', 'on', ['s3'])] }))
+        expect(await answer(claimed, { entries: ['s2', 's3'], kind: 'in space' })).toMatch(/^Not answered: s3 was claimed by a change that was not recorded \(.*\); record a change that carries it out, or answer it with cannotMeet\.\nNothing was answered\.$/)
+        expect(statusOf(stateOf(await outside.handle(claimed, { entries: ['s2', 's3'], kind: 'in space' })))).toMatchObject({ s2: 'open', s3: 'open' })
+        // TP-8's break is no kind on the list, so it is still cannotMeet's.
+        const broken = await startOf('teaTable', 'TP-8')
+        expect(await answer(broken, { entries: ['s1'], kind: 'broken' })).toMatch(/^Not answered: kind must be one of/)
     })
 
     it('answer an assertion that holds by carrying out its entries, and one that doesn\'t by where the thing is', async () => {
@@ -148,12 +172,14 @@ describe('the lasting-split node and template', () => {
     it('renders a classified plan with its passing steps as happens lines, starts on its lasting entries, and reminds with its tools', async () => {
         const inputs = { scene: await persistScene('sideboard'), actorName: 'Robin', plan: classified('TP-19.pbp') }
         const { prompt } = await renderPrompt(tryToPersistLastingSplitNode, inputs, config as never)
-        expect(prompt).toContain('  - in passing, tilt [mug1] over [cup1]\n')
+        expect(prompt).toContain('  - step s2: tilt [mug1] over [cup1]\n')
         expect(prompt).toContain('    - consequence c1: [coffee1] is in [cup1]\n')
-        expect(prompt).toContain('  - in passing, turn [mug1] upright\n')
-        expect(prompt).toContain('  - step s2: set [mug1] back on [sideboard1]\n')
+        expect(prompt).toContain('  - step s3: turn [mug1] upright\n')
+        expect(prompt).toContain('  - step s4: set [mug1] back on [sideboard1]\n')
+        const passing = { ...inputs, plan: PersistPlan.classified(tryToPersistPlans['TP-19.pbp'], { ...tryToPersistEffects['TP-19.pbp'], 'tilt-mug1-over': 'transient' }) }
+        expect((await renderPrompt(tryToPersistLastingSplitNode, passing, config as never)).prompt).toContain('  - in passing, tilt [mug1] over [cup1]\n')
         const start = tryToPersistLastingSplitNode.tools.initial(inputs, config as never)
-        expect(tryToPersistLastingSplitNode.tools.remind!(start)).toBe('Still to answer: s1, c1, s2. Answer each with changePositions, assertPositions or cannotMeet.')
+        expect(tryToPersistLastingSplitNode.tools.remind!(start)).toBe('Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.')
     })
 
     it('refuses an unclassified plan, and runs lastingSplit only, which no other node runs', async () => {
@@ -187,7 +213,8 @@ describe('the lasting-split node and template', () => {
                 toolUse('a', 'changePositions', { changes: [move('mug1', 'robin1', 'held', ['s1'])] }),
                 toolUse('b', 'changePositions', { changes: [move('coffee1', 'cup1', 'in', ['c1'])] }),
                 toolUse('h', 'assertPositions', { assertions: [holds('mug1', 'robin1', 'held', ['s1'])] }),
-                toolUse('c', 'changePositions', { changes: [move('mug1', 'sideboard1', 'on', ['s2'])] }),
+                toolUse('o', 'outsideTheRecord', { entries: ['s2', 's3'], kind: 'in space' }),
+                toolUse('c', 'changePositions', { changes: [move('mug1', 'sideboard1', 'on', ['s4'])] }),
             ],
             stopReason: 'tool_use',
         })

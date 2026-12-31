@@ -167,8 +167,8 @@ describe('the drafts', () => {
 })
 
 describe('the expectations', () => {
-    it('makes one per leaf and per graded consequence, found by its path, 92 in all, its totals splitting steps from consequences', () => {
-        expect(durabilityExpectations).toHaveLength(92)
+    it('makes one per leaf and per graded consequence, found by its path, 94 in all, its totals splitting steps from consequences', () => {
+        expect(durabilityExpectations).toHaveLength(94)
         expect(durabilityExpectations.filter(({ combination }) => combination === 'DU-10').map(({ id, node, matcher, rubric }) => ({ id, node, matcher, rubric }))).toEqual(
             Object.entries(fill.verdicts).map(([path, verdict]) => ({
                 id: `DU-10:durability:${path}`,
@@ -179,9 +179,9 @@ describe('the expectations', () => {
         )
         const byId = new Map(durabilityExpectations.map((expectation) => [expectation.id, expectation]))
         const all = durabilityExpectations.map(({ id, combination }) => ({ combination, expectation: id, version: '', outcome: 'right' as const }))
-        expect(durabilitySummaries.durable(all, byId).of).toBe(51)
-        expect(durabilitySummaries.transient(all, byId).of).toBe(19)
-        expect(durabilitySummaries.consequenceDurable(all, byId).of).toBe(12)
+        expect(durabilitySummaries.durable(all, byId).of).toBe(53)
+        expect(durabilitySummaries.transient(all, byId).of).toBe(17)
+        expect(durabilitySummaries.consequenceDurable(all, byId).of).toBe(14)
         expect(durabilitySummaries.consequenceTransient(all, byId).of).toBe(10)
     })
 

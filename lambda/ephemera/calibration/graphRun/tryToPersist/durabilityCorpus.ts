@@ -13,9 +13,8 @@
 //
 // **Consequences are classified too** (the user, 2026-12-29), each judged by the kind of fact it names; a "stays" consequence is durable,
 // whether it already holds being persist's to find. A new case's consequences carry their verdicts beside their words; the try-to-persist
-// plans' are in `TRY_TO_PERSIST_CONSEQUENCES`, by wording. TP-9.deferred's joined consequence ("stays glued …, tilted where it stands") is
-// two by the user's ruling, one durable and one transient; its split is held (it would re-version the try-to-persist study's entries), so
-// it has no verdict and isn't graded (`UNGRADED_CONSEQUENCES`).
+// plans' are in `TRY_TO_PERSIST_CONSEQUENCES`, by wording. TP-9.deferred's joined consequence ("stays glued …, tilted where it stands") was
+// split in two in Slice 3c (LS-11 (6)), both durable: the glue a "stays" consequence, the tilt placement in space.
 //
 // **Kept apart from `tryToPersistEffects`:** an id there gives its try-to-persist combination an `effects` role, which would add the cases to
 // the lasting split's runs. The durability study (`graphRun/durability/`) reads it: its corpus and expectations.
@@ -24,7 +23,8 @@
 // is durable (open or shut, lit or unlit, its colour, the warmth of a cup's contents), and so are its relations to the scene (its shape,
 // whether it is joined); the actor's position is transient, narration only; a stage direction is transient, not choreography. Which way
 // up a thing is (upright, tilted, on its side) is durable for now (the user, 2026-12-29): wanted in the record though nothing records it
-// yet, since a later "not tracked, and why" is easier than reversing an exclusion; TP-19.pbp's `turn [mug1] upright` is held with its tilt.
+// yet, since a later "not tracked, and why" is easier than reversing an exclusion; TP-19.pbp's tilt and `turn [mug1] upright`, held until
+// persist could answer them, are durable since Slice 3c (`outsideTheRecord`, LS-11).
 // An event inside a steady state asserts that state (the user, 2026-12-30): DU-16's `[match1] flares` is durable, since a flare is the
 // match burning, so it asserts "lit".
 //
@@ -76,14 +76,9 @@ const UNCLASSIFIED_TRY_TO_PERSIST = ['TP-2', 'TP-6', 'TP-7', 'TP-9', 'TP-10', 'T
 /** The try-to-persist plans' consequences and the user's verdicts (2026-12-29), by case and wording: the plans are that study's, so not edited here. */
 const TRY_TO_PERSIST_CONSEQUENCES: Readonly<Record<string, Readonly<Record<string, StepDurability>>>> = {
     'TP-8.deferred': { '[cup1] breaks into [cup-pieces1]': 'durable', '[tea1] spills onto [saucer1]': 'durable' },
-    'TP-9.deferred': { '[tea2] is in [cup1]': 'durable' },
+    'TP-9.deferred': { '[tea2] is in [cup1]': 'durable', '[teapot1] stays glued to [table1]': 'durable', '[teapot1] is tilted where it stands': 'durable' },
     'TP-2.expanded': { '[tea1] stays in [cup1]': 'durable' },
     'TP-19.pbp': { '[coffee1] is in [cup1]': 'durable' },
-}
-
-/** The consequences with no verdict, by case and wording: TP-9.deferred's joined one, two by the user's ruling, its split held. */
-export const UNGRADED_CONSEQUENCES: Readonly<Record<string, readonly string[]>> = {
-    'TP-9.deferred': ['[teapot1] stays glued to [table1], tilted where it stands'],
 }
 
 /** The handles a text names in brackets: the merge checks a block's against them. */
@@ -129,10 +124,9 @@ const newCase = (content: NewCase): DurabilityCase => {
 /** A step's own consequences, in order. */
 const consequencesOf = (items: StepNode['items']): ConsequenceItem[] => items.flatMap((item) => (item.kind === 'consequence' ? [item] : []))
 
-/** A try-to-persist plan's consequence verdicts by path, from their wording; every consequence of its leaves given one or held ungraded. */
+/** A try-to-persist plan's consequence verdicts by path, from their wording; every consequence of its leaves given one. */
 const tryToPersistConsequenceVerdicts = (id: string, plan: ActionPlan): Record<string, StepDurability> => {
     const given = TRY_TO_PERSIST_CONSEQUENCES[id] ?? {}
-    const ungraded = UNGRADED_CONSEQUENCES[id] ?? []
     const found = leavesOf(plan).flatMap(({ items }) => consequencesOf(items))
     const unknown = Object.keys(given).filter((says) => !found.some((consequence) => consequence.says === says))
     if (unknown.length > 0) {
@@ -141,9 +135,6 @@ const tryToPersistConsequenceVerdicts = (id: string, plan: ActionPlan): Record<s
     return Object.fromEntries(found.flatMap(({ path, says }) => {
         if (given[says] !== undefined) {
             return [[path, given[says]]]
-        }
-        if (ungraded.includes(says)) {
-            return []
         }
         throw new Error(`${id}'s consequence ${says} has no verdict`)
     }))

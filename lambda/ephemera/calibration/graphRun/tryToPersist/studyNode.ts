@@ -49,7 +49,8 @@
 // own template only (`tryToPersistPairedMoves`); asked for here it throws.
 //
 // **`lastingSplit`** (the lastingSplit plan, Slice 1): paired moves on a classified plan, with no supersession (LS-8), no `markMethod`,
-// and `alreadyHolds` replaced by `assertPositions`, an assertion code checks in the dry run (LS-3; lastingSplit.ts). It runs on its own
+// and `alreadyHolds` replaced by `assertPositions`, an assertion code checks in the dry run (LS-3; lastingSplit.ts), and since Slice 3c
+// `outsideTheRecord`, for an entry of a kind the record doesn't keep (LS-11). It runs on its own
 // template only (`tryToPersistLastingSplit`); asked for here it throws.
 //
 // A study set's spec may equal another's (`requiredHow` and `requiredHowFloorOn`), and the render check covers specs, not handlers: never
@@ -206,6 +207,9 @@ export type AlreadyHoldsWording = { description: string; entries: string; entry:
 /** `assertPositions`'s words (`lastingSplit`): its description, its list's, and each assertion's fields'. */
 export type AssertPositionsWording = { description: string; assertions: string; thing: string; place: string; placement: string; marksMet: string }
 
+/** `outsideTheRecord`'s words (`lastingSplit`, LS-11): its description, its list's, and its kind's. */
+export type OutsideTheRecordWording = { description: string; entries: string; kind: string }
+
 /** `narrate`'s words: its description; its `narration` is `finish`'s, in the draft's `PersistWording`. */
 export type NarrateWording = { description: string }
 
@@ -217,6 +221,7 @@ export type StudyWording = {
     markMethod?: MarkMethodWording
     alreadyHolds?: AlreadyHoldsWording
     assertPositions?: AssertPositionsWording
+    outsideTheRecord?: OutsideTheRecordWording
     cannotMeet?: CannotMeetWording | CannotMeetEntriesWording
     narrate?: NarrateWording
 }
@@ -239,7 +244,7 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false
     }
-    const { changePositions, criteriaMet, markMet, markMethod, alreadyHolds, assertPositions, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
+    const { changePositions, criteriaMet, markMet, markMethod, alreadyHolds, assertPositions, outsideTheRecord, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
     if (Object.keys(rest).length > 0) {
         return false
     }
@@ -256,6 +261,9 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
         return false
     }
     if (assertPositions !== undefined && !isWords(assertPositions, ['description', 'assertions', 'thing', 'place', 'placement', 'marksMet'])) {
+        return false
+    }
+    if (outsideTheRecord !== undefined && !isWords(outsideTheRecord, ['description', 'entries', 'kind'])) {
         return false
     }
     if (cannotMeet !== undefined && !isCannotMeetWording(cannotMeet) && !isCannotMeetEntriesWording(cannotMeet)) {

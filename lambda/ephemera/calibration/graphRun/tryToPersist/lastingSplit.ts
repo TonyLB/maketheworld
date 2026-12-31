@@ -13,6 +13,13 @@
 //   (`positionHolds`, the already-so change's own test), so it ranks with `changePositions`, in call order. One that holds carries out its
 //   entries; one that doesn't leaves them open with where the thing is. An entry a refused change claimed can't be answered by it (rule
 //   3). It writes no move: the first **loop-only** kind (tryToPersist/AGENT.md, "The loop's language and commit's").
+// - `outsideTheRecord` (LS-11, the user; Slice 3c): answers entries the record doesn't keep, of one of two kinds
+//   (`OUTSIDE_THE_RECORD_KINDS`): how a thing is placed in space, and how it is placed relative to another it doesn't touch. The record
+//   keeps contact (on, in), so placement without contact is outside it and a durable step of that kind is answered, not refused; contact
+//   the record can't write (against, glued to) is `cannotMeet`, as is a change to the thing itself (the user, 2026-12-30). Code checks
+//   that the entries exist and are open, that none was claimed by a refused change (rule 3, as an assertion), and that the kind is one of
+//   the two; that an entry is of that kind rests on the model's word. The whole call
+//   is refused on any fault. It writes nothing and lowers to nothing: the second loop-only kind.
 // - `cannotMeet` and `narrate`, the checklist platform's. No `markMethod` (it left persist: a step that leaves nothing lasting is the
 //   classification's) and no `alreadyHolds` (on the model's word).
 //
@@ -33,17 +40,34 @@ import { marksOf, PAIRED_WORDS } from './pairedMoves'
 import { cannotMeetEntriesSpecOf } from './planChecklist'
 import {
     applyChanges, CHANGE_POSITIONS_TOOL, changePositionsSpecOf, checkedChanges, checklistRender, ENDED, isCannotMeetEntriesWording, onlyStudyTools, positionHolds,
-    REQUIRED_HOW_VALUES, SCENE_NOW, studyPlaceName, studySceneAnswers, tryToPersistStudyNode, type AssertPositionsWording, type MoveInput,
+    REQUIRED_HOW_VALUES, SCENE_NOW, studyPlaceName, studySceneAnswers, tryToPersistStudyNode, type AssertPositionsWording, type MoveInput, type OutsideTheRecordWording,
     type TryToPersistStudyConfig,
 } from './studyNode'
 
 export const ASSERT_POSITIONS_TOOL = 'assertPositions'
+export const OUTSIDE_THE_RECORD_TOOL = 'outsideTheRecord'
+
+/**
+ * The kinds of fact the record doesn't keep (LS-11 (1), the user, 2026-12-30), each with how its answer line names it. The record keeps
+ * contact, so the kinds are placement without it: in space (which way up a thing is, which way it faces) and relative to another it
+ * doesn't touch (over, under, near, facing it). Categories, not examples, so the line stays one rule; contact the record can't write is
+ * `cannotMeet`'s.
+ */
+export const OUTSIDE_THE_RECORD_KINDS = {
+    'in space': 'how a thing is placed in space',
+    'relative to another': 'how a thing is placed relative to another it doesn\'t touch',
+} as const
+
+export type OutsideTheRecordKind = keyof typeof OUTSIDE_THE_RECORD_KINDS
+
+const KIND_NAMES = Object.keys(OUTSIDE_THE_RECORD_KINDS) as OutsideTheRecordKind[]
+const isKind = (value: unknown): value is OutsideTheRecordKind => typeof value === 'string' && (KIND_NAMES as string[]).includes(value)
 
 /** The state under the lasting split: the plan's checklist, each entry's mark inline on the plan, a refused change's claim among them (rule 3). */
 export type LastingSplitState = PlanChecklistState
 
 /** The ways to answer an entry, in the reminder, a refused `narrate` and the refusals. */
-const ANSWER_TOOLS = `${CHANGE_POSITIONS_TOOL}, ${ASSERT_POSITIONS_TOOL} or ${CANNOT_MEET_TOOL}`
+const ANSWER_TOOLS = `${CHANGE_POSITIONS_TOOL}, ${ASSERT_POSITIONS_TOOL}, ${OUTSIDE_THE_RECORD_TOOL} or ${CANNOT_MEET_TOOL}`
 
 /**
  * The lasting split's words on the checklist platform: paired moves' "answered" (draft 37), with its own answer tools. No tool marks an
@@ -184,6 +208,61 @@ export const assertPositionsHandler = (arg: ArgumentName): LoopTool<PersistTools
     return { text: lines.join('\n'), state: checklist.into(state) }
 }
 
+/** A refused `outsideTheRecord`: the fault, and nothing answered. */
+const notAnswered = (fault: string): string => `Not answered: ${fault}\nNothing was answered.`
+
+/**
+ * `outsideTheRecord`: the entries named, each open and unclaimed, answered as outside the record for the kind given, a mark of `met`
+ * with its `why` the kind, writing no move. Any fault refuses the whole call and answers nothing: entries not a non-empty list of ids,
+ * a kind not one of the two, an id no entry has, an entry already answered, or one a refused change claimed (rule 3). Answers without the scene.
+ */
+export const outsideTheRecordHandler: LoopTool<PersistToolsState>['handle'] = (given, { entries: ids, kind }): ToolStep<PersistToolsState> => {
+    if (given.end !== undefined) {
+        return { error: ENDED }
+    }
+    const { state: start, ...checklist } = planEntriesOf(given)
+    if (!Array.isArray(ids) || ids.length === 0 || ids.some((id) => typeof id !== 'string' || id.trim() === '')) {
+        return { text: notAnswered('entries must be a list of the ids of the steps and consequences the record doesn\'t keep, as the plan shows them.'), state: start }
+    }
+    if (!isKind(kind)) {
+        return { text: notAnswered(`kind must be one of: ${KIND_NAMES.join(', ')}.`), state: start }
+    }
+    const names = [...new Set((ids as string[]).map((id) => id.trim()))]
+    const faults = names.flatMap((name) => {
+        const mark = checklist.markOf(name)
+        if (mark === undefined) {
+            return [LASTING_WORDS.unknown(name)]
+        }
+        if (!isOpen(checklist, name)) {
+            return [LASTING_WORDS.alreadySettled(name)]
+        }
+        if (mark.claim !== undefined) {
+            return [`${name} was claimed by a change that was not recorded (${inParentheses(mark.claim)}); record a change that carries it out, or answer it with ${CANNOT_MEET_TOOL}.`]
+        }
+        return []
+    })
+    if (faults.length > 0) {
+        return { text: notAnswered(faults.join(' ')), state: start }
+    }
+    const why = OUTSIDE_THE_RECORD_KINDS[kind]
+    const marked = names.reduce((sofar, name) => sofar.withMark(name, { ...(sofar.markOf(name) as Persisted), status: 'met', why }), checklist as PlanEntryChecklist)
+    return { text: `Outside the record: ${names.join(', ')} (${why}).`, state: marked.into(start) }
+}
+
+/** `outsideTheRecord`'s spec under its words: the entries, and one of the two kinds. */
+export const outsideTheRecordSpecOf = (words: OutsideTheRecordWording): ToolSpec => ({
+    name: OUTSIDE_THE_RECORD_TOOL,
+    description: words.description,
+    inputSchema: {
+        type: 'object',
+        properties: {
+            entries: { type: 'array', items: { type: 'string' }, description: words.entries },
+            kind: { type: 'string', enum: KIND_NAMES, description: words.kind },
+        },
+        required: ['entries', 'kind'],
+    },
+})
+
 /** `assertPositions`' spec under its words: the assertions, each a thing, a place, a placement and the entries it carries out, required whole. */
 export const assertPositionsSpecOf = (words: AssertPositionsWording): ToolSpec => ({
     name: ASSERT_POSITIONS_TOOL,
@@ -222,16 +301,16 @@ const classifiedInputs = (inputs: TryToPersistInputs): TryToPersistInputs => {
 
 /**
  * The lasting split's tools under a draft's words: `changePositions` with `marksMet` and no `id`, answering in the study scene, and
- * `assertPositions`, each ending with the phase line; `cannotMeet` over entries; and `narrate`, `finish` under its name.
+ * `assertPositions` and `outsideTheRecord`, each ending with the phase line; `cannotMeet` over entries; and `narrate`, `finish` under its name.
  */
 export const lastingSplitToolsFor = (config: TryToPersistStudyConfig): LoopTool<PersistToolsState>[] => {
     onlyLastingSplit(config)
-    const { changePositions, assertPositions, alreadyHolds, markMethod, cannotMeet, narrate } = config.studyWording ?? {}
+    const { changePositions, assertPositions, outsideTheRecord, alreadyHolds, markMethod, cannotMeet, narrate } = config.studyWording ?? {}
     if (
         changePositions === undefined || changePositions.marksMet === undefined || changePositions.id !== undefined
-        || assertPositions === undefined || alreadyHolds !== undefined || markMethod !== undefined || !isCannotMeetEntriesWording(cannotMeet) || narrate === undefined
+        || assertPositions === undefined || outsideTheRecord === undefined || alreadyHolds !== undefined || markMethod !== undefined || !isCannotMeetEntriesWording(cannotMeet) || narrate === undefined
     ) {
-        throw new Error('lastingSplit: lastingSplit needs studyWording for changePositions (with marksMet, without id), assertPositions, cannotMeet (over entries) and narrate, and none for alreadyHolds or markMethod')
+        throw new Error('lastingSplit: lastingSplit needs studyWording for changePositions (with marksMet, without id), assertPositions, outsideTheRecord, cannotMeet (over entries) and narrate, and none for alreadyHolds or markMethod')
     }
     const names: ArgumentNames = changePositions.names ?? {}
     const changes = renamedTool({ spec: changePositionsSpecOf(changePositions), handle: lastingChangePositionsHandler(shownName(names)) }, names)
@@ -240,6 +319,7 @@ export const lastingSplitToolsFor = (config: TryToPersistStudyConfig): LoopTool<
     return [
         phased(studySceneAnswers(config)(changes)),
         phased({ spec: assertPositionsSpecOf(assertPositions), handle: assertPositionsHandler((code) => code) }),
+        phased({ spec: outsideTheRecordSpecOf(outsideTheRecord), handle: outsideTheRecordHandler }),
         { spec: cannotMeetEntriesSpecOf(cannotMeet), handle: cannotMeetHandlerOf(LASTING_WORDS) },
         narrateToolOf(LASTING_WORDS)(finish, narrate.description),
     ]
@@ -249,7 +329,7 @@ export const lastingSplitToolsFor = (config: TryToPersistStudyConfig): LoopTool<
  * The loop of the lasting split: a classified plan shown in persist's view under `leaves` (a passing step as `- in passing,`), every entry
  * open and no claims at the start. Its round runs the scene's calls and assertions in call order, then `cannotMeet`, then `narrate`
  * (`rank`); code stops it once the command has ended (`done`); a turn ended with the command open is reminded once with what remains.
- * Its tools' version is its own, written out
+ * Its tools' version is its own, written out (2 since Slice 3c: `outsideTheRecord`, and the reminder naming it)
  * (graphHarness AGENT.md, Versions: "A tool loop's code is versioned by hand, per node").
  */
 export const tryToPersistLastingSplitNode = toolLoopNode({
@@ -257,7 +337,7 @@ export const tryToPersistLastingSplitNode = toolLoopNode({
     render: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): string => checklistRender('leaves')(classifiedInputs(inputs), config),
     tools: {
         ...tryToPersistStudyNode.tools,
-        version: 1,
+        version: 2,
         initial: (inputs: TryToPersistInputs, config: TryToPersistStudyConfig): PersistToolsState => {
             onlyLastingSplit(config)
             const { plan } = classifiedInputs(inputs)

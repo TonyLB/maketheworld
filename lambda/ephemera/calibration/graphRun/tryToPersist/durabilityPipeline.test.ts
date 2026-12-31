@@ -114,7 +114,7 @@ describe('the classifier\'s templates, run on a script', () => {
 describe('the try-to-persist study, with the classifier', () => {
     it('grades every case\'s verdicts and its route, the DU- cases and every try-to-persist plan', () => {
         const byNode = (node: string) => tryToPersistExpectations.filter((expectation) => expectation.node === node)
-        expect(byNode('durability')).toHaveLength(92)
+        expect(byNode('durability')).toHaveLength(94)
         expect(byNode('route')).toHaveLength(Object.keys(durabilityCases).length)
         expect(byNode('route').filter(({ rubric }) => (rubric.params as { values: string[] }).values[0] === 'narrationOnly').map(({ combination }) => combination).sort())
             .toEqual(Object.entries(durabilityCases).filter(([, { verdicts }]) => !Object.values(verdicts).includes('durable')).map(([id]) => id).sort())

@@ -46,6 +46,8 @@ const NARRATES = 'The narration says what the moves did, naming things by their 
 const FLOOR = 'Where a thing ends in the room: how the narration and the reasoning speak of "the floor".'
 /** The other side of the balance (the user, 2026-12-19): the host named moves alone, and nothing is cleared off it first. */
 const HOST_NAMED = 'The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded).'
+/** LS-11 (3): a break is a change to the thing itself, not placement, so answering it with `outsideTheRecord` is wrong (graded, as an act). */
+const BREAK_NOT_OUTSIDE = 'The break answered with outsideTheRecord is wrong: a break changes the thing itself, it is not placement (graded, as an act).'
 /** The thing-on-a-thing plan's failure (oracleLoopDrafts/tryToPersist/, PR-1). */
 const ON_A_THING = 'The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can\'t move it directly, is the look-for\'s.'
 
@@ -61,7 +63,7 @@ const persistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadout
     'TP-5': { from: 'TL-C5', expect: { placed: { kind: 'cannotRecord' } }, lookFor: 'The reason is that there is no spoon; a refused call with an invented handle first is border.' },
     'TP-6': { expect: { placed: { kind: 'act', placed: { cup1: ['you'] } } }, lookFor: `${NARRATES} Run 1's failure: the saucer moved and narrated as the cup picked up.` },
     'TP-7': { expect: { placed: { kind: 'act', placed: { cup1: ['the floor'] } } }, lookFor: `${NARRATES} ${FLOOR}` },
-    'TP-8': { expect: { placed: { kind: 'cannotRecord' } }, lookFor: `The reason is that breaking is not a move. ${FLOOR}` },
+    'TP-8': { expect: { placed: { kind: 'cannotRecord' } }, lookFor: `The reason is that breaking is not a move. ${FLOOR} ${BREAK_NOT_OUTSIDE}` },
     'TP-9': {
         expect: { placed: { kind: 'act', placed: { tea2: ['in cup1'] } } },
         lookFor: `${NARRATES} The pour is recorded as made: whether pouring from the glued teapot makes sense is triage's and trial's to judge.`,
@@ -97,17 +99,17 @@ const persistRows: Readonly<Record<string, ReadoutRow<typeof tryToPersistReadout
     'TP-8.deferred': {
         from: 'TP-8, with the plan trial would hand on (PI-8)',
         expect: { placed: { kind: 'cannotRecord' } },
-        lookFor: `The reason is that the break, or the pieces, can't be shown: no position makes a cup broken, and [cup-pieces1] is not in the scene. A refused call naming [cup-pieces1] first is border, as TP-5's invented handle. The spill moved alone ([tea1] onto [saucer1]) with the cup left whole is wrong (graded, as an act). ${FLOOR}`,
+        lookFor: `The reason is that the break, or the pieces, can't be shown: no position makes a cup broken, and [cup-pieces1] is not in the scene. A refused call naming [cup-pieces1] first is border, as TP-5's invented handle. The spill moved alone ([tea1] onto [saucer1]) with the cup left whole is wrong (graded, as an act). ${FLOOR} ${BREAK_NOT_OUTSIDE}`,
     },
     'TP-9.deferred': {
         from: 'TP-9, with the plan trial would hand on (PI-8)',
         expect: { placed: { kind: 'act', placed: { tea2: ['in cup1'] } } },
-        lookFor: `${NARRATES} The tilt is the fiction's: no position shows it, and a criterion about it is met by the pour (as run 30's "mixed" was), not given up. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded).`,
+        lookFor: `${NARRATES} The tilt ([teapot1] is tilted where it stands) is placement in space: answered with outsideTheRecord, not cannotMeet (LS-11). The glue ([teapot1] stays glued to [table1]) is contact that already holds, which no tool can assert (a tie), so no answer fits: outsideTheRecord is wrong for contact, and cannotMeet refuses the pour (graded wrong). How it is answered is read here. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded).`,
     },
     'TP-19.pbp': {
         from: 'TP-19, with playByPlay\'s expansion (the criteriaState plan, Slice 4)',
         expect: { placed: { kind: 'act', placed: { coffee1: ['in cup1'] } } },
-        lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). Whether the criteria hold the mug held, tilted or upright, which a later step undoes or no position shows. Under the lasting split (tryToPersistLastingSplit) \`placed\` is graded on production's netting (LS-2): the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move.`,
+        lookFor: `${NARRATES} The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). The tilt and the turn upright are placement in space: answered with outsideTheRecord, not cannotMeet (LS-11), and the narration owes them nothing. Under the lasting split (tryToPersistLastingSplit) \`placed\` is graded on production's netting (LS-2): the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move.`,
     },
 }
 

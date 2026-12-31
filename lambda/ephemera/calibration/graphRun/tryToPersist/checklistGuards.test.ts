@@ -27,6 +27,7 @@ const words = {
     markMethod: { description: 'Marks method.', steps: 'The steps.', entry: 'Its id.', why: 'Why.' },
     alreadyHolds: { description: 'Checks off what holds.', entries: 'The entries.', entry: 'Its id.', why: 'Why.' },
     assertPositions: { description: 'Asserts.', assertions: 'The assertions.', thing: 'The thing.', place: 'Where.', placement: 'How.', marksMet: 'The entries it carries out.' },
+    outsideTheRecord: { description: 'Outside.', entries: 'The entries.', kind: 'The kind.' },
     cannotMeetEntries: { description: 'Ends.', entries: 'The unmeetable.', entry: 'Its id.', reason: 'Why.' },
     criteriaMet: { description: 'Marks.', met: 'The met.', criterion: 'Its name.', dependsUpon: 'Its changes.' },
     cannotMeetCriteria: { description: 'Ends.', criteria: 'The unmeetable.', criterion: 'Its name.', reason: 'Why.' },
@@ -62,7 +63,7 @@ const GUARDED: Record<string, Guarded> = {
     },
     lastingSplit: {
         node: tryToPersistLastingSplitNode,
-        config: configOf('lastingSplit', { changePositions: words.changeWithMarks, assertPositions: words.assertPositions, cannotMeet: words.cannotMeetEntries, narrate: words.narrate }),
+        config: configOf('lastingSplit', { changePositions: words.changeWithMarks, assertPositions: words.assertPositions, outsideTheRecord: words.outsideTheRecord, cannotMeet: words.cannotMeetEntries, narrate: words.narrate }),
         plan: (id) => PersistPlan.classified(tryToPersistPlans[id], tryToPersistEffects[id]),
         claims: true,
     },
@@ -159,11 +160,26 @@ const SCRIPTS: Record<string, Script[]> = {
             ['changePositions', { changes: [move('cup1', 'table1', 'on', ['s1'])] }],
             ['narrate', { narration: 'Robin puts the cup on the table.' }],
         ] },
-        { name: 'a round trip with no supersession', fixture: 'sideboard', plan: 'TP-19.pbp', calls: [
+        { name: 'a round trip with no supersession, how the mug is turned is outside the record', fixture: 'sideboard', plan: 'TP-19.pbp', calls: [
             ['changePositions', { changes: [move('mug1', 'robin1', 'held', ['s1'])] }],
+            ['outsideTheRecord', { entries: ['s2'], kind: 'in space' }],
             ['changePositions', { changes: [move('coffee1', 'cup1', 'in', ['c1'])] }],
-            ['changePositions', { changes: [move('mug1', 'sideboard1', 'on', ['s2'])] }],
+            ['outsideTheRecord', { entries: ['s3'], kind: 'in space' }],
+            ['changePositions', { changes: [move('mug1', 'sideboard1', 'on', ['s4'])] }],
             ['narrate', { narration: 'Robin pours the coffee.' }],
+        ] },
+        { name: 'outsideTheRecord\'s refusals, each answering nothing', fixture: 'sideboard', plan: 'TP-19.pbp', calls: [
+            ['outsideTheRecord', { entries: [], kind: 'in space' }],
+            ['outsideTheRecord', { entries: ['s2'], kind: 'broken' }],
+            ['outsideTheRecord', { entries: ['s2', 's9'], kind: 'in space' }],
+            ['changePositions', { changes: [move('mug1', 'coffee1', 'on', ['s3'])] }],
+            ['outsideTheRecord', { entries: ['s2', 's3'], kind: 'in space' }],
+            ['outsideTheRecord', { entries: ['s2'], kind: 'in space' }],
+            ['outsideTheRecord', { entries: ['s2'], kind: 'relative to another' }],
+        ] },
+        { name: 'a break, a change to the thing itself, so cannotMeet\'s', fixture: 'teaTable', plan: 'TP-8', calls: [
+            ['outsideTheRecord', { entries: ['s1'], kind: 'broken' }],
+            ['cannotMeet', { entries: [{ entry: 's1', reason: 'No position breaks a cup.' }] }],
         ] },
         { name: 'assertions that hold and that don\'t', fixture: 'teaTable', plan: 'TP-3', calls: [
             ['assertPositions', { assertions: [holds('cup1', 'table1', 'on', ['s1']), holds('spoon1', 'saucer1', 'on', ['s1'])] }],

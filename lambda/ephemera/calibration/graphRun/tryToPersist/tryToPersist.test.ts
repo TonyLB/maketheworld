@@ -70,15 +70,15 @@ describe('the try-to-persist study', () => {
         expect(tryToPersistCorpus.combinations['TP-2.expanded'].roles).toEqual({ fixture: 'teaTable', actorName: 'actor', plan: 'TP-2.expanded', effects: 'TP-2.expanded.effects' })
     })
 
-    it('classifies the lasting split\'s seven cases by hand, only TP-19.pbp with transient steps, and gives no other combination effects (LS-1)', () => {
+    it('classifies the lasting split\'s seven cases by hand, every step durable since Slice 3c, and gives no other combination effects (LS-1)', () => {
         expect(Object.keys(tryToPersistEffects).sort()).toEqual(['TP-1', 'TP-19.pbp', 'TP-2.expanded', 'TP-3', 'TP-4', 'TP-5', 'TP-8'])
         Object.entries(tryToPersistEffects).forEach(([id, effects]) => {
             expect(isClassifiedPlan(PersistPlan.classified(tryToPersistPlans[id], effects))).toBe(true)
             expect(tryToPersistCorpus.combinations[id].roles.effects).toBe(`${id}.effects`)
             expect(tryToPersistCorpus.elements[`${id}.effects`]).toMatchObject({ kind: 'effects', content: effects })
         })
-        expect(Object.entries(tryToPersistEffects).filter(([, effects]) => Object.values(effects).includes('transient')).map(([id]) => id)).toEqual(['TP-19.pbp'])
-        expect(Object.values(tryToPersistEffects['TP-19.pbp'])).toEqual(['durable', 'transient', 'transient', 'durable', 'durable'])
+        // TP-19.pbp's tilt and turn upright, placement in space, durable since Slice 3c (LS-11 (6)): answered by outsideTheRecord.
+        expect(Object.entries(tryToPersistEffects).filter(([, effects]) => Object.values(effects).includes('transient')).map(([id]) => id)).toEqual([])
         Object.entries(tryToPersistCorpus.combinations).filter(([id]) => !(id in tryToPersistEffects)).forEach(([, { roles }]) => {
             expect(roles.effects).toBeUndefined()
         })
@@ -346,11 +346,12 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'pairedCriteria', undefined, dir)).toEqual({ problems: ['pairedCriteria.wording.json asks for pairedMoves with cannotMeet\'s words over criteria (entries and entry wanted)'] })
     })
 
-    it('carry a lastingSplit draft whole, and refuse one with alreadyHolds or markMethod, without assertPositions, or with an id', () => {
+    it('carry a lastingSplit draft whole, and refuse one with alreadyHolds or markMethod, without assertPositions or outsideTheRecord, or with an id', () => {
         const changePositions = { description: 'd', changes: 'c', marksMet: 'k', thing: 't', newPlace: 'n', placement: 'p' }
         const studyWording = {
             changePositions,
             assertPositions: { description: 'd', assertions: 'a', thing: 't', place: 'p', placement: 'h', marksMet: 'k' },
+            outsideTheRecord: { description: 'd', entries: 'e', kind: 'k' },
             cannotMeet: { description: 'd', entries: 'e', entry: 'n', reason: 'r' },
             narrate: { description: 'd' },
         }
@@ -362,6 +363,9 @@ describe('the try-to-persist study\'s drafts', () => {
         const { assertPositions: _a, ...noAssert } = studyWording
         write('noAssert', JSON.stringify({ ...draft, studyWording: noAssert }))
         expect(tryToPersistDraftConfig('attempt', 'noAssert', undefined, dir)).toEqual({ problems: ['noAssert.wording.json asks for lastingSplit with no studyWording for assertPositions'] })
+        const { outsideTheRecord: _o, ...noOutside } = studyWording
+        write('noOutside', JSON.stringify({ ...draft, studyWording: noOutside }))
+        expect(tryToPersistDraftConfig('attempt', 'noOutside', undefined, dir)).toEqual({ problems: ['noOutside.wording.json asks for lastingSplit with no studyWording for outsideTheRecord'] })
         write('lastingId', JSON.stringify({ ...draft, studyWording: { ...studyWording, changePositions: { ...changePositions, id: 'i' } } }))
         expect(tryToPersistDraftConfig('attempt', 'lastingId', undefined, dir)).toEqual({ problems: ['lastingId.wording.json asks for lastingSplit with changePositions.id: its changes name the entries they carry out, not an id'] })
     })

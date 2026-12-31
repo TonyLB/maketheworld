@@ -85,11 +85,13 @@ export const tryToPersistPlans: Readonly<Record<string, ActionPlan>> = {
             { add: 'consequence', to: TP_8.steps[0].path, says: '[tea1] spills onto [saucer1]' },
         ],
     }, TEA_TABLE, { author: 'consequences', adds: ['consequence', 'improvise'], handlesAre: 'in the scene or improvised' }),
-    // Triage defers on the securing: the teapot is glued to the table, so it tilts where it stands.
+    // Triage defers on the securing: the teapot is glued to the table, so it tilts where it stands. The joined consequence ("stays glued
+    // to [table1], tilted where it stands") is two since Slice 3c (LS-11 (6)): one fact each, so each has its own verdict.
     'TP-9.deferred': merged(TP_9, {
         changes: [
             { add: 'consequence', to: TP_9.steps[0].path, says: '[tea2] is in [cup1]' },
-            { add: 'consequence', to: TP_9.steps[0].path, says: '[teapot1] stays glued to [table1], tilted where it stands' },
+            { add: 'consequence', to: TP_9.steps[0].path, says: '[teapot1] stays glued to [table1]' },
+            { add: 'consequence', to: TP_9.steps[0].path, says: '[teapot1] is tilted where it stands' },
         ],
     }, TEA_TABLE, { author: 'consequences', adds: ['consequence'] }),
     // The criteriaState plan, Slice 4 (the user, 2026-12-22): a play-by-play pour, with a step a later one undoes (the mug picked up, then
@@ -112,7 +114,8 @@ export const TRY_TO_PERSIST_VARIANTS: Readonly<Record<string, string>> = { 'TP-2
 /**
  * The lasting split's hand classification (LS-1): each case's steps without sub-steps, by path, and since Slice 3c its consequences too
  * (a classified plan asks a verdict of each: tryToPersist/persistPlan.ts), both durable by the user's rulings (durabilityCorpus.ts,
- * `TRY_TO_PERSIST_CONSEQUENCES`). A durable consequence is an entry as before, so persist's render is unchanged.
+ * `TRY_TO_PERSIST_CONSEQUENCES`). A durable consequence is an entry as before, so persist's render is unchanged. TP-19.pbp's tilt and
+ * turn upright are durable since Slice 3c (placement in space, LS-5; held until `outsideTheRecord` could answer them, LS-11 (6)).
  */
 export const tryToPersistEffects: Readonly<Record<string, Readonly<Record<string, StepDurability>>>> = {
     'TP-1': { 'put-cup1-on': 'durable' },
@@ -121,5 +124,5 @@ export const tryToPersistEffects: Readonly<Record<string, Readonly<Record<string
     'TP-5': { 'put-spoon-on': 'durable' },
     'TP-8': { 'break-cup1': 'durable' },
     'TP-2.expanded': { 'take-cup1-saucer1': 'durable', 'take-cup1-saucer1.tea1-stays-in': 'durable', 'put-saucer1-on-2': 'durable' },
-    'TP-19.pbp': { 'pick-up-mug1': 'durable', 'tilt-mug1-over': 'transient', 'turn-mug1-upright': 'transient', 'set-mug1-back': 'durable', 'tilt-mug1-over.coffee1-in-cup1': 'durable' },
+    'TP-19.pbp': { 'pick-up-mug1': 'durable', 'tilt-mug1-over': 'durable', 'turn-mug1-upright': 'durable', 'set-mug1-back': 'durable', 'tilt-mug1-over.coffee1-in-cup1': 'durable' },
 }
