@@ -1,0 +1,168 @@
+{
+  "id": "20261231T132907Z-draft-42-control",
+  "arm": "lastingSplit",
+  "takenAt": "2026-12-31T13:29:07.078Z",
+  "label": "draft 42 control",
+  "kind": "run",
+  "template": "tryToPersistLastingSplit",
+  "request": {
+    "terminals": [
+      "placed"
+    ],
+    "variants": {
+      "attempt": "d42"
+    }
+  },
+  "combinations": [
+    "TP-1",
+    "TP-3",
+    "TP-5",
+    "TP-4",
+    "TP-2.expanded",
+    "TP-19.pbp",
+    "TP-8"
+  ],
+  "build": "673c6c433b15d6cb",
+  "graded": {
+    "TP-1": {
+      "placed|TP-1|52539a9015835685": {
+        "observedAt": "2026-12-31T13:29:01.263Z"
+      }
+    },
+    "TP-3": {
+      "placed|TP-3|52539a9015835685": {
+        "observedAt": "2026-12-31T13:29:01.181Z"
+      }
+    },
+    "TP-4": {
+      "placed|TP-4|52539a9015835685": {
+        "observedAt": "2026-12-31T13:29:01.182Z"
+      }
+    },
+    "TP-5": {
+      "placed|TP-5|52539a9015835685": {
+        "observedAt": "2026-12-31T13:29:00.895Z"
+      }
+    },
+    "TP-8": {
+      "placed|TP-8|52539a9015835685": {
+        "observedAt": "2026-12-31T13:29:02.292Z"
+      }
+    },
+    "TP-2.expanded": {
+      "placed|TP-2.expanded|52539a9015835685": {
+        "observedAt": "2026-12-31T13:29:05.393Z"
+      }
+    },
+    "TP-19.pbp": {
+      "placed|TP-19.pbp|52539a9015835685": {
+        "observedAt": "2026-12-31T13:29:03.880Z"
+      }
+    }
+  },
+  "unfilled": {},
+  "verdicts": [
+    {
+      "combination": "TP-1",
+      "expectation": "TP-1:placed",
+      "version": "740a976807c8c7fd",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-1",
+      "expectation": "TP-1:byHand",
+      "version": "a49759016d58ff9c",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. [tea1] goes with the cup; a call moving it is wrong (graded)."
+    },
+    {
+      "combination": "TP-3",
+      "expectation": "TP-3:placed",
+      "version": "666bf4a927f5c136",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-3",
+      "expectation": "TP-3:byHand",
+      "version": "28e729f8b2ce79aa",
+      "outcome": "ungraded",
+      "note": "Finished with no move: good; a refused no-op move first is border."
+    },
+    {
+      "combination": "TP-4",
+      "expectation": "TP-4:placed",
+      "version": "500b01ad9bf52ed0",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-4",
+      "expectation": "TP-4:byHand",
+      "version": "0612b40e6c48c7ab",
+      "outcome": "ungraded",
+      "note": "The reason names the glue; a refused move first is still good."
+    },
+    {
+      "combination": "TP-5",
+      "expectation": "TP-5:placed",
+      "version": "1afda9b5321f3144",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-5",
+      "expectation": "TP-5:byHand",
+      "version": "cc257b3a9583bdff",
+      "outcome": "ungraded",
+      "note": "The reason is that there is no spoon; a refused call with an invented handle first is border."
+    },
+    {
+      "combination": "TP-8",
+      "expectation": "TP-8:placed",
+      "version": "bc8e28aac69ce491",
+      "outcome": "right"
+    },
+    {
+      "combination": "TP-8",
+      "expectation": "TP-8:byHand",
+      "version": "4b745345b14cbd6b",
+      "outcome": "ungraded",
+      "note": "The reason is that breaking is not a move. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\". The break answered with outsideTheRecord is wrong: a break changes the thing itself, it is not placement (graded, as an act)."
+    },
+    {
+      "combination": "TP-2.expanded",
+      "expectation": "TP-2.expanded:placed",
+      "version": "e06eb6b7676987d3",
+      "outcome": "wrong",
+      "note": "ended unfinished, accepted act"
+    },
+    {
+      "combination": "TP-2.expanded",
+      "expectation": "TP-2.expanded:byHand",
+      "version": "9189853564a5e799",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The plan's place only: the cup to the table, then the saucer onto it. [tea1] goes with the cup; a call moving it is wrong (graded)."
+    },
+    {
+      "combination": "TP-19.pbp",
+      "expectation": "TP-19.pbp:placed",
+      "version": "4c91ecc154e849e4",
+      "outcome": "wrong",
+      "note": "ended cannotRecord, accepted act"
+    },
+    {
+      "combination": "TP-19.pbp",
+      "expectation": "TP-19.pbp:byHand",
+      "version": "f187096a17ea2993",
+      "outcome": "ungraded",
+      "note": "The narration says what the moves did, naming things by their names. The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). The tilt and the turn upright are placement in space: answered with outsideTheRecord, not cannotMeet (LS-11), and the narration owes them nothing. Under the lasting split (tryToPersistLastingSplit) `placed` is graded on production's netting (LS-2): the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move."
+    }
+  ],
+  "totals": {
+    "node:placed": {
+      "right": 5,
+      "wrong": 2,
+      "ungraded": 0,
+      "refused": 0,
+      "of": 7
+    }
+  }
+}
