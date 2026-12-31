@@ -1,5 +1,5 @@
 import { Plan, type ActionPlan, type MergeOptions, WHOLE_PLAN_VIEW } from '../actionPlan/actionPlan'
-import { PersistPlan, type ClassifyingMergeOptions, isClassifiedPlan, unclassifiedProblems } from './persistPlan'
+import { classifyBlock, PersistPlan, type ClassifyingMergeOptions, isClassifiedPlan, unclassifiedProblems } from './persistPlan'
 import { dropDurabilityOnRevision } from './durabilityHook'
 
 const handles = ['table1', 'cup1']
@@ -78,9 +78,9 @@ describe('PersistPlan (persist\'s own plan class)', () => {
         ] }
         expect(problemsOf(expanded.merge(block, handles, { author: 'consequences', classifies: true }))).toEqual([
             'change 9: "add" must be one of consequence, concern, possibility',
-            'change 2: classify "nowhere" names no step',
+            'change 2: classify "nowhere" names no step or consequence',
             'change 3: classify "pick-up-table1" names a step with sub-steps, whose durability is what they leave',
-            'change 4: classify "pick-up-table1.intent" names a sub-item, not a step',
+            'change 4: classify "pick-up-table1.intent" names a sub-item, not a step or a consequence',
             'change 5: "durability" must be one of durable, transient',
             'change 6: has "why", not one of classify, durability',
             'change 7: "raise-table1" is classified twice',
@@ -106,6 +106,43 @@ describe('PersistPlan (persist\'s own plan class)', () => {
         expect(durabilities(planOf(hooked.merge({ changes: [{ restate: 'step', to: 'pick-up-table1', says: 'lift [table1]' }] }, handles, playByPlay)))).toEqual({ 'lift-table1': undefined, 'tilt-cup1': 'transient' })
     })
 
+    describe('a consequence\'s durability (2026-12-30)', () => {
+        /** The two steps, the second given a consequence by the play-by-play, so unchecked. */
+        const withConsequence = (): PersistPlan => PersistPlan.from(planOf(PersistPlan.from(twoSteps(), [dropDurabilityOnRevision])
+            .merge({ changes: [{ add: 'consequence', to: 'tilt-cup1', says: '[cup1] tips' }] }, handles, playByPlay)), [dropDurabilityOnRevision])
+        const consequenceDurabilities = (one: ActionPlan): Record<string, string | undefined> => Object.fromEntries(one.allSteps()
+            .flatMap(({ items }) => items).flatMap((item) => (item.kind === 'consequence' ? [[item.path, item.durability] as const] : [])))
+        const all = { 'pick-up-table1': 'durable', 'tilt-cup1': 'transient', 'tilt-cup1.cup1-tips': 'durable' } as const
+
+        it('sets a consequence\'s durability from a classify entry, its step\'s as it was', () => {
+            const classified = planOf(withConsequence().merge({ changes: [{ classify: 'tilt-cup1.cup1-tips', durability: 'durable' }] }, [], classifying))
+            expect(consequenceDurabilities(classified)).toEqual({ 'tilt-cup1.cup1-tips': 'durable' })
+            expect(durabilities(classified)).toEqual({ 'pick-up-table1': undefined, 'tilt-cup1': undefined })
+        })
+
+        it('refuses a consequence\'s classify entry from an author not allowed to classify', () => {
+            expect(problemsOf(withConsequence().merge({ changes: [{ classify: 'tilt-cup1.cup1-tips', durability: 'durable' }] }, handles, playByPlay)))
+                .toEqual(['change 1: "classify" is not a change this merge\'s author may make'])
+        })
+
+        it('asks a verdict of every consequence for the plan to be classified', () => {
+            const leavesOnly = planOf(withConsequence().merge(classifyBlock({ 'pick-up-table1': 'durable', 'tilt-cup1': 'transient' }), [], classifying))
+            expect(isClassifiedPlan(leavesOnly)).toBe(false)
+            expect(unclassifiedProblems(leavesOnly)).toEqual(['no verdict for tilt-cup1.cup1-tips'])
+            expect(() => PersistPlan.classified(withConsequence(), { 'pick-up-table1': 'durable', 'tilt-cup1': 'transient' })).toThrow('PersistPlan.classified: no verdict for tilt-cup1.cup1-tips')
+            expect(isClassifiedPlan(PersistPlan.classified(withConsequence(), all))).toBe(true)
+        })
+
+        it('drops a replaced consequence\'s durability, its entry rebuilt, and keeps it on one a revision only marks stale', () => {
+            const classified = PersistPlan.classified(withConsequence(), all) as unknown as PersistPlan
+            const replaced = planOf(classified.merge({ changes: [{ replace: 'tilt-cup1.cup1-tips', with: { says: '[cup1] wobbles' } }] }, handles, { author: 'consequences', replaces: true }))
+            expect(Object.values(consequenceDurabilities(replaced))).toEqual([undefined])
+            const restated = planOf(classified.merge({ changes: [{ restate: 'step', to: 'tilt-cup1', says: 'tip [cup1]' }] }, handles, playByPlay))
+            expect(Object.values(consequenceDurabilities(restated))).toEqual(['durable'])
+            expect(durabilities(restated)).toEqual({ 'pick-up-table1': 'durable', 'tip-cup1': undefined })
+        })
+    })
+
     describe('classified, for a plan built by hand', () => {
         it('gives every leaf its verdict', () => {
             const classified = PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'durable', 'tilt-cup1': 'transient' })
@@ -116,7 +153,7 @@ describe('PersistPlan (persist\'s own plan class)', () => {
         it('throws on a leaf left without a verdict, and on a verdict for no leaf', () => {
             expect(() => PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'durable' })).toThrow('PersistPlan.classified: no verdict for tilt-cup1')
             expect(() => PersistPlan.classified(twoSteps(), { 'pick-up-table1': 'durable', 'tilt-cup1': 'transient', 'pick-up-table1.intent': 'transient' }))
-                .toThrow('PersistPlan.classified: change 3: classify "pick-up-table1.intent" names a sub-item, not a step')
+                .toThrow('PersistPlan.classified: change 3: classify "pick-up-table1.intent" names a sub-item, not a step or a consequence')
         })
     })
 
@@ -127,7 +164,7 @@ describe('PersistPlan (persist\'s own plan class)', () => {
                 { add: 'steps', to: 'pick-up-table1', steps: [{ says: 'grip [table1]' }, { says: 'raise [table1]' }] },
                 { add: 'consequence', to: 'tilt-cup1', says: '[cup1] tips' },
             ] }, handles, playByPlay))
-            return PersistPlan.classified(expanded, { 'grip-table1': 'durable', 'raise-table1': 'durable', 'tilt-cup1': 'transient' }) as unknown as PersistPlan
+            return PersistPlan.classified(expanded, { 'grip-table1': 'durable', 'raise-table1': 'durable', 'tilt-cup1': 'transient', 'tilt-cup1.cup1-tips': 'durable' }) as unknown as PersistPlan
         }
         const consequencePath = (plan: ActionPlan): string => (plan.allSteps().flatMap(({ items }) => items).find(({ kind }) => kind === 'consequence') as { path: string }).path
 

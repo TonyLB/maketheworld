@@ -756,10 +756,67 @@ Still open: cup-on-table, saucer-on-cup.",
 ]
 `;
 
-exports[`the checklist loops' guards lastingSplit a round trip with no supersession 1`] = `
+exports[`the checklist loops' guards lastingSplit a break, a change to the thing itself, so cannotMeet's 1`] = `
 Array [
   Object {
-    "reminder": "Still to answer: s1, c1, s2. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: kind must be one of: in space, relative to another.
+Nothing was answered.
+
+Still to answer: s1.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "s1": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Recorded: nothing will change.",
+    "call": "cannotMeet",
+    "reminder": undefined,
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "end": Object {
+        "cannotRecord": "s1: No position breaks a cup.",
+      },
+      "marks": Object {
+        "s1": Object {
+          "status": "cannotMeet",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+]
+`;
+
+exports[`the checklist loops' guards lastingSplit a round trip with no supersession, how the mug is turned is outside the record 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "start": Object {
       "actions": Array [],
       "claims": Object {},
@@ -771,6 +828,12 @@ Array [
           "status": "open",
         },
         "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
           "status": "open",
         },
       },
@@ -797,9 +860,9 @@ In [mug1] there is [coffee1] Coffee.
 
 End of scene.
 
-Still to answer: c1, s2.",
+Still to answer: s2, c1, s3, s4.",
     "call": "changePositions",
-    "reminder": "Still to answer: c1, s2. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "state": Object {
       "actions": Array [],
       "claims": Object {},
@@ -811,6 +874,49 @@ Still to answer: c1, s2.",
           "status": "met",
         },
         "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Outside the record: s2 (how a thing is placed in space).
+
+Still to answer: c1, s3, s4.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "met",
+        },
+        "s2": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
           "status": "open",
         },
       },
@@ -842,9 +948,9 @@ You, [robin1] Robin, are holding [mug1] Mug.
 
 End of scene.
 
-Still to answer: s2.",
+Still to answer: s3, s4.",
     "call": "changePositions",
-    "reminder": "Still to answer: s2. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "state": Object {
       "actions": Array [],
       "claims": Object {},
@@ -856,6 +962,13 @@ Still to answer: s2.",
           "status": "met",
         },
         "s2": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
           "status": "open",
         },
       },
@@ -876,7 +989,51 @@ Still to answer: s2.",
     },
   },
   Object {
-    "answer": "Moved: [mug1] from [robin1] onto [sideboard1]. Carries out: s2.
+    "answer": "Outside the record: s3 (how a thing is placed in space).
+
+Still to answer: s4.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "met",
+        },
+        "s1": Object {
+          "status": "met",
+        },
+        "s2": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s3": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [
+        Object {
+          "from": "OBJECT#Sideboard",
+          "moved": "OBJECT#Mug",
+          "to": "CHARACTER#Actor",
+        },
+        Object {
+          "from": "OBJECT#Mug",
+          "hostingKind": "In",
+          "moved": "OBJECT#Coffee",
+          "to": "OBJECT#Cup",
+        },
+      ],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Moved: [mug1] from [robin1] onto [sideboard1]. Carries out: s4.
 
 The scene now:
 
@@ -907,6 +1064,14 @@ Every step and consequence is answered. Call narrate with one sentence saying wh
           "status": "met",
         },
         "s2": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s3": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s4": Object {
           "status": "met",
         },
       },
@@ -951,6 +1116,14 @@ Every step and consequence is answered. Call narrate with one sentence saying wh
         },
         "s2": Object {
           "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s3": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s4": Object {
+          "status": "met",
         },
       },
       "moves": Array [
@@ -981,7 +1154,7 @@ Every step and consequence is answered. Call narrate with one sentence saying wh
 exports[`the checklist loops' guards lastingSplit an assertion after a change, and one refused by a claim 1`] = `
 Array [
   Object {
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "start": Object {
       "actions": Array [],
       "claims": Object {},
@@ -1017,7 +1190,7 @@ End of scene.
 
 Still to answer: s1.",
     "call": "changePositions",
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "state": Object {
       "actions": Array [],
       "claims": Object {
@@ -1038,7 +1211,7 @@ Not answered: s1 was claimed by a change that was not recorded (There is no [spo
 
 Still to answer: s1.",
     "call": "assertPositions",
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "state": Object {
       "actions": Array [],
       "claims": Object {
@@ -1080,7 +1253,7 @@ Still to answer: s1.",
 exports[`the checklist loops' guards lastingSplit assertions that hold and that don't 1`] = `
 Array [
   Object {
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "start": Object {
       "actions": Array [],
       "claims": Object {},
@@ -1099,7 +1272,7 @@ Does not hold: There is no [spoon1] in the scene. Still to answer: s1.
 
 Still to answer: s1.",
     "call": "assertPositions",
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "state": Object {
       "actions": Array [],
       "claims": Object {},
@@ -1118,7 +1291,7 @@ Nothing was answered.
 
 Still to answer: s1.",
     "call": "assertPositions",
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "state": Object {
       "actions": Array [],
       "claims": Object {},
@@ -1137,7 +1310,7 @@ Nothing was answered.
 
 Still to answer: s1.",
     "call": "assertPositions",
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "state": Object {
       "actions": Array [],
       "claims": Object {},
@@ -1192,7 +1365,7 @@ Every step and consequence is answered. Call narrate with one sentence saying wh
 exports[`the checklist loops' guards lastingSplit carried out by its change, then narrate 1`] = `
 Array [
   Object {
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "start": Object {
       "actions": Array [],
       "claims": Object {},
@@ -1211,7 +1384,7 @@ Nothing was changed.
 
 Still to answer: s1.",
     "call": "changePositions",
-    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet.",
+    "reminder": "Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
     "state": Object {
       "actions": Array [],
       "claims": Object {},
@@ -1226,7 +1399,7 @@ Still to answer: s1.",
   },
   Object {
     "call": "narrate",
-    "error": "Not ended. Still to answer: s1. Answer each with changePositions, assertPositions or cannotMeet first.",
+    "error": "Not ended. Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet first.",
   },
   Object {
     "answer": "Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.
@@ -1310,6 +1483,10 @@ Array [
     0,
   ],
   Array [
+    "outsideTheRecord",
+    0,
+  ],
+  Array [
     "cannotMeet",
     2,
   ],
@@ -1317,6 +1494,278 @@ Array [
     "narrate",
     3,
   ],
+]
+`;
+
+exports[`the checklist loops' guards lastingSplit outsideTheRecord's refusals, each answering nothing 1`] = `
+Array [
+  Object {
+    "reminder": "Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "start": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: entries must be a list of the ids of the steps and consequences the record doesn't keep, as the plan shows them.
+Nothing was answered.
+
+Still to answer: s1, s2, c1, s3, s4.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: kind must be one of: in space, relative to another.
+Nothing was answered.
+
+Still to answer: s1, s2, c1, s3, s4.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: No entry is s9.
+Nothing was answered.
+
+Still to answer: s1, s2, c1, s3, s4.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {},
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not recorded: [mug1] cannot go onto or into [coffee1], because [coffee1] is [mug1] itself or is on or in it. Still to answer: s3.
+
+The scene now:
+
+Scene: The Dining Room
+
+Fiction:
+In the Dining Room there is [sideboard1] Sideboard (a long walnut sideboard).
+On [sideboard1] there are [candle1] Candle, [saucer1] Saucer, [mug1] Mug, [tray1] Tray, [box1] Box and [lamp1] Lamp.
+On [saucer1] there is [cup1] Cup.
+In [cup1] there is [tea1] Tea.
+In [mug1] there is [coffee1] Coffee.
+On [tray1] there are [teapot1] Teapot and [jug1] Jug.
+In [box1] there are [fork1] Fork, [knife1] Knife and [spoon1] Spoon.
+You, [robin1] Robin, are holding nothing.
+
+End of scene.
+
+Still to answer: s1, s2, c1, s3, s4.",
+    "call": "changePositions",
+    "reminder": "Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s3": "[mug1] cannot go onto or into [coffee1], because [coffee1] is [mug1] itself or is on or in it.",
+      },
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: s3 was claimed by a change that was not recorded ([mug1] cannot go onto or into [coffee1], because [coffee1] is [mug1] itself or is on or in it); record a change that carries it out, or answer it with cannotMeet.
+Nothing was answered.
+
+Still to answer: s1, s2, c1, s3, s4.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: s1, s2, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s3": "[mug1] cannot go onto or into [coffee1], because [coffee1] is [mug1] itself or is on or in it.",
+      },
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "open",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Outside the record: s2 (how a thing is placed in space).
+
+Still to answer: s1, c1, s3, s4.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: s1, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s3": "[mug1] cannot go onto or into [coffee1], because [coffee1] is [mug1] itself or is on or in it.",
+      },
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
+  Object {
+    "answer": "Not answered: Already answered: s2.
+Nothing was answered.
+
+Still to answer: s1, c1, s3, s4.",
+    "call": "outsideTheRecord",
+    "reminder": "Still to answer: s1, c1, s3, s4. Answer each with changePositions, assertPositions, outsideTheRecord or cannotMeet.",
+    "state": Object {
+      "actions": Array [],
+      "claims": Object {
+        "s3": "[mug1] cannot go onto or into [coffee1], because [coffee1] is [mug1] itself or is on or in it.",
+      },
+      "marks": Object {
+        "c1": Object {
+          "status": "open",
+        },
+        "s1": Object {
+          "status": "open",
+        },
+        "s2": Object {
+          "status": "met",
+          "why": "how a thing is placed in space",
+        },
+        "s3": Object {
+          "status": "open",
+        },
+        "s4": Object {
+          "status": "open",
+        },
+      },
+      "moves": Array [],
+      "refusedIds": Object {},
+    },
+  },
 ]
 `;
 

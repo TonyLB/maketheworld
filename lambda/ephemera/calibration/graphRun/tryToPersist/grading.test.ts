@@ -80,7 +80,7 @@ describe('persistEnd', () => {
 
 describe('the study\'s expectations', () => {
     it('grade every case and variant on `placed` and read each by hand', () => {
-        const ids = tryToPersistExpectations.map(({ id }) => id).sort()
+        const ids = tryToPersistExpectations.filter(({ node }) => node === undefined || node === 'placed').map(({ id }) => id).sort()
         const cases = [...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)]
         expect(ids).toEqual(cases.flatMap((id) => [`${id}:byHand`, `${id}:placed`]).sort())
         expect(tryToPersistExpectations.filter(({ node }) => node === 'placed').every(({ rubric }) => rubric.name === 'persistEnd')).toBe(true)

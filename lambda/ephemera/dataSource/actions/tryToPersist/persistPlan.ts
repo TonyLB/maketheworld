@@ -1,8 +1,9 @@
 //
 // Persist's own plan class (tryToPersist/AGENT.md, "The plan as persist sees it"): a plan that can be classified. Each step without
-// sub-steps may carry its `durability`, `durable` or `transient` (actionPlan.ts, `StepDurability`), the field persist owns on the shared plan. Other
+// sub-steps, and each consequence (2026-12-30), may carry its `durability`, `durable` or `transient` (actionPlan.ts,
+// `StepDurability`), the field persist owns on the shared plan. Other
 // pieces use `Plan`, whose merge is the common change language; this class's merge takes that language and one more entry,
-// `{"classify": <path>, "durability": "durable" | "transient"}`, which sets a leaf's durability. The common merge is not touched: the `classify`
+// `{"classify": <path>, "durability": "durable" | "transient"}`, which sets a leaf's or a consequence's durability. The common merge is not touched: the `classify`
 // entries are split off, the rest goes to `Plan`'s merge as it is, and the durabilities are set on what it gives. A plan is taken in as this
 // class where a pipeline needs to classify it (`PersistPlan.from`), keeping its merge hooks, so a template's hooks, attached where it
 // takes its plan in, ride on through.
@@ -19,7 +20,7 @@
 //
 import type { SceneHandle } from '../../positions/ludicCache/sceneModel'
 import {
-    type ActionPlan, type ActionPlanData, isExpanded, type MergeOptions, type Persisted, Plan, type PlannedStep, type PlanView, STEP_DURABILITIES,
+    type ActionPlan, type ActionPlanData, type ConsequenceItem, isExpanded, type MergeOptions, type Persisted, Plan, type PlannedStep, type PlanView, STEP_DURABILITIES,
     type StepDurability, type StepItem, type StepNode,
 } from '../actionPlan/actionPlan'
 import { runHooks, type StepRebuildHook } from '../actionPlan/mergeHooks'
@@ -42,23 +43,26 @@ export interface PersistActionPlan extends ActionPlan {
 declare const classified: unique symbol
 
 /**
- * A plan whose every step without sub-steps has its `durability`. A step's being a leaf is its shape, not its type, so this is the plan
+ * A plan whose every step without sub-steps, and every consequence, has its `durability`. A step's being a leaf is its shape, not its type, so this is the plan
  * refined by a check rather than by its fields: found by `isClassifiedPlan`, or made by `PersistPlan.classified`. The mark is the
  * type's alone; a plan read across a node's edge is checked again.
  */
 export type ClassifiedPlan = PersistActionPlan & { readonly [classified]: true }
 
-/** Every step with no sub-steps, at any depth, depth first. */
-const leafSteps = (plan: Pick<ActionPlan, 'allSteps'> | ActionPlanData): StepNode[] =>
-    ('allSteps' in plan ? plan.allSteps() : Plan.from(plan).allSteps()).filter((step) => !isExpanded(step))
+/** What takes a verdict: every step with no sub-steps, then its consequences, and the consequences of a step with sub-steps, depth first. */
+const classifiable = (plan: Pick<ActionPlan, 'allSteps'> | ActionPlanData): { path: string; durability?: StepDurability }[] =>
+    ('allSteps' in plan ? plan.allSteps() : Plan.from(plan).allSteps()).flatMap((step) => [
+        ...(isExpanded(step) ? [] : [step]),
+        ...step.items.filter((item): item is ConsequenceItem => item.kind === 'consequence'),
+    ])
 
-/** Whether every step with no sub-steps has its `durability`: the plan is classified. It narrows the plan in the form it was given, class or plain data. */
+/** Whether every step with no sub-steps, and every consequence, has its `durability`: the plan is classified. It narrows the plan in the form it was given, class or plain data. */
 export const isClassifiedPlan = <Given extends ActionPlanData>(plan: Given): plan is Given & { readonly [classified]: true } =>
-    leafSteps(plan).every(({ durability }) => durability !== undefined)
+    classifiable(plan).every(({ durability }) => durability !== undefined)
 
-/** The steps without sub-steps that have no `durability`, as a problem: none when the plan is classified. */
+/** The steps without sub-steps, and the consequences, that have no `durability`, as a problem: none when the plan is classified. */
 export const unclassifiedProblems = (plan: ActionPlan): string[] => {
-    const left = leafSteps(plan).filter(({ durability }) => durability === undefined).map(({ path }) => path)
+    const left = classifiable(plan).filter(({ durability }) => durability === undefined).map(({ path }) => path)
     return left.length === 0 ? [] : [`no verdict for ${left.join(', ')}`]
 }
 
@@ -77,7 +81,9 @@ const classifies = (options: ClassifyingMergeOptions): boolean => options.classi
 const hasAuthor = (options: ClassifyingMergeOptions): options is MergeOptions & { classifies?: boolean } => 'author' in options
 
 /** A `classify` entry read: its path and durability, or what is wrong with it, against the plan the rest of the block made. */
-const readClassify = (entry: Record<string, unknown>, steps: ReadonlyMap<string, StepNode>, itemPaths: ReadonlySet<string>): { path: string; durability: StepDurability } | { problems: string[] } => {
+const readClassify = (
+    entry: Record<string, unknown>, steps: ReadonlyMap<string, StepNode>, consequences: ReadonlySet<string>, itemPaths: ReadonlySet<string>,
+): { path: string; durability: StepDurability } | { problems: string[] } => {
     const { classify: path, durability, ...rest } = entry
     const problems = [
         ...Object.keys(rest).map((key) => `has "${key}", not one of classify, durability`),
@@ -87,22 +93,32 @@ const readClassify = (entry: Record<string, unknown>, steps: ReadonlyMap<string,
         return { problems: ['"classify" is not a non-empty string', ...problems] }
     }
     const step = steps.get(path.trim())
-    const where = step === undefined
-        ? [itemPaths.has(path.trim()) ? `classify "${path}" names a sub-item, not a step` : `classify "${path}" names no step`]
+    const where = consequences.has(path.trim()) ? [] : step === undefined
+        ? [itemPaths.has(path.trim()) ? `classify "${path}" names a sub-item, not a step or a consequence` : `classify "${path}" names no step or consequence`]
         : isExpanded(step) ? [`classify "${path}" names a step with sub-steps, whose durability is what they leave`] : []
     const all = [...where, ...problems]
     return all.length > 0 ? { problems: all } : { path: path.trim(), durability: durability as StepDurability }
 }
 
-/** The plan's steps with each classified leaf given its durability, each rebuilt step passed through the plan's merge hooks. */
+/**
+ * The plan's steps with each classified leaf and consequence given its durability, each rebuilt step passed through the plan's merge hooks.
+ * A consequence is set within its step's items, so the step is rebuilt around it, its own durability as it was.
+ */
 const withDurabilities = (steps: readonly PlannedStep[], durabilities: ReadonlyMap<string, StepDurability>, hooks: readonly StepRebuildHook[]): PlannedStep[] => {
     const classify = <Step extends StepNode>(step: Step): Step => {
         const durability = durabilities.get(step.path)
-        if (durability !== undefined) {
-            return runHooks(hooks, step, { ...step, durability })
+        const items = step.items.map((item): StepItem => {
+            if (item.kind === 'step') {
+                return classify(item)
+            }
+            const given = item.kind === 'consequence' ? durabilities.get(item.path) : undefined
+            return given === undefined || item.kind !== 'consequence' ? item : { ...item, durability: given }
+        })
+        const itemsChanged = !items.every((item, index) => item === step.items[index])
+        if (durability === undefined && !itemsChanged) {
+            return step
         }
-        const items = step.items.map((item) => (item.kind === 'step' ? classify(item) : item))
-        return items.every((item, index) => item === step.items[index]) ? step : runHooks(hooks, step, { ...step, items })
+        return runHooks(hooks, step, { ...step, ...(durability === undefined ? {} : { durability }), ...(itemsChanged ? { items } : {}) })
     }
     return steps.map(classify)
 }
@@ -153,7 +169,7 @@ export class PersistPlan extends Plan implements PersistActionPlan {
     }
 
     /**
-     * The plan with each leaf given its durability, by path: its merge of the verdicts as `classify` entries, every leaf required. Throws on
+     * The plan with each leaf and consequence given its durability, by path: its merge of the verdicts as `classify` entries, every one required. Throws on
      * any problem, for a plan built by hand (a test, a corpus fixture), where a missing or stray verdict is its author's error; a node
      * classifying takes the merge's refusal instead (`ClassifyBinder`).
      */
@@ -249,8 +265,9 @@ export class PersistPlan extends Plan implements PersistActionPlan {
         const restProblems = 'problems' in merged ? merged.problems.map((problem) => (hasAuthor(options) ? labelledProblem(problem, labels) : problem)) : []
         const base = 'plan' in merged ? merged.plan : this
         const steps = new Map(base.allSteps().map((step) => [step.path, step]))
-        const itemPaths = new Set(base.allSteps().flatMap(({ items }) => items.filter(({ kind }) => kind !== 'step').map(({ path }) => path)))
-        const read = classifying.map(({ entry, index }) => ({ index, read: readClassify(entry, steps, itemPaths) }))
+        const consequences = new Set(base.allSteps().flatMap(({ items }) => items.filter(({ kind }) => kind === 'consequence').map(({ path }) => path)))
+        const itemPaths = new Set(base.allSteps().flatMap(({ items }) => items.filter(({ kind }) => kind !== 'step' && kind !== 'consequence').map(({ path }) => path)))
+        const read = classifying.map(({ entry, index }) => ({ index, read: readClassify(entry, steps, consequences, itemPaths) }))
         const seen = read.flatMap(({ read: one }) => ('path' in one ? [one.path] : []))
         const classifyProblems = read.flatMap(({ index, read: one }) => [
             ...(classifies(options) ? [] : ['"classify" is not a change this merge\'s author may make']),

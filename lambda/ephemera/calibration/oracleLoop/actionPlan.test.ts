@@ -306,18 +306,21 @@ describe('the action plan', () => {
             return 'problems' in result ? result.problems : []
         }
 
-        it('classifies each step without sub-steps by its durability, refuses a verdict missing or astray, and keeps it through a view and a merge', () => {
+        it('classifies each step without sub-steps, and each consequence, by its durability, refuses a verdict missing or astray, and keeps it through a view and a merge', () => {
             const plan = h5()
             const leaves = plan.allSteps().filter(({ items }) => !items.some(({ kind }) => kind === 'step')).map(({ path }) => path)
-            expect(isClassifiedPlan(plan)).toBe(leaves.length === 0)
-            const verdicts = Object.fromEntries(leaves.map((path) => [path, 'durable' as const]))
+            const consequences = plan.allSteps().flatMap(({ items }) => items).filter(({ kind }) => kind === 'consequence').map(({ path }) => path)
+            expect(isClassifiedPlan(plan)).toBe(leaves.length === 0 && consequences.length === 0)
+            const verdicts = Object.fromEntries([...leaves, ...consequences].map((path) => [path, 'durable' as const]))
             const classified = PersistPlan.classified(plan, verdicts)
             expect(isClassifiedPlan(classified)).toBe(true)
             expect(classified.allSteps().filter(({ path }) => leaves.includes(path)).map(({ durability }) => durability)).toEqual(leaves.map(() => 'durable'))
             expect(() => PersistPlan.classified(plan, {})).toThrow(/no verdict for/)
-            expect(() => PersistPlan.classified(plan, { ...verdicts, 'tip-table1.intent': 'transient' })).toThrow(/classify "tip-table1.intent" names a sub-item, not a step/)
+            expect(() => PersistPlan.classified(plan, { ...verdicts, 'tip-table1.intent': 'transient' })).toThrow(/classify "tip-table1.intent" names a sub-item, not a step or a consequence/)
             expect(isClassifiedPlan(classified.view(WHOLE_PLAN_VIEW))).toBe(true)
-            expect(isClassifiedPlan(merged(classified, [slide]))).toBe(true)
+            // A consequence the merge adds has no verdict yet, so the plan is classified again only once it does.
+            expect(isClassifiedPlan(merged(classified, [spout]))).toBe(true)
+            expect(isClassifiedPlan(merged(classified, [slide]))).toBe(false)
             // The generator's render doesn't read it.
             expect(renderPlanForGenerator(classified)).toBe(renderPlanForGenerator(plan))
         })

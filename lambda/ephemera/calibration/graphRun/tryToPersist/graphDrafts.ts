@@ -14,19 +14,24 @@
 // entries (`entries`, `entry`) and `narrate`, and the executor scene, and is refused without them. `"studyTools": "pairedMoves"` (the
 // paired-moves template only) takes `studyWording` for `changePositions` with its `marksMet` and without an `id`, `alreadyHolds`,
 // `markMethod`, `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them. `"studyTools":
-// "lastingSplit"` (the lasting-split template only) takes the same `changePositions`, `assertPositions`, `cannotMeet` over entries and
-// `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
+// "lastingSplit"` (the lasting-split template only) takes the same `changePositions`, `assertPositions`, `outsideTheRecord` (since
+// 2026-12-30), `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
 //
 // `persistCriteria`'s drafts (CR-6) are `<draft>.criteria.json` in the same folder, its whole wording (`{ instruction }`), carried as its
 // node's `wording` on the arm's base for `criteria` or its built-in configuration; the built-in wording leaves `wording` out. Drafts 19 to
 // 26's other files (`.evaluate.json`, `.check.json`, `.narrate.json`, and wordings with `studyEnd`) are the record of a deleted
 // experiment, no longer read.
 //
+// The durability classifier's drafts (`judge`, in `tryToPersistDurability` and `tryToPersistClassified`) are `<draft>.durability.json` in
+// the drafts folder's sibling, `oracleLoopDrafts/durability/`, read by `durabilityDrafts.ts` (since the durability study retired,
+// 2026-12-31).
+//
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import { DEFAULT_PERSIST_WORDING, isPersistWording } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { canonicalJson, type NodeId } from '../../../llm/graph'
+import { DURABILITY_DRAFTED_NODE, durabilityDraftConfig } from './durabilityDrafts'
 import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/composition/executorRender'
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
 import { DEFAULT_PERSIST_CRITERIA_WORDING, isInstructionWording, persistCriteriaNode, type InstructionWording } from './persistCriteria'
@@ -79,8 +84,8 @@ export const persistCriteriaDraftConfig = (draft: string, current: unknown, dir:
 /**
  * The node's configuration with a draft's wording in it: the arm's current base for the node, or the node's built-in configuration where
  * the arm has none (a draft's model settings are the node's until a base says otherwise), with `wording` replaced by the draft's. A draft
- * that is the built-in wording leaves `wording` out, so the configuration is the built-in one and its entries stay usable. Refused for any
- * other node, and for a draft file that is missing or isn't a whole wording.
+ * that is the built-in wording leaves `wording` out, so the configuration is the built-in one and its entries stay usable. `criteria`'s
+ * and `judge`'s drafts are read by their own readers. Refused for any other node, and for a draft file that is missing or isn't a whole wording.
  */
 export const tryToPersistDraftConfig = (
     node: NodeId, draft: string, current: unknown, dir: string = TRY_TO_PERSIST_DRAFTS,
@@ -88,8 +93,11 @@ export const tryToPersistDraftConfig = (
     if (node === CRITERIA_NODE) {
         return persistCriteriaDraftConfig(draft, current, dir)
     }
+    if (node === DURABILITY_DRAFTED_NODE) {
+        return durabilityDraftConfig(draft, current, resolve(dir, '..', 'durability'))
+    }
     if (node !== DRAFTED_NODE) {
-        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE} and ${CRITERIA_NODE}`] }
+        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE}, ${CRITERIA_NODE} and ${DURABILITY_DRAFTED_NODE}`] }
     }
     const file = resolve(dir, `${draft}.wording.json`)
     if (!existsSync(file)) {
@@ -106,7 +114,7 @@ export const tryToPersistDraftConfig = (
         return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
     }
     if (studyWording !== undefined && !isStudyWording(studyWording)) {
-        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string (and id and marksMet, optional), any names a map of its argument paths to strings; criteriaMet's description, met, criterion and dependsUpon; markMet's description, met, entry and dependsUpon; markMethod's description, steps, entry and why; alreadyHolds' description, entries, entry and why; assertPositions' description, assertions, thing, place, placement and marksMet; cannotMeet's description, reason and either criteria and criterion or entries and entry; narrate's description`] }
+        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string (and id and marksMet, optional), any names a map of its argument paths to strings; criteriaMet's description, met, criterion and dependsUpon; markMet's description, met, entry and dependsUpon; markMethod's description, steps, entry and why; alreadyHolds' description, entries, entry and why; assertPositions' description, assertions, thing, place, placement and marksMet; outsideTheRecord's description, entries and kind; cannotMeet's description, reason and either criteria and criterion or entries and entry; narrate's description`] }
     }
     if (studyTools === 'changePositions' && (studyWording === undefined || studyWording.changePositions === undefined)) {
         return { problems: [`${draft}.wording.json asks for changePositions with no studyWording.changePositions`] }
@@ -117,7 +125,7 @@ export const tryToPersistDraftConfig = (
             criteriaState: ['criteriaMet', 'cannotMeet', 'narrate'],
             planChecklist: ['markMet', 'markMethod', 'cannotMeet', 'narrate'],
             pairedMoves: ['alreadyHolds', 'markMethod', 'cannotMeet', 'narrate'],
-            lastingSplit: ['assertPositions', 'cannotMeet', 'narrate'],
+            lastingSplit: ['assertPositions', 'outsideTheRecord', 'cannotMeet', 'narrate'],
         }[studyTools] as readonly (keyof StudyWording)[]
         // Each change carries an `id` (criteriaState, planChecklist), or its `marksMet` (pairedMoves, lastingSplit).
         const paired = studyTools === 'pairedMoves' || studyTools === 'lastingSplit'

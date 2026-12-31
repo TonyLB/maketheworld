@@ -150,15 +150,18 @@ Object {
   "pairedMoves": "Step s1: pour [tea2] from [teapot1] into [cup1]
   - intent: Pour the tea from the teapot into the cup.
   - consequence c1: [tea2] is in [cup1]
-  - consequence c2: [teapot1] stays glued to [table1], tilted where it stands",
+  - consequence c2: [teapot1] stays glued to [table1]
+  - consequence c3: [teapot1] is tilted where it stands",
   "planChecklist": "Step s1: pour [tea2] from [teapot1] into [cup1]
   - intent: Pour the tea from the teapot into the cup.
   - consequence s1.c1: [tea2] is in [cup1]
-  - consequence s1.c2: [teapot1] stays glued to [table1], tilted where it stands",
+  - consequence s1.c2: [teapot1] stays glued to [table1]
+  - consequence s1.c3: [teapot1] is tilted where it stands",
   "production": "Step: pour [tea2] from [teapot1] into [cup1]
   - intent: Pour the tea from the teapot into the cup.
   - consequence: [tea2] is in [cup1]
-  - consequence: [teapot1] stays glued to [table1], tilted where it stands",
+  - consequence: [teapot1] stays glued to [table1]
+  - consequence: [teapot1] is tilted where it stands",
 }
 `;
 

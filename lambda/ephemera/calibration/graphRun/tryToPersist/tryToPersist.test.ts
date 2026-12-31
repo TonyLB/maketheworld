@@ -58,27 +58,27 @@ describe('the try-to-persist study', () => {
     })
 
     it('has an expectation row for every case and variant, and a combination per case on its fixture', () => {
-        expect(Object.keys(tryToPersistRows).sort()).toEqual([...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)].sort())
+        expect(Object.entries(tryToPersistRows).filter(([, { expect: { placed } }]) => placed !== undefined).map(([id]) => id).sort()).toEqual([...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)].sort())
         expect(tryToPersistCorpus.combinations['TP-10'].roles).toEqual({ fixture: 'teaTableHammerHeld', actorName: 'actor', plan: 'TP-10' })
     })
 
     it('gives every case and variant a plan element, a variant on its base case\'s fixture (persistPlanInput, PI-5)', () => {
         expect(Object.keys(tryToPersistPlans).sort()).toEqual([...Object.keys(tryToPersistCases), ...Object.keys(TRY_TO_PERSIST_VARIANTS)].sort())
-        Object.entries(tryToPersistCorpus.combinations).forEach(([id, { roles }]) => {
+        Object.entries(tryToPersistCorpus.combinations).filter(([id]) => id in tryToPersistPlans).forEach(([id, { roles }]) => {
             expect(tryToPersistCorpus.elements[roles.plan]).toMatchObject({ kind: 'plan', content: tryToPersistPlans[id] })
         })
         expect(tryToPersistCorpus.combinations['TP-2.expanded'].roles).toEqual({ fixture: 'teaTable', actorName: 'actor', plan: 'TP-2.expanded', effects: 'TP-2.expanded.effects' })
     })
 
-    it('classifies the lasting split\'s seven cases by hand, only TP-19.pbp with transient steps, and gives no other combination effects (LS-1)', () => {
+    it('classifies the lasting split\'s seven cases by hand, every step durable since 2026-12-30, and gives no other combination effects', () => {
         expect(Object.keys(tryToPersistEffects).sort()).toEqual(['TP-1', 'TP-19.pbp', 'TP-2.expanded', 'TP-3', 'TP-4', 'TP-5', 'TP-8'])
         Object.entries(tryToPersistEffects).forEach(([id, effects]) => {
             expect(isClassifiedPlan(PersistPlan.classified(tryToPersistPlans[id], effects))).toBe(true)
             expect(tryToPersistCorpus.combinations[id].roles.effects).toBe(`${id}.effects`)
             expect(tryToPersistCorpus.elements[`${id}.effects`]).toMatchObject({ kind: 'effects', content: effects })
         })
-        expect(Object.entries(tryToPersistEffects).filter(([, effects]) => Object.values(effects).includes('transient')).map(([id]) => id)).toEqual(['TP-19.pbp'])
-        expect(Object.values(tryToPersistEffects['TP-19.pbp'])).toEqual(['durable', 'transient', 'transient', 'durable'])
+        // TP-19.pbp's tilt and turn upright, placement in space, durable since 2026-12-30: answered by outsideTheRecord.
+        expect(Object.entries(tryToPersistEffects).filter(([, effects]) => Object.values(effects).includes('transient')).map(([id]) => id)).toEqual([])
         Object.entries(tryToPersistCorpus.combinations).filter(([id]) => !(id in tryToPersistEffects)).forEach(([, { roles }]) => {
             expect(roles.effects).toBeUndefined()
         })
@@ -90,7 +90,7 @@ describe('the try-to-persist study', () => {
             const { says, items: inner, rules } = item as { says?: string; items?: unknown[]; rules?: { rule: string }[] }
             return [...(says === undefined ? [] : [says]), ...(rules ?? []).map(({ rule }) => `[${rule}]`), ...textsOf(inner ?? [])]
         })
-        for (const [id, { roles }] of Object.entries(tryToPersistCorpus.combinations)) {
+        for (const [id, { roles }] of Object.entries(tryToPersistCorpus.combinations).filter(([, { roles: given }]) => given.fixture !== undefined)) {
             const plan = tryToPersistCorpus.elements[roles.plan].content as ActionPlan
             const { roomId, actorId, graphs, names, exits } = sceneFixture(roles.fixture)
             const { handles } = await persistSceneOf({ roomId, actorId, graphs, names, ...(exits !== undefined ? { exits } : {}) })
@@ -187,7 +187,7 @@ describe('the try-to-persist wording as configuration', () => {
     // The keeps' render hashes were pinned here until persistPlanInput (2026-12-22): the plan replaced the command, so every case renders
     // anew and no keep's prompt is reproduced. What still holds is pinned without them.
     it('renders every case alike under the built-in configuration and under the built-in wording given explicitly, and as production in the study node', async () => {
-        for (const combination of Object.keys(tryToPersistCorpus.combinations)) {
+        for (const combination of Object.keys(tryToPersistPlans)) {
             const inputs = await inputsOf(combination)
             const builtIn = (await renderPrompt(tryToPersistNode, inputs, tryToPersistNode.config)).renderHash
             expect((await renderPrompt(tryToPersistNode, inputs, { ...tryToPersistNode.config, wording: DEFAULT_PERSIST_WORDING })).renderHash).toBe(builtIn)
@@ -346,11 +346,12 @@ describe('the try-to-persist study\'s drafts', () => {
         expect(tryToPersistDraftConfig('attempt', 'pairedCriteria', undefined, dir)).toEqual({ problems: ['pairedCriteria.wording.json asks for pairedMoves with cannotMeet\'s words over criteria (entries and entry wanted)'] })
     })
 
-    it('carry a lastingSplit draft whole, and refuse one with alreadyHolds or markMethod, without assertPositions, or with an id', () => {
+    it('carry a lastingSplit draft whole, and refuse one with alreadyHolds or markMethod, without assertPositions or outsideTheRecord, or with an id', () => {
         const changePositions = { description: 'd', changes: 'c', marksMet: 'k', thing: 't', newPlace: 'n', placement: 'p' }
         const studyWording = {
             changePositions,
             assertPositions: { description: 'd', assertions: 'a', thing: 't', place: 'p', placement: 'h', marksMet: 'k' },
+            outsideTheRecord: { description: 'd', entries: 'e', kind: 'k' },
             cannotMeet: { description: 'd', entries: 'e', entry: 'n', reason: 'r' },
             narrate: { description: 'd' },
         }
@@ -362,6 +363,9 @@ describe('the try-to-persist study\'s drafts', () => {
         const { assertPositions: _a, ...noAssert } = studyWording
         write('noAssert', JSON.stringify({ ...draft, studyWording: noAssert }))
         expect(tryToPersistDraftConfig('attempt', 'noAssert', undefined, dir)).toEqual({ problems: ['noAssert.wording.json asks for lastingSplit with no studyWording for assertPositions'] })
+        const { outsideTheRecord: _o, ...noOutside } = studyWording
+        write('noOutside', JSON.stringify({ ...draft, studyWording: noOutside }))
+        expect(tryToPersistDraftConfig('attempt', 'noOutside', undefined, dir)).toEqual({ problems: ['noOutside.wording.json asks for lastingSplit with no studyWording for outsideTheRecord'] })
         write('lastingId', JSON.stringify({ ...draft, studyWording: { ...studyWording, changePositions: { ...changePositions, id: 'i' } } }))
         expect(tryToPersistDraftConfig('attempt', 'lastingId', undefined, dir)).toEqual({ problems: ['lastingId.wording.json asks for lastingSplit with changePositions.id: its changes name the entries they carry out, not an id'] })
     })
@@ -392,7 +396,7 @@ describe('the try-to-persist study\'s drafts', () => {
         write('loneTemplates', JSON.stringify({ ...changed, studyScene: 'fiction', studyRenderTemplates: { heading: 'Rules:' } }))
         write('badTemplates', JSON.stringify({ ...changed, studyScene: 'executor', studyRenderTemplates: { pair: '{thing} is tied.', carry: 'x' } }))
         write('badWords', JSON.stringify({ ...changed, studyWording: { changePositions: { description: 'x' } } }))
-        expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt and criteria'] })
+        expect(tryToPersistDraftConfig('read', 'd1', undefined, dir)).toEqual({ problems: ['read takes no draft: the study\'s drafts are for attempt, criteria and judge'] })
         expect(tryToPersistDraftConfig('attempt', 'none', undefined, dir)).toEqual({ problems: [expect.stringContaining('none.wording.json is not in')] })
         expect(tryToPersistDraftConfig('attempt', 'bad', undefined, dir)).toEqual({ problems: [expect.stringContaining('bad.wording.json is not a whole wording')] })
         expect(tryToPersistDraftConfig('attempt', 'broken', undefined, dir)).toEqual({ problems: [expect.stringContaining('broken.wording.json is not JSON')] })
