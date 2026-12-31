@@ -242,3 +242,117 @@ describe('the lasting-split node and template', () => {
         expect(outcomeOf(stray as Extract<RunResult, { outcomes: unknown }>, 'C-1', 'classify')).toMatchObject({ status: 'refused', problems: [expect.stringMatching(/classify "no-such-step" names no step/)] })
     })
 })
+
+describe('the lasting split with its stubs and gated cannotMeet (the criteriaState plan, Slice 4g)', () => {
+    const { cannotMeet: _entryReason, ...unstubbed } = studyWording
+    const stubbedWording: StudyWording = {
+        ...unstubbed,
+        cannotMeet: { description: 'Ends, for refused entries.', entries: 'The refused.' },
+        changeThing: { description: 'Changes what a thing is.', thing: 'The thing.', change: 'The change.', marksMet: 'The entries.' },
+        setState: { description: 'Sets a state.', thing: 'The thing.', state: 'The state.', marksMet: 'The entries.' },
+        relate: { description: 'Relates.', thing: 'The thing.', other: 'The other.', relation: 'The relation.', marksMet: 'The entries.' },
+        unrelate: { description: 'Unrelates.', thing: 'The thing.', other: 'The other.', marksMet: 'The entries.' },
+    }
+    const stubbed: TryToPersistStudyConfig = { ...config, studyWording: stubbedWording }
+    const stubbedTools = lastingSplitToolsFor(stubbed)
+    const named = (name: string) => stubbedTools.find(({ spec }) => spec.name === name)!
+    const [sChange, , , changeThing, setState, relate, unrelate, gated] = stubbedTools
+    const stubbedStart = async (fixture: string, plan: string): Promise<LastingSplitState> => {
+        const inputs = { scene: await persistScene(fixture), actorName: 'Robin', plan: classified(plan) }
+        return tryToPersistLastingSplitNode.tools.initial(inputs, stubbed as never) as LastingSplitState
+    }
+    const errorOf = (step: ToolStep<PersistToolsState>): string => {
+        if (!('error' in step)) {
+            throw new Error(`not refused: ${JSON.stringify(step)}`)
+        }
+        return step.error
+    }
+
+    it('are the four stubs beside the scene\'s tools, cannotMeet by id alone, within the schema subset Nova reads; the stubs and the ids-only cannotMeet come together', () => {
+        expect(stubbedTools.map(({ spec }) => spec.name)).toEqual(['changePositions', 'assertPositions', 'outsideTheRecord', 'changeThing', 'setState', 'relate', 'unrelate', 'cannotMeet', 'narrate'])
+        expect(stubbedTools.flatMap(({ spec }) => toolSpecProblems(spec))).toEqual([])
+        expect(named('relate').spec.inputSchema).toMatchObject({ required: ['thing', 'other', 'relation', 'marksMet'] })
+        expect(named('unrelate').spec.inputSchema).toMatchObject({ required: ['thing', 'other', 'marksMet'] })
+        expect(named('cannotMeet').spec.inputSchema).toMatchObject({ required: ['entries'], properties: { entries: { type: 'array' } } })
+        const { setState: _s, ...threeStubs } = stubbedWording
+        expect(() => lastingSplitToolsFor({ ...config, studyWording: threeStubs })).toThrow(/all four; missing setState/)
+        expect(() => lastingSplitToolsFor({ ...config, studyWording: { ...stubbedWording, cannotMeet: studyWording.cannotMeet } })).toThrow(/stubs come with cannotMeet by id alone/)
+        expect(() => lastingSplitToolsFor({ ...config, studyWording: { ...studyWording, cannotMeet: stubbedWording.cannotMeet } })).toThrow(/stubs come with cannotMeet by id alone/)
+        expect(['changeThing', 'setState', 'relate', 'unrelate', 'cannotMeet'].map((name) => lastingSplitRank({ name, input: {} } as never))).toEqual([2, 2, 2, 2, 2])
+    })
+
+    it('end the command on a stub, writing nothing, the entries marked cannotMeet with code\'s reason (CS-14 (b))', async () => {
+        const start = await stubbedStart('teaTable', 'TP-8')
+        const broken = await changeThing.handle(start, { thing: '[cup1]', change: 'breaks into pieces', marksMet: ['s1'] })
+        expect(textOf(broken)).toBe('Ended with nothing changed: there\'s no way to record a change to [cup1] yet (breaks into pieces). Answers: s1.')
+        expect(stateOf(broken).end).toEqual({ cannotRecord: 's1: there\'s no way to record a change to [cup1] yet (breaks into pieces)' })
+        expect(stateOf(broken).moves).toEqual([])
+        expect(planEntriesIn(stateOf(broken))[0]).toMatchObject({ status: 'cannotMeet', why: 'there\'s no way to record a change to [cup1] yet (breaks into pieces)' })
+        expect(errorOf(await gated.handle(stateOf(broken), { entries: ['s1'] }))).toMatch(/already ended/)
+        expect(textOf(await setState.handle(start, { thing: 'cup1', state: 'full', marksMet: ['s1'] }))).toBe('Ended with nothing changed: there\'s no way to record [cup1]\'s state yet (full). Answers: s1.')
+        expect(textOf(await relate.handle(start, { thing: 'cup1', other: 'saucer1', relation: 'glued to', marksMet: ['s1'] }))).toBe('Ended with nothing changed: there\'s no way to record [cup1] glued to [saucer1] yet. Answers: s1.')
+    })
+
+    it('end a relation the record shows with unrelate, the relation read from the record; refuse one it doesn\'t for the scene, claiming the entries', async () => {
+        const start = await stubbedStart('teaTable', 'TP-4')
+        expect(textOf(await unrelate.handle(start, { thing: 'table1', other: 'teapot1', marksMet: ['s1'] })))
+            .toBe('Ended with nothing changed: there\'s no way to record [teapot1] no longer glued to [table1] yet. Answers: s1.')
+        const none = await unrelate.handle(start, { thing: 'cup1', other: 'table1', marksMet: ['s1'] })
+        expect(textOf(none)).toBe('Not ended: The record shows nothing joining [cup1] and [table1]. Still to answer: s1.')
+        expect(claimsIn(stateOf(none))).toEqual({ s1: 'The record shows nothing joining [cup1] and [table1].' })
+        expect(stateOf(none).end).toBeUndefined()
+    })
+
+    it('refuse a stub for its shape with no claim, and for a handle the scene lacks with one', async () => {
+        const start = await stubbedStart('teaTable', 'TP-8')
+        const shapes = [
+            { thing: 'cup1', marksMet: ['s1'] },
+            { thing: 'cup1', change: 'breaks', marksMet: [] },
+            { thing: 'cup1', change: 'breaks', marksMet: ['s9'] },
+        ]
+        const answers = await Promise.all(shapes.map((input) => changeThing.handle(start, input)))
+        expect(answers.map(textOf)).toEqual([
+            'Not ended: change must be given as a string.',
+            'Not ended: marksMet must name the steps or consequences this carries out, by their ids.',
+            expect.stringMatching(/^Not ended: .*s9/),
+        ])
+        answers.forEach((answer) => expect(claimsIn(stateOf(answer))).toEqual({}))
+        const missing = await changeThing.handle(start, { thing: 'vase1', change: 'breaks', marksMet: ['s1'] })
+        expect(textOf(missing)).toBe('Not ended: There is no [vase1] in the scene. Still to answer: s1.')
+        expect(claimsIn(stateOf(missing))).toEqual({ s1: 'There is no [vase1] in the scene.' })
+    })
+
+    it('gate cannotMeet on an attempt (CS-15): refused whole while any entry it names is unclaimed; accepted on a claim, with the record\'s reason', async () => {
+        const start = await stubbedStart('teaTable', 'TP-5')
+        expect(errorOf(await gated.handle(start, { entries: ['s1'] })))
+            .toBe('Not ended: s1 hasn\'t been refused by the record. Try a change for it first, or answer it with changeThing, setState, relate or unrelate. cannotMeet answers only what the record has refused.')
+        expect(errorOf(await gated.handle(start, { entries: [] }))).toMatch(/^Not ended: entries must be a list/)
+        const refused = stateOf(await sChange.handle(start, { changes: [move('spoon1', 'saucer1', 'on', ['s1'])] }))
+        const claim = claimsIn(refused).s1
+        expect(claim).toBe('There is no [spoon1] in the scene.')
+        const ended = await gated.handle(refused, { entries: ['s1'] })
+        expect(textOf(ended)).toBe('Ended with nothing changed: s1 (There is no [spoon1] in the scene).')
+        expect(stateOf(ended).end).toEqual({ cannotRecord: 's1: There is no [spoon1] in the scene' })
+        expect(planEntriesIn(stateOf(ended))[0]).toMatchObject({ status: 'cannotMeet', why: 'There is no [spoon1] in the scene' })
+    })
+
+    it('claim the entries of a change refused whole for the scene (an unknown place), and none for a call refused for its shape', async () => {
+        const start = await stubbedStart('teaTable', 'TP-2.expanded')
+        const scene = await sChange.handle(start, { changes: [move('cup1', 'table1', 'on', ['s1']), move('saucer1', 'shelf1', 'on', ['s2'])] })
+        expect(textOf(scene).split('\n\n')[0]).toBe('Not recorded: Change 2: There is no [shelf1] in the scene. Still to answer: s2.\nNothing was changed.')
+        expect(claimsIn(stateOf(scene))).toEqual({ s2: 'Change 2: There is no [shelf1] in the scene.' })
+        expect(stateOf(scene).moves).toEqual([])
+        expect(errorOf(await gated.handle(stateOf(scene), { entries: ['s1', 's2'] }))).toMatch(/^Not ended: s1 hasn't been refused by the record/)
+        const shape = await sChange.handle(start, { changes: [move('cup1', 'table1', 'on', ['s1']), { thing: 'saucer1', newPlace: 'cup1', placement: 'on' }] })
+        expect(claimsIn(stateOf(shape))).toEqual({})
+        // Without the stubs (drafts 38 to 42), a scene refusal claims nothing, as before.
+        const old = await change.handle(await startOf('teaTable', 'TP-2.expanded'), { changes: [move('saucer1', 'shelf1', 'on', ['s2'])] })
+        expect(claimsIn(stateOf(old))).toEqual({})
+    })
+
+    it('remind with the stubs named', async () => {
+        const start = await stubbedStart('teaTable', 'TP-8')
+        expect(tryToPersistLastingSplitNode.tools.remind!(start)).toBe('Still to answer: s1. Answer each with changePositions, assertPositions, outsideTheRecord, changeThing, setState, relate, unrelate or cannotMeet.')
+        expect(errorOf(await named('narrate').handle(start, { narration: 'Robin breaks the cup.' }))).toMatch(/changeThing, setState, relate, unrelate or cannotMeet first\.$/)
+    })
+})

@@ -210,6 +210,21 @@ export type AssertPositionsWording = { description: string; assertions: string; 
 /** `outsideTheRecord`'s words (`lastingSplit`): its description, its list's, and its kind's. */
 export type OutsideTheRecordWording = { description: string; entries: string; kind: string }
 
+/** `cannotMeet`'s words over the plan's entries by id alone (`lastingSplit` with its stubs): the reason is the record's, not the model's. */
+export type CannotMeetIdsWording = { description: string; entries: string }
+
+/** `changeThing`'s words (`lastingSplit`, a stub): what a thing is changed into, which the record can't show yet. */
+export type ChangeThingWording = { description: string; thing: string; change: string; marksMet: string }
+
+/** `setState`'s words (`lastingSplit`, a stub): the state a thing ends in, which the record can't show yet. */
+export type SetStateWording = { description: string; thing: string; state: string; marksMet: string }
+
+/** `relate`'s words (`lastingSplit`, a stub): a relation the record can't write, its label as the record would keep it. */
+export type RelateWording = { description: string; thing: string; other: string; relation: string; marksMet: string }
+
+/** `unrelate`'s words (`lastingSplit`, a stub): the relation the record shows between two things ended; no words for it. */
+export type UnrelateWording = { description: string; thing: string; other: string; marksMet: string }
+
 /** `narrate`'s words: its description; its `narration` is `finish`'s, in the draft's `PersistWording`. */
 export type NarrateWording = { description: string }
 
@@ -222,7 +237,11 @@ export type StudyWording = {
     alreadyHolds?: AlreadyHoldsWording
     assertPositions?: AssertPositionsWording
     outsideTheRecord?: OutsideTheRecordWording
-    cannotMeet?: CannotMeetWording | CannotMeetEntriesWording
+    changeThing?: ChangeThingWording
+    setState?: SetStateWording
+    relate?: RelateWording
+    unrelate?: UnrelateWording
+    cannotMeet?: CannotMeetWording | CannotMeetEntriesWording | CannotMeetIdsWording
     narrate?: NarrateWording
 }
 
@@ -240,12 +259,27 @@ export const isCannotMeetWording = (value: unknown): value is CannotMeetWording 
 /** Whether `cannotMeet`'s words are over the plan's entries. */
 export const isCannotMeetEntriesWording = (value: unknown): value is CannotMeetEntriesWording => isWords(value, ['description', 'entries', 'entry', 'reason'])
 
+/** Whether `cannotMeet`'s words are over the plan's entries by id alone. */
+export const isCannotMeetIdsWording = (value: unknown): value is CannotMeetIdsWording => isWords(value, ['description', 'entries'])
+
+/** The lasting split's stubs' fields, each tool's words required whole. */
+const STUB_FIELDS = {
+    changeThing: ['description', 'thing', 'change', 'marksMet'],
+    setState: ['description', 'thing', 'state', 'marksMet'],
+    relate: ['description', 'thing', 'other', 'relation', 'marksMet'],
+    unrelate: ['description', 'thing', 'other', 'marksMet'],
+} as const
+
 export const isStudyWording = (value: unknown): value is StudyWording => {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return false
     }
-    const { changePositions, criteriaMet, markMet, markMethod, alreadyHolds, assertPositions, outsideTheRecord, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
+    const { changePositions, criteriaMet, markMet, markMethod, alreadyHolds, assertPositions, outsideTheRecord, changeThing, setState, relate, unrelate, cannotMeet, narrate, ...rest } = value as Record<string, unknown>
     if (Object.keys(rest).length > 0) {
+        return false
+    }
+    const stubs: Record<keyof typeof STUB_FIELDS, unknown> = { changeThing, setState, relate, unrelate }
+    if ((Object.keys(STUB_FIELDS) as (keyof typeof STUB_FIELDS)[]).some((tool) => stubs[tool] !== undefined && !isWords(stubs[tool], [...STUB_FIELDS[tool]]))) {
         return false
     }
     if (criteriaMet !== undefined && !isWords(criteriaMet, ['description', 'met', 'criterion', 'dependsUpon'])) {
@@ -266,7 +300,7 @@ export const isStudyWording = (value: unknown): value is StudyWording => {
     if (outsideTheRecord !== undefined && !isWords(outsideTheRecord, ['description', 'entries', 'kind'])) {
         return false
     }
-    if (cannotMeet !== undefined && !isCannotMeetWording(cannotMeet) && !isCannotMeetEntriesWording(cannotMeet)) {
+    if (cannotMeet !== undefined && !isCannotMeetWording(cannotMeet) && !isCannotMeetEntriesWording(cannotMeet) && !isCannotMeetIdsWording(cannotMeet)) {
         return false
     }
     if (narrate !== undefined && !isWords(narrate, ['description'])) {
@@ -337,7 +371,7 @@ export type MoveInput = { thing: string; to: string; how?: string }
 /** Under the actor's handle: the handle, and what names no place in the scene (production's message), or nothing. */
 type ActorContext = { handle: string; unknown: (place: string) => string | undefined }
 
-const moveInputOf = (arg: ArgumentName, change: unknown, index: number, actor?: ActorContext, label: string = 'Change'): MoveInput | { error: string } => {
+const moveInputOf = (arg: ArgumentName, change: unknown, index: number, actor?: ActorContext, label: string = 'Change'): MoveInput | { error: string; scene?: true } => {
     const at = `${label} ${index + 1}`
     if (typeof change !== 'object' || change === null || Array.isArray(change)) {
         return { error: `${at} must be an object with ${arg('changes.thing')}, ${arg('changes.newPlace')} and ${arg('changes.placement')}.` }
@@ -354,7 +388,7 @@ const moveInputOf = (arg: ArgumentName, change: unknown, index: number, actor?: 
         // L-23: a place that names nothing in the scene (`held`, `Robin`) is answered as any unknown handle is, not with what to write.
         const unknown = actor.unknown(newPlace)
         if (unknown !== undefined) {
-            return { error: `${at}: ${unknown}` }
+            return { error: `${at}: ${unknown}`, scene: true }
         }
     }
     const place = actor !== undefined && bareHandle(newPlace) === actor.handle ? 'you' : newPlace
@@ -426,10 +460,18 @@ const changesMoveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['han
 )
 
 /**
- * A call's changes checked as a whole, each as production's `move` takes it; or the reason the whole call is refused: not a list, a change
- * missing a field or with a wrong placement, or a thing named twice. `label` names one in the messages (`Change 1`; an assertion's, lastingSplit.ts).
+ * Why a whole call was refused: its reason, and, where the refusal is the scene's (a place naming nothing in it) rather than the call's
+ * shape, the change it was refused at (`sceneAt`, by its place in the call). The lasting split claims that change's entries with the reason
+ * (the criteriaState plan, CS-15 (1)); a shape refusal claims nothing.
  */
-export const checkedChanges = (arg: ArgumentName, start: PersistToolsState, changes: unknown, label: string = 'Change'): { inputs: MoveInput[] } | { error: string } => {
+export type WholeCallRefusal = { error: string; sceneAt?: number }
+
+/**
+ * A call's changes checked as a whole, each as production's `move` takes it; or the reason the whole call is refused: not a list, a change
+ * missing a field or with a wrong placement, a place the scene doesn't have (`sceneAt`), or a thing named twice. `label` names one in the
+ * messages (`Change 1`; an assertion's, lastingSplit.ts).
+ */
+export const checkedChanges = (arg: ArgumentName, start: PersistToolsState, changes: unknown, label: string = 'Change'): { inputs: MoveInput[] } | WholeCallRefusal => {
     if (!Array.isArray(changes)) {
         return { error: `${arg('changes')} must be a list of changes.` }
     }
@@ -442,9 +484,10 @@ export const checkedChanges = (arg: ArgumentName, start: PersistToolsState, chan
         },
     }
     const inputs = changes.map((change, index) => moveInputOf(arg, change, index, context, label))
-    const malformed = inputs.find((input): input is { error: string } => 'error' in input)
-    if (malformed !== undefined) {
-        return malformed
+    const at = inputs.findIndex((input) => 'error' in input)
+    if (at !== -1) {
+        const { error, scene } = inputs[at] as { error: string; scene?: true }
+        return scene === true ? { error, sceneAt: at } : { error }
     }
     const moves = inputs as MoveInput[]
     const things = moves.map(({ thing }) => bareHandle(thing))

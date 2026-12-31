@@ -64,6 +64,7 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-29 | new | Wrote DU-13's consequence as "the glue on [handle1] sets" and called it a change nothing the record keeps, reasoning that press's consequence already held the join; the user asked how the glue setting is not durable, and why it names no handle ("[glue1] sets" or "[handle1] is glued to …"). |
 | 2026-12-29 | new | Predicted the consequence-grading dry run would reuse 117 recorded step replies and call only the 23 consequences, from how a list reuses its elements, without reading what the arm's working set held: only DU-10's smoke, on another variant, since the draft 1 samples ran to scratch. The dry run found 116 noEntry. |
 | 2026-12-30 | lambda/ephemera/calibration/AGENT.practice.md "At greedy decoding, a flipped case is noise until its trace says why" | Named draft 3's steady-state sentence as DU-16's likely cause from one-word replies; d4 and d5, without it, flipped DU-16 the same, and a d2 control held it, so any edit flips it. |
+| 2026-12-31 | new | Wrote that the state stub's handler would be the first a real writer replaces, ordering planned work from nothing read; the user: establishing and dissolving relations is also planned and may come first, and the joining stub covered only making one. |
 
 ## Is this instrument firing?
 

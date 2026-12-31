@@ -16,6 +16,8 @@
 // `markMethod`, `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them. `"studyTools":
 // "lastingSplit"` (the lasting-split template only) takes the same `changePositions`, `assertPositions`, `outsideTheRecord` (since
 // 2026-12-30), `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
+// With the stubs (the criteriaState plan's Slice 4g, since 2026-12-31) it takes `changeThing`, `setState`, `relate` and `unrelate`, all four,
+// and `cannotMeet` by id alone (`description` and `entries`); a draft with either and not the other is refused.
 //
 // `persistCriteria`'s drafts (CR-6) are `<draft>.criteria.json` in the same folder, its whole wording (`{ instruction }`), carried as its
 // node's `wording` on the arm's base for `criteria` or its built-in configuration; the built-in wording leaves `wording` out. Drafts 19 to
@@ -36,7 +38,7 @@ import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
 import { DEFAULT_PERSIST_CRITERIA_WORDING, isInstructionWording, persistCriteriaNode, type InstructionWording } from './persistCriteria'
 import {
-    isCannotMeetEntriesWording, isCannotMeetWording, isStudyActor, STUDY_ACTORS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS,
+    isCannotMeetEntriesWording, isCannotMeetIdsWording, isCannotMeetWording, isStudyActor, STUDY_ACTORS, isStudyScene, isStudyTools, isStudyWording, STUDY_SCENES, STUDY_TOOLS,
     type StudyWording,
 } from './studyNode'
 
@@ -114,7 +116,7 @@ export const tryToPersistDraftConfig = (
         return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
     }
     if (studyWording !== undefined && !isStudyWording(studyWording)) {
-        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string (and id and marksMet, optional), any names a map of its argument paths to strings; criteriaMet's description, met, criterion and dependsUpon; markMet's description, met, entry and dependsUpon; markMethod's description, steps, entry and why; alreadyHolds' description, entries, entry and why; assertPositions' description, assertions, thing, place, placement and marksMet; outsideTheRecord's description, entries and kind; cannotMeet's description, reason and either criteria and criterion or entries and entry; narrate's description`] }
+        return { problems: [`${draft}.wording.json has a studyWording that isn't whole: changePositions' description, changes, thing, newPlace and placement, each a string (and id and marksMet, optional), any names a map of its argument paths to strings; criteriaMet's description, met, criterion and dependsUpon; markMet's description, met, entry and dependsUpon; markMethod's description, steps, entry and why; alreadyHolds' description, entries, entry and why; assertPositions' description, assertions, thing, place, placement and marksMet; outsideTheRecord's description, entries and kind; changeThing's description, thing, change and marksMet; setState's description, thing, state and marksMet; relate's description, thing, other, relation and marksMet; unrelate's description, thing, other and marksMet; cannotMeet's description and entries, with reason and either criteria and criterion or entry; narrate's description`] }
     }
     if (studyTools === 'changePositions' && (studyWording === undefined || studyWording.changePositions === undefined)) {
         return { problems: [`${draft}.wording.json asks for changePositions with no studyWording.changePositions`] }
@@ -144,7 +146,18 @@ export const tryToPersistDraftConfig = (
         if (absent.length > 0) {
             return { problems: [`${draft}.wording.json asks for lastingSplit with studyWording for ${absent.join(', ')}, which it has not`] }
         }
-        const shaped = studyTools === 'criteriaState' ? isCannotMeetWording(words.cannotMeet) : isCannotMeetEntriesWording(words.cannotMeet)
+        const stubs = (['changeThing', 'setState', 'relate', 'unrelate'] as const).filter((tool) => words[tool] !== undefined)
+        if (studyTools !== 'lastingSplit' && stubs.length > 0) {
+            return { problems: [`${draft}.wording.json asks for ${studyTools} with studyWording for ${stubs.join(', ')}, which it has not`] }
+        }
+        if (stubs.length > 0 && stubs.length < 4) {
+            return { problems: [`${draft}.wording.json asks for lastingSplit's stubs without all four: changeThing, setState, relate and unrelate`] }
+        }
+        if (studyTools === 'lastingSplit' && (stubs.length > 0) !== isCannotMeetIdsWording(words.cannotMeet)) {
+            return { problems: [`${draft}.wording.json asks for lastingSplit with ${stubs.length > 0 ? 'the stubs and cannotMeet not by id alone (description and entries wanted)' : 'cannotMeet by id alone and no stubs'}`] }
+        }
+        const shaped = studyTools === 'criteriaState' ? isCannotMeetWording(words.cannotMeet)
+            : isCannotMeetEntriesWording(words.cannotMeet) || (studyTools === 'lastingSplit' && isCannotMeetIdsWording(words.cannotMeet))
         if (!shaped) {
             return { problems: [`${draft}.wording.json asks for ${studyTools} with cannotMeet's words over ${studyTools === 'criteriaState' ? 'entries (criteria and criterion wanted)' : 'criteria (entries and entry wanted)'}`] }
         }
