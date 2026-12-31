@@ -4,7 +4,7 @@ import { outcomeOf, runTemplate, type Converse, type ConverseCall, type Listed, 
 import { gradeSlots } from '../../graphHarness/grade'
 import { readoutNameProblems } from '../../graphHarness/readouts'
 import { studies } from '../../graphHarness/studies'
-import type { DurabilityReading } from '../durability/template'
+import type { DurabilityReading } from './durabilityNodes'
 import { graphTemplates } from '../templates'
 import { tryToPersistPlans } from './corpusPlans'
 import { DURABILITY_BINDER, routeOf, verdictsOf } from './durabilityBinder'

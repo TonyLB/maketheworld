@@ -3,7 +3,6 @@
 // (`slotsFor`), so both read this one registry, and the walks cannot drift.
 //
 import type { Template } from '../../llm/graph'
-import { durabilityFanOutTemplate, durabilitySweepTemplate } from './durability/template'
 import { playByPlayTemplate } from '../oracleLoop/graphHop'
 import { triageFm3hTemplate, triageGroundingTemplate, triageGs3BTemplate } from '../oraclePieces/triage/graphTemplates'
 import {
@@ -27,6 +26,4 @@ export const graphTemplates: Readonly<Record<string, Template>> = {
     tryToPersistLastingSplit: tryToPersistLastingSplitTemplate,
     tryToPersistDurability: tryToPersistDurabilityTemplate,
     tryToPersistClassified: tryToPersistClassifiedTemplate,
-    durabilityFanOut: durabilityFanOutTemplate,
-    durabilitySweep: durabilitySweepTemplate,
 }

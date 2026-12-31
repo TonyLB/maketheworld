@@ -20,13 +20,17 @@
 // `persistCriteria`'s drafts (CR-6) are `<draft>.criteria.json` in the same folder, its whole wording (`{ instruction }`), carried as its
 // node's `wording` on the arm's base for `criteria` or its built-in configuration; the built-in wording leaves `wording` out. Drafts 19 to
 // 26's other files (`.evaluate.json`, `.check.json`, `.narrate.json`, and wordings with `studyEnd`) are the record of a deleted
-// experiment, no longer read.
+// experiment, no longer read.//
+// The durability classifier's drafts (`judge`, in `tryToPersistDurability` and `tryToPersistClassified`) are `<draft>.durability.json` in
+// the drafts folder's sibling, `oracleLoopDrafts/durability/`, read by `durabilityDrafts.ts` (since the durability study retired, the
+// lastingSplit plan's Slice 3c-iii).
 //
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import { DEFAULT_PERSIST_WORDING, isPersistWording } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { canonicalJson, type NodeId } from '../../../llm/graph'
+import { DURABILITY_DRAFTED_NODE, durabilityDraftConfig } from './durabilityDrafts'
 import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/composition/executorRender'
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
 import { DEFAULT_PERSIST_CRITERIA_WORDING, isInstructionWording, persistCriteriaNode, type InstructionWording } from './persistCriteria'
@@ -79,8 +83,8 @@ export const persistCriteriaDraftConfig = (draft: string, current: unknown, dir:
 /**
  * The node's configuration with a draft's wording in it: the arm's current base for the node, or the node's built-in configuration where
  * the arm has none (a draft's model settings are the node's until a base says otherwise), with `wording` replaced by the draft's. A draft
- * that is the built-in wording leaves `wording` out, so the configuration is the built-in one and its entries stay usable. Refused for any
- * other node, and for a draft file that is missing or isn't a whole wording.
+ * that is the built-in wording leaves `wording` out, so the configuration is the built-in one and its entries stay usable. `criteria`'s
+ * and `judge`'s drafts are read by their own readers. Refused for any other node, and for a draft file that is missing or isn't a whole wording.
  */
 export const tryToPersistDraftConfig = (
     node: NodeId, draft: string, current: unknown, dir: string = TRY_TO_PERSIST_DRAFTS,
@@ -88,8 +92,11 @@ export const tryToPersistDraftConfig = (
     if (node === CRITERIA_NODE) {
         return persistCriteriaDraftConfig(draft, current, dir)
     }
+    if (node === DURABILITY_DRAFTED_NODE) {
+        return durabilityDraftConfig(draft, current, resolve(dir, '..', 'durability'))
+    }
     if (node !== DRAFTED_NODE) {
-        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE} and ${CRITERIA_NODE}`] }
+        return { problems: [`${node} takes no draft: the study's drafts are for ${DRAFTED_NODE}, ${CRITERIA_NODE} and ${DURABILITY_DRAFTED_NODE}`] }
     }
     const file = resolve(dir, `${draft}.wording.json`)
     if (!existsSync(file)) {

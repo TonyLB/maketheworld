@@ -17,7 +17,8 @@
 // split in two in Slice 3c (LS-11 (6)), both durable: the glue a "stays" consequence, the tilt placement in space.
 //
 // **Kept apart from `tryToPersistEffects`:** an id there gives its try-to-persist combination an `effects` role, which would add the cases to
-// the lasting split's runs. The durability study (`graphRun/durability/`) reads it: its corpus and expectations.
+// the lasting split's runs. The try-to-persist study reads it (`corpus.ts`, `expectations.ts`), as the durability study did until it
+// retired (the lastingSplit plan, Slice 3c-iii).
 //
 // **The user's rulings** (2026-12-28), which settle LS-5's line between what a thing is and its passing states by example: a thing's state
 // is durable (open or shut, lit or unlit, its colour, the warmth of a cup's contents), and so are its relations to the scene (its shape,
@@ -29,7 +30,7 @@
 // match burning, so it asserts "lit".
 //
 import { type ActionPlan, type ConsequenceItem, Plan, type StepDurability, type StepNode } from '../../../dataSource/actions/actionPlan/actionPlan'
-import { leavesOf } from '../durability/template'
+import { leavesOf } from './durabilityNodes'
 import { tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
 
 /** A step's or a consequence's words and the user's verdict on them. */

@@ -5,7 +5,7 @@
 // trace rides on the slot's outcome in the response and is never recorded. The lasting split's template (the lastingSplit plan, Slice 1)
 // adds a `classify` node ahead of the loop, over its fifth role, `effects`, and grades `placed` on production's netting (`netPlaced`).
 // The classifier's two (the lastingSplit plan, Slice 3c; LS-7): `tryToPersistDurability`, the classifier alone over a plan (`leaves`,
-// `judge`, `durability`, `graphRun/durability/template.ts`), its verdicts bound onto the plan (`bind`) and its route read (`route`); and
+// `judge`, `durability`, `durabilityNodes.ts`), its verdicts bound onto the plan (`bind`) and its route read (`route`); and
 // `tryToPersistClassified`, the same chain ahead of the lasting split's loop, the loop run only where the route is `persist` (LS-4's route
 // (a)): the loop, its reader and its readout's input are lists over the one plan, the loop's skipped by its predicate, so a plan routed to
 // narration only reaches no persist, and its `placed` is refused.
@@ -23,7 +23,7 @@ import {
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
 import { codeNode, defineTemplate, list, listed, type Listed } from '../../../llm/graph'
-import { durabilityFanIn, durabilityLeafNode, durabilityLeaves, type DurabilityReading } from '../durability/template'
+import { durabilityFanIn, durabilityLeafNode, durabilityLeaves, type DurabilityReading } from './durabilityNodes'
 import { DURABILITY_BINDER, routeOf } from './durabilityBinder'
 import { persistCriteriaNode, readPersistCriteria, tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistLastingSplitNode } from './lastingSplit'

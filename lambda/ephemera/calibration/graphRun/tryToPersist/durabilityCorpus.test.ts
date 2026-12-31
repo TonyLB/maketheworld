@@ -1,5 +1,5 @@
 import { tryToPersistEffects, tryToPersistPlans } from './corpusPlans'
-import { entriesOf, leavesOf } from '../durability/template'
+import { entriesOf, leavesOf } from './durabilityNodes'
 import { durabilityCases } from './durabilityCorpus'
 
 const tally = (kind: 'step' | 'consequence'): [number, number, number] => {

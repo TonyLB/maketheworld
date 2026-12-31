@@ -850,6 +850,14 @@ From the [tool-loop probe](#tool-loop-probe)'s batch (six cases, 3 repeats each,
 - **Entries tied to changes invite a step-by-step walk:** under the leaf checklist, an object picked up and set back was recorded out and back, where with the parent as an entry it was left alone (runs 35 to 37).
 - **Framing the task as an attempt whose answers can be wrong moved the first call:** "Try to record the plan… each answer is a claim, and it can be wrong" took the no-change tool as first call from 5 of 6 cases to 2 (run 37), and a case owed `cannotMeet` reached it from the rule line in one round.
 
+**On an answer from outside the record** (the `tryToPersist` study, runs 40 to 42, 2026-12-31: the lasting split's loop with `outsideTheRecord` added, eight cases through the classifier and seven under hand verdicts, three instruction forms; [`iterations.md`](../../../taskPlanning/lambda/ephemera/dataSource/actions/oracleLoopDrafts/tryToPersist/iterations.md) rows 40 to 42, whose notes hold each case's evidence).
+
+- **A new tool beside a familiar one is rarely reached for:** one right call in three drafts. A pose ("turn the mug upright") was given to `changePositions` as a place, `upright`, and the refusal ("There is no [upright] in the scene") was read as the end of the matter, not as a pointer elsewhere.
+- **An ordered question is copied as an order of tools:** "ask in this order" became "I will use the tools in the order of `changePositions`, `assertPositions`, `outsideTheRecord`, and `cannotMeet`" (run 41), and a fall-through's list of cases became the reasons given ("a change to the thing itself", "a change the record refused"). See [Copying](#4-copying-examples-inputs-and-labels).
+- **Asked to describe before answering, it describes, and confabulates scene facts:** every first reply described the plan (run 42), and a right description didn't carry to the call; facts the step doesn't touch came in (a glued teapot in five unrelated cases, a cup "fixed in place and cannot be broken"). Overall it scored below the bare instruction (5 of 8 against 6).
+- **An entry that needs nothing isn't answered:** a consequence already true, or a tie that already holds, was judged to need no tool, and `narrate`'s refusal listing it still open was answered by narrating again (runs 41 and 42). A protocol asking an affirmative call for "nothing to do" puts that call at risk.
+- **The plan's own words set the attachment:** a tilt whose intent line says the coffee pours was given the pour's move in every run, whatever the instruction said.
+
 #### 10. Prompt caching and latency
 
 From the durability classifier's samples (2026-12-29): 39 plans, 70 leaf steps, one call per leaf, each call's cost recorded (`calls`, [graphHarness `AGENT.md`](graphHarness/AGENT.md)). The render: the instruction and examples, a cache point, the plan's render in one variant, a cache point, the step.

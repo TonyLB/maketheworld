@@ -6,7 +6,8 @@
 // "The executor's scope"): no case is graded on whether its act makes sense.
 //
 // **The classifier's readouts** (the lastingSplit plan, Slice 3c): `durability`, the user's verdict on each leaf and consequence by path,
-// as the durability study grades them (`graphRun/durability/expectations.ts`), on every try-to-persist plan and the `DU-` cases; and
+// each its own expectation, found in the list by its path (`of.path`) and graded by the generic `oneOf` on its `durability`, so an unread
+// reply is wrong (as the durability study graded them until it retired, Slice 3c-iii), on every try-to-persist plan and the `DU-` cases; and
 // `route`, `persist` where a case's verdicts hold anything durable, else `narrationOnly` (LS-4's route (a)). Both are optional, and since
 // the classifier-only template (`tryToPersistDurability`) has no `placed`, so is `placed`: a template lacking one is reported as not
 // providing it, never as unreached.
@@ -16,8 +17,7 @@ import type { Listed } from '../../../llm/graph'
 import type { Expectation } from '../../graphHarness/records'
 import { expectationsFrom, readout, type Provides, type ReadoutRow } from '../../graphHarness/readouts'
 import { versionedExpectations } from '../../graphHarness/versions'
-import { durabilityReadouts } from '../durability/expectations'
-import type { DurabilityReading } from '../durability/template'
+import type { DurabilityReading } from './durabilityNodes'
 import { durabilityCases } from './durabilityCorpus'
 import type { PlanRoute } from './durabilityBinder'
 import type { PersistEndParams } from './rubrics'
@@ -28,7 +28,14 @@ import type {
 
 export const tryToPersistReadouts = {
     placed: readout<PersistPlacement>()({ optional: true, expect: (params: PersistEndParams) => [{ rubric: { name: 'persistEnd', params } }] }),
-    durability: readout<Listed<DurabilityReading>>()({ optional: true, expect: durabilityReadouts.durability.expect }),
+    durability: readout<Listed<DurabilityReading>>()({
+        optional: true,
+        expect: (verdicts: Readonly<Record<string, StepDurability>>) => Object.entries(verdicts).map(([path, verdict]) => ({
+            suffix: path,
+            matcher: { where: { 'of.path': path }, cardinality: 'one' as const },
+            rubric: { name: 'oneOf', params: { values: [verdict], at: 'durability' } },
+        })),
+    }),
     route: readout<PlanRoute>()({ optional: true, expect: (route: PlanRoute) => [{ rubric: { name: 'oneOf', params: { values: [route] } } }] }),
 }
 

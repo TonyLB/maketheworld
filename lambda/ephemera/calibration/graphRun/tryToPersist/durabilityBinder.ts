@@ -1,6 +1,6 @@
 //
 // The classifier's verdicts onto the plan (the lastingSplit plan, LS-7 and LS-10): a plan binder (dataSource/actions/actionPlan/planBinder.ts)
-// that writes the fan-in's readings (`graphRun/durability/template.ts`, the `durability` node: a verdict per leaf and consequence, by path)
+// that writes the fan-in's readings (`durabilityNodes.ts`, the `durability` node: a verdict per leaf and consequence, by path)
 // onto persist's plan class (`PersistPlan`) as one `classify` block, as `ClassifyBinder` writes the hand verdicts. It writes only
 // `durability`, through the persist plan's merge (`{ classifies: true }`). **A reply that couldn't be read is `durable`** (LS-7, the user,
 // 2026-12-30): a line wrongly called durable is caught downstream, by persist answering it, where one wrongly called transient is silent.
@@ -14,7 +14,7 @@ import type { Listed } from '../../../llm/graph'
 import { type ActionPlan, type ActionPlanData, isExpanded, Plan, type StepDurability, WHOLE_PLAN_VIEW } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { AbstractPlanBinder, type BinderRead, type Nameable } from '../../../dataSource/actions/actionPlan/planBinder'
 import { classifyBlock, type ClassifyingMergeOptions, unclassifiedProblems } from '../../../dataSource/actions/tryToPersist/persistPlan'
-import type { DurabilityReading } from '../durability/template'
+import type { DurabilityReading } from './durabilityNodes'
 import type { ClassifyInput } from './classifyBinder'
 
 /** A reading's verdict: its durability, or `durable` for a reply that couldn't be read or an element that is absent. */
