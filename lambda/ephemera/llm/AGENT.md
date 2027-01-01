@@ -29,10 +29,11 @@
 - **Fenced text tail (Coyote hypothesis phase-plan hop):** Same **Markdown prefix + fenced tail** shape with a **`text`** fence and a single **`Hypothesis:`** line; [`parseHypothesisModelOutput`](../dataSource/coyoteGame/generators/sharedParsers/parseHypothesisModelOutput.ts) slices the last hypothesis-only fence. Contract and legacy fallback: [`coyoteGame/AGENT.md`](../dataSource/coyoteGame/AGENT.md) (**Hop 2 (phase-plan + surface) contract**).
 - **Nova and tools** (its [tool-use guide](https://docs.aws.amazon.com/nova/latest/userguide/tool-use.html), Nova 1, read 2026-12-17; it doesn't say which models support tools, and Micro does, calibration AGENT.md "Tool use"):
   - **Greedy decoding:** temperature 0 and `topK` 1. A `maxTokens` too small for a tool call raises an error.
-  - **`toolChoice`:** `auto` (the default) may call several tools in a turn, with `<thinking>` text among them; `any` and `tool` turn the chain of thought off.
+  - **`toolChoice`:** `auto` (the default) may call several tools in a turn, with `<thinking>` text among them; `any` and `tool` turn the chain of thought off (confirmed on Micro, calibration AGENT.md "Tool use").
   - **Schema:** only a subset of JSON Schema: the top level `type: "object"` with only `type`, `properties` and `required` (`$schema`, `description`, `title` and `additionalProperties` are the usual offenders, and are refused by `toolSpecProblems`).
   - **Wording:** a tool's description says exactly what it does and returns, with its boundary conditions. **Never tell the model how to format a tool call** or to skip `<thinking>` (a call may then silently not happen); drop unwanted text in code.
   - **Failures:** `ModelErrorException` "invalid sequence as part of ToolUse" (greedy decoding and a larger `maxTokens` are the fixes); hallucinated tool calls (the loop answers an unknown name or missing field as an error); tools ignored (check the schema subset). An error answer goes back as `status: "error"` with the reason, which lets the model retry.
+  - **Checking a behaviour:** what Nova or Bedrock does with a request (a setting, a reply's blocks, the cache) is checked with a raw call through calibration's [Converse probe](../calibration/AGENT.md#converse-probe), before code or a prompt rests on it.
 - **Tests:** Jest lives next to sources in this folder; run tests from `lambda/ephemera` per `package.json`.
 
 ## Integration points
