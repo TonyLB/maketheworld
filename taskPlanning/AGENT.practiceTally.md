@@ -68,6 +68,7 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-31 | new | Proposed promptMachine's MA-5 as "every call a state step in `rank`'s order, as the loop does", carrying the loop's one-result-per-call reason into a design that sends no results; the user asked for the principled reason, and there was none: the transition is a function of the history and the reply's calls. |
 | 2026-12-31 | new | Justified promptMachine's note as carrying "what the model just did", which the state can't show; the user: the state does show it. What it doesn't show is the step: the render is the result, not which change was just made, nor any call that changed nothing. |
 | 2026-12-31 | new | Wrote that another player acting mid-run could make two persist calls read different worlds, from the handlers' storage reads alone; the user asked about `internalCache`, whose `Positions` memo is per invocation (`app.ts` clears it, a `DeferredCache` in the gateway), so a shard is read once per run. What remains is cross-shard skew between first reads. |
+| 2026-12-31 | new | Told the user twice that promptMachine's Slice 0 probes need no deploy, without reading what the deployed probes can send; none sends `toolChoice`, or cache points with tools, so a `ConverseProbe` had to be built and deployed first. |
 
 ## Is this instrument firing?
 

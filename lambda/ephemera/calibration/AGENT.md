@@ -545,6 +545,20 @@ It has one judge. With several, two things have no rule yet: which judge goes af
 - **Returns:** the settings, the scene's hash, the tool's spec, `bar`, `cases` (each with its outcome counts), `runs` (each with its outcome, last text, aspects, tallies, calls, stop and whole trace), and the first case's prompt.
 - **What Micro did:** [Tool use](#9-tool-use) under Writing prompts for Nova Micro. The same tool and cases run on the graph harness as the `toolLoopSmoke` study ([Studies](graphHarness/AGENT.md#studies)).
 
+### Converse probe
+
+`ConverseProbe` asks what the model and Bedrock do with a request, not how well a prompt does: a few raw Converse calls, sent one after another, each a single user turn of text and cache points with its own tools and `toolChoice`. Nothing is graded and no tool is run; a reply's tool calls come back as sent. The harness is [`converseProbe/`](converseProbe/). Read-only, Bedrock alone. Built for the promptMachine plan's probes: whether `toolChoice` is honoured, and whether calls with one prefix and different tools share a cache.
+
+```json
+{ "type": "ConverseProbe", "model": "NovaMicroInRegion", "calls": [
+  { "label": "any", "content": ["<shared text>", { "cachePoint": true }, "<the rest>"], "tools": [{ "name": "move", "description": "…", "inputSchema": { "type": "object", "properties": {} } }], "toolChoice": "any" }
+] }
+```
+
+- **A call:** `label` (unique), `content` (strings and `{ "cachePoint": true }` items, starting with text, no cache point beside another; each cache point is Bedrock's default one), `tools` (specs as the tool loop's, checked by `toolSpecProblems`; none sends no `toolConfig`), and `toolChoice` (`"auto"`, `"any"` or `{ "tool": "<name>" }`, one of the call's tools; absent, the model's default).
+- **Defaults:** `NovaMicro`, temperature 0 and `topK` 1, 512 tokens (at most 2048). At most 6 calls an event, 15 s each, in order: a later call can read a cache an earlier one wrote. Every refusal before the first call.
+- **Returns:** the settings and the model id, and per call its label, `ms`, then the reply's `stopReason`, `content` blocks, `usage` (with `cacheReadInputTokens` and `cacheWriteInputTokens` where Bedrock gives them) and `latencyMs`, or its `error`; a failed call does not stop the rest.
+
 ### Graph run
 
 `GraphRun` runs a registered graph template ([`graphRun/templates.ts`](graphRun/templates.ts)) in the lambda under the calibration setting. It uses the [graph library](../llm/graph/AGENT.md)'s executor, the same code production uses. The harness's local side builds the payload, invokes, and records what returns ([`graphHarness/`](graphHarness/AGENT.md), `npm run calibration -- graph-run`). Grading, reading, keeping, branching and promoting what it recorded are local, with no invoke but a sample's (`graph-grade`, `graph-read`, `graph-keep`, `graph-promote`; [graphHarness AGENT.md](graphHarness/AGENT.md#grading)), and so are the records' size (`graph-size`, [Size](graphHarness/AGENT.md#size)), and edits to an arm: a draft into a node's configuration, merging a variant, and pruning the working set (`graph-arm`, [Arms](graphHarness/AGENT.md#arms-drafts-merge-and-prune)). Triage runs as the `triage` study, its templates `triageFm3h`, `triageGs3B` and `triageGrounding` ([Studies](graphHarness/AGENT.md#studies)). The handler is [`graphRun/handleGraphRun.ts`](graphRun/handleGraphRun.ts).

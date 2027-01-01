@@ -1,0 +1,267 @@
+{
+ "type": "ConverseProbe",
+ "model": "NovaMicro",
+ "calls": [
+  {
+   "label": "P1-auto",
+   "content": [
+    "The player's command: look around.\n\nFiction:\n- [table1] a low wooden table, in the room.\n- [cup1] a blue cup, on [table1].\n- [saucer1] a white saucer, on [table1].\n\nThe plan:\n- s1: Look around. Leaves nothing lasting.\n\nSay in one sentence what the player sees."
+   ],
+   "tools": [
+    {
+     "name": "narrate",
+     "description": "Gives the narration once every step and consequence is answered: one sentence saying what happens. Ends the command.",
+     "inputSchema": {
+      "type": "object",
+      "properties": {
+       "narration": {
+        "type": "string",
+        "description": "One sentence saying what happens."
+       }
+      },
+      "required": [
+       "narration"
+      ]
+     }
+    },
+    {
+     "name": "changePositions",
+     "description": "Records where a step leaves things: only the things it leaves somewhere new, each once, each carrying out the steps and consequences you name. Records every change it can, in an order that works, and counts one already so as done. A change no tool can record, such as breaking a cup, is not recorded as the nearest change: answer it with `changeThing`, `setState`, `relate` or `unrelate`. Returns each change's result and what it carries out, which were not recorded and why, the scene after, and the steps and consequences still to answer. Does not end the command.",
+     "inputSchema": {
+      "type": "object",
+      "properties": {
+       "changes": {
+        "type": "array",
+        "description": "Each thing the step leaves somewhere new, once, with where it ends up.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "thing": {
+           "type": "string",
+           "description": "The thing moved, as [handle]."
+          },
+          "to": {
+           "type": "string",
+           "description": "Where it goes, as [handle]."
+          },
+          "how": {
+           "type": "string",
+           "description": "on or in"
+          },
+          "marksMet": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "The ids this change carries out."
+          }
+         }
+        }
+       }
+      },
+      "required": [
+       "changes"
+      ]
+     }
+    }
+   ],
+   "toolChoice": "auto"
+  },
+  {
+   "label": "P1-none",
+   "content": [
+    "The player's command: look around.\n\nFiction:\n- [table1] a low wooden table, in the room.\n- [cup1] a blue cup, on [table1].\n- [saucer1] a white saucer, on [table1].\n\nThe plan:\n- s1: Look around. Leaves nothing lasting.\n\nSay in one sentence what the player sees."
+   ],
+   "tools": [
+    {
+     "name": "narrate",
+     "description": "Gives the narration once every step and consequence is answered: one sentence saying what happens. Ends the command.",
+     "inputSchema": {
+      "type": "object",
+      "properties": {
+       "narration": {
+        "type": "string",
+        "description": "One sentence saying what happens."
+       }
+      },
+      "required": [
+       "narration"
+      ]
+     }
+    },
+    {
+     "name": "changePositions",
+     "description": "Records where a step leaves things: only the things it leaves somewhere new, each once, each carrying out the steps and consequences you name. Records every change it can, in an order that works, and counts one already so as done. A change no tool can record, such as breaking a cup, is not recorded as the nearest change: answer it with `changeThing`, `setState`, `relate` or `unrelate`. Returns each change's result and what it carries out, which were not recorded and why, the scene after, and the steps and consequences still to answer. Does not end the command.",
+     "inputSchema": {
+      "type": "object",
+      "properties": {
+       "changes": {
+        "type": "array",
+        "description": "Each thing the step leaves somewhere new, once, with where it ends up.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "thing": {
+           "type": "string",
+           "description": "The thing moved, as [handle]."
+          },
+          "to": {
+           "type": "string",
+           "description": "Where it goes, as [handle]."
+          },
+          "how": {
+           "type": "string",
+           "description": "on or in"
+          },
+          "marksMet": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "The ids this change carries out."
+          }
+         }
+        }
+       }
+      },
+      "required": [
+       "changes"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "P1-any",
+   "content": [
+    "The player's command: look around.\n\nFiction:\n- [table1] a low wooden table, in the room.\n- [cup1] a blue cup, on [table1].\n- [saucer1] a white saucer, on [table1].\n\nThe plan:\n- s1: Look around. Leaves nothing lasting.\n\nSay in one sentence what the player sees."
+   ],
+   "tools": [
+    {
+     "name": "narrate",
+     "description": "Gives the narration once every step and consequence is answered: one sentence saying what happens. Ends the command.",
+     "inputSchema": {
+      "type": "object",
+      "properties": {
+       "narration": {
+        "type": "string",
+        "description": "One sentence saying what happens."
+       }
+      },
+      "required": [
+       "narration"
+      ]
+     }
+    },
+    {
+     "name": "changePositions",
+     "description": "Records where a step leaves things: only the things it leaves somewhere new, each once, each carrying out the steps and consequences you name. Records every change it can, in an order that works, and counts one already so as done. A change no tool can record, such as breaking a cup, is not recorded as the nearest change: answer it with `changeThing`, `setState`, `relate` or `unrelate`. Returns each change's result and what it carries out, which were not recorded and why, the scene after, and the steps and consequences still to answer. Does not end the command.",
+     "inputSchema": {
+      "type": "object",
+      "properties": {
+       "changes": {
+        "type": "array",
+        "description": "Each thing the step leaves somewhere new, once, with where it ends up.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "thing": {
+           "type": "string",
+           "description": "The thing moved, as [handle]."
+          },
+          "to": {
+           "type": "string",
+           "description": "Where it goes, as [handle]."
+          },
+          "how": {
+           "type": "string",
+           "description": "on or in"
+          },
+          "marksMet": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "The ids this change carries out."
+          }
+         }
+        }
+       }
+      },
+      "required": [
+       "changes"
+      ]
+     }
+    }
+   ],
+   "toolChoice": "any"
+  },
+  {
+   "label": "P1-tool",
+   "content": [
+    "The player's command: look around.\n\nFiction:\n- [table1] a low wooden table, in the room.\n- [cup1] a blue cup, on [table1].\n- [saucer1] a white saucer, on [table1].\n\nThe plan:\n- s1: Look around. Leaves nothing lasting.\n\nSay in one sentence what the player sees."
+   ],
+   "tools": [
+    {
+     "name": "narrate",
+     "description": "Gives the narration once every step and consequence is answered: one sentence saying what happens. Ends the command.",
+     "inputSchema": {
+      "type": "object",
+      "properties": {
+       "narration": {
+        "type": "string",
+        "description": "One sentence saying what happens."
+       }
+      },
+      "required": [
+       "narration"
+      ]
+     }
+    },
+    {
+     "name": "changePositions",
+     "description": "Records where a step leaves things: only the things it leaves somewhere new, each once, each carrying out the steps and consequences you name. Records every change it can, in an order that works, and counts one already so as done. A change no tool can record, such as breaking a cup, is not recorded as the nearest change: answer it with `changeThing`, `setState`, `relate` or `unrelate`. Returns each change's result and what it carries out, which were not recorded and why, the scene after, and the steps and consequences still to answer. Does not end the command.",
+     "inputSchema": {
+      "type": "object",
+      "properties": {
+       "changes": {
+        "type": "array",
+        "description": "Each thing the step leaves somewhere new, once, with where it ends up.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "thing": {
+           "type": "string",
+           "description": "The thing moved, as [handle]."
+          },
+          "to": {
+           "type": "string",
+           "description": "Where it goes, as [handle]."
+          },
+          "how": {
+           "type": "string",
+           "description": "on or in"
+          },
+          "marksMet": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "The ids this change carries out."
+          }
+         }
+        }
+       }
+      },
+      "required": [
+       "changes"
+      ]
+     }
+    }
+   ],
+   "toolChoice": {
+    "tool": "changePositions"
+   }
+  }
+ ]
+}
