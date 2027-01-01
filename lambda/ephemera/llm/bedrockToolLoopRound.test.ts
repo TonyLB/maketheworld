@@ -52,6 +52,13 @@ describe('bedrockToolLoopRound', () => {
         })
     })
 
+    it('sends a call\'s own toolChoice in place of the settings\'', async () => {
+        const send = jest.fn().mockResolvedValue({ output: { message: { content: [] } }, stopReason: 'tool_use' })
+        const round = bedrockToolLoopRound({ ...config, toolChoice: { auto: {} }, client: { send } as unknown as BedrockRuntimeClient })
+        await round({ messages, tools: [spec], toolChoice: { any: {} } })
+        expect((sentInput(send).toolConfig as Record<string, unknown>).toolChoice).toEqual({ any: {} })
+    })
+
     it('leaves toolChoice out when not set', async () => {
         const send = jest.fn().mockResolvedValue({ output: { message: { content: [] } }, stopReason: 'end_turn' })
         await bedrockToolLoopRound({ ...config, client: { send } as unknown as BedrockRuntimeClient })({ messages, tools: [spec] })

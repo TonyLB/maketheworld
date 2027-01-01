@@ -7,6 +7,7 @@ export {
     type AnyNode, type CodeNode, type Converse, type ConverseCall, type ConverseCost, type RenderedPrompt, type InputsOf, type ListCall, type ListElement, type Listed, type ListNode,
     type NodeResult, type Of, type OutputOf, type PromptConfigBase, type PromptNode, type PromptOutput, type RecordedPromptOutput, type Rendered, type RenderedParts, type RenderedSegments,
     type ConverseTools, type ConverseToolsCall, type PromptTools, type RecordedToolLoopOutput, type ToolLoopConfig, type ToolLoopFields, type ToolLoopNode,
+    isMachineTools, type MachineLoopNode, type MachineTools, type ToolLoopConfigBase,
     type ToolLoopOutput, type ToolLoopStopKind,
 } from './nodes'
 export { defineTemplate, type Template, type TemplateEntry, type Wire } from './template'

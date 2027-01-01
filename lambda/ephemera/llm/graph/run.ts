@@ -6,16 +6,17 @@
 // the local side's, never this module's; a prompt's render lives only during the run, for the readers downstream, and is dropped from
 // what the run returns.
 //
-import { CachePointType, type ContentBlock } from '@aws-sdk/client-bedrock-runtime'
+import type { ContentBlock } from '@aws-sdk/client-bedrock-runtime'
 import { bedrockToolLoopRound } from '../bedrockToolLoopRound'
 import { invokeBedrockConverseText, type InvokeBedrockConverseTextSuccess } from '../invokeBedrockConverseText'
 import { novaModelToBedrockModelId } from '../novaModel'
+import { segmentedContent } from '../promptMachine'
 import type { ToolLoopRoundTrace } from '../toolLoop'
 import { canonicalJson, configHash } from './canonical'
 import {
     callPrompt, callToolLoop, promptOutputMatches, recordedPromptOutput, renderPrompt, shownPromptOutput,
     type AnyBodyNode, type Converse, type ConverseCost, type ConverseTools, type ListCall, type ListElement, type Listed, type NodeResult, type Of, type PromptConfigBase, type PromptOutput,
-    type RecordedPromptOutput, type ToolLoopConfig, type ToolLoopNode,
+    type MachineLoopNode, type RecordedPromptOutput, type ToolLoopConfig, type ToolLoopNode,
 } from './nodes'
 import { slotId, slotsFor, type NodeId, type PlannedSlot, type Role, type RunRequest, type SlotKey, type Unpaired } from './slotsFor'
 import type { Template } from './template'
@@ -114,9 +115,7 @@ const CONVERSE_TIMEOUT_MS = 60_000
 
 /** The user message's content: the prompt as one text block, or its segments as text blocks with a cache point between each two. */
 export const converseContent = (prompt: string, segments?: readonly string[]): ContentBlock[] => (
-    segments === undefined
-        ? [{ text: prompt }]
-        : segments.flatMap((text, index): ContentBlock[] => (index === 0 ? [{ text }] : [{ cachePoint: { type: CachePointType.DEFAULT } }, { text }]))
+    segments === undefined ? [{ text: prompt }] : segmentedContent(segments)
 )
 
 /** A call's cost from its result: the wall time given, and Bedrock's latency and tokens where it reported them, the cache's included. */
@@ -152,14 +151,14 @@ export const bedrockConverse: Converse = async ({ model, prompt, segments, syste
 }
 
 /** A tool loop's round on Bedrock, through `bedrockToolLoopRound`. */
-export const bedrockConverseTools: ConverseTools = ({ model, temperature, maxTokens, topK, system, messages, tools }) => bedrockToolLoopRound({
+export const bedrockConverseTools: ConverseTools = ({ model, temperature, maxTokens, topK, system, messages, tools, toolChoice }) => bedrockToolLoopRound({
     modelId: novaModelToBedrockModelId(model),
     maxTokens,
     temperature,
     timeoutMs: CONVERSE_TIMEOUT_MS,
     ...(topK === undefined ? {} : { topK }),
     ...(system === undefined ? {} : { system }),
-})({ messages, tools })
+})({ messages, tools, ...(toolChoice === undefined ? {} : { toolChoice }) })
 
 /** Several calls' cost as one: wall time, latency and tokens (the cache's among them) summed. A list adds its own `wallMs`. */
 export const sumCost = (costs: readonly (ConverseCost | undefined)[]): ConverseCost | undefined => {
@@ -203,7 +202,7 @@ const runBody = async (body: AnyBodyNode, inputs: unknown, config: unknown, cand
         }
         if (body.tools !== undefined) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const looped = await callToolLoop(body as ToolLoopNode<any, ToolLoopConfig, any, unknown>, rendered, inputs, config as ToolLoopConfig, context.converseTools)
+            const looped = await callToolLoop(body as ToolLoopNode<any, ToolLoopConfig, any, unknown> | MachineLoopNode<any, ToolLoopConfig, any, any, unknown>, rendered, inputs, config as ToolLoopConfig, context.converseTools)
             return { result: looped.result, reused: false, cost: looped.cost, traces: [{ trace: looped.trace }] }
         }
         const called = await callPrompt(body, rendered, promptConfig, context.converse, marker)
