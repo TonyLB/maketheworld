@@ -11,8 +11,16 @@
 // its own (a caller's `rank` may reorder a round's calls; the answers still go back in the order made). A refused call leaves the
 // state as it was. The state after each call is in the trace, and the last is the loop's `endState`.
 //
+// `runToolLoop` is a driver over a prompt machine (promptMachine.ts): render the node's call, send it, take the reply in, advance, until
+// the machine's chooser picks an ending. The conversation form above is the transcript machine (transcriptMachine.ts), built and driven
+// behind the same signature; a machine of fresh calls is passed as `{ machine, initial, round }`.
+//
 
-import type { ContentBlock, Message, TokenUsage, ToolResultBlock, ToolResultContentBlock } from '@aws-sdk/client-bedrock-runtime'
+import type { ContentBlock, Message, TokenUsage, ToolChoice } from '@aws-sdk/client-bedrock-runtime'
+import { callText, MachineEnding, readReply, type PromptMachine } from './promptMachine'
+import { TranscriptMachine, type TranscriptInitial } from './transcriptMachine'
+
+export { stepCall, toolSpecProblems } from './promptMachine'
 
 /**
  * A tool's input schema, in the subset of JSON Schema Nova reads: an object at the top level with only `type`, `properties` and
@@ -43,8 +51,8 @@ export type ToolHandler<State> = (state: State, input: Record<string, unknown>) 
 /** A tool: what the model is told, and its handler. A tool with no state has `State` `undefined`. */
 export type LoopTool<State = undefined> = { spec: ToolSpec; handle: ToolHandler<State> }
 
-/** What one round sends: the conversation so far, and the tools on offer. */
-export type ToolLoopRoundCall = { messages: Message[]; tools: ToolSpec[] }
+/** What one round sends: the conversation so far, the tools on offer, and, where set, the `toolChoice` the call is sent with. */
+export type ToolLoopRoundCall = { messages: Message[]; tools: ToolSpec[]; toolChoice?: ToolChoice }
 
 /** What one round gives back: the model's content blocks as sent, its stop reason, and Bedrock's usage and latency where reported. */
 export type ToolLoopRoundReply = { content: ContentBlock[]; stopReason: string; usage?: TokenUsage; latencyMs?: number }
@@ -58,9 +66,13 @@ export type ToolCall = { toolUseId: string; name: string; input: unknown }
 /** The answer sent back to one tool call (an `error` answer went back with `status: 'error'`), and the state the call left, where it wasn't refused. */
 export type ToolCallResult<State = unknown> = { toolUseId: string; answer: ToolAnswer; state?: State }
 
-/** A round the model answered: what it said, its stop reason, the tool calls it asked for and the answers sent back, its usage. */
+/**
+ * A round the model answered: what it said, its stop reason, the tool calls it asked for and the answers sent back, its usage; and,
+ * for a machine that traces its nodes (not the transcript machine), the blueprint of the node the round was rendered from and its render.
+ */
 export type AnsweredRoundTrace<State = unknown> = {
     ms: number; text: string; reasoning?: string; stopReason: string; calls: ToolCall[]; results: ToolCallResult<State>[]; usage?: TokenUsage; latencyMs?: number
+    node?: { blueprint: string; render: string }
 }
 
 /** One round as it happened: its wall time, and either why it failed or what the model said, asked for, and was answered. */
@@ -71,7 +83,8 @@ export type ToolLoopRoundTrace<State = unknown> = AnsweredRoundTrace<State> | { 
  * `malformed_tool_use`, ...), named. `roundCap`: the model still asked for tools after the last round allowed (that round's calls were
  * answered, so the trace and the end state include them). `failed`: a round failed, or its reply could not be answered.
  * `refused`: the loop's settings were refused before any call. `done`: the caller's `done` said, after a round's calls were answered, that
- * the tools' state needs no more rounds (those answers are in the trace and the end state, and were never sent).
+ * the tools' state needs no more rounds (those answers are in the trace and the end state, and were never sent). `ended`: a machine's
+ * chooser picked one of its own endings, named. `hardCap`: a machine made `hardCap` calls with no ending picked, a machine's bug.
  */
 export type ToolLoopStop =
     | { kind: 'endTurn' }
@@ -80,6 +93,8 @@ export type ToolLoopStop =
     | { kind: 'failed'; error: string }
     | { kind: 'refused'; problems: string[] }
     | { kind: 'done' }
+    | { kind: 'ended'; ending: string }
+    | { kind: 'hardCap'; hardCap: number }
 
 /** A loop's whole cost: its wall time, and Bedrock's latency and tokens summed over the rounds that reported them. */
 export type ToolLoopCost = { ms: number; latencyMs?: number; inputTokens?: number; outputTokens?: number }
@@ -114,69 +129,11 @@ export type RunToolLoopParams<State = undefined> = {
     done?: (state: State) => boolean;
 } & (undefined extends State ? { /** The tools' state before any call. */ initial?: State } : { /** The tools' state before any call. */ initial: State })
 
-const SCHEMA_TOP_LEVEL_KEYS = ['type', 'properties', 'required']
+/** The hard cap's default: well above any machine's own cap, for a chooser that never picks an ending. */
+export const DEFAULT_HARD_CAP = 16
 
-/** Why a tool's spec is outside what Nova reads, or none. */
-export const toolSpecProblems = ({ name, inputSchema }: ToolSpec): string[] => {
-    const schema = inputSchema as unknown as Record<string, unknown>
-    const strayKeys = Object.keys(schema).filter((key) => !SCHEMA_TOP_LEVEL_KEYS.includes(key))
-    return [
-        ...(schema.type === 'object' ? [] : [`tool "${name}": the schema's top-level type must be "object"`]),
-        ...(typeof schema.properties === 'object' && schema.properties !== null ? [] : [`tool "${name}": the schema has no properties object`]),
-        ...(strayKeys.length === 0 ? [] : [`tool "${name}": the schema's top level holds keys Nova does not read (${strayKeys.join(', ')})`]),
-    ]
-}
-
-/** Why the loop's settings are refused before any call, or none. */
-const settingsProblems = <State>({ tools, maxRounds }: { tools: LoopTool<State>[]; maxRounds: number }): string[] => {
-    const names = tools.map(({ spec }) => spec.name)
-    const repeated = names.filter((name, index) => names.indexOf(name) !== index)
-    return [
-        ...(Number.isInteger(maxRounds) && maxRounds >= 1 ? [] : [`maxRounds must be a whole number of at least 1 (got ${maxRounds})`]),
-        ...tools.flatMap(({ spec }) => toolSpecProblems(spec)),
-        ...(repeated.length === 0 ? [] : [`tool names repeat (${[...new Set(repeated)].join(', ')})`]),
-    ]
-}
-
-const isInputObject = (input: unknown): input is Record<string, unknown> => (
-    typeof input === 'object' && input !== null && !Array.isArray(input)
-)
-
-/** Steps one tool call from the state: the loop's check (a known tool, the required fields present), then the handler, whose throw is an error. */
-const stepCall = async <State>(tools: LoopTool<State>[], state: State, { name, input }: ToolCall): Promise<ToolStep<State>> => {
-    const tool = tools.find(({ spec }) => spec.name === name)
-    if (tool === undefined) {
-        return { error: `There is no tool named "${name}". The tools are: ${tools.map(({ spec }) => spec.name).join(', ')}.` }
-    }
-    if (!isInputObject(input)) {
-        return { error: `The input to "${name}" must be an object.` }
-    }
-    const missing = (tool.spec.inputSchema.required ?? []).filter((field) => input[field] === undefined)
-    if (missing.length > 0) {
-        return { error: `The input to "${name}" is missing required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}.` }
-    }
-    try {
-        return await tool.handle(state, input)
-    } catch (err) {
-        return { error: err instanceof Error ? err.message : String(err) }
-    }
-}
-
-/** One answer as Converse's `toolResult` block. */
-const toolResultBlock = ({ toolUseId, answer }: ToolCallResult<unknown>): { toolResult: ToolResultBlock } => ({
-    toolResult: 'error' in answer
-        ? { toolUseId, content: [{ text: answer.error }], status: 'error' }
-        : { toolUseId, content: ['text' in answer ? { text: answer.text } : { json: answer.json as ToolResultContentBlock.JsonMember['json'] }] },
-})
-
-/** A reply's text, reasoning and tool calls, and how many of its tool calls cannot be answered (no `toolUseId` to answer to). */
-const readReply = (content: ContentBlock[]): { text: string; reasoning?: string; calls: ToolCall[]; unanswerable: number } => {
-    const text = content.flatMap((block) => (block.text === undefined ? [] : [block.text])).join('')
-    const reasoning = content.flatMap((block) => (block.reasoningContent?.reasoningText?.text === undefined ? [] : [block.reasoningContent.reasoningText.text])).join('')
-    const uses = content.flatMap((block) => (block.toolUse === undefined ? [] : [block.toolUse]))
-    const calls = uses.flatMap(({ toolUseId, name, input }) => (toolUseId === undefined ? [] : [{ toolUseId, name: name ?? '', input }]))
-    return { text, ...(reasoning.length === 0 ? {} : { reasoning }), calls, unanswerable: uses.length - calls.length }
-}
+/** A machine to drive: its definition, its initial input, the round, and the most model calls made before the run is stopped as a bug. */
+export type RunMachineParams<Initial, State> = { machine: PromptMachine<Initial, State>; initial: Initial; round: ToolLoopRound; hardCap?: number }
 
 const sumCost = (startedAt: number, trace: ToolLoopRoundTrace<unknown>[]): ToolLoopCost => {
     const total = (read: (round: AnsweredRoundTrace<unknown>) => number | undefined) => {
@@ -194,96 +151,85 @@ const sumCost = (startedAt: number, trace: ToolLoopRoundTrace<unknown>[]): ToolL
     }
 }
 
-/**
- * Runs a tool loop: sends the conversation, answers each tool call the reply holds (in order, or by `rank`; one `user` turn of results
- * in the order made), and sends again, until the model ends its turn, stops for another reason, a round fails, `done` says the state
- * needs no more, or `maxRounds` rounds are made. Where `remind` gives a reminder at the first turn's end, the loop answers with it and
- * goes on.
- */
-export const runToolLoop = async <State = undefined>(params: RunToolLoopParams<State>): Promise<ToolLoopResult<State>> => {
+/** Drives a machine: render, call the model, take the reply in, advance, until an ending, a failed round, or the hard cap. */
+const driveMachine = async <Initial, State>({ machine, initial, round, hardCap = DEFAULT_HARD_CAP }: RunMachineParams<Initial, State>): Promise<ToolLoopResult<State>> => {
     const startedAt = Date.now()
-    const initial = (params as { initial?: State }).initial as State
-    const problems = settingsProblems(params)
+    let node = machine.start(initial)
+    const problems = [
+        ...machine.settingsProblems(),
+        ...(Number.isInteger(hardCap) && hardCap >= 1 ? [] : [`hardCap must be a whole number of at least 1 (got ${hardCap})`]),
+    ]
     if (problems.length > 0) {
-        return { text: '', stop: { kind: 'refused', problems }, endState: initial, trace: [], cost: { ms: 0 } }
+        return { text: '', stop: { kind: 'refused', problems }, endState: node.state, trace: [], cost: { ms: 0 } }
     }
-    const { tools, maxRounds, round, remind, rank, done } = params
-    let reminded = false
-    const specs = tools.map(({ spec }) => spec)
-
-    let messages = params.messages
-    let state = initial
     let trace: ToolLoopRoundTrace<State>[] = []
     let said: { text: string; reasoning?: string } = { text: '' }
-    const finish = (stop: ToolLoopStop): ToolLoopResult<State> => ({ ...said, stop, endState: state, trace, cost: sumCost(startedAt, trace) })
+    const finish = (stop: ToolLoopStop, endState: State): ToolLoopResult<State> => ({ ...said, stop, endState, trace, cost: sumCost(startedAt, trace) })
 
-    for (let made = 1; made <= maxRounds; made += 1) {
-        const roundStart = Date.now()
-        const reply = await round({ messages, tools: specs })
-        if ('error' in reply) {
-            trace = [...trace, { ms: Date.now() - roundStart, error: reply.error }]
-            return finish({ kind: 'failed', error: reply.error })
+    while (!(node instanceof MachineEnding)) {
+        if (trace.length >= hardCap) {
+            return finish({ kind: 'hardCap', hardCap }, node.state)
         }
-        const { text, reasoning, calls, unanswerable } = readReply(reply.content)
+        const roundStart = Date.now()
+        const call = await node.render()
+        const sent = await round(call)
+        if ('error' in sent) {
+            trace = [...trace, { ms: Date.now() - roundStart, error: sent.error }]
+            return finish({ kind: 'failed', error: sent.error }, node.state)
+        }
+        const { reply, unanswerable } = readReply(sent.content, sent.stopReason)
+        const { text, reasoning, calls, stopReason } = reply
         said = { text, ...(reasoning === undefined ? {} : { reasoning }) }
-        const unanswerableProblem = reply.stopReason !== 'tool_use'
+        const unanswerableProblem = stopReason !== 'tool_use'
             ? undefined
             : unanswerable > 0
                 ? `the reply holds ${unanswerable} tool call(s) without a toolUseId, which cannot be answered`
                 : calls.length === 0 ? 'the reply stopped for a tool call but holds none' : undefined
-        const answered = new Map<number, ToolCallResult<State>>()
-        if (reply.stopReason === 'tool_use' && unanswerableProblem === undefined) {
-            const indices = calls.map((_call, index) => index)
-            const ranks = rank === undefined ? undefined : calls.map(rank)
-            const runOrder = ranks === undefined ? indices : [...indices].sort((a, b) => (ranks[a] - ranks[b]) || (a - b))
-            for (const index of runOrder) {
-                const call = calls[index]
-                const step = await stepCall(tools, state, call)
-                if ('error' in step) {
-                    answered.set(index, { toolUseId: call.toolUseId, answer: step })
-                } else {
-                    const { state: given, ...answer } = step as ({ text: string } | { json: Record<string, unknown> }) & { state?: State }
-                    state = 'state' in step ? given as State : state
-                    answered.set(index, { toolUseId: call.toolUseId, answer, ...(state === undefined ? {} : { state }) })
-                }
-            }
-        }
-        const results = calls.flatMap((_call, index) => { const result = answered.get(index); return result === undefined ? [] : [result] })
+        const replied = unanswerableProblem === undefined ? await node.withReply(reply) : undefined
         trace = [...trace, {
             ms: Date.now() - roundStart,
             text,
             ...(reasoning === undefined ? {} : { reasoning }),
-            stopReason: reply.stopReason,
+            stopReason,
             calls,
-            results,
-            ...(reply.usage === undefined ? {} : { usage: reply.usage }),
-            ...(reply.latencyMs === undefined ? {} : { latencyMs: reply.latencyMs }),
+            results: replied?.results ?? [],
+            ...(sent.usage === undefined ? {} : { usage: sent.usage }),
+            ...(sent.latencyMs === undefined ? {} : { latencyMs: sent.latencyMs }),
+            ...(machine.tracesNodes ? { node: { blueprint: node.blueprint.id, render: callText(call) } } : {}),
         }]
-        if (reply.stopReason === 'end_turn') {
-            const reminder = reminded || remind === undefined ? undefined : remind(state)
-            if (reminder === undefined) {
-                return finish({ kind: 'endTurn' })
-            }
-            reminded = true
-            messages = [...messages, { role: 'assistant', content: reply.content }, { role: 'user', content: [{ text: reminder }] }]
-            continue
+        if (replied === undefined) {
+            return finish({ kind: 'failed', error: unanswerableProblem as string }, node.state)
         }
-        if (reply.stopReason !== 'tool_use') {
-            return finish({ kind: 'otherStop', stopReason: reply.stopReason })
-        }
-        if (unanswerableProblem !== undefined) {
-            return finish({ kind: 'failed', error: unanswerableProblem })
-        }
-        if (done !== undefined && done(state)) {
-            return finish({ kind: 'done' })
-        }
-        messages = [
-            ...messages,
-            { role: 'assistant', content: reply.content },
-            { role: 'user', content: results.map(toolResultBlock) },
-        ]
+        node = replied.advance()
     }
-    return finish({ kind: 'roundCap', maxRounds })
+    return finish(node.stop, node.state)
+}
+
+/**
+ * Runs a tool loop. Given a machine, drives it: renders the node's call, sends it, takes the reply in and advances, until the chooser
+ * picks an ending (no model call is made at one), a round fails, or `hardCap` calls are made (a bug: `hardCap`). Given a conversation,
+ * drives today's loop as the transcript machine (transcriptMachine.ts): sends the conversation, answers each tool call the reply holds
+ * (in order, or by `rank`; one `user` turn of results in the order made), and sends again, until the model ends its turn, stops for
+ * another reason, a round fails, `done` says the state needs no more, or `maxRounds` rounds are made. Where `remind` gives a reminder at
+ * the first turn's end, the loop answers with it and goes on.
+ */
+export function runToolLoop<State = undefined>(params: RunToolLoopParams<State>): Promise<ToolLoopResult<State>>
+export function runToolLoop<Initial, State>(params: RunMachineParams<Initial, State>): Promise<ToolLoopResult<State>>
+export function runToolLoop<Initial, State>(params: RunToolLoopParams<State> | RunMachineParams<Initial, State>): Promise<ToolLoopResult<State>> {
+    if ('machine' in params) {
+        return driveMachine(params)
+    }
+    const { messages, tools, maxRounds, round, remind, rank, done } = params
+    const state = (params as { initial?: State }).initial as State
+    return driveMachine<TranscriptInitial<State>, State>({
+        machine: new TranscriptMachine<State>({
+            tools, maxRounds, ...(remind === undefined ? {} : { remind }), ...(rank === undefined ? {} : { rank }), ...(done === undefined ? {} : { done }),
+        }),
+        initial: { messages, state },
+        round,
+        // The transcript's own cap always ends it first.
+        hardCap: Number.isInteger(maxRounds) && maxRounds > DEFAULT_HARD_CAP ? maxRounds : DEFAULT_HARD_CAP,
+    })
 }
 
 // --- A tool's language: its arguments' names (llm/graph/AGENT.md, "Tuning a tool node: its language or its code") ---

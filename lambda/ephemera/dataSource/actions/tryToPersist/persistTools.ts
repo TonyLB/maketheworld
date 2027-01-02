@@ -143,8 +143,15 @@ export const isError = <T>(value: T | { error: string }): value is { error: stri
 /** An argument's name as the model is shown it (`PersistWording`'s `names`), for the messages that name it. */
 export type ArgumentName = (code: string) => string
 
-/** `move`'s handler, its messages naming arguments as shown. Exported for a study's tools to wrap (calibration's `studyNode.ts`), not to fork. */
-export const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => async (state, { thing, to, how }): Promise<ToolStep<PersistToolsState>> => {
+/**
+ * A `move` the world refused, as against one the call got wrong: the record's refusal (the dry run's reason), a thing that isn't a
+ * movable thing, or one the record has in no single place. A study's tools read the tag (calibration's prompt machine, where only a refusal
+ * offers `cannotMeet`); `moveHandler` drops it, so the loop's answers are untouched.
+ */
+export type MoveRefusal = { error: string; refused: true }
+
+/** `move`'s step with its refusals tagged (`MoveRefusal`); every other error is the call's. Exported for a study's tools. */
+export const moveAttempt = (arg: ArgumentName) => async (state: PersistToolsState, { thing, to, how }: Record<string, unknown>): Promise<ToolStep<PersistToolsState> | MoveRefusal> => {
     if (state.end !== undefined) {
         return { error: ENDED }
     }
@@ -159,7 +166,7 @@ export const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['han
         return moved
     }
     if (!isEphemeraObjectId(moved)) {
-        return { error: `${placeName(state, moved)} is not a thing that can be moved.` }
+        return { error: `${placeName(state, moved)} is not a thing that can be moved.`, refused: true }
     }
     const destination = destinationOf(state, to)
     if (isError(destination)) {
@@ -167,7 +174,7 @@ export const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['han
     }
     const place = await currentPlaceOf(state, moved)
     if (isError(place)) {
-        return place
+        return { error: place.error, refused: true }
     }
     const from = place.host
     const hostingKind = typeof how === 'string' ? HOW[how.trim().toLowerCase()] : undefined
@@ -184,13 +191,19 @@ export const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['han
     const move: ProposedMove = { moved, from, to: destination, ...(hostingKind !== undefined ? { hostingKind } : {}) }
     const after = await sceneAfter(state.world, [...state.moves, move], state.handles)
     if (after.verdict === 'refused') {
-        return { error: refusalText(after.reason, names) }
+        return { error: refusalText(after.reason, names), refused: true }
     }
     const preposition = hostingKind === 'In' ? 'into' : hostingKind === 'On' ? 'onto' : 'to'
     return {
         text: [`Moved: ${names.thing} from ${names.from} ${preposition} ${names.to}.`, 'The scene now:', explicitSceneText(after.scene)].join('\n\n'),
         state: { ...state, moves: [...state.moves, move] },
     }
+}
+
+/** `move`'s handler, its messages naming arguments as shown. Exported for a study's tools to wrap (calibration's `studyNode.ts`), not to fork. */
+export const moveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => async (state, input): Promise<ToolStep<PersistToolsState>> => {
+    const step = await moveAttempt(arg)(state, input)
+    return 'refused' in step ? { error: step.error } : step
 }
 
 /** A bracketed handle in a narration line, such as `[cup1]`. */

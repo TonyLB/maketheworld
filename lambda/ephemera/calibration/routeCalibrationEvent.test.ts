@@ -76,6 +76,7 @@ describe('routeCalibrationEvent', () => {
             'CompositionProbe',
             'GraphRun',
             'ToolLoopProbe',
+            'ConverseProbe',
         ])
     })
 
@@ -107,6 +108,12 @@ describe('routeCalibrationEvent', () => {
         const response = await routeCalibrationEvent({ type: 'ToolLoopProbe', cases: ['nope'] })
         expect(response.statusCode).toBe(400)
         expect(JSON.parse(response.body).error).toContain('TL-C1')
+    })
+
+    it('dispatches ConverseProbe, refusing a payload without calls before any call', async () => {
+        const response = await routeCalibrationEvent({ type: 'ConverseProbe' })
+        expect(response.statusCode).toBe(400)
+        expect(JSON.parse(response.body).error).toContain('calls')
     })
 
     it('returns 400 for unknown event type', async () => {

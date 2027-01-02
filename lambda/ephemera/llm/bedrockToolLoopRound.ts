@@ -17,8 +17,9 @@ const bedrockTool = ({ name, description, inputSchema }: ToolSpec): Tool => ({
     toolSpec: { name, description, inputSchema: { json: inputSchema as ToolInputSchema.JsonMember['json'] } },
 })
 
-/** A tool loop round that calls Bedrock with the given settings. */
-export const bedrockToolLoopRound = ({ toolChoice, ...config }: BedrockToolLoopRoundConfig): ToolLoopRound => async ({ messages, tools }) => {
+/** A tool loop round that calls Bedrock with the given settings. A call's own `toolChoice` (a machine node's) is sent in place of the settings'. */
+export const bedrockToolLoopRound = ({ toolChoice: configured, ...config }: BedrockToolLoopRoundConfig): ToolLoopRound => async ({ messages, tools, toolChoice: called }) => {
+    const toolChoice = called ?? configured
     const sent = await sendBedrockConverse({
         ...config,
         messages,

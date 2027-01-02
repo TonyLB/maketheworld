@@ -1,6 +1,6 @@
 import { toolSpecProblems, type ToolStep } from '../../../llm/toolLoop'
 import { sceneFixture } from '../../positions/ludicCache/sceneFixtures'
-import { cannotRecordTool, persistTools, persistToolsFor, finishTool, moveTool, type PersistToolsState } from './persistTools'
+import { cannotRecordTool, moveAttempt, persistTools, persistToolsFor, finishTool, moveTool, type PersistToolsState } from './persistTools'
 import { DEFAULT_PERSIST_WORDING } from './persistWording'
 import { REFUSAL_WORDING, refusalText } from './refusalWording'
 import { explicitSceneText, sceneAfter, sceneOf } from './sceneAfter'
@@ -86,6 +86,16 @@ describe('the persist tools', () => {
             expect(refused(await moveTool.handle(start, { thing: 'cup1', to: 'shelf1' }))).toBe('There is no [shelf1] in the scene.')
             expect(refused(await moveTool.handle(start, { thing: 'cup1', to: 'you', how: 'under' }))).toBe('how must be on or in, or left out.')
             expect(refused(await moveTool.handle(start, { thing: 3, to: 'you' }))).toBe('thing and to must each be given as a string.')
+        })
+
+        it('tags the world\'s refusals, and no fault of the call, in moveAttempt; moveHandler answers the same bare error', async () => {
+            const start = await startOf('teaTable')
+            const attempt = moveAttempt((code) => code)
+            expect(await attempt(start, { thing: 'teapot1', to: 'you' })).toEqual({ error: refusalText('securedToBlocksMove', { thing: '[teapot1]', from: '[table1]', to: 'you' }), refused: true })
+            expect(await attempt(start, { thing: 'spoon1', to: 'you' })).toEqual({ error: 'There is no [spoon1] in the scene.' })
+            expect(await attempt(start, { thing: 'cup1', to: 'saucer1', how: 'on' })).not.toHaveProperty('refused')
+            expect(await attempt(start, { thing: 'cup1', to: 'table1' })).toEqual({ error: 'Say whether [cup1] goes on or in [table1], with how.' })
+            expect(await moveTool.handle(start, { thing: 'teapot1', to: 'you' })).toEqual({ error: refusalText('securedToBlocksMove', { thing: '[teapot1]', from: '[table1]', to: 'you' }) })
         })
 
         it('keeps a refusal out of the state, so a later move is tried from the accepted moves alone', async () => {

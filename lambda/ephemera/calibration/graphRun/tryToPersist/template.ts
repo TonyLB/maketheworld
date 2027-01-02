@@ -8,7 +8,8 @@
 // `judge`, `durability`, `durabilityNodes.ts`), its verdicts bound onto the plan (`bind`) and its route read (`route`); and
 // `tryToPersistClassified`, the same chain ahead of the lasting split's loop, the loop run only where the route is `persist` (a plan
 // with nothing durable is owed only its narration): the loop, its reader and its readout's input are lists over the one plan, the loop's skipped by its predicate, so a plan routed to
-// narration only reaches no persist, and its `placed` is refused.
+// narration only reaches no persist, and its `placed` is refused. `tryToPersistClassifiedMachine` (2027-01-01): the
+// same chain with the lasting split as a prompt machine in the loop's place (lastingSplitMachine.ts), each call a fresh conversation.
 //
 import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
 import { type BinderIdentity, identityOf, memberNamed } from '../../../dataSource/actions/actionPlan/planBinder'
@@ -18,15 +19,16 @@ import { dropDurabilityOnRevision } from '../../../dataSource/actions/tryToPersi
 import { netMoves } from '../../../dataSource/actions/tryToPersist/persistLowering'
 import { bareHandle, placeName } from '../../../dataSource/actions/tryToPersist/persistTools'
 import {
-    persistSceneOf, type PersistReading, type PersistScene,
+    persistSceneOf, readPersistResult, type PersistReading, type PersistScene,
 } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import type { ProposedMove } from '../../../dataSource/positions/manipulation/proposedMoves'
 import { sceneFixture } from '../../../dataSource/positions/ludicCache/sceneFixtures'
-import { codeNode, defineTemplate, list, listed, type Listed } from '../../../llm/graph'
+import { codeNode, defineTemplate, list, listed, type Listed, type OutputOf } from '../../../llm/graph'
 import { durabilityFanIn, durabilityLeafNode, durabilityLeaves, type DurabilityReading } from './durabilityNodes'
 import { DURABILITY_BINDER, routeOf } from './durabilityBinder'
 import { persistCriteriaNode, readPersistCriteria, tryToPersistPrimedNode } from './persistCriteria'
 import { tryToPersistLastingSplitNode } from './lastingSplit'
+import { tryToPersistLastingSplitMachineNode } from './lastingSplitMachine'
 import { tryToPersistPairedMovesNode } from './pairedMoves'
 import { tryToPersistPlanChecklistNode } from './planChecklist'
 import { readStudyPersist, tryToPersistStudyNode } from './studyNode'
@@ -227,5 +229,31 @@ export const tryToPersistClassifiedTemplate = defineTemplate<TryToPersistRoles>(
         inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { node: 'gate' } },
     },
     read: { node: list(readStudyPersist, 'attempt'), inputs: { attempt: { node: 'attempt' } } },
+    placed: { node: gatedPlaced, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
+})
+
+/** The machine's reader: production's reading of its output; an `unfinished` ending reads as `unfinished`, its stop `ended`. */
+export const readMachinePersist = codeNode({
+    version: 1,
+    run: ({ attempt }: { attempt: OutputOf<typeof tryToPersistLastingSplitMachineNode> }) => ({ value: readPersistResult(attempt.result, attempt.stop) }),
+})
+
+/**
+ * The classifier ahead of the lasting split as a prompt machine: `tryToPersistClassified` with the
+ * machine in the loop's place and its reader, so the two differ only in the loop.
+ */
+export const tryToPersistClassifiedMachineTemplate = defineTemplate<TryToPersistRoles>()({
+    scene: { node: scene, inputs: { fixture: { root: 'fixture' } } },
+    leaves: { node: durabilityLeaves, inputs: { plan: { root: 'plan' } } },
+    judge: { node: list(durabilityLeafNode, 'leaf'), inputs: { leaf: { node: 'leaves' }, plan: { root: 'plan' } } },
+    durability: { node: durabilityFanIn, inputs: { judge: { node: 'judge' } } },
+    bind: { node: bind, inputs: { plan: { root: 'plan' }, durability: { node: 'durability' } } },
+    route: { node: route, inputs: { bind: { node: 'bind' } } },
+    gate: { node: gate, inputs: { bind: { node: 'bind' } } },
+    attempt: {
+        node: list(tryToPersistLastingSplitMachineNode, 'plan', (plan) => routeOf(plan) === 'persist'),
+        inputs: { scene: { node: 'scene' }, actorName: { root: 'actorName' }, plan: { node: 'gate' } },
+    },
+    read: { node: list(readMachinePersist, 'attempt'), inputs: { attempt: { node: 'attempt' } } },
     placed: { node: gatedPlaced, inputs: { scene: { node: 'scene' }, read: { node: 'read' } } },
 })
