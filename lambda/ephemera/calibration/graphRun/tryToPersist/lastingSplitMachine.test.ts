@@ -83,7 +83,7 @@ describe('the lasting split as a prompt machine', () => {
         expect(prompt).toBe(segments.join(''))
     })
 
-    it('walks MA-7\'s example: a change done, then narrate alone, then the end with no call', async () => {
+    it('walks a change done, then narrate alone, then the end with no call', async () => {
         const first = await step(machine.start(await initialOf('teaTable', 'TP-1')), reply(changes(change('cup1', 'table1', 'on', ['s1']))))
         expect(first.outcomes).toEqual([{ status: 'done', lines: ['Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.'], met: ['s1'], refused: [] }])
         expect(idOf(first.next)).toBe('narrate')
@@ -131,7 +131,7 @@ describe('the lasting split as a prompt machine', () => {
         expect([empty, wrong, held].map(({ next }) => idOf(next))).toEqual(['start', 'start', 'start'])
     })
 
-    it('takes a reply in by MA-5\'s rules: an end beside a failed call not taken, and a change beating cannotMeet on its entry', async () => {
+    it('takes a reply in by its rules: an end beside a failed call not taken, and a change beating cannotMeet on its entry', async () => {
         const broken = await step(machine.start(await initialOf('teaTable', 'TP-8')), reply(
             ['changeThing', { thing: 'cup1', change: 'breaks into pieces', marksMet: ['s1'] }],
             changes(change('shard1', 'table1', 'on', ['s1'])),
@@ -222,7 +222,7 @@ describe('the lasting split as a prompt machine', () => {
     })
 })
 
-describe('a machine draft\'s form (MA-9)', () => {
+describe('a machine draft\'s form', () => {
     const whole = (config.studyMachine as StudyMachine)
     const with_ = (change: (machine: StudyMachine) => void): StudyMachine => {
         const copy = JSON.parse(JSON.stringify(whole)) as StudyMachine

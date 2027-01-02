@@ -180,7 +180,7 @@ const openStep = <S extends StepNode>(step: S, open: ReadonlySet<string>): S | u
 }
 
 /**
- * The plan under an id scheme with what is answered left out (the promptMachine plan, draft 45, the user, 2027-01-01): a line goes once
+ * The plan under an id scheme with what is answered left out (the lasting split as a prompt machine, draft 45, the user, 2027-01-01): a line goes once
  * nothing under it is still open (`open`, the entries' paths). A line that stays for what is still open under it is a heading with no
  * id: `- done, <says>` for an answered step, and the scheme's own `- in passing, <says>` and `- to <says>:`. The ids are the whole
  * plan's, as first minted, so an entry keeps its id as others drop out. A study's render: production shows the whole plan.

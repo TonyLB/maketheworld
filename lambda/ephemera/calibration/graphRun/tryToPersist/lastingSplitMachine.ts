@@ -1,33 +1,33 @@
 //
-// The lasting split as a prompt machine (the promptMachine plan, Slice 2b; MA-1 to MA-9): the lasting split's tools (lastingSplit.ts) on a
+// The lasting split as a prompt machine (2027-01-01; the rules and why in tryToPersist/AGENT.md, "The lasting split as a prompt machine"): the lasting split's tools (lastingSplit.ts) on a
 // classified plan, each call a fresh conversation rendered from the history, with no tool result ever sent back. Study code, on its own
 // template (`tryToPersistClassifiedMachine`, template.ts), asked for by a draft with `"studyTools": "lastingSplitMachine"` and a
 // `studyMachine` (graphDrafts.ts).
 //
-// **The blueprints** (MA-1), each with the draft's instruction and tool list, and `toolChoice` `any` (MA-4):
+// **The blueprints**, each with the draft's instruction and tool list, and `toolChoice` `any` (forced, which also turns Micro's thinking off):
 // - `start`: an entry still to answer, and no refusal in the history naming one.
 // - `refused`: an entry still to answer that a refusal named; the draft's list for it carries `cannotMeet`.
 // - `narrate`: every entry answered, and the command not ended.
-// And the endings, which make no call (MA-8): `end`, the command ended (a narration, an accepted stub or `cannotMeet`); `unfinished`, at
+// And the endings, which make no call: `end`, the command ended (a narration, an accepted stub or `cannotMeet`); `unfinished`, at
 // the cap of 8 replies, on a stall (a failed call sent a third time: the note shows it once, then "twice", then the chooser stops), or
 // on a reply with no tool call (under `any`, only a cut-off or a fault; at temperature 0 it would repeat).
 //
-// **Failures have a kind** (MA-1's gate), decided in each tool's code: `refused`, the record refused a well-formed change (production's
+// **Failures have a kind** (the gate), decided in each tool's code: `refused`, the record refused a well-formed change (production's
 // `MoveRefusal` tag, `unrelate` where the record shows nothing joining the two), which names the open entries it was for; and
 // `malformed`, the call was wrong and can be corrected: a shape, an unknown handle (invented or mistyped alike: TP-5's spoon, accepted out
 // of reach), an empty or unknown `marksMet`, an assertion that doesn't hold, `alreadyOnDestination`. Only a refusal opens `refused`, and
-// `cannotMeet` answers only the entries a refusal named. **Claims are read from the calls, not stored** (MA-5): `refusalsOf` reads them
+// `cannotMeet` answers only the entries a refusal named. **Claims are read from the calls, not stored:** `refusalsOf` reads them
 // from the history's outcomes, and no handler writes a claim onto an entry.
 //
-// **Taking a reply in** (MA-5): the calls that don't end the command run first, in the model's order; then the ending ones (the stubs,
+// **Taking a reply in:** the calls that don't end the command run first, in the model's order; then the ending ones (the stubs,
 // `cannotMeet`, `narrate`), each not taken where a call beside it failed, where the command has already ended, or (`cannotMeet`) where a
 // change in the same reply carried out an entry it names. A call to a tool its node doesn't offer fails as malformed. Each call's outcome
 // rides on its result as `{ json }`: the general layer sends nothing back.
 //
-// **The render** (MA-2, MA-9): the blueprint's instruction, in text and cache points, then code's: the scene as the recorded moves leave
+// **The render:** the blueprint's instruction, in text and cache points, then code's: the scene as the recorded moves leave
 // it, who "you" is, the plan under `leaves` (in `start` and `refused` only what is still to answer, `persistOpenPlanText`, tools v3; in
 // `narrate` the whole plan), each open entry a refusal named with the record's reason, and the note.
-// **The note** (MA-3): last turn's calls (v2 left its successes out; v3 shows them again) and every earlier failed call, each in exact tool-call form, grouped by the first thing the call
+// **The note:** last turn's calls (v2 left its successes out; v3 shows them again) and every earlier failed call, each in exact tool-call form, grouped by the first thing the call
 // names (a destination never keys); identical failures once, with a count; the tools that name no thing after the groups.
 //
 import type { ToolChoice } from '@aws-sdk/client-bedrock-runtime'
@@ -59,7 +59,7 @@ import {
     type OutsideTheRecordWording, type StudyActor, type StudyRenderTemplates, type StudyScene, type TryToPersistStudyConfig,
 } from './studyNode'
 
-// --- The draft's form (MA-9) ---
+// --- The draft's form ---
 
 /** The machine's tools, by id: each id is also the tool's Converse name. The draft's `studyMachine.tools` has exactly these. */
 export const MACHINE_TOOLS = [
@@ -67,7 +67,7 @@ export const MACHINE_TOOLS = [
 ] as const
 export type MachineToolId = typeof MACHINE_TOOLS[number]
 
-/** The blueprints a draft words (MA-1); the endings (`end`, `unfinished`) have no entry. */
+/** The blueprints a draft words; the endings (`end`, `unfinished`) have no entry. */
 export const MACHINE_BLUEPRINTS = ['start', 'refused', 'narrate'] as const
 export type MachineBlueprintId = typeof MACHINE_BLUEPRINTS[number]
 
@@ -114,7 +114,7 @@ const itemProblem = (item: unknown): string | undefined => {
     return item.cachePoint === true ? undefined : 'an item is { "text": … }, { "shared": … } or { "cachePoint": true }'
 }
 
-/** Why a value is not a whole `studyMachine` (MA-9's checks at load); none where it is. */
+/** Why a value is not a whole `studyMachine` (the checks at load); none where it is. */
 export const studyMachineProblems = (value: unknown): string[] => {
     if (!isRecord(value)) {
         return ['studyMachine is an object with tools, shared and blueprints']
@@ -248,21 +248,21 @@ export const outcomeOf = (result: ToolCallResult<unknown>): CallOutcome => {
     return result.answer.json as unknown as CallOutcome
 }
 
-/** Each entry a refusal in the history named, with the latest reason (MA-5: claims read from the calls, not stored). */
+/** Each entry a refusal in the history named, with the latest reason (claims are read from the calls, not stored). */
 export const refusalsOf = (history: readonly TakenReply<MachineState>[]): Map<string, string> => {
     const refusals = new Map<string, string>()
     history.forEach(({ results }) => results.forEach((result) => outcomeOf(result).refused.forEach(({ entry, reason }) => refusals.set(entry, reason))))
     return refusals
 }
 
-/** A call in its exact tool-call form (MA-3): the tool's name and the input the model sent. */
+/** A call in its exact tool-call form: the tool's name and the input the model sent. */
 export const callForm = ({ name, input }: Pick<ToolCall, 'name' | 'input'>): string => `${name} ${JSON.stringify(input)}`
 
 // --- The tools ---
 
 type Context = { refusals: ReadonlyMap<string, string> }
 
-/** A tool of the machine: its spec, whether it ends the command (MA-5's order), its note key (MA-3), and its step. */
+/** A tool of the machine: its spec, whether it ends the command (so it runs after the rest), its note key, and its step. */
 export type MachineTool = {
     id: MachineToolId
     spec: ToolSpec
@@ -532,13 +532,13 @@ export const machineToolsOf = (words: MachineToolWording): Readonly<Record<Machi
     narrate: narrateTool(words.narrate),
 })
 
-// --- Taking a reply in (MA-5) ---
+// --- Taking a reply in ---
 
 const ENDING_BESIDE_FAILURE = 'Not taken: a call beside it was not recorded, so the command does not end in the same reply.'
 const AFTER_THE_END = 'Not taken: the command had already ended.'
 
 /**
- * A reply taken in with a node's tools: the calls that don't end the command in the model's order, then the ending calls under MA-5's
+ * A reply taken in with a node's tools: the calls that don't end the command in the model's order, then the ending calls under the
  * rules. Each call's outcome by its id, and the state after.
  */
 export const takeReplyIn = async (
@@ -585,7 +585,7 @@ export const takeReplyIn = async (
     return { outcomes, state: current }
 }
 
-// --- The note (MA-3) and the render ---
+// --- The note and the render ---
 
 /** The note's count of a failure: none for once, "twice", or "<n> times". */
 const countOf = (count: number): string => (count === 1 ? '' : count === 2 ? ' (failed twice)' : ` (failed ${count} times)`)
@@ -593,7 +593,7 @@ const countOf = (count: number): string => (count === 1 ? '' : count === 2 ? ' (
 /**
  * The note: last turn's calls, each with its outcome, and every earlier failed call once, with its count, grouped by the thing a call
  * names first (`key`); the calls that name no thing after the groups. None before the first reply. Tools v2 left last turn's successes
- * out (MA-3's experiment after draft 44); run 44n re-sent them as often without the note, so v3 shows them again, as v1 did.
+ * out (an experiment after draft 44); run 44n re-sent them as often without the note, so v3 shows them again, as v1 did.
  */
 export const noteOf = (history: readonly TakenReply<MachineState>[], keyOf: (call: ToolCall) => string | undefined): string | undefined => {
     const last = history[history.length - 1]
@@ -668,7 +668,7 @@ export type LastingSplitMachineConfig = ToolLoopConfigBase & {
 
 const ANY: ToolChoice = { any: {} }
 
-/** One of MA-1's three prompting blueprints, under the draft's instruction and tool list. */
+/** One of the three prompting blueprints, under the draft's instruction and tool list. */
 class LastingSplitBlueprint extends MachineNodeBlueprint<MachineInitial, MachineState> {
     override readonly toolChoice = ANY
     readonly tools: readonly LoopTool<MachineState>[]
@@ -736,7 +736,7 @@ class LastingSplitBlueprint extends MachineNodeBlueprint<MachineInitial, Machine
     }
 }
 
-/** The most replies before `unfinished` (MA-8, the user, 2027-01-01). */
+/** The most replies before `unfinished` (the user, 2027-01-01). */
 export const MACHINE_CAP = 8
 
 /** How many times a failed call is sent before the chooser stops (the note shows it once, then "twice"). */
@@ -755,7 +755,7 @@ export const stalled = (history: readonly TakenReply<MachineState>[]): boolean =
     return failedForms(last).some((form) => all.filter((each) => each === form).length >= STALL_REPEATS)
 }
 
-/** The lasting split's machine under a configuration's draft (MA-1, MA-7, MA-8). */
+/** The lasting split's machine under a configuration's draft (its blueprints, chooser and stopping rules). */
 export class LastingSplitMachine extends PromptMachine<MachineInitial, MachineState> {
     protected readonly blueprints: readonly LastingSplitBlueprint[]
     protected readonly endings: readonly MachineEndingBlueprint<MachineInitial, MachineState>[] = MACHINE_ENDINGS.map((id) => ({
@@ -806,10 +806,10 @@ export class LastingSplitMachine extends PromptMachine<MachineInitial, MachineSt
 const machineResult = ({ moves, end }: MachineState): PersistResult => ({ moves, ...(end !== undefined ? { end } : {}) })
 
 /**
- * The lasting split as a prompt machine (Slice 2b): a classified plan's checklist, the study's starting state with the actor's handle,
+ * The lasting split as a prompt machine: a classified plan's checklist, the study's starting state with the actor's handle,
  * Micro at greedy decoding. Its configuration runs a machine draft only (`studyMachine`). Its tools' version is its own, written out
- * (graphHarness AGENT.md, Versions): 2 since 2027-01-01 (the note without last turn's successful calls, MA-3's experiment after draft 44); 1
- * before it.
+ * (graphHarness AGENT.md, Versions): 3 since 2027-01-01 (`start` and `refused` show only what is still to answer, the refusals standing in
+ * place of every entry's standing, the note as v1's); 2 the note without last turn's successful calls (after draft 44); 1 before it.
  */
 export const tryToPersistLastingSplitMachineNode = toolLoopNode({
     config: { model: 'NovaMicro', temperature: 0, topK: 1, maxTokens: 1024, studyTools: 'lastingSplitMachine', studyScene: 'executor' } as LastingSplitMachineConfig,

@@ -18,7 +18,7 @@
 // 2026-12-30), `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
 // With the stubs (the criteriaState plan's Slice 4g, since 2026-12-31) it takes `changeThing`, `setState`, `relate` and `unrelate`, all four,
 // and `cannotMeet` by id alone (`description` and `entries`); a draft with either and not the other is refused.
-// `"studyTools": "lastingSplitMachine"` (the promptMachine plan's MA-9; the `tryToPersistClassifiedMachine` template only) is a machine
+// `"studyTools": "lastingSplitMachine"` (the `tryToPersistClassifiedMachine` template only) is a machine
 // draft: `studyMachine` (the tools' wording by id, the shared texts, each blueprint's instruction and tools; lastingSplitMachine.ts,
 // `studyMachineProblems`), the executor scene, and optionally `studyRenderTemplates` and `studyActor`; nothing else, since nothing renders
 // a `PersistWording` or a `studyWording` under it. Its configuration is the machine node's, with no `maxRounds` (the cap is the chooser's).
@@ -211,7 +211,7 @@ export const tryToPersistDraftConfig = (
 const MACHINE_TOOLS = 'lastingSplitMachine'
 
 /**
- * A machine draft's configuration (MA-9): its `studyMachine` checked whole, the executor scene and its templates and actor checked as any
+ * A machine draft's configuration: its `studyMachine` checked whole, the executor scene and its templates and actor checked as any
  * draft's, on the arm's base for the node or the machine node's built-in configuration, with no `maxRounds` and no `PersistWording`.
  */
 const machineDraftConfig = (draft: string, parsed: Record<string, unknown>, current: unknown): { config: Record<string, unknown> } | { problems: string[] } => {

@@ -145,8 +145,8 @@ export type ArgumentName = (code: string) => string
 
 /**
  * A `move` the world refused, as against one the call got wrong: the record's refusal (the dry run's reason), a thing that isn't a
- * movable thing, or one the record has in no single place. A study's tools read the tag (calibration's prompt machine, the promptMachine
- * plan's MA-1: only a refusal opens `cannotMeet`); `moveHandler` drops it, so the loop's answers are untouched.
+ * movable thing, or one the record has in no single place. A study's tools read the tag (calibration's prompt machine, where only a refusal
+ * offers `cannotMeet`); `moveHandler` drops it, so the loop's answers are untouched.
  */
 export type MoveRefusal = { error: string; refused: true }
 

@@ -8,7 +8,7 @@
 // `judge`, `durability`, `durabilityNodes.ts`), its verdicts bound onto the plan (`bind`) and its route read (`route`); and
 // `tryToPersistClassified`, the same chain ahead of the lasting split's loop, the loop run only where the route is `persist` (a plan
 // with nothing durable is owed only its narration): the loop, its reader and its readout's input are lists over the one plan, the loop's skipped by its predicate, so a plan routed to
-// narration only reaches no persist, and its `placed` is refused. `tryToPersistClassifiedMachine` (the promptMachine plan, Slice 2b): the
+// narration only reaches no persist, and its `placed` is refused. `tryToPersistClassifiedMachine` (2027-01-01): the
 // same chain with the lasting split as a prompt machine in the loop's place (lastingSplitMachine.ts), each call a fresh conversation.
 //
 import type { ActionPlanData } from '../../../dataSource/actions/actionPlan/actionPlan'
@@ -239,7 +239,7 @@ export const readMachinePersist = codeNode({
 })
 
 /**
- * The classifier ahead of the lasting split as a prompt machine (the promptMachine plan, Slice 2b): `tryToPersistClassified` with the
+ * The classifier ahead of the lasting split as a prompt machine: `tryToPersistClassified` with the
  * machine in the loop's place and its reader, so the two differ only in the loop.
  */
 export const tryToPersistClassifiedMachineTemplate = defineTemplate<TryToPersistRoles>()({

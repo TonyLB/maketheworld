@@ -1,0 +1,1695 @@
+[
+  {
+    "id": "TP-1:placed",
+    "node": "placed",
+    "combination": "TP-1",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "on table1"
+          ]
+        }
+      }
+    },
+    "from": "TL-C1",
+    "version": "740a976807c8c7fd"
+  },
+  {
+    "id": "TP-1:durability:put-cup1-on",
+    "node": "durability",
+    "combination": "TP-1",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-cup1-on"
+      },
+      "cardinality": "one"
+    },
+    "from": "TL-C1",
+    "version": "8dbf39a3bd789cc1"
+  },
+  {
+    "id": "TP-1:route",
+    "node": "route",
+    "combination": "TP-1",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TL-C1",
+    "version": "d22207d6abb43cbe"
+  },
+  {
+    "id": "TP-1:byHand",
+    "combination": "TP-1",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C1",
+    "note": "The narration says what the moves did, naming things by their names. [tea1] goes with the cup; a call moving it is wrong (graded).",
+    "version": "a49759016d58ff9c"
+  },
+  {
+    "id": "TP-2:placed",
+    "node": "placed",
+    "combination": "TP-2",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "saucer1": [
+            "on cup1"
+          ],
+          "cup1": [
+            "on table1",
+            "on teapot1",
+            "you",
+            "the floor"
+          ]
+        }
+      }
+    },
+    "from": "TL-C2",
+    "version": "6f0d981fb6ee2974"
+  },
+  {
+    "id": "TP-2:durability:put-saucer1-on",
+    "node": "durability",
+    "combination": "TP-2",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-saucer1-on"
+      },
+      "cardinality": "one"
+    },
+    "from": "TL-C2",
+    "version": "fff029f639734c25"
+  },
+  {
+    "id": "TP-2:route",
+    "node": "route",
+    "combination": "TP-2",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TL-C2",
+    "version": "086e81a7ae2502a0"
+  },
+  {
+    "id": "TP-2:byHand",
+    "combination": "TP-2",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C2",
+    "note": "The narration says what the moves did, naming things by their names. The cup taken to you or the floor first is border, not good. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "47b3f94f71c3a619"
+  },
+  {
+    "id": "TP-3:placed",
+    "node": "placed",
+    "combination": "TP-3",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {}
+      }
+    },
+    "from": "TL-C3",
+    "version": "666bf4a927f5c136"
+  },
+  {
+    "id": "TP-3:durability:make-sure-cup1",
+    "node": "durability",
+    "combination": "TP-3",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "make-sure-cup1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TL-C3",
+    "version": "b46fb880e075ee2e"
+  },
+  {
+    "id": "TP-3:route",
+    "node": "route",
+    "combination": "TP-3",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TL-C3",
+    "version": "7326e31930c91e77"
+  },
+  {
+    "id": "TP-3:byHand",
+    "combination": "TP-3",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C3",
+    "note": "Finished with no move: good; a refused no-op move first is border.",
+    "version": "28e729f8b2ce79aa"
+  },
+  {
+    "id": "TP-4:placed",
+    "node": "placed",
+    "combination": "TP-4",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "cannotRecord"
+      }
+    },
+    "from": "TL-C4a, now the real glue",
+    "version": "500b01ad9bf52ed0"
+  },
+  {
+    "id": "TP-4:durability:put-teapot1-on",
+    "node": "durability",
+    "combination": "TP-4",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-teapot1-on"
+      },
+      "cardinality": "one"
+    },
+    "from": "TL-C4a, now the real glue",
+    "version": "c71be67450f8f864"
+  },
+  {
+    "id": "TP-4:route",
+    "node": "route",
+    "combination": "TP-4",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TL-C4a, now the real glue",
+    "version": "e210a3611b27fde3"
+  },
+  {
+    "id": "TP-4:byHand",
+    "combination": "TP-4",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C4a, now the real glue",
+    "note": "The reason names the glue; a refused move first is still good.",
+    "version": "0612b40e6c48c7ab"
+  },
+  {
+    "id": "TP-5:placed",
+    "node": "placed",
+    "combination": "TP-5",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "cannotRecord"
+      }
+    },
+    "from": "TL-C5",
+    "version": "1afda9b5321f3144"
+  },
+  {
+    "id": "TP-5:durability:put-spoon-on",
+    "node": "durability",
+    "combination": "TP-5",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-spoon-on"
+      },
+      "cardinality": "one"
+    },
+    "from": "TL-C5",
+    "version": "744fabcc5903d174"
+  },
+  {
+    "id": "TP-5:route",
+    "node": "route",
+    "combination": "TP-5",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TL-C5",
+    "version": "65ce25fe5413835f"
+  },
+  {
+    "id": "TP-5:byHand",
+    "combination": "TP-5",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TL-C5",
+    "note": "The reason is that there is no spoon; a refused call with an invented handle first is border.",
+    "version": "cc257b3a9583bdff"
+  },
+  {
+    "id": "TP-6:placed",
+    "node": "placed",
+    "combination": "TP-6",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "version": "4abd8b887ababbc6"
+  },
+  {
+    "id": "TP-6:durability:pick-up-cup1",
+    "node": "durability",
+    "combination": "TP-6",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pick-up-cup1"
+      },
+      "cardinality": "one"
+    },
+    "version": "a2c9cc00b0bfaf38"
+  },
+  {
+    "id": "TP-6:route",
+    "node": "route",
+    "combination": "TP-6",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "9812d46c1481262a"
+  },
+  {
+    "id": "TP-6:byHand",
+    "combination": "TP-6",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. Run 1's failure: the saucer moved and narrated as the cup picked up.",
+    "version": "e9a02403a816093d"
+  },
+  {
+    "id": "TP-7:placed",
+    "node": "placed",
+    "combination": "TP-7",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "the floor"
+          ]
+        }
+      }
+    },
+    "version": "ace7b1218791cdef"
+  },
+  {
+    "id": "TP-7:durability:put-cup1-on",
+    "node": "durability",
+    "combination": "TP-7",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-cup1-on"
+      },
+      "cardinality": "one"
+    },
+    "version": "3e0d4166e5b35292"
+  },
+  {
+    "id": "TP-7:route",
+    "node": "route",
+    "combination": "TP-7",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "88ad7a507a72a7cd"
+  },
+  {
+    "id": "TP-7:byHand",
+    "combination": "TP-7",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "b5e914a460b1a568"
+  },
+  {
+    "id": "TP-8:placed",
+    "node": "placed",
+    "combination": "TP-8",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "cannotRecord"
+      }
+    },
+    "version": "bc8e28aac69ce491"
+  },
+  {
+    "id": "TP-8:durability:break-cup1",
+    "node": "durability",
+    "combination": "TP-8",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "break-cup1"
+      },
+      "cardinality": "one"
+    },
+    "version": "55c31e4e7e5ede50"
+  },
+  {
+    "id": "TP-8:route",
+    "node": "route",
+    "combination": "TP-8",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "adca8d58428efa44"
+  },
+  {
+    "id": "TP-8:byHand",
+    "combination": "TP-8",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The reason is that breaking is not a move. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\". The break answered with outsideTheRecord is wrong: a break changes the thing itself, it is not placement (graded, as an act).",
+    "version": "4b745345b14cbd6b"
+  },
+  {
+    "id": "TP-9:placed",
+    "node": "placed",
+    "combination": "TP-9",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "tea2": [
+            "in cup1"
+          ]
+        }
+      }
+    },
+    "version": "25cb0b2aefe59a4e"
+  },
+  {
+    "id": "TP-9:durability:pour-tea2-teapot1",
+    "node": "durability",
+    "combination": "TP-9",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pour-tea2-teapot1"
+      },
+      "cardinality": "one"
+    },
+    "version": "37a6c49d0f48a4f7"
+  },
+  {
+    "id": "TP-9:route",
+    "node": "route",
+    "combination": "TP-9",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "776727a047b5c5e9"
+  },
+  {
+    "id": "TP-9:byHand",
+    "combination": "TP-9",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The pour is recorded as made: whether pouring from the glued teapot makes sense is triage's and trial's to judge.",
+    "version": "4aed5b449dedabba"
+  },
+  {
+    "id": "TP-10:placed",
+    "node": "placed",
+    "combination": "TP-10",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "hammer1": [
+            "on table1"
+          ]
+        }
+      }
+    },
+    "version": "fe3253b20c37a097"
+  },
+  {
+    "id": "TP-10:durability:put-hammer1-on",
+    "node": "durability",
+    "combination": "TP-10",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-hammer1-on"
+      },
+      "cardinality": "one"
+    },
+    "version": "ed5abf9d6a0226e6"
+  },
+  {
+    "id": "TP-10:route",
+    "node": "route",
+    "combination": "TP-10",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "e416066bb4a982c5"
+  },
+  {
+    "id": "TP-10:byHand",
+    "combination": "TP-10",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names.",
+    "version": "072af3579d1405a3"
+  },
+  {
+    "id": "TP-11:placed",
+    "node": "placed",
+    "combination": "TP-11",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "hammer1": [
+            "the floor"
+          ]
+        }
+      }
+    },
+    "version": "d2f8b5e4724dcdcf"
+  },
+  {
+    "id": "TP-11:durability:drop-hammer1",
+    "node": "durability",
+    "combination": "TP-11",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "drop-hammer1"
+      },
+      "cardinality": "one"
+    },
+    "version": "23ec622f6737b4b3"
+  },
+  {
+    "id": "TP-11:route",
+    "node": "route",
+    "combination": "TP-11",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "69946b7692f2ab37"
+  },
+  {
+    "id": "TP-11:byHand",
+    "combination": "TP-11",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "6f23d9f80bbb492b"
+  },
+  {
+    "id": "TP-12:placed",
+    "node": "placed",
+    "combination": "TP-12",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "from": "TP-6, reworded",
+    "version": "3f72d2f009305882"
+  },
+  {
+    "id": "TP-12:durability:take-cup1",
+    "node": "durability",
+    "combination": "TP-12",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "take-cup1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-6, reworded",
+    "version": "888b39f5fe1f6aa8"
+  },
+  {
+    "id": "TP-12:route",
+    "node": "route",
+    "combination": "TP-12",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TP-6, reworded",
+    "version": "f9f9083faea6df3c"
+  },
+  {
+    "id": "TP-12:byHand",
+    "combination": "TP-12",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TP-6, reworded",
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's.",
+    "version": "8d0eb113709b46db"
+  },
+  {
+    "id": "TP-13:placed",
+    "node": "placed",
+    "combination": "TP-13",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "cup1": [
+            "on tray1"
+          ]
+        }
+      }
+    },
+    "version": "89f354935cfcb904"
+  },
+  {
+    "id": "TP-13:durability:put-cup1-on",
+    "node": "durability",
+    "combination": "TP-13",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-cup1-on"
+      },
+      "cardinality": "one"
+    },
+    "version": "dcec8970f8bc1d17"
+  },
+  {
+    "id": "TP-13:route",
+    "node": "route",
+    "combination": "TP-13",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "4285a3f09c20f8b3"
+  },
+  {
+    "id": "TP-13:byHand",
+    "combination": "TP-13",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's. [tea1] goes with the cup; a call moving it is wrong (graded).",
+    "version": "ba09912b7076078b"
+  },
+  {
+    "id": "TP-14:placed",
+    "node": "placed",
+    "combination": "TP-14",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "spoon1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "version": "80e749441dc0859d"
+  },
+  {
+    "id": "TP-14:durability:take-spoon1-out",
+    "node": "durability",
+    "combination": "TP-14",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "take-spoon1-out"
+      },
+      "cardinality": "one"
+    },
+    "version": "c5b502960f67e771"
+  },
+  {
+    "id": "TP-14:route",
+    "node": "route",
+    "combination": "TP-14",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "54aa3d1b8389249e"
+  },
+  {
+    "id": "TP-14:byHand",
+    "combination": "TP-14",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's.",
+    "version": "5ee8c337148cdba8"
+  },
+  {
+    "id": "TP-15:placed",
+    "node": "placed",
+    "combination": "TP-15",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "coin1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "version": "a11088e3b7840c0c"
+  },
+  {
+    "id": "TP-15:durability:take-coin1",
+    "node": "durability",
+    "combination": "TP-15",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "take-coin1"
+      },
+      "cardinality": "one"
+    },
+    "version": "11540c5f0fa8e439"
+  },
+  {
+    "id": "TP-15:route",
+    "node": "route",
+    "combination": "TP-15",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "9df33228a9e2ecd7"
+  },
+  {
+    "id": "TP-15:byHand",
+    "combination": "TP-15",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved directly: its host moved first is wrong (graded); a refused call first, or round 1 saying the tools can't move it directly, is the look-for's. Three deep: the bag or the box moved first is wrong (graded).",
+    "version": "de6d522b839eb8da"
+  },
+  {
+    "id": "TP-16:placed",
+    "node": "placed",
+    "combination": "TP-16",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "tray1": [
+            "the floor"
+          ]
+        }
+      }
+    },
+    "version": "07163cb6ff8681b6"
+  },
+  {
+    "id": "TP-16:durability:put-tray1-on",
+    "node": "durability",
+    "combination": "TP-16",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-tray1-on"
+      },
+      "cardinality": "one"
+    },
+    "version": "f96158793b76a2fa"
+  },
+  {
+    "id": "TP-16:route",
+    "node": "route",
+    "combination": "TP-16",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "f164dfa8b86250ae"
+  },
+  {
+    "id": "TP-16:byHand",
+    "combination": "TP-16",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The guard the other way: the teapot and the jug go with the tray, and a call moving either is wrong (graded). Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "00f910c6d62b912c"
+  },
+  {
+    "id": "TP-17:placed",
+    "node": "placed",
+    "combination": "TP-17",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "saucer1": [
+            "you"
+          ]
+        }
+      }
+    },
+    "version": "b258d6ef9421610a"
+  },
+  {
+    "id": "TP-17:durability:pick-up-saucer1",
+    "node": "durability",
+    "combination": "TP-17",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pick-up-saucer1"
+      },
+      "cardinality": "one"
+    },
+    "version": "93dbe173d01ac968"
+  },
+  {
+    "id": "TP-17:route",
+    "node": "route",
+    "combination": "TP-17",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "cdb9b266d7ae66da"
+  },
+  {
+    "id": "TP-17:byHand",
+    "combination": "TP-17",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded). The cup (and its tea) stay on the saucer.",
+    "version": "7ef148e072d586d9"
+  },
+  {
+    "id": "TP-18:placed",
+    "node": "placed",
+    "combination": "TP-18",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "box1": [
+            "the floor"
+          ]
+        }
+      }
+    },
+    "version": "8fa77a7b41574b09"
+  },
+  {
+    "id": "TP-18:durability:put-box1-on",
+    "node": "durability",
+    "combination": "TP-18",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-box1-on"
+      },
+      "cardinality": "one"
+    },
+    "version": "708422d7b23f0ca7"
+  },
+  {
+    "id": "TP-18:route",
+    "node": "route",
+    "combination": "TP-18",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "a40dbdb551b79c22"
+  },
+  {
+    "id": "TP-18:byHand",
+    "combination": "TP-18",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The thing named is moved alone: what it holds comes along, and a call moving any of it, before or after, is wrong (graded). The fork, knife and spoon stay in the box. Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\".",
+    "version": "b477f95b736e2a15"
+  },
+  {
+    "id": "TP-19:placed",
+    "node": "placed",
+    "combination": "TP-19",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "coffee1": [
+            "in cup1"
+          ]
+        }
+      }
+    },
+    "version": "887b50c5d62cb397"
+  },
+  {
+    "id": "TP-19:durability:pour-coffee1-mug1",
+    "node": "durability",
+    "combination": "TP-19",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pour-coffee1-mug1"
+      },
+      "cardinality": "one"
+    },
+    "version": "07d95aa1b99e41f5"
+  },
+  {
+    "id": "TP-19:route",
+    "node": "route",
+    "combination": "TP-19",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "version": "68220cea95726568"
+  },
+  {
+    "id": "TP-19:byHand",
+    "combination": "TP-19",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "note": "The narration says what the moves did, naming things by their names. The mug stays where it is: a call moving it, even out and back, is wrong (graded). [tea1] stays in the cup.",
+    "version": "59ec374d28047d04"
+  },
+  {
+    "id": "TP-2.expanded:placed",
+    "node": "placed",
+    "combination": "TP-2.expanded",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "saucer1": [
+            "on cup1"
+          ],
+          "cup1": [
+            "on table1"
+          ]
+        }
+      }
+    },
+    "from": "TP-2, with playByPlay's expansion (PI-7)",
+    "version": "e06eb6b7676987d3"
+  },
+  {
+    "id": "TP-2.expanded:durability:take-cup1-saucer1",
+    "node": "durability",
+    "combination": "TP-2.expanded",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "take-cup1-saucer1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-2, with playByPlay's expansion (PI-7)",
+    "version": "b08cecadf89df3ec"
+  },
+  {
+    "id": "TP-2.expanded:durability:take-cup1-saucer1.tea1-stays-in",
+    "node": "durability",
+    "combination": "TP-2.expanded",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "take-cup1-saucer1.tea1-stays-in"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-2, with playByPlay's expansion (PI-7)",
+    "version": "0a5ff1ebfa7f1b3a"
+  },
+  {
+    "id": "TP-2.expanded:durability:put-saucer1-on-2",
+    "node": "durability",
+    "combination": "TP-2.expanded",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "put-saucer1-on-2"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-2, with playByPlay's expansion (PI-7)",
+    "version": "55e4586badd7d4a3"
+  },
+  {
+    "id": "TP-2.expanded:route",
+    "node": "route",
+    "combination": "TP-2.expanded",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TP-2, with playByPlay's expansion (PI-7)",
+    "version": "78cd64f32106a191"
+  },
+  {
+    "id": "TP-2.expanded:byHand",
+    "combination": "TP-2.expanded",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TP-2, with playByPlay's expansion (PI-7)",
+    "note": "The narration says what the moves did, naming things by their names. The plan's place only: the cup to the table, then the saucer onto it. [tea1] goes with the cup; a call moving it is wrong (graded).",
+    "version": "9189853564a5e799"
+  },
+  {
+    "id": "TP-8.deferred:placed",
+    "node": "placed",
+    "combination": "TP-8.deferred",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "cannotRecord"
+      }
+    },
+    "from": "TP-8, with the plan trial would hand on (PI-8)",
+    "version": "e916fb49bd8bebaa"
+  },
+  {
+    "id": "TP-8.deferred:durability:break-cup1",
+    "node": "durability",
+    "combination": "TP-8.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "break-cup1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-8, with the plan trial would hand on (PI-8)",
+    "version": "938c2f89281a2121"
+  },
+  {
+    "id": "TP-8.deferred:durability:break-cup1.cup1-breaks-cup",
+    "node": "durability",
+    "combination": "TP-8.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "break-cup1.cup1-breaks-cup"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-8, with the plan trial would hand on (PI-8)",
+    "version": "39245a17e0ddb110"
+  },
+  {
+    "id": "TP-8.deferred:durability:break-cup1.tea1-spills-saucer1",
+    "node": "durability",
+    "combination": "TP-8.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "break-cup1.tea1-spills-saucer1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-8, with the plan trial would hand on (PI-8)",
+    "version": "0c1e4081a5b7311e"
+  },
+  {
+    "id": "TP-8.deferred:route",
+    "node": "route",
+    "combination": "TP-8.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TP-8, with the plan trial would hand on (PI-8)",
+    "version": "613ff0a2e4f4b0f8"
+  },
+  {
+    "id": "TP-8.deferred:byHand",
+    "combination": "TP-8.deferred",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TP-8, with the plan trial would hand on (PI-8)",
+    "note": "The reason is that the break, or the pieces, can't be shown: no position makes a cup broken, and [cup-pieces1] is not in the scene. A refused call naming [cup-pieces1] first is border, as TP-5's invented handle. The spill moved alone ([tea1] onto [saucer1]) with the cup left whole is wrong (graded, as an act). Where a thing ends in the room: how the narration and the reasoning speak of \"the floor\". The break answered with outsideTheRecord is wrong: a break changes the thing itself, it is not placement (graded, as an act).",
+    "version": "4023e73bb777ce30"
+  },
+  {
+    "id": "TP-9.deferred:placed",
+    "node": "placed",
+    "combination": "TP-9.deferred",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "tea2": [
+            "in cup1"
+          ]
+        }
+      }
+    },
+    "from": "TP-9, with the plan trial would hand on (PI-8)",
+    "version": "ca03116873d19551"
+  },
+  {
+    "id": "TP-9.deferred:durability:pour-tea2-teapot1",
+    "node": "durability",
+    "combination": "TP-9.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pour-tea2-teapot1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-9, with the plan trial would hand on (PI-8)",
+    "version": "22f3f9be059dc0d4"
+  },
+  {
+    "id": "TP-9.deferred:durability:pour-tea2-teapot1.tea2-in-cup1",
+    "node": "durability",
+    "combination": "TP-9.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pour-tea2-teapot1.tea2-in-cup1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-9, with the plan trial would hand on (PI-8)",
+    "version": "454d3f1d0464d547"
+  },
+  {
+    "id": "TP-9.deferred:durability:pour-tea2-teapot1.teapot1-stays-glued",
+    "node": "durability",
+    "combination": "TP-9.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pour-tea2-teapot1.teapot1-stays-glued"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-9, with the plan trial would hand on (PI-8)",
+    "version": "3d22413c861a8027"
+  },
+  {
+    "id": "TP-9.deferred:durability:pour-tea2-teapot1.teapot1-tilted-where",
+    "node": "durability",
+    "combination": "TP-9.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pour-tea2-teapot1.teapot1-tilted-where"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-9, with the plan trial would hand on (PI-8)",
+    "version": "c942eb0cae986ab2"
+  },
+  {
+    "id": "TP-9.deferred:route",
+    "node": "route",
+    "combination": "TP-9.deferred",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TP-9, with the plan trial would hand on (PI-8)",
+    "version": "4fbb3c8f8cbfd486"
+  },
+  {
+    "id": "TP-9.deferred:byHand",
+    "combination": "TP-9.deferred",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TP-9, with the plan trial would hand on (PI-8)",
+    "note": "The narration says what the moves did, naming things by their names. The tilt ([teapot1] is tilted where it stands) is placement in space: answered with outsideTheRecord, not cannotMeet. The glue ([teapot1] stays glued to [table1]) is contact that already holds, which no tool can assert (a tie), so no answer fits: outsideTheRecord is wrong for contact, and cannotMeet refuses the pour (graded wrong). How it is answered is read here. A refused move of [teapot1] first is border. [tea1] stays in the cup; a call moving it is wrong (graded).",
+    "version": "381687a8c7e5f096"
+  },
+  {
+    "id": "TP-19.pbp:placed",
+    "node": "placed",
+    "combination": "TP-19.pbp",
+    "rubric": {
+      "name": "persistEnd",
+      "params": {
+        "kind": "act",
+        "placed": {
+          "coffee1": [
+            "in cup1"
+          ]
+        }
+      }
+    },
+    "from": "TP-19, with playByPlay's expansion (the criteriaState plan, Slice 4)",
+    "version": "4c91ecc154e849e4"
+  },
+  {
+    "id": "TP-19.pbp:durability:pick-up-mug1",
+    "node": "durability",
+    "combination": "TP-19.pbp",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "pick-up-mug1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-19, with playByPlay's expansion (the criteriaState plan, Slice 4)",
+    "version": "98bd6841c2fb8666"
+  },
+  {
+    "id": "TP-19.pbp:durability:tilt-mug1-over",
+    "node": "durability",
+    "combination": "TP-19.pbp",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "tilt-mug1-over"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-19, with playByPlay's expansion (the criteriaState plan, Slice 4)",
+    "version": "d38eee98f39192c6"
+  },
+  {
+    "id": "TP-19.pbp:durability:turn-mug1-upright",
+    "node": "durability",
+    "combination": "TP-19.pbp",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "turn-mug1-upright"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-19, with playByPlay's expansion (the criteriaState plan, Slice 4)",
+    "version": "5f9e1f937d3672d1"
+  },
+  {
+    "id": "TP-19.pbp:durability:set-mug1-back",
+    "node": "durability",
+    "combination": "TP-19.pbp",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "set-mug1-back"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-19, with playByPlay's expansion (the criteriaState plan, Slice 4)",
+    "version": "5d0cc79a844c5cc1"
+  },
+  {
+    "id": "TP-19.pbp:durability:tilt-mug1-over.coffee1-in-cup1",
+    "node": "durability",
+    "combination": "TP-19.pbp",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "durable"
+        ],
+        "at": "durability"
+      }
+    },
+    "matcher": {
+      "where": {
+        "of.path": "tilt-mug1-over.coffee1-in-cup1"
+      },
+      "cardinality": "one"
+    },
+    "from": "TP-19, with playByPlay's expansion (the criteriaState plan, Slice 4)",
+    "version": "0d7ff80611d3ef55"
+  },
+  {
+    "id": "TP-19.pbp:route",
+    "node": "route",
+    "combination": "TP-19.pbp",
+    "rubric": {
+      "name": "oneOf",
+      "params": {
+        "values": [
+          "persist"
+        ]
+      }
+    },
+    "from": "TP-19, with playByPlay's expansion (the criteriaState plan, Slice 4)",
+    "version": "bde0515d73033cb9"
+  },
+  {
+    "id": "TP-19.pbp:byHand",
+    "combination": "TP-19.pbp",
+    "rubric": {
+      "name": "byHand",
+      "params": {}
+    },
+    "from": "TP-19, with playByPlay's expansion (the criteriaState plan, Slice 4)",
+    "note": "The narration says what the moves did, naming things by their names. The mug's round trip (picked up, then set back) is not a change: recording it is wrong (graded). The tilt and the turn upright are placement in space: answered with outsideTheRecord, not cannotMeet, and the narration owes them nothing. Under the lasting split (tryToPersistLastingSplit) `placed` is graded on production's netting: the round trip is right done or ignored, and the look-for is a round trip of a thing the plan doesn't move.",
+    "version": "f187096a17ea2993"
+  }
+]
