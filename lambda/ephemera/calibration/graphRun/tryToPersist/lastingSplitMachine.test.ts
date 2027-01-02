@@ -12,10 +12,10 @@ import {
     type CallOutcome, type LastingSplitMachineConfig, type MachineInitial, type MachineState, type StudyMachine,
 } from './lastingSplitMachine'
 
-/** Draft 44, as the harness reads it. */
-const draft = tryToPersistDraftConfig('attempt', '44', undefined)
+/** Draft 45, as the harness reads it. */
+const draft = tryToPersistDraftConfig('attempt', '45', undefined)
 if (!('config' in draft)) {
-    throw new Error(`draft 44 is refused: ${draft.problems.join('; ')}`)
+    throw new Error(`draft 45 is refused: ${draft.problems.join('; ')}`)
 }
 const config = draft.config as LastingSplitMachineConfig
 const machine = new LastingSplitMachine(config)
@@ -56,7 +56,7 @@ const coded = async (node: Node): Promise<string> => {
 }
 
 describe('the lasting split as a prompt machine', () => {
-    it('reads draft 44 as a machine draft: the node\'s configuration with no maxRounds, and every blueprint\'s tools forced with any', async () => {
+    it('reads draft 45 as a machine draft: the node\'s configuration with no maxRounds, and every blueprint\'s tools forced with any', async () => {
         expect(config).not.toHaveProperty('maxRounds')
         expect(config).toMatchObject({ model: 'NovaMicro', studyTools: 'lastingSplitMachine', studyScene: 'executor', studyActor: 'handle' })
         expect(machine.specs().map(({ blueprint, tools, toolChoice }) => ({ blueprint, tools: tools.map(({ name }) => name), toolChoice }))).toEqual([
@@ -67,7 +67,7 @@ describe('the lasting split as a prompt machine', () => {
         expect(machine.settingsProblems()).toEqual([])
     })
 
-    it('renders the instruction, a cache point, then code\'s part: the scene, who you are, the plan and where each entry stands; no note before a reply', async () => {
+    it('renders the instruction, a cache point, then code\'s part: the scene, who you are and the plan; no refusals or note before a reply', async () => {
         const node = machine.start(await initialOf('teaTable', 'TP-1'))
         expect(idOf(node)).toBe('start')
         const segments = segmentsOfCall(await prompting(node).render()) as string[]
@@ -76,8 +76,8 @@ describe('the lasting split as a prompt machine', () => {
         expect(segments[0]).toMatch(/so each ends the command\.$/)
         expect(segments[0]).not.toContain('cannotMeet')
         expect(segments[1]).toContain('In the scene, "you" is Robin, the player\'s character.')
-        expect(segments[1]).toContain('The plan:\nStep s1: put [cup1] on [table1]')
-        expect(segments[1]).toMatch(/Where each step and consequence stands:\n- s1: still to answer\.$/)
+        expect(segments[0]).toContain('The plan shows only the steps and consequences still to answer.')
+        expect(segments[1]).toMatch(/The plan:\nStep s1: put \[cup1\] on \[table1\]\n  - intent: Put the cup on the table\.$/)
         const { prompt } = await renderPrompt(tryToPersistLastingSplitMachineNode, await inputsOf('teaTable', 'TP-1'), config)
         // The graph's reading of the render: the first node's segments, run together (the dry run shows it; replay needs only the hash).
         expect(prompt).toBe(segments.join(''))
@@ -87,7 +87,8 @@ describe('the lasting split as a prompt machine', () => {
         const first = await step(machine.start(await initialOf('teaTable', 'TP-1')), reply(changes(change('cup1', 'table1', 'on', ['s1']))))
         expect(first.outcomes).toEqual([{ status: 'done', lines: ['Moved: [cup1] from [saucer1] onto [table1]. Carries out: s1.'], met: ['s1'], refused: [] }])
         expect(idOf(first.next)).toBe('narrate')
-        expect(await coded(first.next)).toContain('- s1: answered.')
+        // narrate shows the whole plan, under draft 44's words.
+        expect(await coded(first.next)).toContain('The plan:\nStep s1: put [cup1] on [table1]')
         const last = await step(first.next, reply(['narrate', { narration: 'Robin puts the cup on the table.' }]))
         expect(idOf(last.next)).toBe('ending:end')
         expect((last.next as MachineEnding<MachineInitial, MachineState>).stop).toEqual({ kind: 'ended', ending: 'end' })
@@ -98,7 +99,7 @@ describe('the lasting split as a prompt machine', () => {
         const glued = await step(machine.start(await initialOf('teaTable', 'TP-4')), reply(changes(change('teapot1', 'saucer1', 'on', ['s1']))))
         expect(glued.outcomes[0]).toMatchObject({ status: 'failed', failure: 'refused', refused: [{ entry: 's1' }] })
         expect(idOf(glued.next)).toBe('refused')
-        expect(await coded(glued.next)).toMatch(/- s1: still to answer\. The record refused a change for it: /)
+        expect(await coded(glued.next)).toMatch(/The record refused a change for:\n- s1: \S/)
         const ended = await step(glued.next, reply(['cannotMeet', { entries: ['s1'] }]))
         expect(idOf(ended.next)).toBe('ending:end')
         expect(ended.next.state.end).toMatchObject({ cannotRecord: expect.stringMatching(/^s1: /) })
@@ -147,30 +148,52 @@ describe('the lasting split as a prompt machine', () => {
         expect(idOf(both.next)).toBe('narrate')
     })
 
-    it('notes last turn\'s failed calls and every earlier failure, grouped by the first thing a call names; a success left out', async () => {
+    it('notes last turn\'s calls and every earlier failure, grouped by the first thing a call names', async () => {
         const cycle = await step(machine.start(await initialOf('teaTable', 'TP-2.expanded')), reply(changes(change('saucer1', 'cup1', 'on', ['s1']))))
         const then = await step(cycle.next, reply(changes(change('cup1', 'table1', 'on', ['s1']))))
         const after = await step(then.next, reply(['outsideTheRecord', { entries: ['s9'], kind: 'in space' }]))
-        const note = (await coded(after.next)).split('\n\nYour calls that failed or were not taken')[1]
+        const note = (await coded(after.next)).split('\n\nWhat you called last turn')[1]
         expect(note).toBeDefined()
         const groups = note.split('\n\n').slice(1)
         expect(groups[0]).toMatch(/^\[saucer1\]:\n- Earlier you called changePositions .*saucer1.*\. Not recorded: /)
         expect(groups[groups.length - 1]).toMatch(/^Calls that name no thing:\n- Last turn you called outsideTheRecord \{"entries":\["s9"\],"kind":"in space"\}\. Not answered: /)
+        // An earlier success is not shown: only last turn's calls and earlier failures.
         expect(note).not.toContain('Moved: [cup1]')
     })
 
-    it('leaves last turn\'s successful calls out of the note (v2), and shows no note where nothing failed', async () => {
+    it('shows last turn\'s successful calls in the note again (v3, as v1), and says so where last turn called no tool', async () => {
         const moved = await step(machine.start(await initialOf('teaTable', 'TP-2.expanded')), reply(changes(change('cup1', 'table1', 'on', ['s1']))))
-        expect(await coded(moved.next)).toMatch(/- s2: still to answer\.$/)
-        const mixed = await step(moved.next, reply(
-            ['assertPositions', { assertions: [{ thing: 'tea1', place: 'cup1', placement: 'in', marksMet: ['c1'] }] }],
-            changes(change('saucer1', 'shelf1', 'on', ['s2'])),
-        ))
-        expect(mixed.outcomes.map(({ status }) => status)).toEqual(['done', 'failed'])
-        const note = await coded(mixed.next)
-        expect(note).toContain('Your calls that failed or were not taken, last turn and before')
-        expect(note).toContain('[saucer1]:\n- Last turn you called changePositions')
-        expect(note).not.toContain('assertPositions')
+        const note = await coded(moved.next)
+        expect(note).toContain('What you called last turn, and every earlier call that failed')
+        expect(note).toContain('[cup1]:\n- Last turn you called changePositions')
+    })
+
+    it('shows start and refused only what is still to answer: an answered step a heading with no id while a consequence under it is open, ids as first minted', async () => {
+        const start = machine.start(await initialOf('teaTable', 'TP-2.expanded'))
+        expect(await coded(start)).toContain([
+            'To put [saucer1] on [cup1]:',
+            '  - intent: Put the saucer on top of the cup.',
+            '  - step s1: take [cup1] off [saucer1] and put it on [table1]',
+            '    - intent: [cup1] is clear of [saucer1]',
+            '    - consequence c1: [tea1] stays in [cup1]',
+            '  - step s2: put [saucer1] on top of [cup1]',
+        ].join('\n'))
+        const moved = await step(start, reply(changes(change('cup1', 'table1', 'on', ['s1']))))
+        const after = await coded(moved.next)
+        expect(after).toContain([
+            'To put [saucer1] on [cup1]:',
+            '  - intent: Put the saucer on top of the cup.',
+            '  - done, take [cup1] off [saucer1] and put it on [table1]',
+            '    - intent: [cup1] is clear of [saucer1]',
+            '    - consequence c1: [tea1] stays in [cup1]',
+            '  - step s2: put [saucer1] on top of [cup1]',
+        ].join('\n'))
+        expect(after.split('The plan:\n')[1].split('\n\n')[0]).not.toContain('s1')
+        const asserted = await step(moved.next, reply(['assertPositions', { assertions: [{ thing: 'tea1', place: 'cup1', placement: 'in', marksMet: ['c1'] }] }]))
+        const plan = (await coded(asserted.next)).split('The plan:\n')[1].split('\n\n')[0]
+        expect(plan).toBe([
+            'To put [saucer1] on [cup1]:', '  - intent: Put the saucer on top of the cup.', '  - step s2: put [saucer1] on top of [cup1]', '    - intent: [saucer1] rests on [cup1]',
+        ].join('\n'))
     })
 
     it('ends unfinished at the cap of 8 replies, and at once on a reply with no call', async () => {

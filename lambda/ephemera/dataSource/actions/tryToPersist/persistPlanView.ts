@@ -157,3 +157,44 @@ export const persistPlanView = (plan: ActionPlanData, ids: PersistPlanIds = 'non
 export const persistPlanEntries = (plan: ActionPlanData, ids: PersistPlanIds): PersistPlanEntry[] => (
     PERSIST_PLAN_SCHEMES[ids].entries(Plan.from(plan).view(PERSIST_PLAN_VIEW))
 )
+
+/** A step's lead under `leaves` when its own entry is answered but something under it is still open: `Done, <says>`, `- done, <says>`. */
+const answeredHead = (labels: ReadonlyMap<string, string>, open: ReadonlySet<string>) => (line: PlanLine): string | undefined => (
+    line.kind === 'step' && labels.has(line.step.path) && !open.has(line.step.path) ? `${leadOf(line)('done')}, ${line.step.says}` : undefined
+)
+
+/**
+ * A step with what is answered left out, or `undefined` where nothing under it is open: its sub-steps pruned the same way, its
+ * consequences kept only while open, and its context (intents, concerns, possibilities) kept with it.
+ */
+const openStep = <S extends StepNode>(step: S, open: ReadonlySet<string>): S | undefined => {
+    const items = step.items.flatMap((item): StepItem[] => {
+        if (item.kind === 'step') {
+            const kept = openStep(item, open)
+            return kept === undefined ? [] : [kept]
+        }
+        return item.kind === 'consequence' && !open.has(item.path) ? [] : [item]
+    })
+    const stillOpen = open.has(step.path) || items.some(({ kind }) => kind === 'step' || kind === 'consequence')
+    return stillOpen ? { ...step, items } : undefined
+}
+
+/**
+ * The plan under an id scheme with what is answered left out (the promptMachine plan, draft 45, the user, 2027-01-01): a line goes once
+ * nothing under it is still open (`open`, the entries' paths). A line that stays for what is still open under it is a heading with no
+ * id: `- done, <says>` for an answered step, and the scheme's own `- in passing, <says>` and `- to <says>:`. The ids are the whole
+ * plan's, as first minted, so an entry keeps its id as others drop out. A study's render: production shows the whole plan.
+ */
+export const persistOpenPlanText = (plan: ActionPlanData, ids: PersistPlanIds, open: ReadonlySet<string>): string => {
+    const viewed = Plan.from(plan).view(PERSIST_PLAN_VIEW)
+    const { entries: entriesOf, heads } = PERSIST_PLAN_SCHEMES[ids]
+    const labels = new Map(entriesOf(viewed).map(({ path, name }) => [path, name]))
+    const steps = viewed.steps.flatMap((step) => {
+        const kept = openStep(step, open)
+        return kept === undefined ? [] : [kept]
+    })
+    const answered = answeredHead(labels, open)
+    return renderPlanForGenerator({ ...viewed, steps }, {
+        restatedIntents: 'omitted', bookkeeping: 'omitted', heads: (line: PlanLine) => answered(line) ?? heads?.(labels, line),
+    })
+}

@@ -1,6 +1,6 @@
 import { type ActionPlan, type MergeOptions, Plan } from '../actionPlan/actionPlan'
 import { PersistPlan } from './persistPlan'
-import { persistPlanView } from './persistPlanView'
+import { persistOpenPlanText, persistPlanView } from './persistPlanView'
 
 const grounded = (says: string, intent: string): ActionPlan =>
     Plan.of([{ step: { says, suppliedBy: 'player' }, standing: 'unchecked', items: [{ kind: 'intent', says: intent, standing: 'unchecked' }] }])
@@ -95,5 +95,32 @@ describe('persist\'s view of the plan', () => {
             '    - consequence c1: [coffee1] is in [cup1]',
             '    - in passing, steam rises from [coffee1]',
         ])
+    })
+
+    it('leaves out what is answered: a line goes once nothing under it is open, a transient one kept as a heading while its consequence is open', () => {
+        const view = persistPlanView(CLASSIFIED, 'leaves')
+        const pathOf = (name: string): string => view.entries.find((entry) => entry.name === name)?.path ?? ''
+        // Before any answer, a transient line with nothing open under it is already left out (`turn upright`).
+        expect(persistOpenPlanText(CLASSIFIED, 'leaves', new Set(view.entries.map(({ path }) => path)))).toBe(
+            view.text.replace('  - in passing, turn [mug1] upright\n    - intent: [mug1] is upright\n', ''),
+        )
+        // s1 answered: its line goes, and so does `turn upright`, with nothing under it to answer; the tilt stays for c1.
+        expect(persistOpenPlanText(CLASSIFIED, 'leaves', new Set([pathOf('c1'), pathOf('s2')]))).toBe([
+            'To pour [coffee1] from [mug1] into [cup1]:',
+            '  - intent: Pour the coffee from the mug into the cup.',
+            '  - in passing, tilt [mug1] over [cup1]',
+            '    - intent: the coffee pours out',
+            '    - consequence c1: [coffee1] is in [cup1]',
+            '  - step s2: set [mug1] back on [sideboard1]',
+            '    - intent: [mug1] rests on [sideboard1]',
+        ].join('\n'))
+        // c1 answered too: the tilt goes with it, and s2 keeps its id.
+        expect(persistOpenPlanText(CLASSIFIED, 'leaves', new Set([pathOf('s2')]))).toBe([
+            'To pour [coffee1] from [mug1] into [cup1]:',
+            '  - intent: Pour the coffee from the mug into the cup.',
+            '  - step s2: set [mug1] back on [sideboard1]',
+            '    - intent: [mug1] rests on [sideboard1]',
+        ].join('\n'))
+        expect(persistOpenPlanText(CLASSIFIED, 'leaves', new Set())).toBe('')
     })
 })

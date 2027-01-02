@@ -25,8 +25,9 @@
 // rides on its result as `{ json }`: the general layer sends nothing back.
 //
 // **The render** (MA-2, MA-9): the blueprint's instruction, in text and cache points, then code's: the scene as the recorded moves leave
-// it, who "you" is, the plan under `leaves`, where each entry stands (with a refusal's reason beside one still open), and the note.
-// **The note** (MA-3): last turn's calls that failed or were not taken (v2; v1 showed its successes too) and every earlier failed call, each in exact tool-call form, grouped by the first thing the call
+// it, who "you" is, the plan under `leaves` (in `start` and `refused` only what is still to answer, `persistOpenPlanText`, tools v3; in
+// `narrate` the whole plan), each open entry a refusal named with the record's reason, and the note.
+// **The note** (MA-3): last turn's calls (v2 left its successes out; v3 shows them again) and every earlier failed call, each in exact tool-call form, grouped by the first thing the call
 // names (a destination never keys); identical failures once, with a count; the tools that name no thing after the groups.
 //
 import type { ToolChoice } from '@aws-sdk/client-bedrock-runtime'
@@ -36,6 +37,7 @@ import { bareHandle, destinationOf, isError, persistToolsFor, thingOf, type Pers
 import { DEFAULT_PERSIST_WORDING } from '../../../dataSource/actions/tryToPersist/persistWording'
 import { sceneAfter } from '../../../dataSource/actions/tryToPersist/sceneAfter'
 import { persistPlanText, type PersistResult, type TryToPersistInputs } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
+import { persistOpenPlanText } from '../../../dataSource/actions/tryToPersist/persistPlanView'
 import type { SceneModel } from '../../../dataSource/positions/ludicCache/sceneModel'
 import { toolLoopNode, type ToolLoopConfigBase } from '../../../llm/graph'
 import {
@@ -589,10 +591,9 @@ export const takeReplyIn = async (
 const countOf = (count: number): string => (count === 1 ? '' : count === 2 ? ' (failed twice)' : ` (failed ${count} times)`)
 
 /**
- * The note: last turn's calls that failed or were not taken, each with its outcome, and every earlier failed call once, with its count,
- * grouped by the thing a call names first (`key`); the calls that name no thing after the groups. None before the first reply, nor
- * where there is nothing to show. Last turn's successful calls are left out (tools v2, MA-3's experiment after draft 44: the model
- * re-sent the note's successful call in place of answering an open entry); the standing and the scene show what they did.
+ * The note: last turn's calls, each with its outcome, and every earlier failed call once, with its count, grouped by the thing a call
+ * names first (`key`); the calls that name no thing after the groups. None before the first reply. Tools v2 left last turn's successes
+ * out (MA-3's experiment after draft 44); run 44n re-sent them as often without the note, so v3 shows them again, as v1 did.
  */
 export const noteOf = (history: readonly TakenReply<MachineState>[], keyOf: (call: ToolCall) => string | undefined): string | undefined => {
     const last = history[history.length - 1]
@@ -609,14 +610,11 @@ export const noteOf = (history: readonly TakenReply<MachineState>[], keyOf: (cal
             failures.set(form, { call, outcome, count: (failures.get(form)?.count ?? 0) + 1 })
         }
     }))
-    const lastShown = last.reply.calls.flatMap((call) => {
-        const result = last.results.find(({ toolUseId }) => toolUseId === call.toolUseId)
-        const outcome = result === undefined ? notTaken('Not taken.') : outcomeOf(result)
-        return outcome.status === 'done' ? [] : [{ call, outcome }]
-    })
-    const lastForms = new Set(lastShown.map(({ call }) => callForm(call)))
+    const lastForms = new Set(last.reply.calls.map(callForm))
     const shown: Shown[] = [
-        ...lastShown.map(({ call, outcome }): Shown => {
+        ...last.reply.calls.map((call): Shown => {
+            const result = last.results.find(({ toolUseId }) => toolUseId === call.toolUseId)
+            const outcome = result === undefined ? notTaken('Not taken.') : outcomeOf(result)
             const count = outcome.status === 'failed' ? countOf(failures.get(callForm(call))?.count ?? 1) : ''
             return { key: keyOf(call), line: `- Last turn you called ${callForm(call)}${count}. ${outcome.lines.join(' ')}` }
         }),
@@ -625,29 +623,38 @@ export const noteOf = (history: readonly TakenReply<MachineState>[], keyOf: (cal
         )),
     ]
     if (shown.length === 0) {
-        return undefined
+        return 'Last turn you called no tool.'
     }
     const keys = [...new Set(shown.flatMap(({ key }) => (key === undefined ? [] : [key])))]
     const groups = keys.map((key) => [`${key}:`, ...shown.filter((each) => each.key === key).map(({ line }) => line)].join('\n'))
     const keyless = shown.filter(({ key }) => key === undefined).map(({ line }) => line)
     return [
-        'Your calls that failed or were not taken, last turn and before (the scene and the plan above show what your other calls did):',
+        'What you called last turn, and every earlier call that failed (the scene and the plan above show what the others did):',
         ...groups,
         ...(keyless.length === 0 ? [] : [['Calls that name no thing:', ...keyless].join('\n')]),
     ].join('\n\n')
 }
 
-/** Where each entry stands: answered, or still to answer, with a refusal's reason beside it where one named it. */
-export const standingOf = (state: MachineState, refusals: ReadonlyMap<string, string>): string => {
+/**
+ * The refusals still standing: each open entry a refusal named, with the record's reason (draft 45: the plan shows only what is still
+ * to answer, so the standing list of draft 44 shrinks to this). `undefined` where none is open.
+ */
+export const refusedOf = (state: MachineState, refusals: ReadonlyMap<string, string>): string | undefined => {
     const { state: _start, ...checklist } = planEntriesOf(state)
-    const lines = checklist.names.map((name) => {
-        if (!isOpen(checklist, name)) {
-            return `- ${name}: answered.`
-        }
+    const lines = checklist.names.flatMap((name) => {
         const reason = refusals.get(name)
-        return reason === undefined ? `- ${name}: still to answer.` : `- ${name}: still to answer. The record refused a change for it: ${reason}`
+        return reason === undefined || !isOpen(checklist, name) ? [] : [`- ${name}: ${reason}`]
     })
-    return ['Where each step and consequence stands:', ...lines].join('\n')
+    return lines.length === 0 ? undefined : ['The record refused a change for:', ...lines].join('\n')
+}
+
+/** The paths of the entries still open: what `start` and `refused` show of the plan. */
+export const openPathsOf = (state: MachineState): Set<string> => {
+    const { state: _start, ...checklist } = planEntriesOf(state)
+    return new Set(checklist.names.flatMap((name) => {
+        const entry = checklist.entry(name)
+        return entry === undefined || !isOpen(checklist, name) ? [] : [entry.path]
+    }))
 }
 
 /** The machine's configuration: a prompt's, its study scene, templates and actor, and the draft's machine. */
@@ -680,7 +687,10 @@ class LastingSplitBlueprint extends MachineNodeBlueprint<MachineInitial, Machine
         }))
     }
 
-    /** Code's part of the render: the scene now, who "you" is, the plan, where each entry stands, and the note. */
+    /**
+     * Code's part of the render: the scene now, who "you" is, the plan, the refusals standing, and the note. `narrate` shows the whole
+     * plan; `start` and `refused` only what is still to answer (draft 45, the user, 2027-01-01).
+     */
     private async coded({ initial, history, state }: NodeArguments<MachineInitial, MachineState>): Promise<string> {
         const { studyScene = 'executor', studyRenderTemplates } = this.config
         // The actor's handle is on the starting state (the study's `initial`, L-23), as the lasting split's answers read it.
@@ -695,11 +705,13 @@ class LastingSplitBlueprint extends MachineNodeBlueprint<MachineInitial, Machine
         }
         // A note shows earlier calls made under other blueprints, so a call's key is read from every tool of the machine.
         const note = noteOf(history, (call) => this.every.find(({ id }) => id === call.name)?.key(fieldsOf(call.input)))
+        const plan = this.id === 'narrate' ? persistPlanText(initial.plan, 'leaves') : persistOpenPlanText(initial.plan, 'leaves', openPathsOf(state))
+        const refused = refusedOf(state, refusalsOf(history))
         return [
             studySceneText(studyScene, studyRenderTemplates, actor)(scene),
             `In the scene, "you" is ${initial.actorName}, the player's character.`,
-            `The plan:\n${persistPlanText(initial.plan, 'leaves')}`,
-            standingOf(state, refusalsOf(history)),
+            `The plan:\n${plan}`,
+            ...(refused === undefined ? [] : [refused]),
             ...(note === undefined ? [] : [note]),
         ].join('\n\n')
     }
@@ -802,7 +814,7 @@ const machineResult = ({ moves, end }: MachineState): PersistResult => ({ moves,
 export const tryToPersistLastingSplitMachineNode = toolLoopNode({
     config: { model: 'NovaMicro', temperature: 0, topK: 1, maxTokens: 1024, studyTools: 'lastingSplitMachine', studyScene: 'executor' } as LastingSplitMachineConfig,
     tools: {
-        version: 2,
+        version: 3,
         initial: (inputs: TryToPersistInputs, config: LastingSplitMachineConfig): MachineInitial => {
             const { plan } = classifiedInputs(inputs)
             const studyConfig = { ...tryToPersistStudyNode.config, studyScene: config.studyScene ?? 'executor', ...(config.studyActor === undefined ? {} : { studyActor: config.studyActor }) } as TryToPersistStudyConfig
