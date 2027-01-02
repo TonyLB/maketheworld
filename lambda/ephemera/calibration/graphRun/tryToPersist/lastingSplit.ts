@@ -82,8 +82,8 @@ export const OUTSIDE_THE_RECORD_KINDS = {
 
 export type OutsideTheRecordKind = keyof typeof OUTSIDE_THE_RECORD_KINDS
 
-const KIND_NAMES = Object.keys(OUTSIDE_THE_RECORD_KINDS) as OutsideTheRecordKind[]
-const isKind = (value: unknown): value is OutsideTheRecordKind => typeof value === 'string' && (KIND_NAMES as string[]).includes(value)
+export const KIND_NAMES = Object.keys(OUTSIDE_THE_RECORD_KINDS) as OutsideTheRecordKind[]
+export const isKind = (value: unknown): value is OutsideTheRecordKind => typeof value === 'string' && (KIND_NAMES as string[]).includes(value)
 
 /**
  * The state under the lasting split: the plan's checklist, each entry's mark inline on the plan, a refused change's claim among them (rule
@@ -121,7 +121,7 @@ export const lastingSplitRank = (call: ToolCall): number => (
 )
 
 /** The entries an answer carries out: each open one met, its claim cleared, and the line saying which (no `dependsUpon`: an entry is an event). */
-const carriedOut = (checklist: PlanEntryChecklist, ids: string[]): { checklist: PlanEntryChecklist; line: string } => {
+export const carriedOut = (checklist: PlanEntryChecklist, ids: string[]): { checklist: PlanEntryChecklist; line: string } => {
     const open = ids.filter((id) => isOpen(checklist, id))
     const settled = ids.filter((id) => !open.includes(id))
     const marked = open.reduce((sofar, id) => sofar.withMark(id, { ...unclaimed(sofar.markOf(id) as Persisted), status: 'met' }), checklist)
@@ -192,12 +192,12 @@ const sceneRefusedWhole = (arg: ArgumentName, entries: PlanEntryChecklist, start
 }
 
 /** The argument paths of `assertPositions`, as `checkedChanges` and `marksOf` name a change's. */
-const ASSERTION_PATHS: Readonly<Record<string, string>> = {
+export const ASSERTION_PATHS: Readonly<Record<string, string>> = {
     changes: 'assertions', 'changes.thing': 'thing', 'changes.newPlace': 'place', 'changes.placement': 'placement', 'changes.marksMet': 'marksMet',
 }
 
 /** Each assertion as a change, its `place` as `newPlace`, so it is checked as a change is. */
-const asChanges = (assertions: unknown): unknown => (Array.isArray(assertions)
+export const asChanges = (assertions: unknown): unknown => (Array.isArray(assertions)
     ? assertions.map((assertion) => {
         if (typeof assertion !== 'object' || assertion === null || Array.isArray(assertion)) {
             return assertion
@@ -208,7 +208,7 @@ const asChanges = (assertions: unknown): unknown => (Array.isArray(assertions)
     : assertions)
 
 /** Where a thing is in the record as the recorded changes leave it ("[cup1] is on [table1]"), or why it can't be said. */
-const whereNow = async (state: PersistToolsState, given: string): Promise<string> => {
+export const whereNow = async (state: PersistToolsState, given: string): Promise<string> => {
     const thing = thingOf(state, given)
     if (isError(thing)) {
         return thing.error
@@ -369,7 +369,7 @@ const sceneRelations = async (state: PersistToolsState): Promise<{ subject: stri
 }
 
 /** Each stub's inputs beside `marksMet`: the handles code checks in the scene, and the words it reasons with. */
-const STUB_INPUTS: Record<StubTool, { handles: string[]; words?: string }> = {
+export const STUB_INPUTS: Record<StubTool, { handles: string[]; words?: string }> = {
     [CHANGE_THING_TOOL]: { handles: ['thing'], words: 'change' },
     [SET_STATE_TOOL]: { handles: ['thing'], words: 'state' },
     [RELATE_TOOL]: { handles: ['thing', 'other'], words: 'relation' },
@@ -380,7 +380,7 @@ const STUB_INPUTS: Record<StubTool, { handles: string[]; words?: string }> = {
  * Why a stub ends the command, in code's words, from its checked inputs (each handle as the scene names it); or, for `unrelate`, a refusal
  * for the scene where the record shows no relation between the two.
  */
-const stubReason = async (tool: StubTool, state: PersistToolsState, names: string[], words: string | undefined): Promise<{ reason: string } | { scene: string }> => {
+export const stubReason = async (tool: StubTool, state: PersistToolsState, names: string[], words: string | undefined): Promise<{ reason: string } | { scene: string }> => {
     const [thing, other] = names
     switch (tool) {
         case CHANGE_THING_TOOL: return { reason: `there's no way to record a change to ${thing} yet (${words})` }
@@ -497,7 +497,7 @@ export const gatedCannotMeetSpecOf = (words: CannotMeetIdsWording): ToolSpec => 
     },
 })
 
-type StubWording = ChangeThingWording | SetStateWording | RelateWording | UnrelateWording
+export type StubWording = ChangeThingWording | SetStateWording | RelateWording | UnrelateWording
 
 /** A stub's spec under its words: its handles, its words where it has them, and `marksMet`, each required. */
 export const stubSpecOf = (tool: StubTool, words: StubWording): ToolSpec => {
@@ -531,7 +531,7 @@ const stubWordsOf = (wording: StudyWording): Record<StubTool, StubWording> | { m
 const onlyLastingSplit = onlyStudyTools('lastingSplit', 'lasting-split')
 
 /** The plan as the node takes it: classified, checked again since it crossed an edge (`ClassifiedPlan`). */
-const classifiedInputs = (inputs: TryToPersistInputs): TryToPersistInputs => {
+export const classifiedInputs = (inputs: TryToPersistInputs): TryToPersistInputs => {
     if (!isClassifiedPlan(inputs.plan)) {
         throw new Error('lastingSplit: the plan is not classified: every step without sub-steps needs its durability (the template\'s classify node)')
     }

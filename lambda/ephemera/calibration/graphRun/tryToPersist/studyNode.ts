@@ -58,7 +58,7 @@
 // (production takes it) or abandoned.
 //
 import {
-    ACTOR_WORDS, bareHandle, currentPlaceOf, destinationOf, FLOOR_WORDS, HOW, isError, moveHandler, moveSpecOf, persistToolsFor, placeName, thingOf,
+    ACTOR_WORDS, bareHandle, currentPlaceOf, destinationOf, FLOOR_WORDS, HOW, isError, moveAttempt, moveHandler, moveSpecOf, persistToolsFor, placeName, thingOf,
     type ArgumentName, type PersistToolsState,
 } from '../../../dataSource/actions/tryToPersist/persistTools'
 import type { PersistPlanIds } from '../../../dataSource/actions/tryToPersist/persistPlanView'
@@ -454,10 +454,8 @@ const refusedWhole = (start: PersistToolsState, error: string): ToolStep<Persist
     return { text: `${line}\nNothing was changed.`, state: { ...rest, unresolved: [line] } as ChangePositionsState }
 }
 
-/** Production's `move` with its messages naming the changes' fields in place of `thing`, `to` and `how`. */
-const changesMoveHandler = (arg: ArgumentName): LoopTool<PersistToolsState>['handle'] => (
-    moveHandler((code) => arg(({ thing: 'changes.thing', to: 'changes.newPlace', how: 'changes.placement' } as Record<string, string>)[code] ?? code))
-)
+/** The changes' fields in place of `move`'s `thing`, `to` and `how`, in its messages. */
+const changesArg = (arg: ArgumentName): ArgumentName => (code) => arg(({ thing: 'changes.thing', to: 'changes.newPlace', how: 'changes.placement' } as Record<string, string>)[code] ?? code)
 
 /**
  * Why a whole call was refused: its reason, and, where the refusal is the scene's (a place naming nothing in it) rather than the call's
@@ -498,11 +496,15 @@ export const checkedChanges = (arg: ArgumentName, start: PersistToolsState, chan
     return { inputs: moves }
 }
 
-/** One change's outcome, by its place in the call: moved (with its line and the move), already so (its line), or not recorded (why). */
+/**
+ * One change's outcome, by its place in the call: moved (with its line and the move), already so (its line), or not recorded (why, and
+ * whether the world refused it, `refused`, or the change was wrong, `malformed`: production's `MoveRefusal` tag, which only the prompt
+ * machine reads).
+ */
 export type ChangeOutcome = { index: number } & (
     | { kind: 'moved'; line: string; move: ProposedMove }
     | { kind: 'already'; line: string }
-    | { kind: 'refused'; error: string }
+    | { kind: 'refused'; error: string; failure: 'malformed' | 'refused' }
 )
 
 /**
@@ -513,16 +515,16 @@ export type ChangeOutcome = { index: number } & (
 export const applyChanges = async (
     arg: ArgumentName, start: PersistToolsState, changes: { index: number; input: MoveInput }[],
 ): Promise<{ current: PersistToolsState; outcomes: ChangeOutcome[]; sceneText: string }> => {
-    const move = changesMoveHandler(arg)
+    const move = moveAttempt(changesArg(arg))
     const { actor } = start as ChangePositionsState
     let current: PersistToolsState = start
     let pending = changes
     const made: ChangeOutcome[] = []
     for (;;) {
-        const stuck: { index: number; input: MoveInput; error: string }[] = []
+        const stuck: { index: number; input: MoveInput; error: string; failure: 'malformed' | 'refused' }[] = []
         for (const { index, input } of pending) {
             if (actor !== undefined && bareHandle(input.thing) === actor.handle) {
-                stuck.push({ index, input, error: `[${actor.handle}] is you: a change gives things places, not you.` })
+                stuck.push({ index, input, error: `[${actor.handle}] is you: a change gives things places, not you.`, failure: 'malformed' })
                 continue
             }
             const holds = await alreadyHolds(current, input)
@@ -530,9 +532,9 @@ export const applyChanges = async (
                 made.push({ index, kind: 'already', line: holds })
                 continue
             }
-            const step = await move(current, input)
+            const step = await move(current, input as unknown as Record<string, unknown>)
             if ('error' in step) {
-                stuck.push({ index, input, error: step.error })
+                stuck.push({ index, input, error: step.error, failure: 'refused' in step ? 'refused' : 'malformed' })
             } else {
                 current = step.state
                 const line = actor === undefined ? movedLine('text' in step ? step.text : '') : studyMovedLine(current)
@@ -544,7 +546,7 @@ export const applyChanges = async (
             if (after.verdict !== 'legal') {
                 throw new Error(`studyNode: the accepted moves no longer dry-run (${after.reason})`)
             }
-            const notMade: ChangeOutcome[] = stuck.map(({ index, error }) => ({ index, kind: 'refused', error }))
+            const notMade: ChangeOutcome[] = stuck.map(({ index, error, failure }) => ({ index, kind: 'refused', error, failure }))
             return { current, outcomes: [...made, ...notMade], sceneText: explicitSceneText(after.scene) }
         }
         pending = stuck.map(({ index, input }) => ({ index, input }))

@@ -69,6 +69,7 @@ Newest at the bottom. Live corrections only --- never seeded from document archa
 | 2026-12-31 | new | Justified promptMachine's note as carrying "what the model just did", which the state can't show; the user: the state does show it. What it doesn't show is the step: the render is the result, not which change was just made, nor any call that changed nothing. |
 | 2026-12-31 | new | Wrote that another player acting mid-run could make two persist calls read different worlds, from the handlers' storage reads alone; the user asked about `internalCache`, whose `Positions` memo is per invocation (`app.ts` clears it, a `DeferredCache` in the gateway), so a shard is read once per run. What remains is cross-shard skew between first reads. |
 | 2026-12-31 | new | Told the user twice that promptMachine's Slice 0 probes need no deploy, without reading what the deployed probes can send; none sends `toolChoice`, or cache points with tools, so a `ConverseProbe` had to be built and deployed first. |
+| 2027-01-01 | new | Wrote in the Slice 2b draft that TP-5 "ends `unfinished`" under MA-1's gate, from the tool set alone; the user asked whether we know what it does when told its call was malformed. We don't: what's known is only that `cannotMeet` is out of its reach. |
 
 ## Is this instrument firing?
 

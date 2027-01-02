@@ -22,7 +22,7 @@ import { durabilityCases } from './durabilityCorpus'
 import type { PlanRoute } from './durabilityBinder'
 import type { PersistEndParams } from './rubrics'
 import type {
-    PersistPlacement, tryToPersistClassifiedTemplate, tryToPersistDurabilityTemplate, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate,
+    PersistPlacement, tryToPersistClassifiedMachineTemplate, tryToPersistClassifiedTemplate, tryToPersistDurabilityTemplate, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate,
     tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate,
 } from './template'
 
@@ -47,6 +47,7 @@ export const TRY_TO_PERSIST_PAIRED_MOVES_TEMPLATE_PROVIDES: Provides<typeof tryT
 export const TRY_TO_PERSIST_LASTING_SPLIT_TEMPLATE_PROVIDES: Provides<typeof tryToPersistLastingSplitTemplate, typeof tryToPersistReadouts> = true
 export const TRY_TO_PERSIST_DURABILITY_TEMPLATE_PROVIDES: Provides<typeof tryToPersistDurabilityTemplate, typeof tryToPersistReadouts> = true
 export const TRY_TO_PERSIST_CLASSIFIED_TEMPLATE_PROVIDES: Provides<typeof tryToPersistClassifiedTemplate, typeof tryToPersistReadouts> = true
+export const TRY_TO_PERSIST_CLASSIFIED_MACHINE_TEMPLATE_PROVIDES: Provides<typeof tryToPersistClassifiedMachineTemplate, typeof tryToPersistReadouts> = true
 
 const NARRATES = 'The narration says what the moves did, naming things by their names.'
 /** The "the floor" watch item (tryToPersist AGENT.md, Known limits). */

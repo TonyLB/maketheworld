@@ -6,7 +6,7 @@ import type { Template } from '../../llm/graph'
 import { playByPlayTemplate } from '../oracleLoop/graphHop'
 import { triageFm3hTemplate, triageGroundingTemplate, triageGs3BTemplate } from '../oraclePieces/triage/graphTemplates'
 import {
-    tryToPersistClassifiedTemplate, tryToPersistDurabilityTemplate, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate,
+    tryToPersistClassifiedMachineTemplate, tryToPersistClassifiedTemplate, tryToPersistDurabilityTemplate, tryToPersistLastingSplitTemplate, tryToPersistPairedMovesTemplate,
     tryToPersistPlanChecklistTemplate, tryToPersistPrimedTemplate, tryToPersistTemplate,
 } from './tryToPersist/template'
 import { smokeTemplate } from './smoke/template'
@@ -26,4 +26,5 @@ export const graphTemplates: Readonly<Record<string, Template>> = {
     tryToPersistLastingSplit: tryToPersistLastingSplitTemplate,
     tryToPersistDurability: tryToPersistDurabilityTemplate,
     tryToPersistClassified: tryToPersistClassifiedTemplate,
+    tryToPersistClassifiedMachine: tryToPersistClassifiedMachineTemplate,
 }

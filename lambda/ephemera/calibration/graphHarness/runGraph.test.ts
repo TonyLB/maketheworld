@@ -192,7 +192,7 @@ describe('running a graph from the local side', () => {
         const { prompts, send } = lambda()
         expect(await runGraph(args(send, { request: { terminals: ['readEcho'], combinations: ['S-9'] } }))).toEqual({ refusals: ['combination S-9 does not exist'] })
         expect(await runGraph(args(send, { cacheMarker: 't.0' }))).toEqual({ refusals: [expect.stringContaining('a cache marker is sent only with a sample')] })
-        expect(await runGraph(args(send, { template: 'nope' }))).toEqual({ refusals: ['template nope is not registered; one of: smoke, triageFm3h, triageGs3B, triageGrounding, playByPlay, toolLoopSmoke, tryToPersist, tryToPersistPrimed, tryToPersistPlanChecklist, tryToPersistPairedMoves, tryToPersistLastingSplit, tryToPersistDurability, tryToPersistClassified'] })
+        expect(await runGraph(args(send, { template: 'nope' }))).toEqual({ refusals: ['template nope is not registered; one of: smoke, triageFm3h, triageGs3B, triageGrounding, playByPlay, toolLoopSmoke, tryToPersist, tryToPersistPrimed, tryToPersistPlanChecklist, tryToPersistPairedMoves, tryToPersistLastingSplit, tryToPersistDurability, tryToPersistClassified, tryToPersistClassifiedMachine'] })
         expect(prompts).toEqual([])
     })
 })

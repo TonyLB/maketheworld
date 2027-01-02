@@ -18,6 +18,10 @@
 // 2026-12-30), `cannotMeet` over entries and `narrate`, and the executor scene, and is refused without them, or with words for `alreadyHolds` or `markMethod`, which it has not.
 // With the stubs (the criteriaState plan's Slice 4g, since 2026-12-31) it takes `changeThing`, `setState`, `relate` and `unrelate`, all four,
 // and `cannotMeet` by id alone (`description` and `entries`); a draft with either and not the other is refused.
+// `"studyTools": "lastingSplitMachine"` (the promptMachine plan's MA-9; the `tryToPersistClassifiedMachine` template only) is a machine
+// draft: `studyMachine` (the tools' wording by id, the shared texts, each blueprint's instruction and tools; lastingSplitMachine.ts,
+// `studyMachineProblems`), the executor scene, and optionally `studyRenderTemplates` and `studyActor`; nothing else, since nothing renders
+// a `PersistWording` or a `studyWording` under it. Its configuration is the machine node's, with no `maxRounds` (the cap is the chooser's).
 //
 // `persistCriteria`'s drafts (CR-6) are `<draft>.criteria.json` in the same folder, its whole wording (`{ instruction }`), carried as its
 // node's `wording` on the arm's base for `criteria` or its built-in configuration; the built-in wording leaves `wording` out. Drafts 19 to
@@ -34,6 +38,7 @@ import { DEFAULT_PERSIST_WORDING, isPersistWording } from '../../../dataSource/a
 import { tryToPersistNode } from '../../../dataSource/actions/tryToPersist/tryToPersistNode'
 import { canonicalJson, type NodeId } from '../../../llm/graph'
 import { DURABILITY_DRAFTED_NODE, durabilityDraftConfig } from './durabilityDrafts'
+import { studyMachineProblems, tryToPersistLastingSplitMachineNode } from './lastingSplitMachine'
 import { EXECUTOR_TEMPLATE_SLOTS } from '../../../dataSource/actions/sceneProse/composition/executorRender'
 import { templateProblems } from '../../../dataSource/actions/sceneProse/composition/templates'
 import { DEFAULT_PERSIST_CRITERIA_WORDING, isInstructionWording, persistCriteriaNode, type InstructionWording } from './persistCriteria'
@@ -112,6 +117,9 @@ export const tryToPersistDraftConfig = (
         return { problems: [`${draft}.wording.json is not JSON: ${error instanceof Error ? error.message : String(error)}`] }
     }
     const { studyTools, studyScene, studyWording, studyRenderTemplates, studyActor, ...wording } = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<string, unknown>
+    if (studyTools === MACHINE_TOOLS) {
+        return machineDraftConfig(draft, parsed as Record<string, unknown>, current)
+    }
     if (studyTools !== undefined && !isStudyTools(studyTools)) {
         return { problems: [`${draft}.wording.json names study tools ${JSON.stringify(studyTools)}: one of ${STUDY_TOOLS.join(', ')}`] }
     }
@@ -193,6 +201,51 @@ export const tryToPersistDraftConfig = (
             ...(studyTools !== undefined ? { studyTools } : {}),
             ...(studyScene !== undefined ? { studyScene } : {}),
             ...(studyWording !== undefined ? { studyWording } : {}),
+            ...(studyRenderTemplates !== undefined ? { studyRenderTemplates } : {}),
+            ...(studyActor !== undefined ? { studyActor } : {}),
+        },
+    }
+}
+
+/** The study tools a machine draft names. */
+const MACHINE_TOOLS = 'lastingSplitMachine'
+
+/**
+ * A machine draft's configuration (MA-9): its `studyMachine` checked whole, the executor scene and its templates and actor checked as any
+ * draft's, on the arm's base for the node or the machine node's built-in configuration, with no `maxRounds` and no `PersistWording`.
+ */
+const machineDraftConfig = (draft: string, parsed: Record<string, unknown>, current: unknown): { config: Record<string, unknown> } | { problems: string[] } => {
+    const { studyTools, studyScene, studyRenderTemplates, studyActor, studyMachine, ...rest } = parsed
+    const file = `${draft}.wording.json`
+    const others = Object.keys(rest)
+    if (others.length > 0) {
+        return { problems: [`${file} is a machine draft: it has studyTools, studyScene, studyMachine and optionally studyRenderTemplates and studyActor, not ${others.join(', ')}`] }
+    }
+    if (studyScene !== 'executor') {
+        return { problems: [`${file} asks for ${MACHINE_TOOLS} without "studyScene": "executor"`] }
+    }
+    const machineFaults = studyMachineProblems(studyMachine)
+    if (machineFaults.length > 0) {
+        return { problems: machineFaults.map((fault) => `${file}: ${fault}`) }
+    }
+    const templateFaults = studyRenderTemplates === undefined ? [] : templateProblems(EXECUTOR_TEMPLATE_SLOTS, studyRenderTemplates)
+    if (templateFaults.length > 0) {
+        return { problems: templateFaults.map((fault) => `${file} studyRenderTemplates: ${fault}`) }
+    }
+    if (studyActor !== undefined && !isStudyActor(studyActor)) {
+        return { problems: [`${file} names study actor ${JSON.stringify(studyActor)}: one of ${STUDY_ACTORS.join(', ')}`] }
+    }
+    const base = (typeof current === 'object' && current !== null ? current : tryToPersistLastingSplitMachineNode.config) as Record<string, unknown>
+    const {
+        wording: _wording, maxRounds: _maxRounds, studyTools: _tools, studyScene: _scene, studyWording: _words, studyRenderTemplates: _templates,
+        studyActor: _actor, studyMachine: _machine, ...settings
+    } = base
+    return {
+        config: {
+            ...settings,
+            studyTools,
+            studyScene,
+            studyMachine,
             ...(studyRenderTemplates !== undefined ? { studyRenderTemplates } : {}),
             ...(studyActor !== undefined ? { studyActor } : {}),
         },
