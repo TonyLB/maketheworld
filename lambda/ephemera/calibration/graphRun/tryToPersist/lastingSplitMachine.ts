@@ -26,7 +26,7 @@
 //
 // **The render** (MA-2, MA-9): the blueprint's instruction, in text and cache points, then code's: the scene as the recorded moves leave
 // it, who "you" is, the plan under `leaves`, where each entry stands (with a refusal's reason beside one still open), and the note.
-// **The note** (MA-3): last turn's calls and every earlier failed call, each in exact tool-call form, grouped by the first thing the call
+// **The note** (MA-3): last turn's calls that failed or were not taken (v2; v1 showed its successes too) and every earlier failed call, each in exact tool-call form, grouped by the first thing the call
 // names (a destination never keys); identical failures once, with a count; the tools that name no thing after the groups.
 //
 import type { ToolChoice } from '@aws-sdk/client-bedrock-runtime'
@@ -589,8 +589,10 @@ export const takeReplyIn = async (
 const countOf = (count: number): string => (count === 1 ? '' : count === 2 ? ' (failed twice)' : ` (failed ${count} times)`)
 
 /**
- * The note: last turn's calls, each with its outcome, and every earlier failed call once, with its count, grouped by the thing a call
- * names first (`key`); the calls that name no thing after the groups. None before the first reply.
+ * The note: last turn's calls that failed or were not taken, each with its outcome, and every earlier failed call once, with its count,
+ * grouped by the thing a call names first (`key`); the calls that name no thing after the groups. None before the first reply, nor
+ * where there is nothing to show. Last turn's successful calls are left out (tools v2, MA-3's experiment after draft 44: the model
+ * re-sent the note's successful call in place of answering an open entry); the standing and the scene show what they did.
  */
 export const noteOf = (history: readonly TakenReply<MachineState>[], keyOf: (call: ToolCall) => string | undefined): string | undefined => {
     const last = history[history.length - 1]
@@ -607,11 +609,14 @@ export const noteOf = (history: readonly TakenReply<MachineState>[], keyOf: (cal
             failures.set(form, { call, outcome, count: (failures.get(form)?.count ?? 0) + 1 })
         }
     }))
-    const lastForms = new Set(last.reply.calls.map(callForm))
+    const lastShown = last.reply.calls.flatMap((call) => {
+        const result = last.results.find(({ toolUseId }) => toolUseId === call.toolUseId)
+        const outcome = result === undefined ? notTaken('Not taken.') : outcomeOf(result)
+        return outcome.status === 'done' ? [] : [{ call, outcome }]
+    })
+    const lastForms = new Set(lastShown.map(({ call }) => callForm(call)))
     const shown: Shown[] = [
-        ...last.reply.calls.map((call): Shown => {
-            const result = last.results.find(({ toolUseId }) => toolUseId === call.toolUseId)
-            const outcome = result === undefined ? notTaken('Not taken.') : outcomeOf(result)
+        ...lastShown.map(({ call, outcome }): Shown => {
             const count = outcome.status === 'failed' ? countOf(failures.get(callForm(call))?.count ?? 1) : ''
             return { key: keyOf(call), line: `- Last turn you called ${callForm(call)}${count}. ${outcome.lines.join(' ')}` }
         }),
@@ -620,13 +625,13 @@ export const noteOf = (history: readonly TakenReply<MachineState>[], keyOf: (cal
         )),
     ]
     if (shown.length === 0) {
-        return 'Last turn you called no tool.'
+        return undefined
     }
     const keys = [...new Set(shown.flatMap(({ key }) => (key === undefined ? [] : [key])))]
     const groups = keys.map((key) => [`${key}:`, ...shown.filter((each) => each.key === key).map(({ line }) => line)].join('\n'))
     const keyless = shown.filter(({ key }) => key === undefined).map(({ line }) => line)
     return [
-        'What you called last turn, and every earlier call that failed (the scene and the plan above show what the others did):',
+        'Your calls that failed or were not taken, last turn and before (the scene and the plan above show what your other calls did):',
         ...groups,
         ...(keyless.length === 0 ? [] : [['Calls that name no thing:', ...keyless].join('\n')]),
     ].join('\n\n')
@@ -791,12 +796,13 @@ const machineResult = ({ moves, end }: MachineState): PersistResult => ({ moves,
 /**
  * The lasting split as a prompt machine (Slice 2b): a classified plan's checklist, the study's starting state with the actor's handle,
  * Micro at greedy decoding. Its configuration runs a machine draft only (`studyMachine`). Its tools' version is its own, written out
- * (graphHarness AGENT.md, Versions), 1 since 2027-01-01.
+ * (graphHarness AGENT.md, Versions): 2 since 2027-01-01 (the note without last turn's successful calls, MA-3's experiment after draft 44); 1
+ * before it.
  */
 export const tryToPersistLastingSplitMachineNode = toolLoopNode({
     config: { model: 'NovaMicro', temperature: 0, topK: 1, maxTokens: 1024, studyTools: 'lastingSplitMachine', studyScene: 'executor' } as LastingSplitMachineConfig,
     tools: {
-        version: 1,
+        version: 2,
         initial: (inputs: TryToPersistInputs, config: LastingSplitMachineConfig): MachineInitial => {
             const { plan } = classifiedInputs(inputs)
             const studyConfig = { ...tryToPersistStudyNode.config, studyScene: config.studyScene ?? 'executor', ...(config.studyActor === undefined ? {} : { studyActor: config.studyActor }) } as TryToPersistStudyConfig

@@ -147,16 +147,30 @@ describe('the lasting split as a prompt machine', () => {
         expect(idOf(both.next)).toBe('narrate')
     })
 
-    it('notes last turn\'s calls and every earlier failure, grouped by the first thing a call names; a success before last turn left out', async () => {
+    it('notes last turn\'s failed calls and every earlier failure, grouped by the first thing a call names; a success left out', async () => {
         const cycle = await step(machine.start(await initialOf('teaTable', 'TP-2.expanded')), reply(changes(change('saucer1', 'cup1', 'on', ['s1']))))
         const then = await step(cycle.next, reply(changes(change('cup1', 'table1', 'on', ['s1']))))
         const after = await step(then.next, reply(['outsideTheRecord', { entries: ['s9'], kind: 'in space' }]))
-        const note = (await coded(after.next)).split('\n\nWhat you called last turn')[1]
+        const note = (await coded(after.next)).split('\n\nYour calls that failed or were not taken')[1]
         expect(note).toBeDefined()
         const groups = note.split('\n\n').slice(1)
         expect(groups[0]).toMatch(/^\[saucer1\]:\n- Earlier you called changePositions .*saucer1.*\. Not recorded: /)
         expect(groups[groups.length - 1]).toMatch(/^Calls that name no thing:\n- Last turn you called outsideTheRecord \{"entries":\["s9"\],"kind":"in space"\}\. Not answered: /)
         expect(note).not.toContain('Moved: [cup1]')
+    })
+
+    it('leaves last turn\'s successful calls out of the note (v2), and shows no note where nothing failed', async () => {
+        const moved = await step(machine.start(await initialOf('teaTable', 'TP-2.expanded')), reply(changes(change('cup1', 'table1', 'on', ['s1']))))
+        expect(await coded(moved.next)).toMatch(/- s2: still to answer\.$/)
+        const mixed = await step(moved.next, reply(
+            ['assertPositions', { assertions: [{ thing: 'tea1', place: 'cup1', placement: 'in', marksMet: ['c1'] }] }],
+            changes(change('saucer1', 'shelf1', 'on', ['s2'])),
+        ))
+        expect(mixed.outcomes.map(({ status }) => status)).toEqual(['done', 'failed'])
+        const note = await coded(mixed.next)
+        expect(note).toContain('Your calls that failed or were not taken, last turn and before')
+        expect(note).toContain('[saucer1]:\n- Last turn you called changePositions')
+        expect(note).not.toContain('assertPositions')
     })
 
     it('ends unfinished at the cap of 8 replies, and at once on a reply with no call', async () => {

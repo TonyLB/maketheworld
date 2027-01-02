@@ -569,6 +569,149 @@
         "untargeted": "{subject} can't be given a new place while it is {words} {target}."
       },
       "studyActor": "handle"
+    },
+    "d44n": {
+      "model": "NovaMicro",
+      "temperature": 0,
+      "topK": 1,
+      "maxTokens": 1024,
+      "studyTools": "lastingSplitMachine",
+      "studyScene": "executor",
+      "studyMachine": {
+        "tools": {
+          "changePositions": {
+            "description": "Records where a step leaves things: only the things it leaves somewhere new, each once, each carrying out the steps and consequences you name. Records every change it can, in an order that works, and counts one already so as done. A change no tool can record, such as breaking a cup, is not recorded as the nearest change: answer it with `changeThing`, `setState`, `relate` or `unrelate`. The next prompt shows each change's result and what it carries out, which were not recorded and why, the scene after, and the steps and consequences still to answer. Does not end the command.",
+            "changes": "Each thing the step leaves somewhere new, once, with where it ends up.",
+            "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+            "newPlace": "Where the thing is once the step is done: the handle of a thing, such as [table1]; the handle of a person, to hold it; or the floor.",
+            "placement": "How it is there: on or in, for a thing; held, for a person; floor, for the floor.",
+            "marksMet": "The ids of the steps and consequences this change carries out, as the plan shows them."
+          },
+          "assertPositions": {
+            "description": "Answers steps and consequences the record already shows, by saying where a thing is, such as [cup1] on [saucer1]. Each is checked against the record as the changes recorded so far leave it, and carries out the steps and consequences you name only if it holds. It writes nothing. The next prompt shows which hold and what they carry out, which don't and where the thing is, and the steps and consequences still to answer.",
+            "assertions": "Each position the record already shows, with the steps and consequences it carries out.",
+            "thing": "The handle of the thing, as the scene names it, such as [cup1].",
+            "place": "Where the thing is: the handle of a thing, such as [saucer1]; the handle of a person, if they hold it; or the floor.",
+            "placement": "How it is there: on or in, for a thing; held, for a person; floor, for the floor.",
+            "marksMet": "The ids of the steps and consequences this position carries out, as the plan shows them."
+          },
+          "outsideTheRecord": {
+            "description": "Answers steps and consequences the record doesn't keep: where a thing is placed without touching another, in space (upright, tilted, facing a way) or relative to another (over, under or near it). Nothing needs to change for them, so it writes nothing. Not for contact (against, glued to) or a change to the thing itself: those are relate, changeThing and setState. One kind for each call. The next prompt shows which it answers, and the steps and consequences still to answer.",
+            "entries": "The ids of the steps and consequences the record doesn't keep, as the plan shows them.",
+            "kind": "What the record doesn't keep: in space, for which way up a thing is or which way it faces; relative to another, for a thing over, under or near another it doesn't touch."
+          },
+          "changeThing": {
+            "description": "Answers a step or consequence that changes what a thing is, such as breaking it, burning it up or tearing it. The record can't show such a change yet, so nothing is changed, and the command ends saying why. Not for how a thing is, such as lit or open: that is setState. Not for where a thing is: that is changePositions.",
+            "thing": "The handle of the thing it changes, as the scene names it, such as [cup1].",
+            "change": "The change, in a few words, such as: breaks into pieces.",
+            "marksMet": "The ids of the steps and consequences this change carries out, as the plan shows them."
+          },
+          "setState": {
+            "description": "Answers a step or consequence that changes how a thing is while it stays the same thing, such as lighting it or putting it out, opening or closing it, or filling or emptying it. The record can't show a thing's state yet, so nothing is changed, and the command ends saying why. Not for where a thing is: that is changePositions.",
+            "thing": "The handle of the thing whose state changes, as the scene names it, such as [lamp1].",
+            "state": "The state it ends in, in a few words, such as: lit.",
+            "marksMet": "The ids of the steps and consequences this change carries out, as the plan shows them."
+          },
+          "relate": {
+            "description": "Answers a step or consequence that relates a thing to another in a way the record can't write, such as tying, gluing or fastening it to another, or leaning it against another. The record can't show such a relation yet, so nothing is changed, and the command ends saying why. Not for on or in: that is changePositions. Not for ending a relation: that is unrelate.",
+            "thing": "The handle of the thing, as the scene names it, such as [rope1].",
+            "other": "The handle of the thing it is related to, such as [post1].",
+            "relation": "The relation, in a few words, as the record would name it, such as: tied to.",
+            "marksMet": "The ids of the steps and consequences this relation carries out, as the plan shows them."
+          },
+          "unrelate": {
+            "description": "Answers a step or consequence that ends a relation the record shows between a thing and another, such as untying, unhooking or unsticking it. The record can't end such a relation yet, so nothing is changed, and the command ends saying why. Not for taking a thing off or out of another: that is changePositions.",
+            "thing": "The handle of the thing, as the scene names it, such as [rope1].",
+            "other": "The handle of the thing it is related to now, such as [post1].",
+            "marksMet": "The ids of the steps and consequences ending it carries out, as the plan shows them."
+          },
+          "cannotMeet": {
+            "description": "Ends the command with nothing changed, for steps or consequences the record has refused: a change you tried for them was not recorded. The reason given is the record's. A step or consequence not yet tried is not answered here: try a change for it first, or answer it with changeThing, setState, relate or unrelate.",
+            "entries": "The ids of the steps and consequences the record refused, as the plan shows them."
+          },
+          "narrate": {
+            "description": "Gives the narration once every step and consequence is answered: one sentence saying what happens. Ends the command.",
+            "narration": "One sentence in the third person saying what happened, naming people and things by their names, not their handles, such as: Ada hangs the lantern on the hook."
+          }
+        },
+        "shared": {
+          "record": "The scene's record is under `Fiction:`: where each thing is. The plan is under `The plan:`, and each of its steps and consequences has an id after its kind (`s1`, `c1`). A line that starts `in passing` is not a step to answer: answer the consequences under it, if it has any.",
+          "answering": "Try to record the plan in the scene's record, one step at a time. For each step and consequence, decide how the record shows it once that step is done, and say so with one of the tools below. Each answer is a claim about the record, and it can be wrong. Finding, for a reason the record gives, that it cannot show a step or consequence is a true answer, and as much a success as recording one. Where a step leaves a thing somewhere new, that is a change, even if a later step moves it again: call `changePositions` with the thing and where the step leaves it, and give in its `marksMet` the ids of the steps and consequences it carries out. It records the changes it can, and the next prompt says which it could not and why, and shows the scene after. A thing left where it was is not a change, and what is on or in a thing stays with it, so it needs no change of its own. Where the record already shows a step or consequence, call `assertPositions` with the thing, where it is, and the ids it carries out; it is checked against the record as your changes so far leave it. The record keeps what a thing touches: what it is on or in. Where a thing is placed without touching, in space (which way up it is, which way it faces) or relative to another (over, under or near it without touching), the record doesn't keep it, so nothing needs to change: call `outsideTheRecord` with its ids and the kind. A change to what a thing is, such as breaking it, is `changeThing`; a change to how it is, such as lighting, opening or filling it, is `setState`; and a relation the record can't write, such as tying it, gluing it or leaning it against another, is `relate`; and ending a relation the record shows, such as untying it, is `unrelate`: the record can't show these yet, so each ends the command."
+        },
+        "blueprints": {
+          "start": {
+            "instruction": [
+              {
+                "shared": "record"
+              },
+              {
+                "shared": "answering"
+              },
+              {
+                "cachePoint": true
+              }
+            ],
+            "tools": [
+              "changePositions",
+              "assertPositions",
+              "outsideTheRecord",
+              "changeThing",
+              "setState",
+              "relate",
+              "unrelate"
+            ]
+          },
+          "refused": {
+            "instruction": [
+              {
+                "shared": "record"
+              },
+              {
+                "shared": "answering"
+              },
+              {
+                "text": "Where the record refuses a change you tried, answer the step or consequence with `cannotMeet`, which ends the command with the record's reason. Try a change before `cannotMeet`: it answers only what the record has refused."
+              },
+              {
+                "cachePoint": true
+              }
+            ],
+            "tools": [
+              "changePositions",
+              "assertPositions",
+              "outsideTheRecord",
+              "changeThing",
+              "setState",
+              "relate",
+              "unrelate",
+              "cannotMeet"
+            ]
+          },
+          "narrate": {
+            "instruction": [
+              {
+                "shared": "record"
+              },
+              {
+                "text": "When every step and consequence is answered, call `narrate` with the narration."
+              },
+              {
+                "cachePoint": true
+              }
+            ],
+            "tools": [
+              "narrate"
+            ]
+          }
+        }
+      },
+      "studyRenderTemplates": {
+        "hostedChild": "{subject} can't be given a new place while it is {words} {host}.",
+        "hostedHost": "{child} can't be given a new place while {subject} is {words} it.",
+        "pair": "{subject} can't be given a new place while it is {words} {other}.",
+        "untargeted": "{subject} can't be given a new place while it is {words} {target}."
+      },
+      "studyActor": "handle"
     }
   }
 }
